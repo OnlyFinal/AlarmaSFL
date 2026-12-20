@@ -206,6 +206,54 @@ class MainActivity : Activity() {
         priceValue = label("Precio: --", 21f, 0xFF2F713F.toInt()).apply { setTypeface(null, android.graphics.Typeface.BOLD) }
         root.addView(priceValue)
 
+        root.addView(heading("6. CALCULADORA DE RENTABILIDAD"))
+        root.addView(label("Calcula si comprar y revender un cultivo deja ganancias. Se descuenta la comisión de venta del 12,5%.", 11f, 0xFF71806B.toInt()))
+        val investmentInput = priceInput("Ej. 6.3")
+        addField("INVERSIÓN TOTAL", investmentInput)
+        val buyUnitInput = priceInput("Ej. 0.0063")
+        addField("PRECIO DE COMPRA POR UNIDAD", buyUnitInput)
+        val sellUnitInput = priceInput("Ej. 0.0069")
+        addField("PRECIO DE VENTA POR UNIDAD", sellUnitInput)
+        val calculatorResult = label("Introduce inversión y precios para calcular.", 14f, 0xFF334638.toInt())
+        root.addView(calculatorResult)
+        val minimumSellResult = label("Precio mínimo de venta: --", 16f, 0xFF2F713F.toInt()).apply {
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+        root.addView(minimumSellResult)
+        val calculate = {
+            val investment = investmentInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
+            val buyUnit = buyUnitInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
+            val sellUnit = sellUnitInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
+            if (investment == null || buyUnit == null || investment <= 0.0 || buyUnit <= 0.0) {
+                calculatorResult.text = "Introduce una inversión y un precio de compra válidos."
+                minimumSellResult.text = "Precio mínimo de venta: --"
+            } else {
+                val quantity = investment / buyUnit
+                val minimumSell = buyUnit / 0.875
+                minimumSellResult.text = "Precio mínimo para no perder: " + calcFmt(minimumSell)
+                if (sellUnit == null || sellUnit <= 0.0) {
+                    calculatorResult.text = "Cantidad comprable: " + calcFmt(quantity) + " unidades."
+                } else {
+                    val netRevenue = quantity * sellUnit * 0.875
+                    val profit = netRevenue - investment
+                    val roi = profit / investment * 100.0
+                    calculatorResult.text = "Cantidad: " + calcFmt(quantity) +
+                        "\\nVenta neta: " + calcFmt(netRevenue) +
+                        "\\nResultado: " + (if (profit >= 0) "+" else "") + calcFmt(profit) +
+                        "\\nRentabilidad: " + "%.2f".format(java.util.Locale.US, roi) + "%"
+                    calculatorResult.setTextColor(if (profit >= 0) 0xFF2F713F.toInt() else 0xFFB33A32.toInt())
+                }
+            }
+        }
+        val calculatorWatcher = object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { calculate() }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        }
+        investmentInput.addTextChangedListener(calculatorWatcher)
+        buyUnitInput.addTextChangedListener(calculatorWatcher)
+        sellUnitInput.addTextChangedListener(calculatorWatcher)
+
         root.addView(heading("4. ALARMAS CONFIGURADAS"))
         alarmList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(alarmList)
@@ -436,7 +484,7 @@ class MainActivity : Activity() {
         refreshSelectedPrice()
     }
 
-    private fun fmt(value: Double): String = when {
+    private fun calcFmt(value: Double): String = if (!value.isFinite()) "--" else "%.8f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')\n\n    private fun fmt(value: Double): String = when {
         value >= 100 -> "%.1f".format(value)
         value >= 1 -> "%.3f".format(value)
         else -> "%.4f".format(value)
