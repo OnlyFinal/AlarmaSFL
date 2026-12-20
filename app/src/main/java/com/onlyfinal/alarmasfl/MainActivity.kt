@@ -238,9 +238,9 @@ class MainActivity : Activity() {
                     val profit = netRevenue - investment
                     val roi = profit / investment * 100.0
                     calculatorResult.text = "Cantidad: " + calcFmt(quantity) +
-                        "\\nVenta neta: " + calcFmt(netRevenue) +
-                        "\\nResultado: " + (if (profit >= 0) "+" else "") + calcFmt(profit) +
-                        "\\nRentabilidad: " + "%.2f".format(java.util.Locale.US, roi) + "%"
+                        "\nVenta neta: " + calcFmt(netRevenue) +
+                        "\nResultado: " + (if (profit >= 0) "+" else "") + calcFmt(profit) +
+                        "\nRentabilidad: " + "%.2f".format(java.util.Locale.US, roi) + "%"
                     calculatorResult.setTextColor(if (profit >= 0) 0xFF2F713F.toInt() else 0xFFB33A32.toInt())
                 }
             }
@@ -484,7 +484,9 @@ class MainActivity : Activity() {
         refreshSelectedPrice()
     }
 
-    private fun calcFmt(value: Double): String = if (!value.isFinite()) "--" else "%.8f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')\n\n    private fun fmt(value: Double): String = when {
+    private fun calcFmt(value: Double): String = if (!value.isFinite()) "--" else "%.8f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
+
+    private fun fmt(value: Double): String = when {
         value >= 100 -> "%.1f".format(value)
         value >= 1 -> "%.3f".format(value)
         else -> "%.4f".format(value)
