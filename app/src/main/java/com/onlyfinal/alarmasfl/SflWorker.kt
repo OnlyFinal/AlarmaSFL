@@ -119,7 +119,9 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                     readTimeout = 15000
                     requestMethod = "GET"
                     setRequestProperty("Accept", "application/json")
-                    setRequestProperty("User-Agent", "AlarmaSFL-Android/1.0")
+                    setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36")
+                    setRequestProperty("Connection", "close")
+                    setRequestProperty("Cache-Control", "no-cache")
                 }
                 val code = connection.responseCode
                 if (code !in 200..299) throw IllegalStateException("HTTP $code")
@@ -182,8 +184,9 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             { "https://api.allorigins.win/raw?url=" + java.net.URLEncoder.encode(it, "UTF-8") },
             { "https://api.codetabs.com/v1/proxy/?quest=" + java.net.URLEncoder.encode(it, "UTF-8") }
         )
-        val saved = prefs.getInt("route", 0).coerceIn(0, routes.lastIndex)
-        val order = listOf(saved) + routes.indices.filter { it != saved }
+        // La API oficial siempre se prueba primero. No dejar que una ruta
+        // proxy guardada de una sesión anterior tenga prioridad sobre la conexión directa.
+        val order = routes.indices.toList()
         val errors = mutableListOf<String>()
         for (index in order) {
             var connection: HttpURLConnection? = null
