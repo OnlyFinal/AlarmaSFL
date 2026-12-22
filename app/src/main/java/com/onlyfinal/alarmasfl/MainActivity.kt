@@ -706,39 +706,27 @@ class MainActivity : Activity() {
         val marketSource = currentMarket()
         val tradeResources = MarketplaceCatalog.tradeResourceNames(this)
         val marketItems = if (marketSource == "p2p") {
-            val catalog = MarketplaceCatalog.read(
+            val remoteCatalog = MarketplaceCatalog.read(
                 prefs.getString("marketplace_catalog", "[]") ?: "[]",
                 tradeResources
             )
-            if (catalog.isNotEmpty()) {
-                catalog
-            } else {
-                // Do not leave Plaza blank while the Worker is missing its detailed items field.
-                // Rebuild the confirmed Resources list from the bundled official-ID manifest
-                // and attach prices already cached locally.
-                val hasVerifiedPrices =
-                    prefs.getString("p2p_reference_metric", "") == "latest sale in FLOWER"
-                val resources = MarketplaceCatalog.fromOfficialResources(this).map { item ->
-                    item.copy(
-                        referencePrice = if (hasVerifiedPrices) {
-                            prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
-                        } else null
-                    )
-                }
-                val resourceNames = resources.map { it.name.lowercase(java.util.Locale.ROOT) }.toSet()
-                val extraPrices = if (hasVerifiedPrices) {
-                    crops.filterNot { it.lowercase(java.util.Locale.ROOT) in resourceNames }
-                        .associateWith { name ->
-                            prefs.getString(SflData.priceKey("p2p", name), null)?.toDoubleOrNull() ?: Double.NaN
-                        }.filterValues { it.isFinite() }
-                } else emptyMap()
-                (resources + MarketplaceCatalog.fromLegacyPrices(
-                    extraPrices,
-                    unknownAsNft = true,
-                    tradeResources = tradeResources
-                ))
-                    .sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(java.util.Locale.ROOT) }))
+            // The local official registry fills in every known collectible/NFT
+            // while the Worker catalogue is incomplete or temporarily unavailable.
+            val localCatalog = MarketplaceCatalog.fromOfficialResources(this) +
+                MarketplaceCatalog.fromOfficialInventory(this)
+            val verifiedPrices = prefs.getString("p2p_reference_metric", "") == "latest sale in FLOWER"
+            val merged = linkedMapOf<String, MarketplaceItem>()
+            for (item in localCatalog) {
+                val cachedPrice = if (verifiedPrices) {
+                    prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
+                } else null
+                merged[item.key] = item.copy(referencePrice = cachedPrice)
             }
+            // Remote rows are authoritative and replace their local fallback by ID.
+            for (item in remoteCatalog) merged[item.key] = item
+            merged.values.sortedWith(
+                compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(java.util.Locale.ROOT) })
+            )
         } else {
             MarketplaceCatalog.fromLegacyPrices(
                 crops.associateWith { name ->
