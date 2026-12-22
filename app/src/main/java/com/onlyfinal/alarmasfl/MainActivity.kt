@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     private lateinit var farmSummaryLabel: TextView
     private lateinit var homeFarmSummary: TextView
     private lateinit var homeFarmIdInput: EditText
+    private lateinit var homeBumpkinImage: ImageView
+    private lateinit var farmBumpkinImage: ImageView
     private val marketCategoryButtons = mutableMapOf<String, Button>()
     private var selectedMarketCategory = "Todos"
     private var switchTab: ((Int) -> Unit)? = null
@@ -545,6 +547,15 @@ class MainActivity : Activity() {
             background = screenCard()
         }
         farmCard.addView(screenLabel("TU GRANJA", 12f, 0xFF71806B.toInt(), true))
+        homeBumpkinImage = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Tu Bumpkin de Sunflower Land"
+            visibility = View.GONE
+            setBackgroundColor(0xFF292238.toInt())
+        }
+        farmCard.addView(homeBumpkinImage, LinearLayout.LayoutParams(dp(96), dp(96)).apply {
+            bottomMargin = dp(8)
+        })
         homeFarmSummary = screenLabel("Conecta tu Farm ID para personalizar la aplicación.", 16f, 0xFF294B32.toInt(), true)
         farmCard.addView(homeFarmSummary)
         homeFarmIdInput = EditText(this).apply {
@@ -717,7 +728,7 @@ class MainActivity : Activity() {
             override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
                 val item = getItem(position) ?: return convertView ?: View(this@MainActivity)
                 val card: LinearLayout
-                val icon: TextView
+                val icon: ImageView
                 val details: LinearLayout
                 val title: TextView
                 val metrics: TextView
@@ -730,8 +741,11 @@ class MainActivity : Activity() {
                         background = screenCard()
                         minimumHeight = dp(88)
                     }
-                    icon = screenLabel("", 22f, 0xFF294B32.toInt())
-                    card.addView(icon, LinearLayout.LayoutParams(dp(42), -2))
+                    icon = ImageView(this@MainActivity).apply {
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        contentDescription = item.name
+                    }
+                    card.addView(icon, LinearLayout.LayoutParams(dp(42), dp(42)))
                     details = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
                     title = screenLabel("", 14f, 0xFF294B32.toInt(), true)
                     metrics = screenLabel("", 11f, 0xFF71806B.toInt())
@@ -743,14 +757,19 @@ class MainActivity : Activity() {
                 } else {
                     card = convertView as LinearLayout
                     val views = card.tag as Array<*>
-                    icon = views[0] as TextView
+                    icon = views[0] as ImageView
                     title = views[1] as TextView
                     metrics = views[2] as TextView
                     meta = views[3] as TextView
                 }
-                val drawable = cropIcon(item.name)
-                icon.text = if (drawable == null) "•" else ""
-                icon.setCompoundDrawables(drawable, null, null, null)
+                val fallbackIcon = cropIcon(item.name)
+                OfficialSflAssets.loadImage(
+                    this@MainActivity,
+                    OfficialSflAssets.marketplaceImageUrl(this@MainActivity, item),
+                    icon,
+                    fallbackIcon,
+                    72
+                )
                 title.text = item.name
                 metrics.text = item.referencePrice?.let { fmt(it) + " FLOWERS$" } ?: "Precio no disponible"
                 meta.text = item.category.title + "  ·  " + item.key
@@ -782,6 +801,15 @@ class MainActivity : Activity() {
         }
         body.addView(screenLabel("TU GRANJA", 24f, 0xFF294B32.toInt(), true))
         body.addView(screenLabel("Introduce el Farm ID que aparece en tu perfil de Sunflower Land. No necesitas introducir tu API key aquí.", 12f, 0xFF71806B.toInt()))
+        farmBumpkinImage = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Bumpkin de la granja conectada"
+            visibility = View.GONE
+            setBackgroundColor(0xFF292238.toInt())
+        }
+        body.addView(farmBumpkinImage, LinearLayout.LayoutParams(dp(120), dp(120)).apply {
+            bottomMargin = dp(10)
+        })
         farmIdInput = EditText(this).apply {
             hint = "Ej. 12345"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
@@ -854,6 +882,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     farmStatusLabel.text = "Granja conectada correctamente."
                     farmSummaryLabel.text = describeFarm(response, farmId)
+                    showBumpkinAvatar(response, farmId)
                     homeFarmSummary.text = "Granja conectada · ID #" + farmId
                     if (::homeFarmIdInput.isInitialized) homeFarmIdInput.setText(farmId)
                     if (::farmIdInput.isInitialized) farmIdInput.setText(farmId)
@@ -868,6 +897,18 @@ class MainActivity : Activity() {
                 connection?.disconnect()
             }
         }.start()
+    }
+
+    private fun showBumpkinAvatar(response: org.json.JSONObject, farmId: String) {
+        val imageUrl = OfficialSflAssets.bumpkinImageUrl(this, response)
+        if (::homeBumpkinImage.isInitialized) {
+            homeBumpkinImage.visibility = if (imageUrl == null) View.GONE else View.VISIBLE
+            OfficialSflAssets.loadImage(this, imageUrl, homeBumpkinImage, null, 128)
+        }
+        if (::farmBumpkinImage.isInitialized) {
+            farmBumpkinImage.visibility = if (imageUrl == null) View.GONE else View.VISIBLE
+            OfficialSflAssets.loadImage(this, imageUrl, farmBumpkinImage, null, 160)
+        }
     }
 
     private fun describeFarm(response: org.json.JSONObject, farmId: String): String {
@@ -890,10 +931,19 @@ class MainActivity : Activity() {
             farmStatusLabel.text = "Sin granja conectada."
             farmSummaryLabel.text = "Introduce tu Farm ID para consultar el perfil público de tu granja."
             if (::homeFarmSummary.isInitialized) homeFarmSummary.text = "Conecta tu Farm ID para personalizar la aplicación."
+            if (::homeBumpkinImage.isInitialized) {
+                homeBumpkinImage.setImageDrawable(null)
+                homeBumpkinImage.visibility = View.GONE
+            }
+            if (::farmBumpkinImage.isInitialized) {
+                farmBumpkinImage.setImageDrawable(null)
+                farmBumpkinImage.visibility = View.GONE
+            }
         } else if (!raw.isNullOrBlank()) {
             farmStatusLabel.text = "Granja conectada · #" + farmId
             val response = try { org.json.JSONObject(raw) } catch (_: Exception) { org.json.JSONObject() }
             farmSummaryLabel.text = describeFarm(response, farmId)
+            showBumpkinAvatar(response, farmId)
             if (::homeFarmSummary.isInitialized) homeFarmSummary.text = "Granja conectada · ID #" + farmId
         } else {
             farmStatusLabel.text = "Farm ID guardado · #" + farmId
