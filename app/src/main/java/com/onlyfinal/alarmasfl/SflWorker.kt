@@ -20,7 +20,7 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             val prices = if (source == "p2p") {
                 // Plaza se consulta desde nuestro Worker: evita que el teléfono
                 // dependa de VPN/proxies y mantiene la API key fuera del APK.
-                getPlazaPrices()
+                getPlazaPrices(prefs)
             } else {
                 val json = getJson(prefs)
                 val root = json.optJSONObject("data") ?: json
@@ -77,7 +77,7 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
         }
     }
 
-    private fun getPlazaPrices(): Map<String, Double> {
+    private fun getPlazaPrices(prefs: android.content.SharedPreferences): Map<String, Double> {
         var connection: HttpURLConnection? = null
         try {
             val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/prices/current"
@@ -94,6 +94,11 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             if (response.optString("market") != "p2p") throw IllegalStateException("La API devolvió un mercado distinto de Plaza")
             val sourcePrices = response.optJSONObject("prices")
                 ?: throw IllegalStateException("La API Plaza no contiene precios")
+            // El catálogo completo conserva la clave única de cada objeto para
+            // no mezclar artículos con nombres repetidos en el navegador de mercado.
+            response.optJSONArray("items")?.let { catalog ->
+                prefs.edit().putString("marketplace_catalog", catalog.toString()).apply()
+            }
             val prices = linkedMapOf<String, Double>()
             val keys = sourcePrices.keys()
             while (keys.hasNext()) {
