@@ -20,8 +20,8 @@ jobs:
       - name: Recuperar firma estable de desarrollo
         uses: actions/cache/restore@v4
         with:
-          path: ~/.android/debug.keystore
-          key: alarmasfl-debug-signing-v2
+          path: ${{ runner.temp }}/alarmasfl-debug.keystore
+          key: alarmasfl-debug-signing-v3
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -58,17 +58,20 @@ jobs:
       - name: Preparar firma estable si aún no existe
         run: |
           mkdir -p ~/.android
-          if [ ! -f ~/.android/debug.keystore ]; then
+          if [ -f "${{ runner.temp }}/alarmasfl-debug.keystore" ]; then
+            cp "${{ runner.temp }}/alarmasfl-debug.keystore" ~/.android/debug.keystore
+          else
             keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AlarmaSFL Development,O=OnlyFinal,C=CU"
+            cp ~/.android/debug.keystore "${{ runner.temp }}/alarmasfl-debug.keystore"
           fi
 
-      # La acción de restore/save separada es necesaria: cache@v4 guardaba
-      # el directorio antes de que keytool generara el keystore y cacheaba vacío.
+      # Se guarda en una ruta absoluta de runner.temp; "~" no se expande
+      # de forma fiable dentro de actions/cache.
       - name: Guardar firma estable
         uses: actions/cache/save@v4
         with:
-          path: ~/.android/debug.keystore
-          key: alarmasfl-debug-signing-v2
+          path: ${{ runner.temp }}/alarmasfl-debug.keystore
+          key: alarmasfl-debug-signing-v3
 
       - name: Compilar APK
         run: gradle assembleDebug --stacktrace
