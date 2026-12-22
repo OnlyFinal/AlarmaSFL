@@ -2,12 +2,18 @@ package com.onlyfinal.alarmasfl
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.Normalizer
 import java.util.Locale
 
 enum class MarketCategory(val title: String) {
-    RESOURCES("Recursos"),
+    CROP("Cultivo"),
+    FRUIT("Fruta"),
+    GREENHOUSE("Invernadero"),
+    ANIMAL("Animal"),
+    MATERIAL("Material"),
+    OTHER("Otro"),
     NFT("NFTs"),
-    OTHER("Otros")
+    UNCLASSIFIED("Sin clasificar")
 }
 
 data class MarketplaceItem(
@@ -22,17 +28,70 @@ data class MarketplaceItem(
 )
 
 object MarketplaceCatalog {
-    val categories = listOf("Todos", MarketCategory.RESOURCES.title, MarketCategory.NFT.title, MarketCategory.OTHER.title)
+    val categories = listOf(
+        "Todos",
+        MarketCategory.CROP.title,
+        MarketCategory.FRUIT.title,
+        MarketCategory.GREENHOUSE.title,
+        MarketCategory.ANIMAL.title,
+        MarketCategory.MATERIAL.title,
+        MarketCategory.OTHER.title,
+        MarketCategory.NFT.title,
+        MarketCategory.UNCLASSIFIED.title
+    )
 
-    private fun normalizedCollection(collection: String): String =
-        collection.trim().lowercase(Locale.ROOT)
+    private fun normalizeName(value: String): String = Normalizer.normalize(
+        value.lowercase(Locale.ROOT), Normalizer.Form.NFD
+    ).replace(Regex("\\p{M}+"), "")
+        .replace(Regex("[^a-z0-9]"), "")
 
-    // Classification comes only from the marketplace section shown in the
-    // user's screenshots/API collection prefix. Never infer by item name.
-    fun classify(collection: String): MarketCategory = when (normalizedCollection(collection)) {
-        "resources" -> MarketCategory.RESOURCES
-        "collectibles", "wearables", "utility" -> MarketCategory.NFT
-        else -> MarketCategory.OTHER
+    // This mapping contains only the 71 Resources the user classified.
+    // No item is assigned by visual appearance or inferred from its name.
+    private val resourceCategories: Map<String, MarketCategory> = buildMap {
+        val crops = listOf(
+            "Sunflower", "Potato", "Rhubarb", "Pumpkin", "Zucchini",
+            "Carrot", "Yam", "Cabbage", "Broccoli", "Soybean",
+            "Beetroot", "Pepper", "Cauliflower", "Parsnip", "Eggplant",
+            "Corn", "Onion", "Radish", "Wheat", "Turnip", "Kale",
+            "Artichoke", "Barley"
+        )
+        val fruits = listOf(
+            "Tomato", "Lemon", "Blueberry", "Orange", "Apple",
+            "Banana", "Celestine", "Lunara", "Duskberry"
+        )
+        val greenhouse = listOf("Grape", "Rice", "Olive")
+        val animals = listOf(
+            "Egg", "Feather", "Milk", "Leather", "Wool",
+            "Merino Wool", "Pig Bristles", "Truffle"
+        )
+        val materials = listOf(
+            "Wood", "Stone", "Iron", "Gold", "Crimstone", "Salt", "Obsidian"
+        )
+        val other = listOf(
+            "Honey", "Goblin Emblem", "Sunflorian Emblem", "Bumpkin Emblem",
+            "Nightshade Emblem", "Buffroot", "Chewed Bone", "Heart Leaf",
+            "Frost Pebble", "Wild Grass", "Ribbon", "Dewberry", "Moonfur",
+            "Capsule Bait", "Umbrella Bait", "Crimson Baitfish",
+            "Green Beetle", "Blue Beetle", "Pink Beetle", "Amber Beetle",
+            "CluckCoin"
+        )
+        crops.forEach { put(normalizeName(it), MarketCategory.CROP) }
+        fruits.forEach { put(normalizeName(it), MarketCategory.FRUIT) }
+        greenhouse.forEach { put(normalizeName(it), MarketCategory.GREENHOUSE) }
+        animals.forEach { put(normalizeName(it), MarketCategory.ANIMAL) }
+        materials.forEach { put(normalizeName(it), MarketCategory.MATERIAL) }
+        other.forEach { put(normalizeName(it), MarketCategory.OTHER) }
+    }
+
+    // The collection prefix is the source of truth for Resources vs NFTs.
+    // Names are used only to apply the user's explicit subcategory choices
+    // within Resources.
+    fun classify(collection: String, name: String): MarketCategory {
+        return when (collection.trim().lowercase(Locale.ROOT)) {
+            "resources" -> resourceCategories[normalizeName(name)] ?: MarketCategory.UNCLASSIFIED
+            "collectibles", "wearables", "utility" -> MarketCategory.NFT
+            else -> MarketCategory.UNCLASSIFIED
+        }
     }
 
     fun read(json: String): List<MarketplaceItem> {
@@ -51,18 +110,22 @@ object MarketplaceCatalog {
                 bestOffer = item.numberOrNull("bestOffer"),
                 latest = item.numberOrNull("latest"),
                 referencePrice = item.numberOrNull("referencePrice"),
-                category = classify(collection)
+                category = classify(collection, name)
             )
         }
         return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
     }
 
-    // Sequence's legacy endpoint does not expose the collection/group used in
-    // the screenshots, so keep those entries explicitly under "Otros".
+    // Sequence does not expose the same collection metadata. Only the exact
+    // names explicitly classified above receive a category; the rest remain
+    // visible under "Sin clasificar".
     fun fromLegacyPrices(prices: Map<String, Double>): List<MarketplaceItem> =
         prices.map { (name, price) ->
-            MarketplaceItem(name, name, "", price, null, null, price, MarketCategory.OTHER)
-        }.sortedBy { it.name.lowercase(Locale.ROOT) }
+            MarketplaceItem(
+                name, name, "", price, null, null, price,
+                resourceCategories[normalizeName(name)] ?: MarketCategory.UNCLASSIFIED
+            )
+        }.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
 
     private fun JSONObject.numberOrNull(name: String): Double? {
         if (!has(name) || isNull(name)) return null
