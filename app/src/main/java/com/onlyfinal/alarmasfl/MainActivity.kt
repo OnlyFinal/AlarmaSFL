@@ -703,17 +703,33 @@ class MainActivity : Activity() {
 
     private fun refreshMarketItems() {
         if (!::marketList.isInitialized) return
-        val marketItems = if (currentMarket() == "p2p") {
+        val marketSource = currentMarket()
+        val marketItems = if (marketSource == "p2p") {
             val catalog = MarketplaceCatalog.read(prefs.getString("marketplace_catalog", "[]") ?: "[]")
-            if (catalog.isNotEmpty()) catalog else MarketplaceCatalog.fromLegacyPrices(
-                crops.associateWith { name ->
-                    prefs.getString(SflData.priceKey(currentMarket(), name), null)?.toDoubleOrNull() ?: Double.NaN
-                }.filterValues { it.isFinite() }
-            )
+            if (catalog.isNotEmpty()) {
+                catalog
+            } else {
+                // Do not leave Plaza blank while the Worker is missing its detailed items field.
+                // Rebuild the confirmed Resources list from the bundled official-ID manifest
+                // and attach prices already cached locally.
+                val resources = MarketplaceCatalog.fromOfficialResources(this).map { item ->
+                    item.copy(
+                        referencePrice = prefs.getString(SflData.priceKey("p2p", item.name), null)
+                            ?.toDoubleOrNull()
+                    )
+                }
+                val resourceNames = resources.map { it.name.lowercase(java.util.Locale.ROOT) }.toSet()
+                val extraPrices = crops.filterNot { it.lowercase(java.util.Locale.ROOT) in resourceNames }
+                    .associateWith { name ->
+                        prefs.getString(SflData.priceKey("p2p", name), null)?.toDoubleOrNull() ?: Double.NaN
+                    }.filterValues { it.isFinite() }
+                (resources + MarketplaceCatalog.fromLegacyPrices(extraPrices, unknownAsNft = true))
+                    .sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(java.util.Locale.ROOT) }))
+            }
         } else {
             MarketplaceCatalog.fromLegacyPrices(
                 crops.associateWith { name ->
-                    prefs.getString(SflData.priceKey(currentMarket(), name), null)?.toDoubleOrNull() ?: Double.NaN
+                    prefs.getString(SflData.priceKey(marketSource, name), null)?.toDoubleOrNull() ?: Double.NaN
                 }.filterValues { it.isFinite() }
             )
         }
