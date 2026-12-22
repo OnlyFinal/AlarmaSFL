@@ -566,10 +566,7 @@ class MainActivity : Activity() {
                 val message = buildString {
                     append("Categoría: ").append(item.category.title).append("\\n")
                     append("Clave: ").append(item.key).append("\\n")
-                    item.floor?.let { append("Floor: ").append(fmt(it)).append(" FLOWER\\n") }
-                    item.bestOffer?.let { append("Mejor oferta: ").append(fmt(it)).append(" FLOWER\\n") }
-                    item.latest?.let { append("Última venta: ").append(fmt(it)).append(" FLOWER\\n") }
-                    item.referencePrice?.let { append("Precio de referencia: ").append(fmt(it)).append(" FLOWER") }
+                    item.referencePrice?.let { append(fmt(it)).append(" FLOWERS$") }
                 }
                 android.app.AlertDialog.Builder(this@MainActivity)
                     .setTitle(item.name).setMessage(message).setPositiveButton("Cerrar", null).show()
@@ -654,11 +651,7 @@ class MainActivity : Activity() {
                 icon.text = if (drawable == null) "•" else ""
                 icon.setCompoundDrawables(drawable, null, null, null)
                 title.text = item.name
-                val priceLines = mutableListOf<String>()
-                item.floor?.let { priceLines += "Floor: " + fmt(it) }
-                item.bestOffer?.let { priceLines += "Mejor oferta: " + fmt(it) }
-                if (priceLines.isEmpty()) item.referencePrice?.let { priceLines += "Precio ref.: " + fmt(it) }
-                metrics.text = priceLines.joinToString("  ·  ").ifBlank { "Sin precio disponible" }
+                metrics.text = item.referencePrice?.let { fmt(it) + " FLOWERS$" } ?: "Precio no disponible"
                 meta.text = item.category.title + "  ·  " + item.key
                 return card
             }
