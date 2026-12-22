@@ -126,6 +126,8 @@ def build_catalog() -> dict:
         "imageTemplates": {
             "erc1155": "https://sunflower-land.com/play/erc1155/images/{id}.webp",
             "wearable": "https://sunflower-land.com/src/assets/wearables/{id}.webp",
+            "bud": "https://buds.sunflower-land.com/small-nfts/{id}.webp",
+            "pet": "https://pets.sunflower-land.com/marketplace/{id}_animated.webp",
             "bumpkin": "https://animations.sunflower-land.com/bumpkin_image/0_v1_{tokenUri}/100",
         },
     }
