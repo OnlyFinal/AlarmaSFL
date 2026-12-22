@@ -67,9 +67,6 @@ class MainActivity : Activity() {
             "amberbeetle" to "beetleamber",
             "capsulebait" to "baitcapsule",
             "umbrellabait" to "baitumbrella",
-            // En el paquete actual estos dos sprites estaban asignados al revés.
-            "pigbristles" to "truffle",
-            "truffle" to "pigbristles",
             "crimsonbaitfish" to "baitcrimson",
             "sunflorianemblem" to "sunflorianemblem",
             "bumpkinemblem" to "bumpkinemblem"
