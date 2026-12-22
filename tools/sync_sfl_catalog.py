@@ -71,8 +71,8 @@ def extract_object(source: str, declaration: str) -> dict[str, int]:
     body = match.group(1)
     pairs: dict[str, int] = {}
     pattern = re.compile(
-        r'"((?:[^"\\]|\\.)+)"\s*:\s*(\d+)'
-        r"|^\s*([A-Za-z][A-Za-z0-9 _&.'’()\-]*)\s*:\s*(\d+)",
+        r'^\s*"((?:[^"\\]|\\.)+)"\s*:\s*(\d+)\s*,?'
+        r"|^\s*([A-Za-z][A-Za-z0-9 _&.'’()\-]*)\s*:\s*(\d+)\s*,?",
         re.MULTILINE,
     )
     for item in pattern.finditer(body):
