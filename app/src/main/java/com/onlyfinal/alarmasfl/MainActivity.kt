@@ -636,7 +636,8 @@ class MainActivity : Activity() {
                     title = screenLabel("", 14f, 0xFF294B32.toInt(), true)
                     metrics = screenLabel("", 11f, 0xFF71806B.toInt())
                     meta = screenLabel("", 9f, 0xFF8B927E.toInt())
-                    details.addView(title); details.addView(metrics); details.addView(meta)
+                    meta.visibility = View.GONE
+                    details.addView(title); details.addView(metrics)
                     card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
                     card.tag = arrayOf(icon, title, metrics, meta)
                 } else {
