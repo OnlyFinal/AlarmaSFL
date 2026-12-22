@@ -445,7 +445,7 @@ class MainActivity : Activity() {
         homeFarmIdInput = EditText(this).apply {
             hint = "Introduce tu Farm ID"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            singleLine()
+            setSingleLine(true)
             textSize = 15f
             setTextColor(0xFF263B2D.toInt())
             setHintTextColor(0xFF8B927E.toInt())
@@ -508,7 +508,7 @@ class MainActivity : Activity() {
         body.addView(screenLabel("Explora los objetos por categoría. Los precios se mantienen ligados a sus claves únicas.", 12f, 0xFF71806B.toInt()))
         marketSearch = EditText(this).apply {
             hint = "Buscar objeto..."
-            singleLine()
+            setSingleLine(true)
             textSize = 15f
             setTextColor(0xFF263B2D.toInt())
             setHintTextColor(0xFF8B927E.toInt())
@@ -654,7 +654,7 @@ class MainActivity : Activity() {
         farmIdInput = EditText(this).apply {
             hint = "Ej. 12345"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            singleLine()
+            setSingleLine(true)
             textSize = 17f
             setTextColor(0xFF263B2D.toInt())
             setHintTextColor(0xFF8B927E.toInt())
