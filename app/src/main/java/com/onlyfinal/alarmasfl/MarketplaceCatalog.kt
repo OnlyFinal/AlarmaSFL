@@ -84,25 +84,47 @@ object MarketplaceCatalog {
         other.forEach { put(normalizeName(it), MarketCategory.OTHER) }
     }
 
-    // The collection prefix is the source of truth for Resources vs NFTs.
-    // Names are used only to apply the user's explicit subcategory choices
-    // within Resources.
-    fun classify(collection: String, name: String): MarketCategory {
-        val source = collection.trim().lowercase(Locale.ROOT)
-        return if (source == "resources") {
-            // Solo los objetos de Resources usan las subdivisiones que confirmó el usuario.
-            // Un recurso nuevo sin clasificar permanece en "Sin clasificar".
-            resourceCategories[normalizeName(name)] ?: MarketCategory.UNCLASSIFIED
-        } else if (source.isNotBlank()) {
-            // En el catálogo de Marketplace, todo lo que no pertenece a Resources
-            // forma parte de NFTs; no se infieren subtipos por el nombre.
-            MarketCategory.NFT
-        } else {
-            MarketCategory.UNCLASSIFIED
+    private fun resourceCategoryForName(name: String): MarketCategory? {
+        val normalized = normalizeName(name)
+        return resourceCategories[normalized]
+            ?: if (normalized == "ruffroot") resourceCategories[normalizeName("Buffroot")] else null
+    }
+
+    fun tradeResourceNames(context: android.content.Context): Set<String> {
+        val root = try {
+            JSONObject(context.assets.open("sfl_official_catalog.json").bufferedReader().use { it.readText() })
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        val names = root.optJSONArray("tradeResources") ?: JSONArray()
+        return buildSet {
+            for (index in 0 until names.length()) {
+                val name = names.optString(index).trim()
+                if (name.isNotBlank()) add(normalizeName(name))
+            }
         }
     }
 
-    fun read(json: String): List<MarketplaceItem> {
+    // Sunflower Land's API uses the technical "collectibles" collection for both
+    // Resources and collectible NFTs. The official TRADE_LIMITS registry separates
+    // additional resources; only the 71 user-confirmed names receive subcategories.
+    fun classify(
+        collection: String,
+        name: String,
+        tradeResources: Set<String> = emptySet()
+    ): MarketCategory {
+        val source = collection.trim().lowercase(Locale.ROOT)
+        val resourceCategory = resourceCategoryForName(name)
+        return when {
+            source == "resources" -> resourceCategory ?: MarketCategory.UNCLASSIFIED
+            source == "collectibles" && resourceCategory != null -> resourceCategory
+            source == "collectibles" && normalizeName(name) in tradeResources -> MarketCategory.UNCLASSIFIED
+            source.isNotBlank() -> MarketCategory.NFT
+            else -> MarketCategory.UNCLASSIFIED
+        }
+    }
+
+    fun read(json: String, tradeResources: Set<String> = emptySet()): List<MarketplaceItem> {
         val array = try { JSONArray(json) } catch (_: Exception) { JSONArray() }
         val result = mutableListOf<MarketplaceItem>()
         for (index in 0 until array.length()) {
@@ -118,7 +140,7 @@ object MarketplaceCatalog {
                 bestOffer = item.numberOrNull("bestOffer"),
                 latest = item.numberOrNull("latest"),
                 referencePrice = item.numberOrNull("referencePrice"),
-                category = classify(collection, name),
+                category = classify(collection, name, tradeResources),
                 imageUrl = (item.optString("imageUrl").ifBlank { item.optString("image") }).trim()
                     .takeIf { it.startsWith("https://") || it.startsWith("http://") }
             )
@@ -135,13 +157,16 @@ object MarketplaceCatalog {
             JSONObject()
         }
         val resources = root.optJSONObject("resourceCategories") ?: JSONObject()
+        val inventory = root.optJSONObject("inventory") ?: JSONObject()
         val result = mutableListOf<MarketplaceItem>()
+        val knownResourceNames = mutableSetOf<String>()
         val keys = resources.keys()
         while (keys.hasNext()) {
             val name = keys.next()
             val info = resources.optJSONObject(name) ?: continue
             val id = info.optInt("inventoryId", -1)
             if (id <= 0) continue
+            knownResourceNames += normalizeName(name)
             val categoryName = info.optString("category")
             val category = MarketCategory.values().firstOrNull { it.title == categoryName }
                 ?: MarketCategory.UNCLASSIFIED
@@ -156,18 +181,45 @@ object MarketplaceCatalog {
                 category = category
             )
         }
+
+        // New official trade resources are surfaced without guessing a subcategory.
+        val tradeNames = root.optJSONArray("tradeResources") ?: JSONArray()
+        val inventoryKeys = inventory.keys().asSequence().associateBy { normalizeName(it) }
+        for (index in 0 until tradeNames.length()) {
+            val name = tradeNames.optString(index).trim()
+            val normalized = normalizeName(name)
+            if (name.isBlank() || resourceCategoryForName(name) != null || normalized in knownResourceNames) continue
+            val officialName = inventoryKeys[normalized] ?: continue
+            val id = inventory.optInt(officialName, -1)
+            if (id <= 0) continue
+            result += MarketplaceItem(
+                key = "resources-$id",
+                name = name,
+                collection = "resources",
+                floor = null,
+                bestOffer = null,
+                latest = null,
+                referencePrice = null,
+                category = MarketCategory.UNCLASSIFIED
+            )
+        }
         return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
     }
 
     // Legacy price-map fallback: in Plaza, every name outside Resources is an NFT
     // as explicitly confirmed by the user. Sequence keeps unknowns unclassified.
-    fun fromLegacyPrices(prices: Map<String, Double>, unknownAsNft: Boolean = false): List<MarketplaceItem> =
+    fun fromLegacyPrices(
+        prices: Map<String, Double>,
+        unknownAsNft: Boolean = false,
+        tradeResources: Set<String> = emptySet()
+    ): List<MarketplaceItem> =
         prices.map { (name, price) ->
-            MarketplaceItem(
-                name, name, "", price, null, null, price,
-                resourceCategories[normalizeName(name)]
-                    ?: if (unknownAsNft) MarketCategory.NFT else MarketCategory.UNCLASSIFIED
-            )
+            val resourceCategory = resourceCategoryForName(name)
+            val normalized = normalizeName(name)
+            val category = resourceCategory
+                ?: if (normalized in tradeResources) MarketCategory.UNCLASSIFIED
+                else if (unknownAsNft) MarketCategory.NFT else MarketCategory.UNCLASSIFIED
+            MarketplaceItem(name, name, "", price, null, null, price, category)
         }.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
 
     private fun JSONObject.numberOrNull(name: String): Double? {
