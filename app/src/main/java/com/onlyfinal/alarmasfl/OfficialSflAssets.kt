@@ -75,14 +75,26 @@ object OfficialSflAssets {
         val keyId = item.key.substringAfterLast('-').toIntOrNull()?.takeIf { it > 0 }
         val data = catalog(context)
 
-        if (source == "wearables") {
-            val wearableMap = data.optJSONObject("bumpkinWearables") ?: JSONObject()
-            val wearableId = keyId ?: findId(wearableMap, item.name)
-            return wearableId?.let {
-                "https://sunflower-land.com/play/wearables/images/$it.png"
+        when (source) {
+            "wearables" -> {
+                val wearableMap = data.optJSONObject("bumpkinWearables") ?: JSONObject()
+                val wearableId = keyId ?: findId(wearableMap, item.name)
+                return wearableId?.let {
+                    "https://sunflower-land.com/play/wearables/images/$it.png"
+                }
+            }
+            "buds" -> return keyId?.let {
+                "https://buds.sunflower-land.com/small-nfts/$it.webp"
+            }
+            "pets" -> return keyId?.let {
+                "https://pets.sunflower-land.com/marketplace/${it}_animated.webp"
+            }
+            "economies" -> return item.imageUrl?.takeIf {
+                it.startsWith("https://") || it.startsWith("http://")
             }
         }
 
+        // Collectibles (including Resources) use the official ERC-1155 sprites.
         val inventory = data.optJSONObject("inventory") ?: JSONObject()
         val itemId = keyId ?: findId(inventory, item.name)
         return itemId?.let {
