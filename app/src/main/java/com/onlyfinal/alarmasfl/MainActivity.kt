@@ -32,7 +32,7 @@ class MainActivity : Activity() {
     private lateinit var errorLabel: TextView
     private var crops: List<String> = listOf("Pepper", "Blueberry")
     private var updatingMarket = false
-    private lateinit var marketList: LinearLayout
+    private lateinit var marketList: ListView
     private lateinit var marketSearch: EditText
     private lateinit var farmIdInput: EditText
     private lateinit var farmStatusLabel: TextView
@@ -499,13 +499,15 @@ class MainActivity : Activity() {
     }
 
     private fun buildMarketPage(): View {
-        val scroll = ScrollView(this).apply { setBackgroundColor(0xFFF1E8D2.toInt()) }
-        val body = LinearLayout(this).apply {
+        // ListView fuera de ScrollView: recicla las filas y solo mantiene en memoria
+        // las tarjetas visibles, evitando construir todo el catálogo simultáneamente.
+        val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(28))
+            setBackgroundColor(0xFFF1E8D2.toInt())
+            setPadding(dp(16), dp(12), dp(16), 0)
         }
-        body.addView(screenLabel("MERCADO", 24f, 0xFF294B32.toInt(), true))
-        body.addView(screenLabel("Explora los objetos por categoría. Los precios se mantienen ligados a sus claves únicas.", 12f, 0xFF71806B.toInt()))
+        page.addView(screenLabel("MERCADO", 24f, 0xFF294B32.toInt(), true))
+        page.addView(screenLabel("Explora los objetos por categoría.", 12f, 0xFF71806B.toInt()))
         marketSearch = EditText(this).apply {
             hint = "Buscar objeto..."
             setSingleLine(true)
@@ -520,7 +522,9 @@ class MainActivity : Activity() {
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
         }
-        body.addView(marketSearch, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        page.addView(marketSearch, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(6); bottomMargin = dp(8)
+        })
 
         val categoryScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val categoryRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -543,12 +547,32 @@ class MainActivity : Activity() {
             })
         }
         categoryScroll.addView(categoryRow)
-        body.addView(categoryScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
-        marketList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        body.addView(marketList)
-        scroll.addView(body)
+        page.addView(categoryScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+
+        marketList = ListView(this).apply {
+            divider = android.graphics.drawable.ColorDrawable(0x00000000)
+            dividerHeight = dp(7)
+            cacheColorHint = 0x00000000
+            setBackgroundColor(0xFFF1E8D2.toInt())
+            clipToPadding = false
+            setPadding(0, dp(2), 0, dp(12))
+            onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
+                val item = adapter?.getItem(position) as? MarketplaceItem ?: return@OnItemClickListener
+                val message = buildString {
+                    append("Categoría: ").append(item.category.title).append("\\n")
+                    append("Clave: ").append(item.key).append("\\n")
+                    item.floor?.let { append("Floor: ").append(fmt(it)).append(" FLOWER\\n") }
+                    item.bestOffer?.let { append("Mejor oferta: ").append(fmt(it)).append(" FLOWER\\n") }
+                    item.latest?.let { append("Última venta: ").append(fmt(it)).append(" FLOWER\\n") }
+                    item.referencePrice?.let { append("Precio de referencia: ").append(fmt(it)).append(" FLOWER") }
+                }
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle(item.name).setMessage(message).setPositiveButton("Cerrar", null).show()
+            }
+        }
+        page.addView(marketList, LinearLayout.LayoutParams(-1, 0, 1f))
         updateMarketChips()
-        return scroll
+        return page
     }
 
     private fun updateMarketChips() {
@@ -581,65 +605,73 @@ class MainActivity : Activity() {
             )
         }
 
-        val query = if (::marketSearch.isInitialized) marketSearch.text.toString().trim().lowercase(java.util.Locale.ROOT) else ""
+        val query = marketSearch.text.toString().trim().lowercase(java.util.Locale.ROOT)
         val filtered = marketItems.filter { item ->
             (selectedMarketCategory == "Todos" || item.category.title == selectedMarketCategory) &&
                 (query.isBlank() || item.name.lowercase(java.util.Locale.ROOT).contains(query))
         }
-        marketList.removeAllViews()
-        if (filtered.isEmpty()) {
-            marketList.addView(screenLabel(
-                if (currentMarket() == "p2p" && marketItems.isEmpty())
-                    "El catálogo detallado todavía no está disponible. Actualiza los precios para descargarlo."
-                else "No hay objetos en esta categoría con ese filtro.",
-                13f, 0xFF71806B.toInt()
-            ))
-            return
-        }
 
-        filtered.forEach { item ->
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(12), dp(9), dp(12), dp(9))
-                background = screenCard()
-                isClickable = true
-                isFocusable = true
-            }
-            val icon = screenLabel("", 22f, 0xFF294B32.toInt())
-            val drawable = cropIcon(item.name)
-            if (drawable != null) {
-                icon.setCompoundDrawables(drawable, null, null, null)
-                icon.compoundDrawablePadding = dp(4)
-            } else {
-                icon.text = "•"
-            }
-            card.addView(icon, LinearLayout.LayoutParams(dp(42), -2))
-            val details = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            details.addView(screenLabel(item.name, 14f, 0xFF294B32.toInt(), true))
-            val metrics = mutableListOf<String>()
-            item.floor?.let { metrics += "Floor: " + fmt(it) }
-            item.bestOffer?.let { metrics += "Mejor oferta: " + fmt(it) }
-            if (metrics.isEmpty()) item.referencePrice?.let { metrics += "Precio ref.: " + fmt(it) }
-            details.addView(screenLabel(metrics.joinToString("  ·  ").ifBlank { "Sin precio disponible" }, 11f, 0xFF71806B.toInt()))
-            details.addView(screenLabel(item.category.title + "  ·  " + item.key, 9f, 0xFF8B927E.toInt()))
-            card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
-            card.setOnClickListener {
-                val message = buildString {
-                    append("Categoría: ").append(item.category.title).append("\n")
-                    append("Clave: ").append(item.key).append("\n")
-                    item.floor?.let { append("Floor: ").append(fmt(it)).append(" FLOWER\n") }
-                    item.bestOffer?.let { append("Mejor oferta: ").append(fmt(it)).append(" FLOWER\n") }
-                    item.latest?.let { append("Última venta: ").append(fmt(it)).append(" FLOWER\n") }
-                    item.referencePrice?.let { append("Precio de referencia: ").append(fmt(it)).append(" FLOWER") }
+        val adapter = object : ArrayAdapter<MarketplaceItem>(this, 0, filtered) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val item = getItem(position) ?: return convertView ?: View(this@MainActivity)
+                val card: LinearLayout
+                val icon: TextView
+                val details: LinearLayout
+                val title: TextView
+                val metrics: TextView
+                val meta: TextView
+                if (convertView == null) {
+                    card = LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(12), dp(9), dp(12), dp(9))
+                        background = screenCard()
+                        minimumHeight = dp(88)
+                    }
+                    icon = screenLabel("", 22f, 0xFF294B32.toInt())
+                    card.addView(icon, LinearLayout.LayoutParams(dp(42), -2))
+                    details = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
+                    title = screenLabel("", 14f, 0xFF294B32.toInt(), true)
+                    metrics = screenLabel("", 11f, 0xFF71806B.toInt())
+                    meta = screenLabel("", 9f, 0xFF8B927E.toInt())
+                    details.addView(title); details.addView(metrics); details.addView(meta)
+                    card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+                    card.tag = arrayOf(icon, title, metrics, meta)
+                } else {
+                    card = convertView as LinearLayout
+                    val views = card.tag as Array<*>
+                    icon = views[0] as TextView
+                    title = views[1] as TextView
+                    metrics = views[2] as TextView
+                    meta = views[3] as TextView
                 }
-                android.app.AlertDialog.Builder(this@MainActivity)
-                    .setTitle(item.name)
-                    .setMessage(message)
-                    .setPositiveButton("Cerrar", null)
-                    .show()
+                val drawable = cropIcon(item.name)
+                icon.text = if (drawable == null) "•" else ""
+                icon.setCompoundDrawables(drawable, null, null, null)
+                title.text = item.name
+                val priceLines = mutableListOf<String>()
+                item.floor?.let { priceLines += "Floor: " + fmt(it) }
+                item.bestOffer?.let { priceLines += "Mejor oferta: " + fmt(it) }
+                if (priceLines.isEmpty()) item.referencePrice?.let { priceLines += "Precio ref.: " + fmt(it) }
+                metrics.text = priceLines.joinToString("  ·  ").ifBlank { "Sin precio disponible" }
+                meta.text = item.category.title + "  ·  " + item.key
+                return card
             }
-            marketList.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) })
+        }
+        marketList.adapter = adapter
+        if (filtered.isEmpty()) {
+            // El estado vacío se presenta como una fila sencilla, sin inflar el catálogo.
+            marketList.emptyView = TextView(this).apply {
+                text = if (currentMarket() == "p2p" && marketItems.isEmpty())
+                    "El catálogo detallado todavía no está disponible. Actualiza los precios para descargarlo."
+                else "No hay objetos en esta categoría con ese filtro."
+                textSize = 13f
+                setTextColor(0xFF71806B.toInt())
+                gravity = Gravity.CENTER
+                setPadding(dp(20), dp(24), dp(20), dp(24))
+            }.also { (marketList.parent as? android.view.ViewGroup)?.addView(it) }
+        } else {
+            marketList.emptyView = null
         }
     }
 
