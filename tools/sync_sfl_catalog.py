@@ -125,7 +125,7 @@ def build_catalog() -> dict:
         "bumpkinSlots": BUMPKIN_SLOTS,
         "imageTemplates": {
             "erc1155": "https://sunflower-land.com/play/erc1155/images/{id}.webp",
-            "wearable": "https://sunflower-land.com/play/wearables/images/{id}.png",
+            "wearable": "https://sunflower-land.com/src/assets/wearables/{id}.webp",
             "bumpkin": "https://animations.sunflower-land.com/bumpkin_image/0_v1_{tokenUri}/100",
         },
     }
