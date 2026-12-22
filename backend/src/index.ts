@@ -24,6 +24,7 @@ type MarketplaceItem = {
   listingCount: NullableNumber;
   offerCount: NullableNumber;
   referencePrice: NullableNumber;
+  imageUrl: string | null;
 };
 
 const COMMUNITY_URL = "https://api.sunflower-land.com/community/data?type=marketplaceActivity";
@@ -160,6 +161,8 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
   // to the report's floor/best-offer statistics: those are not verified live
   // per-unit listing prices and caused values such as Pepper 800 to be shown.
   const referencePrice = latest;
+  const rawImage = getCaseInsensitive(market, "image") ?? getCaseInsensitive(item, "image");
+  const imageUrl = typeof rawImage === "string" ? rawImage.trim() || null : null;
 
   return {
     key: itemKey,
@@ -177,6 +180,7 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
     listingCount,
     offerCount,
     referencePrice,
+    imageUrl,
   };
 }
 
