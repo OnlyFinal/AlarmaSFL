@@ -119,7 +119,8 @@ object MarketplaceCatalog {
                 latest = item.numberOrNull("latest"),
                 referencePrice = item.numberOrNull("referencePrice"),
                 category = classify(collection, name),
-                imageUrl = item.optString("image").trim().takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                imageUrl = (item.optString("imageUrl").ifBlank { item.optString("image") }).trim()
+                    .takeIf { it.startsWith("https://") || it.startsWith("http://") }
             )
         }
         return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
