@@ -14,6 +14,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /**
  * Resolves official Sunflower Land item IDs to the game's own image endpoints.
@@ -30,6 +33,12 @@ object OfficialSflAssets {
 
     @Volatile
     private var cachedCatalog: JSONObject? = null
+
+    // Keep only two or three network decodes active at once on low-memory phones.
+    private val imageExecutor = ThreadPoolExecutor(
+        2, 3, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(32),
+        ThreadPoolExecutor.DiscardOldestPolicy()
+    )
 
     private val slotNames = listOf(
         "background", "body", "hair", "shirt", "pants", "shoes", "tool",
@@ -63,7 +72,7 @@ object OfficialSflAssets {
      */
     fun marketplaceImageUrl(context: Context, item: MarketplaceItem): String? {
         val source = item.collection.trim().lowercase(Locale.ROOT)
-        val keyId = item.key.substringAfterLast('-').toIntOrNull()
+        val keyId = item.key.substringAfterLast('-').toIntOrNull()?.takeIf { it > 0 }
         val data = catalog(context)
 
         if (source == "wearables") {
@@ -190,9 +199,10 @@ object OfficialSflAssets {
         val cached = File(directory, "$filename.img")
         val miss = File(directory, "$filename.miss")
 
-        Thread {
-            try {
-                if (cached.isFile && cached.length() > 0L) {
+        try {
+            imageExecutor.execute {
+                try {
+                    if (cached.isFile && cached.length() > 0L) {
                     val bitmap = decodeSampled(cached, maxSidePx)
                     if (bitmap != null) displayIfCurrent(safeContext, target, imageUrl, bitmap)
                     else cached.delete()
@@ -253,10 +263,13 @@ object OfficialSflAssets {
                 } finally {
                     connection?.disconnect()
                 }
-            } catch (_: Exception) {
-                try { miss.createNewFile() } catch (_: Exception) { }
+                } catch (_: Exception) {
+                    try { miss.createNewFile() } catch (_: Exception) { }
+                }
             }
-        }.start()
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // The queue is deliberately bounded; a recycled list row will request it again.
+        }
     }
 
     private fun displayIfCurrent(context: Context, target: ImageView, url: String, bitmap: Bitmap) {
