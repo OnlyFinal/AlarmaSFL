@@ -471,7 +471,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (url.pathname === "/v1/prices/history") return getPriceHistory(env, url);
   if (url.pathname === "/v1/marketplace/current") return getMarketplaceCurrent(env);
   if (url.pathname === "/v1/marketplace/history") return getMarketplaceHistory(env, url);
-  const farmMatch = url.pathname.match(/^\\/v1\\/farm\\/([0-9]{1,24})$/);
+  const farmMatch = url.pathname.match(/^\/v1\/farm\/([0-9]{1,24})$/);
   if (farmMatch) return getFarm(env, farmMatch[1]);
   return json({ error: "Not found" }, 404);
 }
