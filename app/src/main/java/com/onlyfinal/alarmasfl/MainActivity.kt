@@ -60,6 +60,11 @@ class MainActivity : Activity() {
             "blueberries" to "blueberry",
             "darkblueberries" to "darkblueberry",
             "redpepper" to "pepper",
+            "buffroot" to "ruffroot",
+            "greenbeetle" to "beetlegreen",
+            "bluebeetle" to "beetleblue",
+            "pinkbeetle" to "beetlepink",
+            "amberbeetle" to "beetleamber",
             "capsulebait" to "baitcapsule",
             "umbrellabait" to "baitumbrella",
             // En el paquete actual estos dos sprites estaban asignados al revés.
