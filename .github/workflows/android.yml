@@ -17,6 +17,9 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
+      - name: Sincronizar IDs oficiales de Sunflower Land
+        run: python3 tools/sync_sfl_catalog.py
+
       - name: Recuperar firma estable de desarrollo
         uses: actions/cache/restore@v4
         with:
