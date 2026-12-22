@@ -45,7 +45,7 @@ object MarketplaceCatalog {
         "sunflower", "potato", "rhubarb", "pumpkin", "zucchini", "carrot",
         "yam", "cabbage", "broccoli", "soybean", "beetroot", "pepper",
         "cauliflower", "parsnip", "eggplant", "corn", "onion", "radish",
-        "wheat", "turnip", "kale", "artichoke", "barley", "tomato", "rice"
+        "wheat", "turnip", "kale", "artichoke", "barley", "tomato", "rice", "buffroot"
     )
 
     private val fruitNames = setOf(
@@ -55,7 +55,7 @@ object MarketplaceCatalog {
 
     private val animalNames = setOf(
         "egg", "feather", "honey", "milk", "leather", "wool", "merino wool",
-        "pig bristles", "chewed bone"
+        "pig bristles", "chewed bone", "moonfur", "green beetle", "blue beetle", "pink beetle", "amber beetle"
     )
 
     private val fishingAndFlowerWords = listOf(
