@@ -155,7 +155,10 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
   const quantity = firstNumber([stats, item], ["quantity"]);
   const listingCount = firstNumber([market, item], ["listingCount", "listing_count"]);
   const offerCount = firstNumber([market, item], ["offerCount", "offer_count"]);
-  const referencePrice = floor ?? bestOffer ?? latest ?? low ?? high;
+  // Marketplace Activity is a daily activity report, not the live listings endpoint.
+  // Its latest value is the last completed sale in FLOWER; prefer it over
+  // the report's floor statistic, which was being mistaken for a live price.
+  const referencePrice = latest ?? floor ?? bestOffer ?? low ?? high;
 
   return {
     key: itemKey,
