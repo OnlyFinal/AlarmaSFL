@@ -343,10 +343,53 @@ class MainActivity : Activity() {
         (value * resources.displayMetrics.density).toInt()
 
     private fun buildNavigationShell(toolsRoot: LinearLayout) {
-        val shell = LinearLayout(this).apply {
+        val rootShell = FrameLayout(this).apply {
+            setBackgroundColor(0xFF171321.toInt())
+        }
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFFF1E8D2.toInt())
         }
+
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(4), dp(14), dp(4))
+            setBackgroundColor(0xFF1B1728.toInt())
+            elevation = dp(3).toFloat()
+        }
+        val menuButton = TextView(this).apply {
+            text = "☰"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFD987.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF33253A.toInt())
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), 0xFF9B7548.toInt())
+            }
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Abrir menú de navegación"
+        }
+        toolbar.addView(menuButton, LinearLayout.LayoutParams(dp(44), dp(42)).apply {
+            rightMargin = dp(12)
+        })
+
+        val sectionTitle = TextView(this).apply {
+            text = "INICIO"
+            textSize = 15f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFFFE7B0.toInt())
+            letterSpacing = 0.12f
+        }
+        toolbar.addView(sectionTitle, LinearLayout.LayoutParams(0, -2, 1f))
+        toolbar.addView(TextView(this).apply {
+            text = "🌻"
+            textSize = 21f
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(34), dp(42)))
+
         val pageHost = FrameLayout(this)
         val toolsPage = ScrollView(this).apply {
             setBackgroundColor(0xFFF1E8D2.toInt())
@@ -363,53 +406,110 @@ class MainActivity : Activity() {
             pageHost.addView(page, FrameLayout.LayoutParams(-1, -1))
         }
 
-        val nav = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(5), dp(6), dp(5), dp(6))
-            setBackgroundColor(0xFF294B32.toInt())
-            elevation = dp(8).toFloat()
+        content.addView(toolbar, LinearLayout.LayoutParams(-1, dp(54)))
+        content.addView(pageHost, LinearLayout.LayoutParams(-1, 0, 1f))
+        rootShell.addView(content, FrameLayout.LayoutParams(-1, -1))
+
+        // Menú lateral: ocupa el borde izquierdo y se abre desde el botón superior.
+        val drawerOverlay = FrameLayout(this).apply {
+            visibility = View.GONE
+            isClickable = true
         }
-        val labels = listOf("⌂\nInicio", "▤\nMercado", "♧\nGranja", "⚙\nHerramientas")
-        val navButtons = labels.mapIndexed { index, text ->
-            Button(this).apply {
-                this.text = text
-                textSize = 10f
-                isAllCaps = false
-                setTextColor(0xFFFFF8E9.toInt())
+        val scrim = View(this).apply {
+            setBackgroundColor(0x990A0810.toInt())
+            setOnClickListener { drawerOverlay.visibility = View.GONE }
+        }
+        drawerOverlay.addView(scrim, FrameLayout.LayoutParams(-1, -1))
+
+        val drawer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(18), dp(12), dp(18))
+            setBackgroundColor(0xFF1B1728.toInt())
+            elevation = dp(12).toFloat()
+            // Consume clicks inside the drawer instead of closing it through the scrim.
+            setOnClickListener { }
+        }
+        drawer.addView(TextView(this).apply {
+            text = "🌻  ALARMA SFL"
+            textSize = 20f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFFFD987.toInt())
+            letterSpacing = 0.08f
+            setPadding(dp(5), dp(8), dp(5), dp(3))
+        })
+        drawer.addView(TextView(this).apply {
+            text = "SUNFLOWER LAND"
+            textSize = 10f
+            setTextColor(0xFFB9A17A.toInt())
+            letterSpacing = 0.18f
+            setPadding(dp(7), 0, dp(5), dp(22))
+        })
+        val divider = View(this).apply { setBackgroundColor(0xFF8D6A43.toInt()) }
+        drawer.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            bottomMargin = dp(14)
+        })
+
+        val navTitles = listOf("Inicio", "Mercado", "Granja", "Herramientas")
+        val navMarks = listOf("⌂", "▤", "♧", "⚙")
+        val navButtons = navTitles.mapIndexed { index, title ->
+            val button = TextView(this).apply {
+                text = navMarks[index] + "     " + title
+                textSize = 15f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFFFE9BD.toInt())
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), 0, dp(10), 0)
+                isClickable = true
+                isFocusable = true
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(if (index == 0) 0xFF47764A.toInt() else 0xFF294B32.toInt())
-                    cornerRadius = dp(10).toFloat()
+                    setColor(0xFF302337.toInt())
+                    cornerRadius = dp(7).toFloat()
+                    setStroke(dp(1), 0xFF5B493F.toInt())
                 }
-                setPadding(dp(2), dp(4), dp(2), dp(4))
-                setOnClickListener { switchTab?.invoke(index) }
-                nav.addView(this, LinearLayout.LayoutParams(0, dp(52), 1f).apply {
-                    leftMargin = dp(3)
-                    rightMargin = dp(3)
-                })
             }
+            drawer.addView(button, LinearLayout.LayoutParams(-1, dp(50)).apply {
+                bottomMargin = dp(8)
+            })
+            button.setOnClickListener { switchTab?.invoke(index) }
+            button
         }
+        drawer.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        drawer.addView(TextView(this).apply {
+            text = "Menú de navegación"
+            textSize = 10f
+            setTextColor(0xFF95836C.toInt())
+            setPadding(dp(7), dp(8), dp(7), 0)
+        })
+
+        drawerOverlay.addView(drawer, FrameLayout.LayoutParams(dp(286), -1, Gravity.START))
+        rootShell.addView(drawerOverlay, FrameLayout.LayoutParams(-1, -1))
 
         switchTab = { index ->
             pages.forEachIndexed { pageIndex, page ->
                 page.visibility = if (pageIndex == index) View.VISIBLE else View.GONE
             }
+            sectionTitle.text = navTitles.getOrElse(index) { "INICIO" }.uppercase(java.util.Locale.ROOT)
             navButtons.forEachIndexed { buttonIndex, button ->
                 val selected = buttonIndex == index
                 button.background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(if (selected) 0xFF47764A.toInt() else 0xFF294B32.toInt())
-                    cornerRadius = dp(10).toFloat()
+                    setColor(if (selected) 0xFF63432F.toInt() else 0xFF302337.toInt())
+                    cornerRadius = dp(7).toFloat()
+                    setStroke(dp(1), if (selected) 0xFFD5A85F.toInt() else 0xFF5B493F.toInt())
                 }
-                button.alpha = if (selected) 1f else 0.78f
+                button.setTextColor(if (selected) 0xFFFFD987.toInt() else 0xFFFFE9BD.toInt())
             }
+            drawerOverlay.visibility = View.GONE
             if (index == 1) refreshMarketItems()
             if (index == 2) refreshFarmSummary()
         }
 
-        shell.addView(pageHost, LinearLayout.LayoutParams(-1, 0, 1f))
-        shell.addView(nav, LinearLayout.LayoutParams(-1, -2))
-        window.statusBarColor = 0xFF294B32.toInt()
-        window.navigationBarColor = 0xFF294B32.toInt()
-        setContentView(shell)
+        menuButton.setOnClickListener {
+            drawerOverlay.visibility = if (drawerOverlay.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+
+        window.statusBarColor = 0xFF171321.toInt()
+        window.navigationBarColor = 0xFF171321.toInt()
+        setContentView(rootShell)
         switchTab?.invoke(0)
         refreshMarketItems()
         refreshFarmSummary()
