@@ -87,10 +87,17 @@ object MarketplaceCatalog {
     // Names are used only to apply the user's explicit subcategory choices
     // within Resources.
     fun classify(collection: String, name: String): MarketCategory {
-        return when (collection.trim().lowercase(Locale.ROOT)) {
-            "resources" -> resourceCategories[normalizeName(name)] ?: MarketCategory.UNCLASSIFIED
-            "collectibles", "wearables", "utility" -> MarketCategory.NFT
-            else -> MarketCategory.UNCLASSIFIED
+        val source = collection.trim().lowercase(Locale.ROOT)
+        return if (source == "resources") {
+            // Solo los objetos de Resources usan las subdivisiones que confirmó el usuario.
+            // Un recurso nuevo sin clasificar permanece en "Sin clasificar".
+            resourceCategories[normalizeName(name)] ?: MarketCategory.UNCLASSIFIED
+        } else if (source.isNotBlank()) {
+            // En el catálogo de Marketplace, todo lo que no pertenece a Resources
+            // forma parte de NFTs; no se infieren subtipos por el nombre.
+            MarketCategory.NFT
+        } else {
+            MarketCategory.UNCLASSIFIED
         }
     }
 
