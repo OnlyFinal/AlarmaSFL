@@ -45,7 +45,7 @@ CATEGORIES = {
     ],
 }
 ALIASES = {"Buffroot": "Ruffroot", "Heart Leaf": "Heart leaf"}
-BUMPkin_SLOTS = [
+BUMPKIN_SLOTS = [
     "background", "body", "hair", "shirt", "pants", "shoes", "tool", "hat",
     "necklace", "secondaryTool", "coat", "onesie", "suit", "wings", "dress",
     "beard", "aura", "eyes", "mouth",
@@ -63,7 +63,7 @@ def fetch(path: str) -> str:
 
 def extract_object(source: str, declaration: str) -> dict[str, int]:
     match = re.search(
-        rf"export const {declaration}:[\\s\\S]*?=\\s*\\{{([\\s\\S]*?)\\n\\}};",
+        rf"export const {declaration}:[\s\S]*?=\s*\{{([\s\S]*?)\n\}};",
         source,
     )
     if not match:
@@ -71,8 +71,8 @@ def extract_object(source: str, declaration: str) -> dict[str, int]:
     body = match.group(1)
     pairs: dict[str, int] = {}
     pattern = re.compile(
-        r'"((?:[^"\\\\]|\\\\.)+)"\\s*:\\s*(\\d+)'
-        r'|^\\s*([A-Za-z][A-Za-z0-9 _&.\'’()\\-]*)\\s*:\\s*(\\d+)',
+        r'"((?:[^"\\]|\\.)+)"\s*:\s*(\d+)'
+        r"|^\s*([A-Za-z][A-Za-z0-9 _&.'’()\-]*)\s*:\s*(\d+)",
         re.MULTILINE,
     )
     for item in pattern.finditer(body):
@@ -122,7 +122,7 @@ def build_catalog() -> dict:
         "inventory": inventory,
         "bumpkinWearables": wearables,
         "resourceCategories": resources,
-        "bumpkinSlots": BUMPkin_SLOTS,
+        "bumpkinSlots": BUMPKIN_SLOTS,
         "imageTemplates": {
             "erc1155": "https://sunflower-land.com/play/erc1155/images/{id}.webp",
             "wearable": "https://sunflower-land.com/play/wearables/images/{id}.png",
