@@ -23,7 +23,7 @@ Proyecto Android Studio (Kotlin) que convierte la lógica de Alarma SFL en una a
 - Android/WorkManager no garantiza una ejecución exacta cada 15 minutos; Doze, ahorro de batería y fabricantes pueden retrasarla.
 - La frecuencia mínima estándar para trabajo periódico de WorkManager es 15 minutos. No equivale a la consulta de 5 minutos del HTML cuando la página está abierta.
 - Las notificaciones requieren permiso en Android 13 o posterior.
-- El acceso a la API depende de que `https://sfl.world/api/v1/prices` esté disponible desde la red del teléfono y conserve el formato de datos esperado.
+- Plaza (P2P) consulta nuestro Worker de Cloudflare, alimentado por la Community API oficial de Sunflower Land. Sequence conserva la fuente `sfl.world` actual y sigue dependiendo de su disponibilidad desde la red del teléfono.
 - Este proyecto es código fuente para compilar en Android Studio; no es un APK ya compilado.
 - Antes de usarlo para decisiones financieras, verifica los precios en la fuente oficial. No se garantiza que las alertas lleguen puntualmente.
 
