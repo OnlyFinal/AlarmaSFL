@@ -1,10 +1,14 @@
 # Alarma SFL — clasificación confirmada del mercado
 
-La categoría principal se determina por la colección de Marketplace que aparece en las capturas:
-- `resources` se presenta como Recursos.
-- `collectibles`, `wearables` y `utility` se presentan como NFTs (sección Power ups).
+La clasificación visible debe respetar las secciones de Sunflower Land que el usuario mostró:
+- Los 71 nombres confirmados abajo son Resources y conservan exactamente sus subdivisiones.
+- En el API oficial, Resources y otros objetos de la colección técnica `collectibles` comparten la misma colección. Por eso no se debe decidir Recursos/NFT únicamente con el prefijo técnico.
+- Los nombres exactos incluidos en la lista de Recursos reciben su categoría confirmada.
+- Otros nombres que aparezcan en el registro oficial `TRADE_LIMITS` pero no estén en los 71 confirmados quedan en `Sin clasificar`; no se les inventa una subcategoría.
+- Los demás objetos de Marketplace en `collectibles`, y los de `wearables`, `buds`, `pets` y `economies`, se muestran como NFTs.
+- Colecciones desconocidas o ausentes permanecen en `Sin clasificar`.
 
-La subdivisión de Recursos es exactamente la que indicó el usuario. No se debe inferir por el nombre o aspecto del objeto.
+## Recursos confirmados
 
 | Categoría | Cantidad | Objetos |
 |---|---:|---|
@@ -16,11 +20,10 @@ La subdivisión de Recursos es exactamente la que indicó el usuario. No se debe
 | Otro | 21 | Honey, Goblin Emblem, Sunflorian Emblem, Bumpkin Emblem, Nightshade Emblem, Buffroot, Chewed Bone, Heart Leaf, Frost Pebble, Wild Grass, Ribbon, Dewberry, Moonfur, Capsule Bait, Umbrella Bait, Crimson Baitfish, Green Beetle, Blue Beetle, Pink Beetle, Amber Beetle, CluckCoin |
 | **Total** | **71** | |
 
-Implementation rules:
-- Names are normalized only for exact matching (case/spacing/diacritics); no fuzzy or semantic classifier is used.
-- A `resources` item matching this list gets the exact user-assigned subcategory.
-- A resource not present in the confirmed 71-name list is shown under `Sin clasificar`; it is not silently assigned to `Otro`.
-- Objects in the Power ups collections remain NFTs regardless of whether their artwork/name resembles an animal or pet.
-- Unknown collections are shown under `Sin clasificar`, not guessed as Resources or NFTs.
-- The original item key is kept on every item to avoid mixing duplicate display names in price histories.
-- No object from Resources is removed because its name suggests a fish, flower, decoration, bait, animal or another item type.
+## Reglas de implementación
+
+- Matching exacto tras normalizar mayúsculas, espacios y diacríticos; no usar clasificación semántica ni fuzzy matching.
+- Los nombres canónicos oficiales pueden diferir ligeramente en formato: Buffroot se encuentra como Ruffroot y Heart Leaf como Heart leaf.
+- Mantener la clave de Marketplace original para evitar combinar historial o alarmas de objetos distintos con nombres repetidos.
+- No quitar un objeto de Resources por parecer pez, flor, decoración, cebo, animal u otra clase.
+- El sincronizador obtiene `KNOWN_IDS`, `ITEM_IDS` y `TRADE_LIMITS` del repositorio oficial. La lista de `TRADE_LIMITS` solo es un detector para conservar recursos comerciables nuevos en `Sin clasificar`; no cambia las 71 subdivisiones aprobadas.
