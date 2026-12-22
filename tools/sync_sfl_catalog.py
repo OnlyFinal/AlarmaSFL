@@ -17,6 +17,7 @@ BASE = "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/"
 SOURCES = {
     "inventory": "src/features/game/types/index.ts",
     "bumpkinWearables": "src/features/game/types/bumpkin.ts",
+    "tradeResources": "src/features/game/actions/tradeLimits.ts",
 }
 
 CATEGORIES = {
@@ -61,7 +62,7 @@ def fetch(path: str) -> str:
         return response.read().decode("utf-8")
 
 
-def extract_object(source: str, declaration: str) -> dict[str, int]:
+def extract_object(source: str, declaration: str, minimum_items: int = 100) -> dict[str, int]:
     match = re.search(
         rf"export const {declaration}:[\s\S]*?=\s*\{{([\s\S]*?)\n\}};",
         source,
@@ -79,7 +80,7 @@ def extract_object(source: str, declaration: str) -> dict[str, int]:
         name = (item.group(1) or item.group(3)).strip()
         value = int(item.group(2) or item.group(4))
         pairs[name] = value
-    if len(pairs) < 100:
+    if len(pairs) < minimum_items:
         raise ValueError(f"Catálogo {declaration} incompleto: {len(pairs)} entradas")
     return pairs
 
@@ -93,8 +94,10 @@ def normalize(value: str) -> str:
 def build_catalog() -> dict:
     inventory_source = fetch(SOURCES["inventory"])
     bumpkin_source = fetch(SOURCES["bumpkinWearables"])
+    trade_limits_source = fetch(SOURCES["tradeResources"])
     inventory = extract_object(inventory_source, "KNOWN_IDS")
     wearables = extract_object(bumpkin_source, "ITEM_IDS")
+    trade_resources = extract_object(trade_limits_source, "TRADE_LIMITS", minimum_items=50)
 
     inventory_by_normalized = {normalize(name): item_id for name, item_id in inventory.items()}
     resources = {}
@@ -121,6 +124,7 @@ def build_catalog() -> dict:
         },
         "inventory": inventory,
         "bumpkinWearables": wearables,
+        "tradeResources": list(trade_resources.keys()),
         "resourceCategories": resources,
         "bumpkinSlots": BUMPKIN_SLOTS,
         "imageTemplates": {
