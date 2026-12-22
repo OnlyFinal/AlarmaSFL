@@ -1,16 +1,26 @@
-# Alarma SFL — clasificación del catálogo de mercado
+# Alarma SFL — clasificación confirmada del mercado
 
-La clasificación se basa en la sección/filtro de Sunflower Land Marketplace que muestra las capturas aportadas por el usuario. No se deduce por el nombre, aspecto o tipo aparente del objeto.
+La categoría principal se determina por la colección de Marketplace que aparece en las capturas:
+- `resources` se presenta como Recursos.
+- `collectibles`, `wearables` y `utility` se presentan como NFTs (sección Power ups).
 
-| Sección visible en las capturas | Filtro del Marketplace | Categoría en Alarma SFL |
-|---|---|---|
-| Resources | `resources` | Recursos |
-| Power ups | `collectibles, wearables, utility` | NFTs |
-| Cualquier colección que no corresponda a esos filtros | Otra colección | Otros / pendiente de clasificación |
+La subdivisión de Recursos es exactamente la que indicó el usuario. No se debe inferir por el nombre o aspecto del objeto.
 
-Reglas:
-- Todo objeto que aparece mientras está seleccionado Resources se conserva como Recurso, incluso cuando su nombre sugiera flor, pez, animal, decoración, herramienta o cualquier otro tipo.
-- Todo objeto que aparece dentro de Power ups se conserva como NFT. No se crea una categoría de mascotas a partir de sus nombres.
-- No se excluye ningún objeto visible en las capturas por heurísticas de nombre.
-- Los objetos que no pertenecen a los dos filtros anteriores no se fuerzan dentro de Recursos o NFTs; se muestran en Otros hasta que se identifique su sección real.
-- Los datos y claves únicas de cada objeto se conservan para precios e historiales.
+| Categoría | Cantidad | Objetos |
+|---|---:|---|
+| Cultivo | 23 | Sunflower, Potato, Rhubarb, Pumpkin, Zucchini, Carrot, Yam, Cabbage, Broccoli, Soybean, Beetroot, Pepper, Cauliflower, Parsnip, Eggplant, Corn, Onion, Radish, Wheat, Turnip, Kale, Artichoke, Barley |
+| Fruta | 9 | Tomato, Lemon, Blueberry, Orange, Apple, Banana, Celestine, Lunara, Duskberry |
+| Invernadero | 3 | Grape, Rice, Olive |
+| Animal | 8 | Egg, Feather, Milk, Leather, Wool, Merino Wool, Pig Bristles, Truffle |
+| Material | 7 | Wood, Stone, Iron, Gold, Crimstone, Salt, Obsidian |
+| Otro | 21 | Honey, Goblin Emblem, Sunflorian Emblem, Bumpkin Emblem, Nightshade Emblem, Buffroot, Chewed Bone, Heart Leaf, Frost Pebble, Wild Grass, Ribbon, Dewberry, Moonfur, Capsule Bait, Umbrella Bait, Crimson Baitfish, Green Beetle, Blue Beetle, Pink Beetle, Amber Beetle, CluckCoin |
+| **Total** | **71** | |
+
+Implementation rules:
+- Names are normalized only for exact matching (case/spacing/diacritics); no fuzzy or semantic classifier is used.
+- A `resources` item matching this list gets the exact user-assigned subcategory.
+- A resource not present in the confirmed 71-name list is shown under `Sin clasificar`; it is not silently assigned to `Otro`.
+- Objects in the Power ups collections remain NFTs regardless of whether their artwork/name resembles an animal or pet.
+- Unknown collections are shown under `Sin clasificar`, not guessed as Resources or NFTs.
+- The original item key is kept on every item to avoid mixing duplicate display names in price histories.
+- No object from Resources is removed because its name suggests a fish, flower, decoration, bait, animal or another item type.
