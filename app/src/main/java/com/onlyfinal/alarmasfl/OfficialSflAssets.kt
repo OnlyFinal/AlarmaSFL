@@ -206,11 +206,11 @@ object OfficialSflAssets {
                     val bitmap = decodeSampled(cached, maxSidePx)
                     if (bitmap != null) displayIfCurrent(safeContext, target, imageUrl, bitmap)
                     else cached.delete()
-                    return@Thread
+                    return@execute
                 }
 
                 if (miss.isFile && System.currentTimeMillis() - miss.lastModified() < MISS_TTL_MS) {
-                    return@Thread
+                    return@execute
                 }
 
                 directory.mkdirs()
@@ -228,7 +228,7 @@ object OfficialSflAssets {
                     val contentType = connection.contentType.orEmpty().lowercase(Locale.ROOT)
                     if (code !in 200..299 || !contentType.startsWith("image/")) {
                         miss.createNewFile()
-                        return@Thread
+                        return@execute
                     }
 
                     val temporary = File(directory, "$filename.tmp")
