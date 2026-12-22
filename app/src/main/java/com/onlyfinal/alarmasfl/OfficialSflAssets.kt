@@ -80,7 +80,7 @@ object OfficialSflAssets {
                 val wearableMap = data.optJSONObject("bumpkinWearables") ?: JSONObject()
                 val wearableId = keyId ?: findId(wearableMap, item.name)
                 return wearableId?.let {
-                    "https://sunflower-land.com/play/wearables/images/$it.png"
+                    "https://sunflower-land.com/src/assets/wearables/$it.webp"
                 }
             }
             "buds" -> return keyId?.let {
