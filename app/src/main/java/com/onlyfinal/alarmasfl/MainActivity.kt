@@ -704,8 +704,12 @@ class MainActivity : Activity() {
     private fun refreshMarketItems() {
         if (!::marketList.isInitialized) return
         val marketSource = currentMarket()
+        val tradeResources = MarketplaceCatalog.tradeResourceNames(this)
         val marketItems = if (marketSource == "p2p") {
-            val catalog = MarketplaceCatalog.read(prefs.getString("marketplace_catalog", "[]") ?: "[]")
+            val catalog = MarketplaceCatalog.read(
+                prefs.getString("marketplace_catalog", "[]") ?: "[]",
+                tradeResources
+            )
             if (catalog.isNotEmpty()) {
                 catalog
             } else {
@@ -728,7 +732,11 @@ class MainActivity : Activity() {
                             prefs.getString(SflData.priceKey("p2p", name), null)?.toDoubleOrNull() ?: Double.NaN
                         }.filterValues { it.isFinite() }
                 } else emptyMap()
-                (resources + MarketplaceCatalog.fromLegacyPrices(extraPrices, unknownAsNft = true))
+                (resources + MarketplaceCatalog.fromLegacyPrices(
+                    extraPrices,
+                    unknownAsNft = true,
+                    tradeResources = tradeResources
+                ))
                     .sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(java.util.Locale.ROOT) }))
             }
         } else {
