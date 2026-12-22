@@ -284,7 +284,15 @@ async function getCurrentPrices(env: Env): Promise<Response> {
     const key = Object.prototype.hasOwnProperty.call(prices, item.name) ? item.key : item.name;
     prices[key] = item.referencePrice;
   }
-  return json({ market: "p2p", updated_at: row.captured_at, reference_metric: "floor → bestOffer → latest", prices });
+  return json({
+    market: "p2p",
+    updated_at: row.captured_at,
+    reference_metric: "floor → bestOffer → latest",
+    prices,
+    // Detailed catalogue is included for the Android category browser. Existing
+    // consumers can continue reading the same prices map without modification.
+    items,
+  });
 }
 
 async function getMarketplaceCurrent(env: Env): Promise<Response> {
@@ -403,6 +411,31 @@ async function getMarketplaceHistory(env: Env, url: URL): Promise<Response> {
   });
 }
 
+async function getFarm(env: Env, farmId: string): Promise<Response> {
+  const apiKey = env.SFL_COMMUNITY_API_KEY?.trim();
+  if (!apiKey) return json({ error: "Community API no configurada en el servidor" }, 503);
+
+  const response = await fetch(
+    "https://api.sunflower-land.com/community/farms/" + encodeURIComponent(farmId),
+    {
+      headers: {
+        accept: "application/json",
+        "user-agent": "AlarmaSFL/1.5",
+        "x-api-key": apiKey,
+      },
+      signal: AbortSignal.timeout(20000),
+    }
+  );
+
+  if (response.status === 401) return json({ error: "Community API rechazó la clave del servidor" }, 502);
+  if (response.status === 404) return json({ error: "No se encontró una granja con ese Farm ID" }, 404);
+  if (response.status === 429) return json({ error: "La Community API alcanzó su límite. Inténtalo más tarde." }, 429);
+  if (!response.ok) return json({ error: "Community API respondió HTTP " + response.status }, 502);
+
+  const payload: unknown = await response.json();
+  return json({ farm_id: farmId, source: "Sunflower Land Community API", data: payload });
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
     "access-control-allow-origin": "*",
@@ -438,6 +471,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (url.pathname === "/v1/prices/history") return getPriceHistory(env, url);
   if (url.pathname === "/v1/marketplace/current") return getMarketplaceCurrent(env);
   if (url.pathname === "/v1/marketplace/history") return getMarketplaceHistory(env, url);
+  const farmMatch = url.pathname.match(/^\\/v1\\/farm\\/([0-9]{1,24})$/);
+  if (farmMatch) return getFarm(env, farmMatch[1]);
   return json({ error: "Not found" }, 404);
 }
 
