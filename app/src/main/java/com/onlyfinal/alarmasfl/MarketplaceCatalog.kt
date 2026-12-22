@@ -206,6 +206,45 @@ object MarketplaceCatalog {
         return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
     }
 
+    // Complete offline fallback from the official inventory ID registry.
+    // Items outside the official trade-resource set are shown as collectibles/NFTs,
+    // even when the Worker has not yet delivered its detailed marketplace catalogue.
+    fun fromOfficialInventory(context: android.content.Context): List<MarketplaceItem> {
+        val root = try {
+            JSONObject(context.assets.open("sfl_official_catalog.json").bufferedReader().use { it.readText() })
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        val inventory = root.optJSONObject("inventory") ?: JSONObject()
+        val excluded = mutableSetOf<String>()
+        val tradeNames = root.optJSONArray("tradeResources") ?: JSONArray()
+        for (index in 0 until tradeNames.length()) {
+            tradeNames.optString(index).trim().takeIf { it.isNotBlank() }?.let { excluded += normalizeName(it) }
+        }
+        val resources = root.optJSONObject("resourceCategories") ?: JSONObject()
+        val resourceKeys = resources.keys()
+        while (resourceKeys.hasNext()) excluded += normalizeName(resourceKeys.next())
+
+        val result = mutableListOf<MarketplaceItem>()
+        val keys = inventory.keys()
+        while (keys.hasNext()) {
+            val name = keys.next().trim()
+            val id = inventory.optInt(name, -1)
+            if (name.isBlank() || id <= 0 || normalizeName(name) in excluded) continue
+            result += MarketplaceItem(
+                key = "collectibles-$id",
+                name = name,
+                collection = "collectibles",
+                floor = null,
+                bestOffer = null,
+                latest = null,
+                referencePrice = null,
+                category = MarketCategory.NFT
+            )
+        }
+        return result.sortedBy { it.name.lowercase(Locale.ROOT) }
+    }
+
     // Legacy price-map fallback: in Plaza, every name outside Resources is an NFT
     // as explicitly confirmed by the user. Sequence keeps unknowns unclassified.
     fun fromLegacyPrices(
