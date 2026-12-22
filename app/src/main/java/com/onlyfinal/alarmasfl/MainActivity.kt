@@ -38,6 +38,7 @@ class MainActivity : Activity() {
     private lateinit var farmStatusLabel: TextView
     private lateinit var farmSummaryLabel: TextView
     private lateinit var homeFarmSummary: TextView
+    private lateinit var homeFarmIdInput: EditText
     private val marketCategoryButtons = mutableMapOf<String, Button>()
     private var selectedMarketCategory = "Todos"
     private var switchTab: ((Int) -> Unit)? = null
@@ -441,10 +442,27 @@ class MainActivity : Activity() {
         farmCard.addView(screenLabel("TU GRANJA", 12f, 0xFF71806B.toInt(), true))
         homeFarmSummary = screenLabel("Conecta tu Farm ID para personalizar la aplicación.", 16f, 0xFF294B32.toInt(), true)
         farmCard.addView(homeFarmSummary)
+        homeFarmIdInput = EditText(this).apply {
+            hint = "Introduce tu Farm ID"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            singleLine()
+            textSize = 15f
+            setTextColor(0xFF263B2D.toInt())
+            setHintTextColor(0xFF8B927E.toInt())
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = screenCard()
+            setText(prefs.getString("farm_id", "") ?: "")
+        }
+        farmCard.addView(homeFarmIdInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         farmCard.addView(Button(this).apply {
-            text = "CONFIGURAR FARM ID"
+            text = "CONECTAR MI GRANJA"
             isAllCaps = false
-            setOnClickListener { switchTab?.invoke(2) }
+            setOnClickListener {
+                val id = homeFarmIdInput.text.toString().trim()
+                if (!id.matches(Regex("[0-9]{1,24}"))) {
+                    Toast.makeText(this@MainActivity, "Introduce un Farm ID numérico válido.", Toast.LENGTH_LONG).show()
+                } else connectFarm(id)
+            }
         })
         body.addView(farmCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
 
@@ -667,6 +685,7 @@ class MainActivity : Activity() {
             setOnClickListener {
                 prefs.edit().remove("farm_id").remove("farm_profile_json").remove("farm_profile_updated").apply()
                 farmIdInput.setText("")
+                if (::homeFarmIdInput.isInitialized) homeFarmIdInput.setText("")
                 refreshFarmSummary()
                 Toast.makeText(this@MainActivity, "Farm ID eliminado de este dispositivo.", Toast.LENGTH_SHORT).show()
             }
@@ -705,6 +724,8 @@ class MainActivity : Activity() {
                     farmStatusLabel.text = "Granja conectada correctamente."
                     farmSummaryLabel.text = describeFarm(response, farmId)
                     homeFarmSummary.text = "Granja conectada · ID #" + farmId
+                    if (::homeFarmIdInput.isInitialized) homeFarmIdInput.setText(farmId)
+                    if (::farmIdInput.isInitialized) farmIdInput.setText(farmId)
                     Toast.makeText(this, "Farm ID guardado en este dispositivo.", Toast.LENGTH_SHORT).show()
                 }
             } catch (error: Exception) {
@@ -750,6 +771,9 @@ class MainActivity : Activity() {
         }
         if (::farmIdInput.isInitialized && farmIdInput.text.isNullOrBlank() && farmId.isNotBlank()) {
             farmIdInput.setText(farmId)
+        }
+        if (::homeFarmIdInput.isInitialized && homeFarmIdInput.text.isNullOrBlank() && farmId.isNotBlank()) {
+            homeFarmIdInput.setText(farmId)
         }
     }
 
