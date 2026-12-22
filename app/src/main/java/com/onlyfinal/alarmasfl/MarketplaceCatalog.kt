@@ -24,7 +24,8 @@ data class MarketplaceItem(
     val bestOffer: Double?,
     val latest: Double?,
     val referencePrice: Double?,
-    val category: MarketCategory
+    val category: MarketCategory,
+    val imageUrl: String? = null
 )
 
 object MarketplaceCatalog {
@@ -117,7 +118,8 @@ object MarketplaceCatalog {
                 bestOffer = item.numberOrNull("bestOffer"),
                 latest = item.numberOrNull("latest"),
                 referencePrice = item.numberOrNull("referencePrice"),
-                category = classify(collection, name)
+                category = classify(collection, name),
+                imageUrl = item.optString("image").trim().takeIf { it.startsWith("https://") || it.startsWith("http://") }
             )
         }
         return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
