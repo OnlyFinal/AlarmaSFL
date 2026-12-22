@@ -115,7 +115,7 @@ object OfficialSflAssets {
             val value = findProperty(parts, slot) ?: continue
             val id = when (value) {
                 is Number -> value.toInt().takeIf { it > 0 }
-                is String -> findId(wearableMap, value)
+                is String -> value.toIntOrNull()?.takeIf { it > 0 } ?: findId(wearableMap, value)
                 else -> null
             }
             if (id != null) {
