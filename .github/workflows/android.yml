@@ -18,10 +18,10 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Recuperar firma estable de desarrollo
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.android/debug.keystore
-          key: alarmasfl-debug-signing-v1
+          key: alarmasfl-debug-signing-v2
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -61,6 +61,14 @@ jobs:
           if [ ! -f ~/.android/debug.keystore ]; then
             keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AlarmaSFL Development,O=OnlyFinal,C=CU"
           fi
+
+      # La acción de restore/save separada es necesaria: cache@v4 guardaba
+      # el directorio antes de que keytool generara el keystore y cacheaba vacío.
+      - name: Guardar firma estable
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: alarmasfl-debug-signing-v2
 
       - name: Compilar APK
         run: gradle assembleDebug --stacktrace
