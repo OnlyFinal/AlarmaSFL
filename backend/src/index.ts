@@ -362,15 +362,40 @@ async function getMarketplaceHistory(env: Env, url: URL): Promise<Response> {
   };
   const column = columns[metric];
   if (!column) return json({ error: "Métrica no válida" }, 400);
+
   const cutoff = Math.floor(Date.now() / 1000) - duration;
+
+  // Prefer the immutable marketplace key (e.g. collectibles-262). Display
+  // names can be repeated across collections and community economies; matching
+  // both key and name silently merges unrelated items into one chart.
+  const isMarketplaceKey = /^(?:[a-z][a-z0-9]*-)+\d+$/i.test(item);
+  let itemKey = item;
+  if (!isMarketplaceKey) {
+    const matches = await env.DB.prepare(
+      "SELECT DISTINCT item_key, item_name FROM marketplace_history WHERE item_name=? COLLATE NOCASE ORDER BY item_key"
+    ).bind(item).all<{ item_key: string; item_name: string }>();
+
+    if (matches.results.length > 1) {
+      return json({
+        error: "El nombre coincide con varios objetos del mercado. Usa la clave exacta del item.",
+        item,
+        matches: matches.results.map((row) => ({ key: row.item_key, name: row.item_name })),
+      }, 409);
+    }
+    if (matches.results.length === 0) {
+      return json({ error: "No hay historial para este objeto", item }, 404);
+    }
+    itemKey = matches.results[0].item_key;
+  }
+
   const sql = "SELECT captured_at, " + column + " AS value FROM marketplace_history " +
-    "WHERE (item_key=? COLLATE NOCASE OR item_name=? COLLATE NOCASE) AND captured_at>=? ORDER BY captured_at ASC";
-  const rows = await env.DB.prepare(sql).bind(item, item, cutoff)
+    "WHERE item_key=? COLLATE NOCASE AND captured_at>=? ORDER BY captured_at ASC";
+  const rows = await env.DB.prepare(sql).bind(itemKey, cutoff)
     .all<{ captured_at: number; value: number | null }>();
 
   return json({
     market: "p2p",
-    item,
+    item: itemKey,
     metric,
     range,
     points: rows.results.filter((row) => row.value !== null)
