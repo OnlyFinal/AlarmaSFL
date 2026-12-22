@@ -290,6 +290,7 @@ class MainActivity : Activity() {
                 saveMarket()
                 loadCrops()
                 refreshAlarmList()
+                refreshMarketItems()
             }
         }
 
