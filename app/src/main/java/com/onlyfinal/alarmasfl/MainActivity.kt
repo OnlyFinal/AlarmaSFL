@@ -712,17 +712,22 @@ class MainActivity : Activity() {
                 // Do not leave Plaza blank while the Worker is missing its detailed items field.
                 // Rebuild the confirmed Resources list from the bundled official-ID manifest
                 // and attach prices already cached locally.
+                val hasVerifiedPrices =
+                    prefs.getString("p2p_reference_metric", "") == "latest sale in FLOWER"
                 val resources = MarketplaceCatalog.fromOfficialResources(this).map { item ->
                     item.copy(
-                        referencePrice = prefs.getString(SflData.priceKey("p2p", item.name), null)
-                            ?.toDoubleOrNull()
+                        referencePrice = if (hasVerifiedPrices) {
+                            prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
+                        } else null
                     )
                 }
                 val resourceNames = resources.map { it.name.lowercase(java.util.Locale.ROOT) }.toSet()
-                val extraPrices = crops.filterNot { it.lowercase(java.util.Locale.ROOT) in resourceNames }
-                    .associateWith { name ->
-                        prefs.getString(SflData.priceKey("p2p", name), null)?.toDoubleOrNull() ?: Double.NaN
-                    }.filterValues { it.isFinite() }
+                val extraPrices = if (hasVerifiedPrices) {
+                    crops.filterNot { it.lowercase(java.util.Locale.ROOT) in resourceNames }
+                        .associateWith { name ->
+                            prefs.getString(SflData.priceKey("p2p", name), null)?.toDoubleOrNull() ?: Double.NaN
+                        }.filterValues { it.isFinite() }
+                } else emptyMap()
                 (resources + MarketplaceCatalog.fromLegacyPrices(extraPrices, unknownAsNft = true))
                     .sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(java.util.Locale.ROOT) }))
             }
