@@ -17,12 +17,18 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             val source = prefs.getString("source", "p2p") ?: "p2p"
             // Restaurar la ruta original que ya funcionaba: ambos mercados se
             // obtienen de sfl.world, con rutas alternativas solo si falla la directa.
-            val json = getJson(prefs)
-            val root = json.optJSONObject("data") ?: json
-            val market = findObject(root, source)
-                ?: root.optJSONObject(source)
-                ?: throw IllegalStateException("No se encontró el mercado ${source.uppercase()}")
-            val prices = linkedMapOf<String, Double>().also { collectPrices(market, it) }
+            val prices = if (source == "p2p") {
+                // Plaza se consulta desde nuestro Worker: evita que el teléfono
+                // dependa de VPN/proxies y mantiene la API key fuera del APK.
+                getPlazaPrices()
+            } else {
+                val json = getJson(prefs)
+                val root = json.optJSONObject("data") ?: json
+                val market = findObject(root, source)
+                    ?: root.optJSONObject(source)
+                    ?: throw IllegalStateException("No se encontró el mercado ${source.uppercase()}")
+                linkedMapOf<String, Double>().also { collectPrices(market, it) }
+            }
             if (prices.isEmpty()) throw IllegalStateException("La API no devolvió precios reconocibles para ${source.uppercase()}")
 
             val now = System.currentTimeMillis()
