@@ -92,6 +92,11 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             if (code !in 200..299) throw IllegalStateException("API Plaza respondió HTTP $code")
             val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             if (response.optString("market") != "p2p") throw IllegalStateException("La API devolvió un mercado distinto de Plaza")
+            val referenceMetric = response.optString("reference_metric", "")
+            prefs.edit().putString("p2p_reference_metric", referenceMetric).apply()
+            if (referenceMetric != "latest sale in FLOWER") {
+                throw IllegalStateException("El Worker todavía no publica la métrica de precios corregida; se bloquean los valores antiguos.")
+            }
             val sourcePrices = response.optJSONObject("prices")
                 ?: throw IllegalStateException("La API Plaza no contiene precios")
             // El catálogo completo conserva la clave única de cada objeto para
