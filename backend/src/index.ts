@@ -155,10 +155,11 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
   const quantity = firstNumber([stats, item], ["quantity"]);
   const listingCount = firstNumber([market, item], ["listingCount", "listing_count"]);
   const offerCount = firstNumber([market, item], ["offerCount", "offer_count"]);
-  // Marketplace Activity is a daily activity report, not the live listings endpoint.
-  // Its latest value is the last completed sale in FLOWER; prefer it over
-  // the report's floor statistic, which was being mistaken for a live price.
-  const referencePrice = latest ?? floor ?? bestOffer ?? low ?? high;
+  // Marketplace Activity is a daily trading report, not the live listings endpoint.
+  // Use its last completed sale as the displayed FLOWER price. Do not fall back
+  // to the report's floor/best-offer statistics: those are not verified live
+  // per-unit listing prices and caused values such as Pepper 800 to be shown.
+  const referencePrice = latest;
 
   return {
     key: itemKey,
@@ -290,7 +291,7 @@ async function getCurrentPrices(env: Env): Promise<Response> {
   return json({
     market: "p2p",
     updated_at: row.captured_at,
-    reference_metric: "floor → bestOffer → latest",
+    reference_metric: "latest sale in FLOWER",
     prices,
     // Detailed catalogue is included for the Android category browser. Existing
     // consumers can continue reading the same prices map without modification.
