@@ -123,14 +123,47 @@ object MarketplaceCatalog {
         return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
     }
 
-    // Sequence does not expose the same collection metadata. Only the exact
-    // names explicitly classified above receive a category; the rest remain
-    // visible under "Sin clasificar".
-    fun fromLegacyPrices(prices: Map<String, Double>): List<MarketplaceItem> =
+    // Offline fallback built from the official ID manifest packaged in the APK.
+    // The 71 names/categories remain the user's confirmed classification.
+    fun fromOfficialResources(context: android.content.Context): List<MarketplaceItem> {
+        val root = try {
+            JSONObject(context.assets.open("sfl_official_catalog.json").bufferedReader().use { it.readText() })
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        val resources = root.optJSONObject("resourceCategories") ?: JSONObject()
+        val result = mutableListOf<MarketplaceItem>()
+        val keys = resources.keys()
+        while (keys.hasNext()) {
+            val name = keys.next()
+            val info = resources.optJSONObject(name) ?: continue
+            val id = info.optInt("inventoryId", -1)
+            if (id <= 0) continue
+            val categoryName = info.optString("category")
+            val category = MarketCategory.values().firstOrNull { it.title == categoryName }
+                ?: MarketCategory.UNCLASSIFIED
+            result += MarketplaceItem(
+                key = "resources-$id",
+                name = name,
+                collection = "resources",
+                floor = null,
+                bestOffer = null,
+                latest = null,
+                referencePrice = null,
+                category = category
+            )
+        }
+        return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
+    }
+
+    // Legacy price-map fallback: in Plaza, every name outside Resources is an NFT
+    // as explicitly confirmed by the user. Sequence keeps unknowns unclassified.
+    fun fromLegacyPrices(prices: Map<String, Double>, unknownAsNft: Boolean = false): List<MarketplaceItem> =
         prices.map { (name, price) ->
             MarketplaceItem(
                 name, name, "", price, null, null, price,
-                resourceCategories[normalizeName(name)] ?: MarketCategory.UNCLASSIFIED
+                resourceCategories[normalizeName(name)]
+                    ?: if (unknownAsNft) MarketCategory.NFT else MarketCategory.UNCLASSIFIED
             )
         }.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
 
