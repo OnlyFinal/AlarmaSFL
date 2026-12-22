@@ -101,8 +101,11 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                 ?: throw IllegalStateException("La API Plaza no contiene precios")
             // El catálogo completo conserva la clave única de cada objeto para
             // no mezclar artículos con nombres repetidos en el navegador de mercado.
-            response.optJSONArray("items")?.let { catalog ->
-                prefs.edit().putString("marketplace_catalog", catalog.toString()).apply()
+            val detailedCatalog = response.optJSONArray("items")
+            if (detailedCatalog != null) {
+                prefs.edit().putString("marketplace_catalog", detailedCatalog.toString()).apply()
+            } else {
+                prefs.edit().remove("marketplace_catalog").apply()
             }
             val prices = linkedMapOf<String, Double>()
             val keys = sourcePrices.keys()
