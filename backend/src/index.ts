@@ -513,37 +513,30 @@ function buildLatestPriceMap(items: MarketplaceItem[]): Record<string, number> {
 }
 
 async function getCurrentPrices(env: Env): Promise<Response> {
+  const catalogue = await env.DB.prepare(
+    "SELECT captured_at, items_json FROM marketplace_state WHERE id=1"
+  ).first<{ captured_at: number; items_json: string }>();
 
-  let row = await env.DB.prepare(
-    "SELECT updated_at, prices_json FROM marketplace_price_state WHERE id=1"
-  ).first<{ updated_at: number; prices_json: string }>();
-
-  // One-time compatibility fill for databases that already have the catalogue
-  // but have not yet written the separated compact price cache.
-  if (!row) {
-    const catalogue = await env.DB.prepare(
-      "SELECT captured_at, items_json FROM marketplace_state WHERE id=1"
-    ).first<{ captured_at: number; items_json: string }>();
-    if (catalogue && catalogue.captured_at > 0) {
-      const items = JSON.parse(catalogue.items_json) as MarketplaceItem[];
-      const pricesJson = JSON.stringify(buildLatestPriceMap(items));
-      await env.DB.prepare(
-        "INSERT INTO marketplace_price_state (id, updated_at, prices_json) VALUES (1, ?, ?) " +
-        "ON CONFLICT(id) DO UPDATE SET updated_at=excluded.updated_at, prices_json=excluded.prices_json"
-      ).bind(catalogue.captured_at, pricesJson).run();
-      row = { updated_at: catalogue.captured_at, prices_json: pricesJson };
-    }
+  if (!catalogue || catalogue.captured_at <= 0) {
+    return json({ error: "Aún no hay catálogo de Marketplace Activity", reference_metric: "latest completed sale in FLOWER" }, 503);
   }
 
-  if (!row) return json({ error: "Aún no hay ventas completadas verificadas" }, 503);
-  const response = {
-    market: "p2p",
-    updated_at: row.updated_at,
-    reference_metric: "latest completed sale in FLOWER",
-    prices: JSON.parse(row.prices_json) as Record<string, number>,
-  };
+  const items = JSON.parse(catalogue.items_json) as MarketplaceItem[];
+  const prices = buildLatestPriceMap(items);
+  const latestSaleAt = items.reduce((latest, item) => {
+    const saleAt = numberValue(item.latestSaleAt);
+    return saleAt !== null && saleAt > latest ? saleAt : latest;
+  }, 0);
 
-  return json(response, 200, "public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400");
+  // Rebuild from verified sales on every read. The old compact cache may have
+  // floor values from earlier versions and is deliberately never used as fallback.
+  return json({
+    market: "p2p",
+    updated_at: latestSaleAt || catalogue.captured_at,
+    reference_metric: "latest completed sale in FLOWER",
+    price_count: Object.keys(prices).length,
+    prices,
+  }, 200, "public, max-age=60, stale-while-revalidate=300, stale-if-error=3600");
 }
 
 function marketplaceCatalogVersion(items: MarketplaceItem[]): string {
@@ -621,7 +614,7 @@ async function getPriceHistory(env: Env, url: URL): Promise<Response> {
       "SELECT price, captured_at FROM price_history WHERE market='p2p' AND crop=? AND captured_at>=? ORDER BY captured_at ASC"
     ).bind(crop, cutoff).all<{ price: number; captured_at: number }>(),
     env.DB.prepare(
-      "SELECT reference_price AS price, captured_at FROM marketplace_history " +
+      "SELECT latest AS price, captured_at FROM marketplace_history " +
       "WHERE (item_name=? COLLATE NOCASE OR item_key=? COLLATE NOCASE) AND captured_at>=? ORDER BY captured_at ASC"
     ).bind(crop, crop, cutoff).all<{ price: number; captured_at: number }>(),
   ]);
