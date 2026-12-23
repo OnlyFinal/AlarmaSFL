@@ -30,27 +30,25 @@ class SflWidgetProvider : AppWidgetProvider() {
             val market = p.getString("source", "p2p") ?: "p2p"
             v.setTextViewText(R.id.market, if (market == "seq") "Sequence" else "Plaza (P2P)")
             val updated = p.getLong("updated", 0L)
-            v.setTextViewText(R.id.updated, if (updated == 0L) "sin datos" else java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(updated)))
-            val crop1 = p.getString("widget_crop_1", "Pepper") ?: "Pepper"
-            val crop2 = p.getString("widget_crop_2", "Blueberry") ?: "Blueberry"
-            val period = p.getString("history_period", "24h") ?: "24h"
-            setItem(context, v, p, market, crop1, period, R.id.pepper_name, R.id.pepper_price, R.id.pepper_chart, R.id.pepper_status, Color.rgb(255,90,74))
-            setItem(context, v, p, market, crop2, period, R.id.blueberry_name, R.id.blueberry_price, R.id.blueberry_chart, R.id.blueberry_status, Color.rgb(108,140,255))
+            v.setTextViewText(R.id.updated, if (updated == 0L) "sin datos" else
+                java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(updated)))
+            val item = p.getString("widget_item", "Pepper") ?: "Pepper"
+            setItem(context, v, p, market, item, p.getString("history_period", "24h") ?: "24h")
             v.setTextViewText(R.id.widget_error, p.getString("last_error", "") ?: "")
             val intent = Intent(context, MainActivity::class.java)
-            val pi = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val pi = PendingIntent.getActivity(context, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             v.setOnClickPendingIntent(R.id.widget_root, pi)
             manager.updateAppWidget(id, v)
         }
 
         private fun setItem(context: Context, v: RemoteViews, p: android.content.SharedPreferences,
-                            market: String, name: String, period: String, nameId: Int, priceId: Int,
-                            chartId: Int, statusId: Int, color: Int) {
-            v.setTextViewText(nameId, name.uppercase())
+                            market: String, name: String, period: String) {
+            v.setTextViewText(R.id.item_name, name.uppercase())
             val key = SflData.priceKey(market, name)
             val price = p.getString(key, null)?.toDoubleOrNull()
                 ?: p.getString("${name}_price", null)?.toDoubleOrNull()
-            v.setTextViewText(priceId, price?.let { fmt(it) } ?: "--")
+            v.setTextViewText(R.id.item_price, price?.let { fmt(it) } ?: "--")
 
             val periodMs = when (period) {
                 "1h" -> 60L * 60L * 1000L
@@ -63,83 +61,118 @@ class SflWidgetProvider : AppWidgetProvider() {
                 ?: p.getString("${name}_history", "[]") ?: "[]"
             val history = try { JSONArray(historyRaw) } catch (_: Exception) { JSONArray() }
             val samples = (0 until history.length()).mapNotNull { i ->
-                val item = history.optJSONObject(i) ?: return@mapNotNull null
-                val t = item.optLong("t", 0L)
-                val value = item.optDouble("p", Double.NaN)
-                if (t > 0L && value.isFinite() && now - t <= periodMs) t to value else null
+                val sample = history.optJSONObject(i) ?: return@mapNotNull null
+                val time = sample.optLong("t", 0L)
+                val value = sample.optDouble("p", Double.NaN)
+                if (time > 0L && value.isFinite() && now - time <= periodMs) time to value else null
             }.sortedBy { it.first }
             val points = samples.map { it.second }
             val change = if (points.size > 1 && points.first() > 0.0)
                 (points.last() - points.first()) / points.first() * 100.0 else null
 
             val alarms = SflData.alarms(context)
-            val buys = mutableListOf<Double>()
-            val sells = mutableListOf<Double>()
+            val targets = mutableListOf<Double>()
+            var reachedBuy = false
+            var reachedSell = false
             for (i in 0 until alarms.length()) {
-                val a = alarms.optJSONObject(i) ?: continue
-                if (!a.optBoolean("enabled", true) ||
-                    !a.optString("crop").equals(name, true) ||
-                    a.optString("market", "p2p") != market) continue
-                val target = a.optDouble("target", Double.NaN)
+                val alarm = alarms.optJSONObject(i) ?: continue
+                if (!alarm.optBoolean("enabled", true) ||
+                    !alarm.optString("crop").equals(name, true) ||
+                    alarm.optString("market", "p2p") != market) continue
+                val target = alarm.optDouble("target", Double.NaN)
                 if (!target.isFinite()) continue
-                if (a.optString("kind") == "buy") buys.add(target) else sells.add(target)
+                targets.add(target)
+                if (price != null && alarm.optString("kind") == "buy" && price <= target) reachedBuy = true
+                if (price != null && alarm.optString("kind") == "sell" && price >= target) reachedSell = true
             }
-            val reachedBuy = price != null && buys.any { price <= it }
-            val reachedSell = price != null && sells.any { price >= it }
-            val closest = price?.let { current ->
-                (buys + sells).minByOrNull { kotlin.math.abs(it - current) }
+            val changeText = change?.let { "Variación: ${if (it >= 0) "+" else ""}${"%.2f".format(it)}%" }
+                ?: "Variación: sin datos suficientes"
+            val rangeText = if (points.isEmpty()) "Aún no hay historial para este objeto."
+                else "Mín. ${fmt(points.minOrNull()!!)}   ·   Máx. ${fmt(points.maxOrNull()!!)}"
+            val alarmText = when {
+                reachedBuy -> " · Objetivo de compra alcanzado"
+                reachedSell -> " · Objetivo de venta alcanzado"
+                else -> ""
             }
-            val changeText = change?.let { "Δ ${if (it >= 0) "+" else ""}${"%.2f".format(it)}%" } ?: "Δ --"
-            val rangeText = if (points.isEmpty()) "Sin historial" else "Mín ${fmt(points.minOrNull()!!)} · Máx ${fmt(points.maxOrNull()!!)}"
-            val targetText = when {
-                reachedBuy -> "COMPRA alcanzada"
-                reachedSell -> "VENTA alcanzada"
-                closest != null && price != null -> "Objetivo: ${fmt(closest)}"
-                else -> "Sin objetivos"
-            }
-            v.setTextViewText(statusId, "$changeText · $rangeText\n$targetText")
-            v.setImageViewBitmap(chartId, chart(points, color, buys + sells))
+            v.setTextViewText(R.id.item_status, changeText + "\n" + rangeText + alarmText)
+            v.setImageViewBitmap(R.id.item_chart, chart(points, Color.rgb(57, 112, 67), targets))
         }
 
-        private fun fmt(x: Double) = if (x >= 100) "%.1f".format(x) else if (x >= 1) "%.3f".format(x) else "%.4f".format(x)
+        private fun fmt(x: Double) = if (x >= 100) "%.1f".format(x)
+            else if (x >= 1) "%.3f".format(x) else "%.6f".format(x).trimEnd('0').trimEnd('.')
 
         private fun chart(points: List<Double>, color: Int, targets: List<Double>): Bitmap {
-            val w = 300; val h = 100
+            val w = 480
+            val h = 210
             val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val c = Canvas(b)
-            val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; strokeWidth = 4f; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
-            c.drawLine(0f, h-2f, w.toFloat(), h-2f, Paint().apply { this.color = Color.rgb(51,68,93); strokeWidth = 1f })
-            if (points.isNotEmpty()) {
-                var lo = points.minOrNull()!!; var hi = points.maxOrNull()!!
-                if (lo == hi) { lo *= 0.98; hi *= 1.02 }
-                val span = max(hi-lo, 0.000001)
-                val path = Path()
-                points.forEachIndexed { i, value ->
-                    val x = if (points.size == 1) w/2f else 4f + i.toFloat()/(points.size-1)*(w-8)
-                    val y = h-6f - ((value-lo)/span).toFloat()*(h-16)
-                    if (i == 0) path.moveTo(x,y) else path.lineTo(x,y)
-                }
-                c.drawPath(path, line)
-                val targetPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.argb(150, 220, 225, 235); strokeWidth = 1.5f; pathEffect = android.graphics.DashPathEffect(floatArrayOf(5f, 5f), 0f) }
-                targets.distinct().forEach { target ->
-                    if (target in lo..hi) {
-                        val y = h-6f - ((target-lo)/span).toFloat()*(h-16)
-                        c.drawLine(0f, y, w.toFloat(), y, targetPaint)
-                    }
+            val left = 54f
+            val right = w - 14f
+            val top = 12f
+            val bottom = h - 30f
+            val grid = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = Color.rgb(220, 215, 198)
+                strokeWidth = 1.5f
+            }
+            val axis = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = Color.rgb(113, 128, 107)
+                strokeWidth = 2f
+            }
+            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = Color.rgb(113, 128, 107)
+                textSize = 17f
+                typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            }
+            for (i in 0..4) {
+                val y = top + (bottom - top) * i / 4f
+                c.drawLine(left, y, right, y, grid)
+            }
+            c.drawLine(left, top, left, bottom, axis)
+            c.drawLine(left, bottom, right, bottom, axis)
+            c.drawText("INICIO", left, h - 7f, text)
+            val endLabel = "AHORA"
+            c.drawText(endLabel, right - text.measureText(endLabel), h - 7f, text)
+            if (points.isEmpty()) {
+                val empty = "Sin historial"
+                c.drawText(empty, (w - text.measureText(empty)) / 2f, (top + bottom) / 2f, text)
+                return b
+            }
+            var lo = points.minOrNull()!!
+            var hi = points.maxOrNull()!!
+            if (lo == hi) {
+                val pad = if (lo == 0.0) 0.000001 else kotlin.math.abs(lo) * 0.03
+                lo -= pad
+                hi += pad
+            }
+            val span = max(hi - lo, 0.000001)
+            val targetPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = Color.argb(145, 190, 112, 57)
+                strokeWidth = 2f
+                pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
+            }
+            targets.distinct().forEach { target ->
+                if (target in lo..hi) {
+                    val y = bottom - ((target - lo) / span).toFloat() * (bottom - top)
+                    c.drawLine(left, y, right, y, targetPaint)
                 }
             }
-            return b
-        }
-
-        private fun indicatorBitmap(value: Double, color: Int, mode: String): Bitmap {
-            val w = 300; val h = 100
-            val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            val c = Canvas(b)
-            val base = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.rgb(51,68,93); strokeWidth = 10f; strokeCap = Paint.Cap.ROUND }
-            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; strokeWidth = 10f; strokeCap = Paint.Cap.ROUND }
-            c.drawLine(12f, 50f, 288f, 50f, base)
-            val amount = (if (mode == "change") 50.0 + value.coerceIn(-50.0,50.0) else value).coerceIn(0.0,100.0)
-            c.drawLine(12f, 50f, 12f + 276f * amount.toFloat()/100f, 50f, fill)
+            val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                strokeWidth = 5f
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            val path = Path()
+            points.forEachIndexed { index, value ->
+                val x = if (points.size == 1) (left + right) / 2f
+                    else left + index.toFloat() / (points.size - 1) * (right - left)
+                val y = bottom - ((value - lo) / span).toFloat() * (bottom - top)
+                if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            c.drawPath(path, line)
+            val lastY = bottom - ((points.last() - lo) / span).toFloat() * (bottom - top)
+            c.drawCircle(right, lastY, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
             return b
         }
 
