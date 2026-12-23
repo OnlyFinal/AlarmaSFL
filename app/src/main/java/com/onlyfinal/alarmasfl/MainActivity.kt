@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private lateinit var homeFarmAssets: LinearLayout
     private lateinit var farmAssets: LinearLayout
     private lateinit var materialProfitSummary: TextView
+    private lateinit var cropGrowthSummary: TextView
     private lateinit var homeBumpkinImage: ImageView
     private lateinit var farmBumpkinImage: ImageView
     private val marketCategoryButtons = mutableMapOf<String, Button>()
@@ -115,6 +116,24 @@ class MainActivity : Activity() {
         val toolCoinCost: Int
     )
 
+    private data class CropGrowthReference(val name: String, val tier: String, val timeSeconds: Int, val availability: String = "Disponible")
+
+    private val cropGrowthReferences = listOf(
+        CropGrowthReference("Potato", "B", 300), CropGrowthReference("Pumpkin", "B", 1800),
+        CropGrowthReference("Rhubarb", "B", 600), CropGrowthReference("Sunflower", "B", 60), CropGrowthReference("Zucchini", "B", 1800),
+        CropGrowthReference("Beetroot", "M", 14400), CropGrowthReference("Broccoli", "M", 7200),
+        CropGrowthReference("Cabbage", "M", 7200), CropGrowthReference("Carrot", "M", 3600),
+        CropGrowthReference("Cauliflower", "M", 28800), CropGrowthReference("Pepper", "M", 14400),
+        CropGrowthReference("Soybean", "M", 10800), CropGrowthReference("Yam", "M", 3600),
+        CropGrowthReference("Parsnip", "M", 43200), CropGrowthReference("Saltwort", "M", 43200, "No disponible"),
+        CropGrowthReference("Artichoke", "A", 129600), CropGrowthReference("Barley", "A", 172800),
+        CropGrowthReference("Corn", "A", 72000), CropGrowthReference("Crystal Leaf", "A", 86400, "No disponible"),
+        CropGrowthReference("Eggplant", "A", 57600), CropGrowthReference("Kale", "A", 129600),
+        CropGrowthReference("Onion", "A", 72000), CropGrowthReference("Radish", "A", 86400),
+        CropGrowthReference("Turnip", "A", 86400), CropGrowthReference("Wheat", "A", 86400),
+        CropGrowthReference("Olive", "I", 158400, "Invernadero"), CropGrowthReference("Rice", "I", 115200, "Invernadero")
+    )
+
     private data class ToolReference(
         val name: String,
         val coinCost: Int,
@@ -134,8 +153,8 @@ class MainActivity : Activity() {
     )
 
     private val materialProfitReferences = listOf(
-        MaterialProfitReference("Madera", "Wood", 0.0107, 7200, 1.2, 19, 0.0, 250, "Axe", 20),
-        MaterialProfitReference("Piedra", "Stone", 0.0207, 14400, 2.2, 17, 0.0321, 130, "Pickaxe", 20),
+        MaterialProfitReference("Madera", "Wood", 0.0107, 6480, 1.2, 19, 0.0, 250, "Axe", 20),
+        MaterialProfitReference("Piedra", "Stone", 0.0207, 10080, 2.2, 17, 0.0321, 130, "Pickaxe", 20),
         MaterialProfitReference("Hierro", "Iron", 0.0701, 28800, 0.5, 10, 0.1035, 40, "Stone Pickaxe", 20),
         MaterialProfitReference("Oro", "Gold", 0.3, 86400, 1.0, 6, 0.3505, 12, "Iron Pickaxe", 80),
         MaterialProfitReference("Crimstone", "Crimstone", 0.696, 86400, 1.0, 2, 0.9, 7, "Gold Pickaxe", 100)
@@ -366,6 +385,12 @@ class MainActivity : Activity() {
         materialProfitSummary = label("", 12f, 0xFF334638.toInt())
         root.addView(materialProfitSummary)
         refreshMaterialProfitSummary()
+
+        root.addView(heading("8. CULTIVOS Y TIEMPOS BASE"))
+        root.addView(label("Clasificación confirmada por ti. Los precios se leen del catálogo P2P; los tiempos son base, sin potenciadores.", 11f, 0xFF71806B.toInt()))
+        cropGrowthSummary = label("", 12f, 0xFF334638.toInt())
+        root.addView(cropGrowthSummary)
+        refreshCropGrowthSummary()
 
         root.addView(heading("4. ALARMAS CONFIGURADAS"))
         alarmList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1175,6 +1200,8 @@ class MainActivity : Activity() {
                     showBumpkinAvatar(response, farmId)
                     if (::homeFarmAssets.isInitialized) renderFarmAssets(response, homeFarmAssets, farmId)
                     if (::farmAssets.isInitialized) renderFarmAssets(response, farmAssets, farmId)
+                    refreshMaterialProfitSummary()
+                    refreshCropGrowthSummary()
                     if (::homeFarmIdInput.isInitialized) homeFarmIdInput.setText(farmId)
                     if (::farmIdInput.isInitialized) farmIdInput.setText(farmId)
                     Toast.makeText(this, "Granja cargada correctamente.", Toast.LENGTH_SHORT).show()
@@ -1958,48 +1985,64 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
 
     private fun refreshMaterialProfitSummary() {
         if (!::materialProfitSummary.isInitialized) return
-        materialProfitSummary.text = materialProfitReferences.joinToString("\n\n") { reference ->
-            val currentPrice = findMaterialMarketItem(reference.marketName)?.let { marketPriceFor(it) }
-            val salePrice = currentPrice ?: reference.referencePrice
-            val priceText = currentPrice?.let { calcFmt(it) + " FLOWER (P2P actual)" }
-                ?: (calcFmt(reference.referencePrice) + " FLOWER (referencia de tu tabla)")
-            val fee = currentFarmSaleFee()
-            val netUnitPrice = fee?.let { salePrice * (1.0 - it.rate) }
-            val hours = reference.timeSeconds / 3600.0
+        val includeP2pCosts = prefs.getBoolean("material_include_p2p_costs", true)
+        val includeCoinCosts = prefs.getBoolean("material_include_tool_coins", true)
+        val fee = currentFarmSaleFee()
+        fun p2pPrice(name: String): Double? = findMaterialMarketItem(name)?.let { marketPriceFor(it) }
+        fun recipeCost(toolName: String): Pair<Double?, String> {
+            val recipe = when (toolName) {
+                "Axe" -> emptyList()
+                "Pickaxe" -> listOf("Wood" to 3.0)
+                "Stone Pickaxe" -> listOf("Wood" to 3.0, "Stone" to 5.0)
+                "Iron Pickaxe" -> listOf("Wood" to 3.0, "Iron" to 5.0)
+                "Gold Pickaxe" -> listOf("Wood" to 3.0, "Gold" to 3.0)
+                else -> emptyList()
+            }
+            if (recipe.isEmpty()) return 0.0 to "Ninguno"
+            var total = 0.0
+            val parts = mutableListOf<String>()
+            for ((resource, amount) in recipe) {
+                val price = p2pPrice(resource) ?: return null to "$amount $resource: precio API no disponible"
+                total += amount * price
+                parts += "$amount $resource × ${calcFmt(price)} = ${calcFmt(amount * price)}"
+            }
+            return total to parts.joinToString(" + ")
+        }
+        materialProfitSummary.text = materialProfitReferences.joinToString("\n\n") { ref ->
+            val currentPrice = p2pPrice(ref.marketName)
+            val salePrice = currentPrice ?: ref.referencePrice
+            val feeNet = fee?.let { salePrice * (1.0 - it.rate) }
+            val (recipeTotal, recipeDescription) = recipeCost(ref.toolName)
             buildString {
-                append(reference.name).append(" · Precio: ").append(priceText)
-                if (netUnitPrice != null) {
-                    append("\nVenta neta por unidad tras comisión de la granja: ").append(calcFmt(netUnitPrice)).append(" FLOWER")
-                } else {
-                    append("\nComisión: carga una granja para calcular el neto de venta")
-                }
-                append("\nTiempo: ").append(calcFmt(hours)).append(" h")
-                append(" · Multiplicador: x").append(calcFmt(reference.multiplier))
-                append(" · Nodos: ").append(reference.nodes)
-                append(" · Stock: ").append(reference.stock)
-                if (prefs.getBoolean("material_include_p2p_costs", true)) {
-                    append("\nCoste de recursos de herramienta (P2P): ").append(calcFmt(reference.p2pCost))
-                } else {
-                    append("\nCoste de recursos de herramienta (P2P): excluido")
-                }
-                if (prefs.getBoolean("material_include_tool_coins", true)) {
-                    append("\nHerramienta: ").append(reference.toolName)
-                    append(" · coste de recolección: ").append(reference.toolCoinCost).append(" Coins")
-                } else {
-                    append("\nCoste en Coins de ").append(reference.toolName).append(": excluido")
-                }
+                append(ref.name).append(" · P2P: ").append(currentPrice?.let { calcFmt(it) } ?: "sin precio API (ref. ${calcFmt(ref.referencePrice)})")
+                append("\nTiempo base: ").append(formatDurationMs(ref.timeSeconds * 1000.0))
+                append(" · x").append(calcFmt(ref.multiplier)).append(" · nodos ").append(ref.nodes).append(" · stock ").append(ref.stock)
+                append("\nVenta neta por unidad: ").append(feeNet?.let { calcFmt(it) + " FLOWER" } ?: "carga tu granja")
+                append("\nReceta de ").append(ref.toolName).append(": ").append(recipeDescription)
+                append("\nCoste P2P de receta por herramienta: ")
+                append(if (!includeP2pCosts) "excluido" else recipeTotal?.let { calcFmt(it) + " FLOWER" } ?: "no disponible en API")
+                append("\nCoins por herramienta: ")
+                append(if (includeCoinCosts) "${ref.toolCoinCost} Coins" else "excluido")
+                append("\n1 herramienta = 1 uso. El coste de receta se calcula con precios P2P actuales; las Coins se muestran aparte.")
             }
         } + "\n\nHERRAMIENTAS Y STOCK\n" + toolReferences.joinToString("\n") { tool ->
-            buildString {
-                append(tool.name).append(": ").append(tool.coinCost).append(" Coins")
-                append(" · Materiales: ").append(tool.extraMaterials)
-                append(" · Stock: ").append(tool.stock)
-                append(" · Reposición diaria: ")
-                append(if (tool.dailyRestock > 0) "+${tool.dailyRestock}" else "ninguna")
-                append(" · Recolecta: ").append(tool.gathers)
-                append(" · 1 uso")
-            }
+            "${tool.name}: ${tool.coinCost} Coins · Materiales: ${tool.extraMaterials} · Stock: ${tool.stock} · Reposición diaria: ${if (tool.dailyRestock > 0) "+${tool.dailyRestock}" else "ninguna"} · Recolecta: ${tool.gathers} · 1 uso"
         }
+    }
+
+    private fun refreshCropGrowthSummary() {
+        if (!::cropGrowthSummary.isInitialized) return
+        val fee = currentFarmSaleFee()
+        cropGrowthSummary.text = cropGrowthReferences.joinToString("\n") { crop ->
+            val price = findMaterialMarketItem(crop.name)?.let { marketPriceFor(it) }
+            val net = if (price != null && fee != null) price * (1.0 - fee.rate) else null
+            buildString {
+                append(crop.tier).append(" · ").append(crop.name).append(" — ").append(formatDurationMs(crop.timeSeconds * 1000.0))
+                append(" · ").append(crop.availability)
+                if (price != null) append(" · P2P ").append(calcFmt(price))
+                if (net != null) append(" · neto ").append(calcFmt(net))
+            }
+        } + "\n\nLos precios P2P se actualizan desde la API. El neto aplica la comisión de la granja; el beneficio total requiere cantidad cosechada y coste de adquisición por cultivo."
     }
 
     private fun findMaterialMarketItem(name: String): MarketplaceItem? {
@@ -2121,6 +2164,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         refreshMarketItems()
         refreshFarmSummary()
         refreshMaterialProfitSummary()
+        refreshCropGrowthSummary()
     }
 
     private data class FarmSaleFee(
