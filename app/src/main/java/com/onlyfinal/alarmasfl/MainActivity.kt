@@ -335,32 +335,36 @@ class MainActivity : Activity() {
                 } else if (fee != null) {
                     val netFactor = 1.0 - fee.rate
                     val quantity = investment / buyUnit
-                    val minimumSell = buyUnit / netFactor
                     details.append("1) Cantidad comprada = inversión ÷ precio de compra\n")
                     details.append(calcFmt(investment)).append(" ÷ ").append(calcFmt(buyUnit))
                         .append(" = ").append(calcFmt(quantity)).append(" unidades\n\n")
-                    details.append("2) Precio mínimo de venta = precio de compra ÷ (1 − comisión)\n")
-                    details.append(calcFmt(buyUnit)).append(" ÷ ").append(calcFmt(netFactor))
-                        .append(" = ").append(calcFmt(minimumSell)).append(" FLOWER/unidad\n\n")
-                    if (sellUnit == null || sellUnit <= 0.0) {
-                        details.append("No se introdujo precio de venta. Por eso solo se calcula la cantidad comprable y el precio mínimo para no perder.")
+                    if (netFactor <= 0.0) {
+                        details.append("La comisión es del 100%: el ingreso neto por venta sería 0. No existe un precio de equilibrio finito.")
                     } else {
-                        val grossRevenue = quantity * sellUnit
-                        val netRevenue = grossRevenue * netFactor
-                        val profit = netRevenue - investment
-                        val roi = profit / investment * 100.0
-                        details.append("3) Venta bruta = cantidad × precio de venta\n")
-                        details.append(calcFmt(quantity)).append(" × ").append(calcFmt(sellUnit))
-                            .append(" = ").append(calcFmt(grossRevenue)).append(" FLOWER\n\n")
-                        details.append("4) Venta neta = venta bruta × (1 − comisión)\n")
-                        details.append(calcFmt(grossRevenue)).append(" × ").append(calcFmt(netFactor))
-                            .append(" = ").append(calcFmt(netRevenue)).append(" FLOWER\n\n")
-                        details.append("5) Ganancia = venta neta − inversión\n")
-                        details.append(calcFmt(netRevenue)).append(" − ").append(calcFmt(investment))
-                            .append(" = ").append(calcFmt(profit)).append(" FLOWER\n\n")
-                        details.append("6) ROI = ganancia ÷ inversión × 100\n")
-                        details.append(calcFmt(profit)).append(" ÷ ").append(calcFmt(investment))
-                            .append(" × 100 = ").append("%.4f".format(java.util.Locale.US, roi)).append("%")
+                        val minimumSell = buyUnit / netFactor
+                        details.append("2) Precio mínimo de venta = precio de compra ÷ (1 − comisión)\n")
+                        details.append(calcFmt(buyUnit)).append(" ÷ ").append(calcFmt(netFactor))
+                            .append(" = ").append(calcFmt(minimumSell)).append(" FLOWER/unidad\n\n")
+                        if (sellUnit == null || sellUnit <= 0.0) {
+                            details.append("No se introdujo precio de venta. Por eso solo se calcula la cantidad comprable y el precio mínimo para no perder.")
+                        } else {
+                            val grossRevenue = quantity * sellUnit
+                            val netRevenue = grossRevenue * netFactor
+                            val profit = netRevenue - investment
+                            val roi = profit / investment * 100.0
+                            details.append("3) Venta bruta = cantidad × precio de venta\n")
+                            details.append(calcFmt(quantity)).append(" × ").append(calcFmt(sellUnit))
+                                .append(" = ").append(calcFmt(grossRevenue)).append(" FLOWER\n\n")
+                            details.append("4) Venta neta = venta bruta × (1 − comisión)\n")
+                            details.append(calcFmt(grossRevenue)).append(" × ").append(calcFmt(netFactor))
+                                .append(" = ").append(calcFmt(netRevenue)).append(" FLOWER\n\n")
+                            details.append("5) Ganancia = venta neta − inversión\n")
+                            details.append(calcFmt(netRevenue)).append(" − ").append(calcFmt(investment))
+                                .append(" = ").append(calcFmt(profit)).append(" FLOWER\n\n")
+                            details.append("6) ROI = ganancia ÷ inversión × 100\n")
+                            details.append(calcFmt(profit)).append(" ÷ ").append(calcFmt(investment))
+                                .append(" × 100 = ").append("%.4f".format(java.util.Locale.US, roi)).append("%")
+                        }
                     }
                 }
                 android.app.AlertDialog.Builder(this@MainActivity)
@@ -392,8 +396,11 @@ class MainActivity : Activity() {
                     minimumSellResult.text = "Precio mínimo de venta: --"
                 } else {
                 val quantity = investment / buyUnit
-                val minimumSell = buyUnit / netFactor
-                minimumSellResult.text = "Precio mínimo para no perder: " + calcFmt(minimumSell)
+                minimumSellResult.text = if (netFactor <= 0.0) {
+                    "No existe precio de equilibrio: comisión del 100%."
+                } else {
+                    "Precio mínimo para no perder: " + calcFmt(buyUnit / netFactor)
+                }
                 if (sellUnit == null || sellUnit <= 0.0) {
                     calculatorResult.text = "Cantidad comprable: " + calcFmt(quantity) + " unidades."
                 } else {
@@ -2139,7 +2146,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                     append("\nTotal de receta por herramienta: ").append(recipeTotal?.let { calcFmt(it) + " FLOWER" } ?: "no calculable: falta algún precio P2P")
                     append("\nCoste de herramienta: ").append(ref.toolCoinCost).append(" Coins; se mantiene separado de FLOWER y no se convierte.")
                     append("\nLos checks solo muestran u ocultan estos costes; aún no alteran una ganancia final.")
-                    append("\nRentabilidad por uso/hora/24 h: PENDIENTE. Falta confirmar la cantidad exacta recolectada por cada uso para no inventar producción.")
+                    append("\nRentabilidad por uso/hora/24 h: PENDIENTE. El cálculo todavía no tiene enlazada una cantidad de salida validada por uso de herramienta.")
                 }
             }
         } + "\n\nHERRAMIENTAS Y STOCK\n" + toolReferences.joinToString("\n") { tool ->
@@ -2168,6 +2175,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                     append("\nfloor(86 400 ÷ ").append(crop.timeSeconds).append(") = ").append(completeHarvests)
                     append("\nRitmo medio de ciclo continuo = 86 400 ÷ ").append(crop.timeSeconds)
                         .append(" = ").append(calcFmt(harvestEquivalent)).append(" cosechas equivalentes/24 h")
+                    append("\nPara la producción diaria continua se usa este promedio; floor solo cuenta las cosechas completas que terminan dentro de las primeras 24 h.")
                     if (price != null) {
                         append("\nPrecio neto unitario = precio P2P × (1 − comisión)")
                         if (fee != null) {
@@ -2180,7 +2188,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                         append("\nPrecio P2P: no disponible en el catálogo/API actual.")
                     }
                     append("\nFórmula objetivo de beneficio/24 h = (cosechas equivalentes × unidades por cosecha × precio neto) − (cosechas equivalentes × coste de siembra por cosecha).")
-                    append("\nBeneficio final: PENDIENTE. No se inventa la cantidad cosechada por parcela ni el coste de siembra si la API/catálogo no los aporta.")
+                    append("\nBeneficio final: PENDIENTE. Falta enlazar a esta fórmula las unidades reales por parcela/cosecha y el coste de siembra correspondiente.")
                 }
             }
         } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. En revisión se muestran tanto las cosechas completas de la primera ventana de 24 h como el promedio matemático de un ciclo continuo."
