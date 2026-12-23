@@ -9,3 +9,6 @@ crons = ["* * * * *"]
 binding = "DB"
 database_name = "alarmasfl-history"
 database_id = "6ed0fda9-1354-4102-b934-b013d18343e6"
+
+[cache]
+enabled = true
