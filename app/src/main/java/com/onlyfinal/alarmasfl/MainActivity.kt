@@ -845,6 +845,7 @@ class MainActivity : Activity() {
             }
             if (index == 3) refreshAlarmList()
             if (index == 4) refreshCropGrowthSummary()
+            if (index == 5) renderAnimalProgressionTable()
             if (index == 6) refreshMaterialProfitSummary()
             if (index == 8) updateCalculationAuditStatus()
         }
@@ -1181,8 +1182,8 @@ class MainActivity : Activity() {
                 setPadding(dp(13), dp(8), dp(13), dp(8))
                 setOnClickListener {
                     selectedAnimalIndex = index
-                    animalTableSortColumn = 0
-                    animalTableDescending = false
+                    animalTableSortColumn = 11
+                    animalTableDescending = true
                     renderAnimalProgressionTable()
                 }
             }
@@ -1789,7 +1790,7 @@ class MainActivity : Activity() {
                     metrics = views[2] as TextView
                     meta = views[3] as TextView
                 }
-                val fallbackIcon = cropIcon(item.name)
+                val fallbackIcon: android.graphics.drawable.Drawable? = null
                 OfficialSflAssets.loadImage(
                     this@MainActivity,
                     OfficialSflAssets.marketplaceImageUrl(this@MainActivity, item),
@@ -2656,9 +2657,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                             setBackgroundColor(0xFFFFFCF4.toInt())
                             minHeight = (48 * resources.displayMetrics.density).toInt()
                         }
-                        val icon = if (showIcons) cropIcon(value) else null
-                        setCompoundDrawables(icon, null, null, null)
-                        compoundDrawablePadding = (9 * resources.displayMetrics.density).toInt()
+                        // Icons are loaded only from official external game-art URLs in the screens that need them.
                     }
                 }
             }
@@ -2971,8 +2970,6 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                 text = "$crop · ${if (kind == "buy") "Compra ≤" else "Venta ≥"} ${fmt(target)}"
                 isChecked = alarm.optBoolean("enabled", true)
                 setTextColor(0xFF334638.toInt())
-                setCompoundDrawables(cropIcon(crop), null, null, null)
-                compoundDrawablePadding = (8 * resources.displayMetrics.density).toInt()
                 setOnCheckedChangeListener { _, checked ->
                     updateAlarm(id) { it.put("enabled", checked).put("armed", true) }
                 }
