@@ -1328,6 +1328,126 @@ class MainActivity : Activity() {
             animalTableSortColumn = column
             animalTableDescending = descending
         }
+        renderFarmAnimalRoster()
+    }
+
+
+    /** Adds every individual farm animal returned by the profile API, not just
+     * the four reference species used in the feeding/profitability calculator. */
+    private fun renderFarmAnimalRoster() {
+        if (!::animalProfitabilityContainer.isInitialized) return
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(12))
+            background = screenCard()
+        }
+        section.addView(screenLabel("TUS ANIMALES Y COLMENAS", 17f, 0xFFFFD987.toInt(), true))
+        val raw = prefs.getString("farm_profile_json", null)
+        if (raw.isNullOrBlank()) {
+            section.addView(screenLabel(
+                "Conecta tu granja para mostrar todos los animales y sus datos individuales.",
+                13f, 0xFFD0B991.toInt()
+            ))
+            animalProfitabilityContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(12)
+            })
+            return
+        }
+
+        val response = try { org.json.JSONObject(raw) } catch (_: Exception) { org.json.JSONObject() }
+        val farm = farmState(response)
+        var totalAnimals = 0
+        val buildings = listOf(
+            "Gallinero" to "henHouse",
+            "Granero · vacas y ovejas" to "barn",
+            "Porqueriza" to "pigpen"
+        )
+
+        buildings.forEach { (buildingLabel, buildingKey) ->
+            val building = farm.optJSONObject(buildingKey)
+            val animalMap = building?.optJSONObject("animals")
+            val animalIds = animalMap?.keys()?.asSequence()?.toList()?.sorted().orEmpty()
+            val level = farmNumber(building?.opt("level"))
+            val heading = buildingLabel + " · " + animalIds.size + " animales" +
+                (level?.let { " · nivel " + formatFarmNumber(it) } ?: "")
+            section.addView(screenLabel(heading, 14f, 0xFFD0B991.toInt(), true))
+            if (animalIds.isEmpty()) {
+                section.addView(screenLabel("Sin animales registrados o el perfil no incluye el detalle.", 12f, 0xFFD0B991.toInt()))
+            } else {
+                animalIds.forEach { animalId ->
+                    val animal = animalMap?.optJSONObject(animalId) ?: return@forEach
+                    totalAnimals++
+                    val rawType = animal.optString("type").takeIf { it.isNotBlank() } ?: "Animal"
+                    val name = when (rawType.lowercase(java.util.Locale.ROOT)) {
+                        "chicken", "hen", "gallina" -> "Gallina"
+                        "cow", "vaca" -> "Vaca"
+                        "sheep", "oveja" -> "Oveja"
+                        "pig", "cerdo" -> "Cerdo"
+                        else -> rawType
+                    }
+                    val details = mutableListOf<String>()
+                    animal.optString("state").takeIf { it.isNotBlank() }?.let { details += "Estado: " + it }
+                    farmNumber(animal.opt("experience"))?.let { details += "XP: " + formatFarmNumber(it) }
+                    farmNumber(animal.opt("baseDurationMs"))?.takeIf { it > 0.0 }?.let {
+                        details += "Ciclo: " + formatDurationMs(it)
+                    }
+                    animal.optJSONObject("feedBuff")?.optString("name")
+                        ?.takeIf { it.isNotBlank() }?.let { details += "Alimento: " + it }
+                    farmNumber(animal.optJSONObject("mud")?.opt("harvestsRemaining"))?.let {
+                        details += "Cargas de barro: " + formatFarmNumber(it)
+                    }
+
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(5), 0, dp(5))
+                    }
+                    val icon = ImageView(this).apply {
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        contentDescription = name
+                    }
+                    row.addView(icon, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                        marginEnd = dp(9)
+                    })
+                    OfficialSflAssets.loadImage(this, OfficialSflAssets.animalImageUrl(rawType), icon, null, 72)
+                    val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                    text.addView(screenLabel(name + " · #" + animalId, 14f, 0xFFFFEBD0.toInt(), true))
+                    text.addView(screenLabel(details.joinToString(" · ").ifBlank { "Datos individuales incompletos" }, 12f, 0xFFD0B991.toInt()))
+                    row.addView(text, LinearLayout.LayoutParams(0, -2, 1f))
+                    section.addView(row)
+                }
+            }
+        }
+
+        val beehives = farm.optJSONObject("beehives")
+        val hiveMap = beehives?.optJSONObject("hives") ?: beehives
+        val hiveIds = hiveMap?.keys()?.asSequence()?.toList()?.sorted().orEmpty()
+        section.addView(screenLabel("Abejas · " + hiveIds.size + " colmenas", 14f, 0xFFD0B991.toInt(), true))
+        if (hiveIds.isEmpty()) {
+            section.addView(screenLabel("Sin colmenas registradas.", 12f, 0xFFD0B991.toInt()))
+        } else {
+            hiveIds.forEach { hiveId ->
+                val hive = hiveMap?.optJSONObject(hiveId) ?: return@forEach
+                val honey = farmNumber(hive.optJSONObject("honey")?.opt("produced"))
+                val flowers = hive.optJSONArray("flowers")?.length() ?: 0
+                section.addView(screenLabel(
+                    "🐝 Colmena #" + hiveId + " · miel: " +
+                        (honey?.let { formatFarmNumber(it) } ?: "sin dato") +
+                        " · flores conectadas: " + flowers,
+                    13f, 0xFFFFEBD0.toInt()
+                ))
+            }
+        }
+
+        section.addView(screenLabel(
+            "Total de animales individuales: " + totalAnimals +
+                ". Las colmenas se muestran aparte porque producen miel y no usan las raciones de los cuatro animales de granja.",
+            12f, 0xFFD0B991.toInt()
+        ))
+        applyReadableTheme(section)
+        animalProfitabilityContainer.addView(section, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(12)
+        })
     }
 
     private fun refreshCropTable() {
