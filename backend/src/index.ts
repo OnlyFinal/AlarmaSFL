@@ -2,7 +2,6 @@ import { ITEM_NAMES } from "./itemNames";
 
 export interface Env {
   DB: D1Database;
-  PRICE_CACHE?: KVNamespace;
   SFL_COMMUNITY_API_KEY?: string;
 }
 
@@ -383,46 +382,42 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
 
 
 
-const PRICE_CACHE_TTL_SECONDS = 60 * 60 * 24;
+const EDGE_CACHE_TTL_SECONDS = 300;
 
+function edgeCacheRequest(key: string): Request {
+  return new Request("https://alarmasfl-cache.internal/" + encodeURIComponent(key));
+}
+async function readEdgeCache(key: string): Promise<string | null> {
+  const hit = await caches.default.match(edgeCacheRequest(key));
+  return hit ? hit.text() : null;
+}
+async function writeEdgeCache(key: string, body: string, ttl = EDGE_CACHE_TTL_SECONDS): Promise<void> {
+  await caches.default.put(edgeCacheRequest(key), new Response(body, {
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=" + ttl },
+  }));
+}
 async function publishMarketplaceCache(env: Env): Promise<void> {
-  if (!env.PRICE_CACHE) return;
   const row = await env.DB.prepare(
     "SELECT captured_at, report_date, volume, trade_count, flower_price_usd, items_json FROM marketplace_state WHERE id=1"
   ).first<{
-    captured_at: number;
-    report_date: string | null;
-    volume: number | null;
-    trade_count: number | null;
-    flower_price_usd: number | null;
-    items_json: string;
+    captured_at: number; report_date: string | null; volume: number | null;
+    trade_count: number | null; flower_price_usd: number | null; items_json: string;
   }>();
   if (!row || row.captured_at <= 0 || !row.items_json) return;
   const items = JSON.parse(row.items_json) as MarketplaceItem[];
-  const prices = buildFloorPriceMap(items);
-  const version = {
-    market: "p2p",
-    catalog_version: marketplaceCatalogVersion(items),
-    item_count: items.length,
-    captured_at: row.captured_at,
-  };
+  const version = { market: "p2p", catalog_version: marketplaceCatalogVersion(items), item_count: items.length, captured_at: row.captured_at };
   const current = {
-    market: "p2p",
-    captured_at: row.captured_at,
-    report_date: row.report_date,
-    volume: row.volume,
-    trade_count: row.trade_count,
-    flower_price_usd: row.flower_price_usd,
-    catalog_version: version.catalog_version,
-    items,
+    market: "p2p", captured_at: row.captured_at, report_date: row.report_date,
+    volume: row.volume, trade_count: row.trade_count, flower_price_usd: row.flower_price_usd,
+    catalog_version: version.catalog_version, items,
   };
   await Promise.all([
-    env.PRICE_CACHE.put("prices:current", JSON.stringify({
-      market: "p2p", updated_at: row.captured_at,
-      reference_metric: "floor in FLOWER", prices,
-    }), { expirationTtl: PRICE_CACHE_TTL_SECONDS }),
-    env.PRICE_CACHE.put("marketplace:version", JSON.stringify(version), { expirationTtl: PRICE_CACHE_TTL_SECONDS }),
-    env.PRICE_CACHE.put("marketplace:current", JSON.stringify(current), { expirationTtl: PRICE_CACHE_TTL_SECONDS }),
+    writeEdgeCache("prices:current", JSON.stringify({
+      market: "p2p", updated_at: row.captured_at, reference_metric: "floor in FLOWER",
+      prices: buildFloorPriceMap(items),
+    })),
+    writeEdgeCache("marketplace:version", JSON.stringify(version)),
+    writeEdgeCache("marketplace:current", JSON.stringify(current)),
   ]);
 }
 
@@ -550,7 +545,7 @@ function buildFloorPriceMap(items: MarketplaceItem[]): Record<string, number> {
 }
 
 async function getCurrentPrices(env: Env): Promise<Response> {
-  const cached = await env.PRICE_CACHE?.get("prices:current");
+  const cached = await readEdgeCache("prices:current");
   if (cached) return new Response(cached, { headers: {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "public, max-age=30",
@@ -584,7 +579,7 @@ async function getCurrentPrices(env: Env): Promise<Response> {
     reference_metric: "floor in FLOWER",
     prices: JSON.parse(row.prices_json) as Record<string, number>,
   };
-  await env.PRICE_CACHE?.put("prices:current", JSON.stringify(response), { expirationTtl: PRICE_CACHE_TTL_SECONDS });
+  await writeEdgeCache("prices:current", JSON.stringify(response));
   return json(response);
 }
 
@@ -602,7 +597,7 @@ function marketplaceCatalogVersion(items: MarketplaceItem[]): string {
 }
 
 async function getMarketplaceVersion(env: Env): Promise<Response> {
-  const cached = await env.PRICE_CACHE.get("marketplace:version");
+  const cached = await readEdgeCache("marketplace:version");
   if (cached) return new Response(cached, { headers: {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "public, max-age=30",
@@ -621,12 +616,12 @@ async function getMarketplaceVersion(env: Env): Promise<Response> {
     item_count: items.length,
     captured_at: row.captured_at,
   };
-  await env.PRICE_CACHE.put("marketplace:version", JSON.stringify(response), { expirationTtl: PRICE_CACHE_TTL_SECONDS });
+  await writeEdgeCache("marketplace:version", JSON.stringify(response));
   return json(response);
 }
 
 async function getMarketplaceCurrent(env: Env): Promise<Response> {
-  const cached = await env.PRICE_CACHE.get("marketplace:current");
+  const cached = await readEdgeCache("marketplace:current");
   if (cached) return new Response(cached, { headers: {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "public, max-age=30",
@@ -655,7 +650,7 @@ async function getMarketplaceCurrent(env: Env): Promise<Response> {
     catalog_version: marketplaceCatalogVersion(JSON.parse(row.items_json) as MarketplaceItem[]),
     items: JSON.parse(row.items_json) as MarketplaceItem[],
   };
-  await env.PRICE_CACHE.put("marketplace:current", JSON.stringify(response), { expirationTtl: PRICE_CACHE_TTL_SECONDS });
+  await writeEdgeCache("marketplace:current", JSON.stringify(response));
   return json(response);
 }
 
@@ -752,7 +747,7 @@ async function getMarketplaceHistory(env: Env, url: URL): Promise<Response> {
 
 async function getFarm(env: Env, farmId: string): Promise<Response> {
   const farmCacheKey = "farm:" + farmId;
-  const cached = await env.PRICE_CACHE.get(farmCacheKey);
+  const cached = await readEdgeCache(farmCacheKey);
   if (cached) return new Response(cached, { headers: {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "public, max-age=300",
@@ -780,7 +775,7 @@ async function getFarm(env: Env, farmId: string): Promise<Response> {
 
   const payload: unknown = await response.json();
   const result = { farm_id: farmId, source: "Sunflower Land Community API", data: payload };
-  await env.PRICE_CACHE.put(farmCacheKey, JSON.stringify(result), { expirationTtl: 6 * 60 * 60 });
+  await writeEdgeCache(farmCacheKey, JSON.stringify(result), 6 * 60 * 60);
   return json(result);
 }
 
