@@ -68,6 +68,10 @@ jobs:
             https://alarmasfl.finalshadovv.workers.dev/v1/watchlist)"
           echo "$watchlist" | jq .
           echo "$watchlist" | jq -e '.ok == true and .tracked_items == 0 and .priority_scan == true'
+          farm="$(curl --silent --show-error --retry 2 --retry-delay 5 \
+            https://alarmasfl.finalshadovv.workers.dev/v1/farm/5587923587960565)"
+          echo "$farm" | jq '{farm_id, source, returned_id: .data.id, nft_id: .data.nft_id, username: .data.farm.username, updatedAt: .data.farm.updatedAt, farm_fields: ((.data.farm // {}) | keys)}'
+          echo "$farm" | jq -e '.data.farm != null and ((.data.farm | keys | length) > 0)'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
