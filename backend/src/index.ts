@@ -156,8 +156,7 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
   const nameParts = itemNameForKey(itemKey, item);
   const floor = firstNumber([market, item], ["floor"]);
   const bestOffer = firstNumber([market, item], ["bestOffer", "best_offer"]);
-  // Marketplace Activity already supplies the current market floor in FLOWER.
-  // Keep completed sales as a separate enrichment from Tradeable.
+  // Marketplace Activity supplies order-book metrics; completed sales are enriched separately from Tradeable.
   const latest: NullableNumber = null;
   const low = firstNumber([stats, item], ["low"]);
   const high = firstNumber([stats, item], ["high"]);
@@ -435,7 +434,7 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
   if (itemsJson.length > 1_500_000) throw new Error("El informe del mercado supera el tamaño seguro de almacenamiento");
 
   // El catálogo detallado y el caché de precios se guardan por separado.
-  const priceMap = buildFloorPriceMap(report.items);
+  const priceMap = buildLatestPriceMap(report.items);
   const pricesJson = JSON.stringify(priceMap);
   await Promise.all([
     env.DB.prepare(
