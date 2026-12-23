@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Movie
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.util.LruCache
 import android.widget.ImageView
 import org.json.JSONArray
 import org.json.JSONObject
@@ -19,6 +20,9 @@ import java.util.Locale
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
+import java.lang.ref.WeakReference
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Resolves official Sunflower Land item IDs to the game's own image endpoints.
@@ -47,6 +51,13 @@ object OfficialSflAssets {
         ThreadPoolExecutor.DiscardOldestPolicy()
     )
 
+    // Small decoded-image cache keeps scrolling and page changes from decoding the
+    // same official sprites repeatedly. Pending targets are coalesced by URL.
+    private val decodedImages = object : LruCache<String, Bitmap>(5 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+    private val pendingImageTargets = ConcurrentHashMap<String, CopyOnWriteArrayList<WeakReference<ImageView>>>()
+
     private val slotNames = listOf(
         "background", "body", "hair", "shirt", "pants", "shoes", "tool",
         "hat", "necklace", "secondaryTool", "coat", "onesie", "suit",
@@ -68,6 +79,18 @@ object OfficialSflAssets {
             else -> normalize(name)
         }.takeIf { it.isNotBlank() } ?: return null
         return "https://sunflower-land.com/game-assets/crops/$slug/crop.png"
+    }
+
+    /** Official resource sprites for wood, stone and mined resources. */
+    fun resourceImageUrl(name: String): String? = when (normalize(name)) {
+        "wood", "madera" -> "https://sunflower-land.com/game-assets/resources/wood.png"
+        "stone", "piedra" -> "https://sunflower-land.com/game-assets/resources/stone_small.png"
+        "iron", "hierro" -> "https://sunflower-land.com/game-assets/resources/iron_small.png"
+        "gold", "oro" -> "https://sunflower-land.com/game-assets/resources/gold_small.png"
+        "crimstone" -> "https://sunflower-land.com/game-assets/resources/rare_mine.png"
+        "sunstone" -> "https://sunflower-land.com/game-assets/resources/diamond.png"
+        "oil", "petroleo" -> "https://sunflower-land.com/game-assets/resources/oil.png"
+        else -> null
     }
 
     /** Official animal artwork. Preserve the full image bounds when displaying it. */
@@ -261,9 +284,21 @@ object OfficialSflAssets {
             return
         }
 
+        if (target.tag == imageUrl) return
         target.tag = imageUrl
-        target.setImageDrawable(fallback)
         val safeContext = context.applicationContext
+        decodedImages.get(imageUrl)?.let { bitmap ->
+            target.setImageDrawable(BitmapDrawable(safeContext.resources, bitmap))
+            return
+        }
+        target.setImageDrawable(fallback)
+
+        val waiters = pendingImageTargets.computeIfAbsent(imageUrl) {
+            CopyOnWriteArrayList()
+        }
+        waiters.add(WeakReference(target))
+        if (waiters.size > 1) return
+
         val directory = File(safeContext.cacheDir, "sfl_official_images")
         val filename = sha256(imageUrl)
         val cached = File(directory, "$filename.img")
@@ -271,74 +306,83 @@ object OfficialSflAssets {
 
         try {
             imageExecutor.execute {
+                var decoded: Bitmap? = null
                 try {
                     if (cached.isFile && cached.length() > 0L) {
-                    val bitmap = decodeSampled(cached, maxSidePx)
-                    if (bitmap != null) displayIfCurrent(safeContext, target, imageUrl, bitmap)
-                    else cached.delete()
-                    return@execute
-                }
-
-                if (miss.isFile && System.currentTimeMillis() - miss.lastModified() < MISS_TTL_MS) {
-                    return@execute
-                }
-
-                directory.mkdirs()
-                var connection: HttpURLConnection? = null
-                try {
-                    connection = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 7000
-                        readTimeout = 9000
-                        requestMethod = "GET"
-                        setRequestProperty("Accept", "image/avif,image/webp,image/png,image/*")
-                        setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5")
-                        setRequestProperty("Connection", "close")
-                    }
-                    val code = connection.responseCode
-                    val contentType = connection.contentType.orEmpty().lowercase(Locale.ROOT)
-                    if (code !in 200..299 || !contentType.startsWith("image/")) {
-                        miss.createNewFile()
-                        return@execute
+                        decoded = decodeSampled(cached, maxSidePx)
+                        if (decoded == null) cached.delete()
                     }
 
-                    val temporary = File(directory, "$filename.tmp")
-                    var total = 0
-                    connection.inputStream.use { input ->
-                        FileOutputStream(temporary).use { output ->
-                            val buffer = ByteArray(8192)
-                            while (true) {
-                                val read = input.read(buffer)
-                                if (read < 0) break
-                                total += read
-                                if (total > MAX_DOWNLOAD_BYTES) {
-                                    throw IllegalStateException("Imagen oficial demasiado grande para caché")
+                    if (decoded == null &&
+                        !(miss.isFile && System.currentTimeMillis() - miss.lastModified() < MISS_TTL_MS)
+                    ) {
+                        directory.mkdirs()
+                        var connection: HttpURLConnection? = null
+                        try {
+                            connection = (URL(imageUrl).openConnection() as HttpURLConnection).apply {
+                                connectTimeout = 5000
+                                readTimeout = 7000
+                                requestMethod = "GET"
+                                setRequestProperty("Accept", "image/avif,image/webp,image/png,image/*")
+                                setRequestProperty("User-Agent", "AlarmaSFL-Android/1.6")
+                                setRequestProperty("Connection", "close")
+                            }
+                            val code = connection.responseCode
+                            val contentType = connection.contentType.orEmpty().lowercase(Locale.ROOT)
+                            if (code in 200..299 && contentType.startsWith("image/")) {
+                                val temporary = File(directory, "$filename.tmp")
+                                var total = 0
+                                connection.inputStream.use { input ->
+                                    FileOutputStream(temporary).use { output ->
+                                        val buffer = ByteArray(8192)
+                                        while (true) {
+                                            val read = input.read(buffer)
+                                            if (read < 0) break
+                                            total += read
+                                            if (total > MAX_DOWNLOAD_BYTES) {
+                                                throw IllegalStateException("Imagen oficial demasiado grande para caché")
+                                            }
+                                            output.write(buffer, 0, read)
+                                        }
+                                    }
                                 }
-                                output.write(buffer, 0, read)
+                                if (total > 0) {
+                                    if (!temporary.renameTo(cached)) {
+                                        temporary.copyTo(cached, overwrite = true)
+                                        temporary.delete()
+                                    }
+                                    trimCache(directory)
+                                    decoded = decodeSampled(cached, maxSidePx)
+                                } else {
+                                    temporary.delete()
+                                }
+                            } else {
+                                miss.createNewFile()
+                            }
+                        } finally {
+                            connection?.disconnect()
+                        }
+                    }
+
+                    decoded?.let { bitmap ->
+                        decodedImages.put(imageUrl, bitmap)
+                    }
+                } catch (_: Exception) {
+                    // Image failure is non-fatal. Other visible rows continue loading.
+                } finally {
+                    val targets = pendingImageTargets.remove(imageUrl).orEmpty()
+                    decoded?.let { bitmap ->
+                        targets.forEach { reference ->
+                            reference.get()?.let { imageView ->
+                                displayIfCurrent(safeContext, imageView, imageUrl, bitmap)
                             }
                         }
                     }
-
-                    if (total > 0) {
-                        if (!temporary.renameTo(cached)) {
-                            temporary.copyTo(cached, overwrite = true)
-                            temporary.delete()
-                        }
-                        trimCache(directory)
-                        val bitmap = decodeSampled(cached, maxSidePx)
-                        if (bitmap != null) displayIfCurrent(safeContext, target, imageUrl, bitmap)
-                    } else {
-                        temporary.delete()
-                        miss.createNewFile()
-                    }
-                } finally {
-                    connection?.disconnect()
-                }
-                } catch (_: Exception) {
-                    try { miss.createNewFile() } catch (_: Exception) { }
                 }
             }
         } catch (_: java.util.concurrent.RejectedExecutionException) {
-            // The queue is deliberately bounded; a recycled list row will request it again.
+            pendingImageTargets.remove(imageUrl)
+            // The queue is bounded; a later bind can retry the request.
         }
     }
 
