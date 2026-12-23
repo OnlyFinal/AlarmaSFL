@@ -51,6 +51,9 @@ class MainActivity : Activity() {
     private var marketCatalogLastCheckAt = 0L
     private var marketPriceRefreshRequestedAt = 0L
     private var switchTab: ((Int) -> Unit)? = null
+    private lateinit var animalProfitabilityContainer: LinearLayout
+    private var selectedAnimalIndex = 0
+    private lateinit var cropCardsContainer: LinearLayout
     private val cropIconData: org.json.JSONObject by lazy {
         try { org.json.JSONObject(assets.open("crop_icons.json").bufferedReader().use { it.readText() }) }
         catch (_: Exception) { org.json.JSONObject() }
@@ -494,8 +497,21 @@ class MainActivity : Activity() {
         refreshMaterialProfitSummary()
 
         root.addView(heading("8. CULTIVOS Y TIEMPOS BASE"))
-        root.addView(label("Clasificación confirmada por ti. Los precios se leen del catálogo P2P; los tiempos son base, sin potenciadores.", 11f, 0xFF71806B.toInt()))
-        cropGrowthSummary = label("", 12f, 0xFF334638.toInt()).apply { styleReportPanel(this) }
+        root.addView(label("Comparación por cultivo con tiempos y datos P2P disponibles. La ganancia total se mantiene pendiente cuando faltan costes o unidades validadas.", 13f, 0xFF71806B.toInt()))
+        cropCardsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(cropCardsContainer)
+        cropGrowthSummary = label("", 12f, 0xFF334638.toInt()).apply {
+            styleReportPanel(this)
+            visibility = View.GONE
+        }
+        root.addView(Button(this).apply {
+            text = "VER AUDITORÍA Y FÓRMULAS COMPLETAS"
+            setOnClickListener {
+                val expanded = cropGrowthSummary.visibility != View.VISIBLE
+                cropGrowthSummary.visibility = if (expanded) View.VISIBLE else View.GONE
+                text = if (expanded) "OCULTAR AUDITORÍA DETALLADA" else "VER AUDITORÍA Y FÓRMULAS COMPLETAS"
+            }
+        })
         root.addView(cropGrowthSummary)
         root.addView(Button(this).apply {
             text = "REGISTRAR AUDITORÍA DE CULTIVOS"
@@ -504,13 +520,11 @@ class MainActivity : Activity() {
         refreshCropGrowthSummary()
 
         root.addView(heading("8B. ANIMALES · COMIDA Y RENTABILIDAD"))
-        root.addView(label(
-            AnimalProfitability.comparisonReport(),
-            12f,
-            0xFF334638.toInt()
-        ).apply { styleReportPanel(this) })
+        animalProfitabilityContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(animalProfitabilityContainer)
+        renderAnimalProfitabilityCards()
         root.addView(Button(this).apply {
-            text = "EVALUAR MEJOR COMIDA"
+            text = "VER REFERENCIA COMPLETA Y DESGLOSE"
             setOnClickListener { AnimalProfitability.showBestFoodDialog(this@MainActivity) }
         })
 
@@ -950,6 +964,188 @@ class MainActivity : Activity() {
             cornerRadius = dp(14).toFloat()
             setStroke(dp(1), 0xFFD1C5A9.toInt())
         }
+
+
+    private fun addVisualInfoRow(container: LinearLayout, label: String, value: String, valueColor: Int = 0xFFFFEBD0.toInt()) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        row.addView(screenLabel(label, 14f, 0xFFD0B991.toInt()), LinearLayout.LayoutParams(0, -2, 0.43f))
+        row.addView(screenLabel(value, 15f, valueColor, true).apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        }, LinearLayout.LayoutParams(0, -2, 0.57f))
+        container.addView(row)
+        container.addView(View(this).apply { setBackgroundColor(0xFF6B5142.toInt()) },
+            LinearLayout.LayoutParams(-1, dp(1)))
+    }
+
+    private fun renderAnimalProfitabilityCards() {
+        if (!::animalProfitabilityContainer.isInitialized) return
+        val animals = AnimalProfitability.animals
+        animalProfitabilityContainer.removeAllViews()
+        if (animals.isEmpty()) return
+
+        val tabsScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        animals.forEachIndexed { index, animal ->
+            val selected = index == selectedAnimalIndex
+            val tab = Button(this).apply {
+                text = when (animal.name) {
+                    "Gallina" -> "🐔  Gallina"
+                    "Vaca" -> "🐄  Vaca"
+                    "Oveja" -> "🐑  Oveja"
+                    "Cerdo" -> "🐷  Cerdo"
+                    else -> animal.name
+                }
+                isAllCaps = false
+                textSize = 15f
+                setTextColor(if (selected) 0xFFFFEBD0.toInt() else 0xFFD0B991.toInt())
+                setPadding(dp(14), dp(9), dp(14), dp(9))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (selected) 0xFF65472F.toInt() else 0xFF30283A.toInt())
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), if (selected) 0xFFD5A85F.toInt() else 0xFF665343.toInt())
+                }
+                setOnClickListener {
+                    selectedAnimalIndex = index
+                    renderAnimalProfitabilityCards()
+                }
+            }
+            tabs.addView(tab, LinearLayout.LayoutParams(-2, dp(48)).apply { rightMargin = dp(7) })
+        }
+        tabsScroll.addView(tabs)
+        animalProfitabilityContainer.addView(tabsScroll, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        })
+
+        val animal = animals.getOrNull(selectedAnimalIndex.coerceIn(0, animals.lastIndex)) ?: return
+        val summary = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(13), dp(15), dp(13))
+            background = screenCard()
+        }
+        summary.addView(screenLabel(animal.name.uppercase(java.util.Locale.ROOT), 22f, 0xFFFFD987.toInt(), true))
+        summary.addView(screenLabel(
+            "${animal.building}  ·  Desbloqueo nivel ${animal.unlockLevel}  ·  ${animal.purchaseCoins} Coins",
+            14f, 0xFFD0B991.toInt()
+        ))
+        addVisualInfoRow(summary, "Comida total 0→15", "${calcFmt(animal.feedCost)} FLOWER")
+        addVisualInfoRow(summary, "Valor de producción", "${calcFmt(animal.outputValue)} FLOWER")
+        val netColor = if (animal.net >= 0.0) 0xFF9BDE8D.toInt() else 0xFFFF8D82.toInt()
+        val netLabel = if (animal.net >= 0.0) "GANANCIA ESTIMADA" else "PÉRDIDA ESTIMADA"
+        addVisualInfoRow(summary, netLabel, (if (animal.net >= 0) "+" else "−") + calcFmt(kotlin.math.abs(animal.net)) + " FLOWER", netColor)
+        addVisualInfoRow(summary, "Ración por ciclo", animal.ration.toString())
+        addVisualInfoRow(summary, "Producción al nivel 15", animal.outputItems)
+        addVisualInfoRow(summary, "Bucle nivel 15", "${animal.loopXp} XP · ${animal.loopOutput}")
+        animalProfitabilityContainer.addView(summary, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(12)
+        })
+
+        animalProfitabilityContainer.addView(screenLabel("PROGRESIÓN POR ETAPAS", 17f, 0xFFFFD987.toInt(), true))
+        animal.stages.forEach { stage ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(11), dp(14), dp(11))
+                background = screenCard()
+            }
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            header.addView(screenLabel("NIVEL ${stage.range}", 17f, 0xFFFFD987.toInt(), true),
+                LinearLayout.LayoutParams(0, -2, 1f))
+            header.addView(screenLabel("${stage.xp} XP", 15f, 0xFFFFEBD0.toInt(), true))
+            card.addView(header)
+            card.addView(screenLabel("XP acumulada: ${stage.cumulativeXp}", 14f, 0xFFD0B991.toInt()))
+            addVisualInfoRow(card, "Comida más barata", stage.favorite)
+            addVisualInfoRow(card, "Coste de comida", "${calcFmt(stage.favoriteCost)} FLOWER")
+            addVisualInfoRow(card, "Producción", stage.output)
+            addVisualInfoRow(card, "Valor de producción", "${calcFmt(stage.outputValue)} FLOWER")
+            val stageNet = stage.outputValue - stage.favoriteCost
+            addVisualInfoRow(
+                card, "Diferencia valor − coste",
+                (if (stageNet >= 0) "+" else "−") + calcFmt(kotlin.math.abs(stageNet)) + " FLOWER",
+                if (stageNet >= 0) 0xFF9BDE8D.toInt() else 0xFFFF8D82.toInt()
+            )
+            if (stage.alternative != null) {
+                addVisualInfoRow(card, "Alternativa", stage.alternative)
+                stage.alternativeCost?.let {
+                    addVisualInfoRow(card, "Coste alternativa", "${calcFmt(it)} FLOWER")
+                }
+            }
+            animalProfitabilityContainer.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(9)
+            })
+            applyReadableTheme(card)
+        }
+        animalProfitabilityContainer.addView(screenLabel(
+            "Los datos son los de la referencia cargada. No se añaden rendimientos, bonificaciones ni valores diarios que no estén confirmados.",
+            14f, 0xFFD0B991.toInt()
+        ))
+        applyReadableTheme(summary)
+    }
+
+    private fun refreshCropCards() {
+        if (!::cropCardsContainer.isInitialized) return
+        cropCardsContainer.removeAllViews()
+        val fee = currentFarmSaleFee()
+        val tiers = listOf("B", "M", "A", "I")
+        tiers.forEach { tier ->
+            val group = cropGrowthReferences.filter { it.tier == tier }
+            if (group.isEmpty()) return@forEach
+            val tierName = when (tier) {
+                "B" -> "BÁSICOS"
+                "M" -> "MEDIOS"
+                "A" -> "AVANZADOS"
+                else -> "INVERNADERO"
+            }
+            cropCardsContainer.addView(screenLabel("$tierName  ·  GRUPO $tier", 17f, 0xFFFFD987.toInt(), true))
+            group.forEach { crop ->
+                val price = findMaterialMarketItem(crop.name)?.let { marketPriceFor(it) }
+                val net = if (price != null && fee != null) price * (1.0 - fee.rate) else null
+                val completeHarvests = kotlin.math.floor(86_400.0 / crop.timeSeconds.toDouble()).toInt()
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(14), dp(11), dp(14), dp(11))
+                    background = screenCard()
+                }
+                val top = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                val icon = ImageView(this).apply {
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    cropIcon(crop.name)?.let { setImageDrawable(it) }
+                }
+                top.addView(icon, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                    marginEnd = dp(10)
+                })
+                val titleBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                titleBox.addView(screenLabel(crop.name, 17f, 0xFFFFEBD0.toInt(), true))
+                titleBox.addView(screenLabel(
+                    if (crop.availability == "Disponible") "Grupo $tier · Disponible" else "Grupo $tier · ${crop.availability}",
+                    14f, if (crop.availability == "Disponible") 0xFF9BDE8D.toInt() else 0xFFFFD987.toInt()
+                ))
+                top.addView(titleBox, LinearLayout.LayoutParams(0, -2, 1f))
+                card.addView(top)
+                addVisualInfoRow(card, "Tiempo de crecimiento", formatDurationMs(crop.timeSeconds * 1000.0))
+                addVisualInfoRow(card, "Cosechas completas / 24 h", completeHarvests.toString())
+                addVisualInfoRow(card, "Precio P2P por unidad", price?.let { "${calcFmt(it)} FLOWER" } ?: "Sin dato disponible")
+                addVisualInfoRow(card, "Precio neto por unidad", net?.let { "${calcFmt(it)} FLOWER" } ?: if (price != null) "Carga tu granja" else "Pendiente")
+                card.addView(screenLabel(
+                    "Beneficio total / 24 h: pendiente; faltan unidades reales por cosecha y coste de semilla validado.",
+                    14f, 0xFFD0B991.toInt()
+                ))
+                cropCardsContainer.addView(card, LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(9)
+                })
+                applyReadableTheme(card)
+            }
+        }
+        applyReadableTheme(cropCardsContainer)
+    }
 
     private fun buildHomePage(): View {
         val scroll = ScrollView(this).apply { setBackgroundColor(0xFFF1E8D2.toInt()) }
@@ -2399,6 +2595,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             }
         } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. La producción efectiva de 24 h cuenta cosechas completas y replanta inmediatamente cada parcela; la tasa fraccionaria se muestra aparte como promedio teórico." +
             "\n\n" + ProductionProfitability.report(this, fee?.rate)
+        refreshCropCards()
     }
 
     private fun findMaterialMarketItem(name: String): MarketplaceItem? {
