@@ -413,6 +413,7 @@ class MainActivity : Activity() {
                         "\nRentabilidad: " + "%.2f".format(java.util.Locale.US, roi) + "%"
                     calculatorResult.setTextColor(if (profit >= 0) 0xFF2F713F.toInt() else 0xFFB33A32.toInt())
                 }
+                }
             }
         }
         val calculatorWatcher = object : android.text.TextWatcher {
