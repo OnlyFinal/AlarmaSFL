@@ -2183,7 +2183,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                     append("\nBeneficio final: PENDIENTE. No se inventa la cantidad cosechada por parcela ni el coste de siembra si la API/catálogo no los aporta.")
                 }
             }
-        } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. En revisión se muestran tanto las cosechas completas de la primera ventana de 24 h como el promedio matemático de un ciclo continuo.
+        } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. En revisión se muestran tanto las cosechas completas de la primera ventana de 24 h como el promedio matemático de un ciclo continuo."
     }
 
     private fun findMaterialMarketItem(name: String): MarketplaceItem? {
@@ -2330,7 +2330,13 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             append("CÁLCULO DE COMISIÓN P2P\n")
             append("Isla: ").append(fee.island).append("\n")
             append("1) Tasa base de la isla = ").append(calcFmt(baseRate * 100.0)).append("%\n")
-            append("2) VIP: ").append(if (fee.vipActive) "activo → tasa base × 0.5 = \${calcFmt(afterVip * 100.0)}%" else "inactivo → se conserva \${calcFmt(afterVip * 100.0)}%").append("\n")
+            append("2) VIP: ")
+            if (fee.vipActive) {
+                append("activo → tasa base × 0.5 = ").append(calcFmt(afterVip * 100.0)).append("%")
+            } else {
+                append("inactivo → se conserva ").append(calcFmt(afterVip * 100.0)).append("%")
+            }
+            append("\n")
             append("3) Trading Shrine: ").append(if (fee.tradingShrineActive) "activo → restar 2.5 puntos porcentuales" else "inactivo → restar 0").append("\n")
             append("Comisión final = max(0, tasa tras VIP − reducción Shrine)\n")
             append(calcFmt(afterVip * 100.0)).append("% − ").append(calcFmt(shrineReduction * 100.0))
