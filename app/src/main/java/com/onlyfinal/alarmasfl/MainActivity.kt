@@ -52,7 +52,7 @@ class MainActivity : Activity() {
     private lateinit var cropTableContainer: LinearLayout
     private lateinit var materialTableContainer: LinearLayout
     private data class SortableTableRow(val cells: List<String>, val sortValues: List<Double?>, val imageUrls: Map<Int, String> = emptyMap())
-    private var materialTableSortColumn = 8
+    private var materialTableSortColumn = 9
     private var materialTableDescending = true
     private var cropTableSortColumn = 5
     private var cropTableDescending = true
@@ -2760,6 +2760,106 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         } + "\n\nHERRAMIENTAS Y STOCK\n" + toolReferences.joinToString("\n") { tool ->
             "${tool.name}: ${tool.coinCost} Coins · Materiales: ${tool.extraMaterials} · Stock: ${tool.stock} · Reposición diaria: ${if (tool.dailyRestock > 0) "+${tool.dailyRestock}" else "ninguna"} · Recolecta: ${tool.gathers} · 1 uso"
         }
+        renderMaterialTable()
+    }
+
+
+    private fun renderMaterialTable() {
+        if (!::materialTableContainer.isInitialized) return
+        val includeP2pCosts = prefs.getBoolean("material_include_p2p_costs", true)
+        val includeCoinCosts = prefs.getBoolean("material_include_tool_coins", true)
+        val fee = currentFarmSaleFee()
+
+        fun p2pPrice(name: String): Double? {
+            val aliases = if (name.equals("Wood", true)) listOf("Wood", "Madera") else listOf(name)
+            return aliases.firstNotNullOfOrNull { key ->
+                findMaterialMarketItem(key)?.let { marketPriceFor(it) }
+            }
+        }
+
+        val rows = ProductionProfitability.materials.map { material ->
+            val computable = material.seconds != null && material.multiplier != null && material.nodes != null
+            if (!computable) {
+                SortableTableRow(
+                    cells = listOf(
+                        material.name, "Pendiente", "Pendiente", "Sin dato", "Pendiente",
+                        "Pendiente", "Pendiente", "Pendiente",
+                        "${material.stock} · +${material.restock}/día", "Pendiente"
+                    ),
+                    sortValues = List(10) { null }
+                )
+            } else {
+                val seconds = material.seconds!!
+                val multiplier = material.multiplier!!
+                val nodes = material.nodes!!
+                val cycles = kotlin.math.floor(86_400.0 / seconds).toInt()
+                val unitsPerDay = cycles * nodes * multiplier
+                val toolUses = cycles * nodes
+                val marketPrice = p2pPrice(material.name)
+                val netUnit = if (marketPrice != null && fee != null) marketPrice * (1.0 - fee.rate) else null
+
+                val recipePerTool: Double? = if (material.recipeInputs.isEmpty()) {
+                    0.0
+                } else {
+                    val inputCosts = material.recipeInputs.map { (resource, quantity) ->
+                        p2pPrice(resource)?.times(quantity)
+                    }
+                    if (inputCosts.any { it == null }) null else inputCosts.filterNotNull().sum()
+                }
+                val recipeCostPerDay = if (recipePerTool != null) recipePerTool * toolUses else null
+                val includedRecipeCost = if (!includeP2pCosts) 0.0 else recipeCostPerDay
+                val gain = if (netUnit != null && includedRecipeCost != null) {
+                    netUnit * unitsPerDay - includedRecipeCost
+                } else null
+
+                SortableTableRow(
+                    cells = listOf(
+                        material.name,
+                        formatDurationMs(seconds * 1000.0),
+                        formatTableNumber(unitsPerDay, 2),
+                        marketPrice?.let { "${formatTableNumber(it)} FLOWER" } ?: "Sin precio P2P",
+                        netUnit?.let { "${formatTableNumber(it)} FLOWER" } ?: "Pendiente",
+                        toolUses.toString(),
+                        when {
+                            !includeP2pCosts -> "Excluida"
+                            recipeCostPerDay != null -> "${formatTableNumber(recipeCostPerDay)} FLOWER"
+                            else -> "Faltan precios"
+                        },
+                        if (includeCoinCosts) "${material.coins.toLong() * toolUses} Coins" else "Oculto",
+                        "${material.stock} · +${material.restock}/día",
+                        gain?.let { (if (it >= 0) "+" else "") + formatTableNumber(it) + " FLOWER" } ?: "Pendiente"
+                    ),
+                    sortValues = listOf(
+                        null, seconds.toDouble(), unitsPerDay, marketPrice, netUnit,
+                        toolUses.toDouble(), recipeCostPerDay,
+                        if (includeCoinCosts) material.coins.toDouble() * toolUses else null,
+                        material.stock.toDouble(), gain
+                    )
+                )
+            }
+        }
+
+        materialTableContainer.removeAllViews()
+        materialTableContainer.addView(screenLabel(
+            "Orden inicial: mayor ganancia FLOWER / 24 h. Toca cualquier encabezado. Coins y recetas se muestran por separado; Coins nunca se convierten a FLOWER.",
+            13f, 0xFFD0B991.toInt()
+        ))
+        renderSortableTable(
+            materialTableContainer,
+            listOf(
+                "Material", "Tiempo base", "Producción / 24 h", "Venta P2P / ud.",
+                "Venta neta / ud.", "Usos / 24 h", "Receta P2P / 24 h",
+                "Coins / 24 h", "Stock tienda", "Ganancia FLOWER / 24 h"
+            ),
+            listOf(120, 110, 130, 130, 135, 105, 145, 115, 125, 155),
+            rows,
+            materialTableSortColumn,
+            materialTableDescending,
+            setOf(1, 2, 3, 4, 5, 6, 7, 8, 9)
+        ) { column, descending ->
+            materialTableSortColumn = column
+            materialTableDescending = descending
+        }
     }
 
     private fun refreshCropGrowthSummary() {
@@ -2804,7 +2904,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             }
         } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. La producción efectiva de 24 h cuenta cosechas completas y replanta inmediatamente cada parcela; la tasa fraccionaria se muestra aparte como promedio teórico." +
             "\n\n" + ProductionProfitability.report(this, fee?.rate)
-        refreshCropCards()
+        refreshCropTable()
     }
 
     private fun findMaterialMarketItem(name: String): MarketplaceItem? {
