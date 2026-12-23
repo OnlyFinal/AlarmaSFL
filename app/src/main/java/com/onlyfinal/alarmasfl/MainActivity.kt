@@ -2190,8 +2190,9 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             val price = findMaterialMarketItem(crop.name)?.let { marketPriceFor(it) }
             val net = if (price != null && fee != null) price * (1.0 - fee.rate) else null
             val secondsPerDay = 24.0 * 60.0 * 60.0
-            val harvestEquivalent = secondsPerDay / crop.timeSeconds.toDouble()
-            val completeHarvests = kotlin.math.floor(harvestEquivalent).toInt()
+            val completeHarvests = kotlin.math.floor(secondsPerDay / crop.timeSeconds.toDouble()).toInt()
+            val cyclesPerHour = 3600.0 / crop.timeSeconds.toDouble()
+            val theoreticalCyclesPerDay = secondsPerDay / crop.timeSeconds.toDouble()
             buildString {
                 append(crop.tier).append(" · ").append(crop.name).append(" — ").append(formatDurationMs(crop.timeSeconds * 1000.0))
                 append(" · ").append(crop.availability)
@@ -2199,11 +2200,13 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                 if (net != null) append(" · neto ").append(calcFmt(net))
                 if (auditMode) {
                     append("\n[MODO DE REVISIÓN]")
-                    append("\nCosechas completas en una ventana inicial de 24 h = floor(86 400 ÷ tiempo de crecimiento)")
+                    append("\nCosechas reales en 24 h con replantación inmediata = floor(86 400 ÷ tiempo de crecimiento)")
                     append("\nfloor(86 400 ÷ ").append(crop.timeSeconds).append(") = ").append(completeHarvests)
-                    append("\nRitmo medio de ciclo continuo = 86 400 ÷ ").append(crop.timeSeconds)
-                        .append(" = ").append(calcFmt(harvestEquivalent)).append(" cosechas equivalentes/24 h")
-                    append("\nPara la producción diaria continua se usa este promedio; floor solo cuenta las cosechas completas que terminan dentro de las primeras 24 h.")
+                    append("\nCiclos por hora = 3 600 ÷ ").append(crop.timeSeconds)
+                        .append(" = ").append(calcFmt(cyclesPerHour)).append(" ciclos/h")
+                    append("\nTasa teórica en 24 h = 86 400 ÷ ").append(crop.timeSeconds)
+                        .append(" = ").append(calcFmt(theoreticalCyclesPerDay)).append(" ciclos equivalentes")
+                    append("\nPara la producción efectiva de una parcela durante las primeras 24 h se cuentan solo los ciclos completos: se cosecha y se replanta inmediatamente. La tasa fraccionaria se muestra solo como promedio matemático, no como cosechas reales.")
                     if (price != null) {
                         append("\nPrecio neto unitario = precio P2P × (1 − comisión)")
                         if (fee != null) {
@@ -2219,7 +2222,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                     append("\nBeneficio final: PENDIENTE. Falta enlazar a esta fórmula las unidades reales por parcela/cosecha y el coste de siembra correspondiente.")
                 }
             }
-        } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. En revisión se muestran tanto las cosechas completas de la primera ventana de 24 h como el promedio matemático de un ciclo continuo."
+        } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. La producción efectiva de 24 h cuenta cosechas completas y replanta inmediatamente cada parcela; la tasa fraccionaria se muestra aparte como promedio teórico."
     }
 
     private fun findMaterialMarketItem(name: String): MarketplaceItem? {
