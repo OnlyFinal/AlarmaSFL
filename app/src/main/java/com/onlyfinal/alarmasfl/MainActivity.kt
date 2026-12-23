@@ -1007,7 +1007,7 @@ class MainActivity : Activity() {
                         descending = !descending
                     } else {
                         sortColumn = index
-                        descending = index in numericColumns
+                        descending = index in numericColumns && index != 0
                     }
                     onSortChanged(sortColumn, descending)
                     updateHeaderLabels()
@@ -1304,7 +1304,7 @@ class MainActivity : Activity() {
             rows,
             animalTableSortColumn,
             animalTableDescending,
-            setOf(1, 2, 3, 6, 7, 9, 10, 11)
+            setOf(0, 1, 2, 3, 6, 7, 9, 10, 11)
         ) { column, descending ->
             animalTableSortColumn = column
             animalTableDescending = descending
