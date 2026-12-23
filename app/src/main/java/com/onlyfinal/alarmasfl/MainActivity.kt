@@ -54,7 +54,7 @@ class MainActivity : Activity() {
     private data class SortableTableRow(val cells: List<String>, val sortValues: List<Double?>, val imageUrls: Map<Int, String> = emptyMap())
     private var materialTableSortColumn = 9
     private var materialTableDescending = true
-    private var cropTableSortColumn = 5
+    private var cropTableSortColumn = 7
     private var cropTableDescending = true
     private var animalTableSortColumn = 11
     private var animalTableDescending = true
@@ -493,10 +493,6 @@ class MainActivity : Activity() {
         animalProfitabilityContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(animalProfitabilityContainer)
         renderAnimalProgressionTable()
-        root.addView(Button(this).apply {
-            text = "VER REFERENCIA COMPLETA Y DESGLOSE"
-            setOnClickListener { AnimalProfitability.showBestFoodDialog(this@MainActivity) }
-        })
 
         root.addView(heading("9. DEPURACIÓN DE CÁLCULOS · VERSIÓN DE PRUEBA"))
         calculationAuditStatus = label("Preparando registro de cálculos...", 11f, 0xFF71806B.toInt()).apply { styleReportPanel(this) }
@@ -1026,21 +1022,22 @@ class MainActivity : Activity() {
 
         fun sortedRows(): List<SortableTableRow> {
             return rows.withIndex().sortedWith { left, right ->
-                val lv = left.value.sortValues.getOrNull(sortColumn)
-                val rv = right.value.sortValues.getOrNull(sortColumn)
-                when {
-                    lv == null && rv == null -> left.index.compareTo(right.index)
-                    lv == null -> 1
-                    rv == null -> -1
-                    sortColumn in numericColumns -> {
-                        val compare = lv.compareTo(rv)
-                        if (descending) -compare else compare
+                if (sortColumn in numericColumns) {
+                    val lv = left.value.sortValues.getOrNull(sortColumn)
+                    val rv = right.value.sortValues.getOrNull(sortColumn)
+                    when {
+                        lv == null && rv == null -> left.index.compareTo(right.index)
+                        lv == null -> 1
+                        rv == null -> -1
+                        else -> {
+                            val compare = lv.compareTo(rv)
+                            if (descending) -compare else compare
+                        }
                     }
-                    else -> {
-                        val compare = left.value.cells.getOrNull(sortColumn).orEmpty()
-                            .compareTo(right.value.cells.getOrNull(sortColumn).orEmpty(), ignoreCase = true)
-                        if (descending) -compare else compare
-                    }
+                } else {
+                    val compare = left.value.cells.getOrNull(sortColumn).orEmpty()
+                        .compareTo(right.value.cells.getOrNull(sortColumn).orEmpty(), ignoreCase = true)
+                    if (descending) -compare else compare
                 }
             }.map { it.value }
         }
@@ -1124,7 +1121,7 @@ class MainActivity : Activity() {
         updateHeaderLabels()
         table.addView(headerRow, LinearLayout.LayoutParams(tableWidth, -2))
         table.addView(bodyRows, LinearLayout.LayoutParams(tableWidth, -2))
-        scroll.addView(table, HorizontalScrollView.LayoutParams(tableWidth, -2))
+        scroll.addView(table, LinearLayout.LayoutParams(tableWidth, -2))
         container.addView(scroll, LinearLayout.LayoutParams(-1, -2))
         drawBody()
     }
