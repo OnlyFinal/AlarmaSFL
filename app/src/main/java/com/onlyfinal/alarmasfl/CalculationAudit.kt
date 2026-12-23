@@ -27,7 +27,7 @@ data class CalculationAuditEntry(
 
 object CalculationAuditStore {
     private const val HISTORY_KEY = "calculation_audit_history"
-    private const val MAX_ENTRIES = 150
+    private const val MAX_ENTRIES = 40
 
     fun add(
         context: Context,
