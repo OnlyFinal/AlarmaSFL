@@ -95,7 +95,7 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                 readTimeout = 30000
                 requestMethod = "GET"
                 setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.4")
+                setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.6")
                 setRequestProperty("Connection", "close")
                 setRequestProperty("Cache-Control", "no-cache")
             }
@@ -105,20 +105,11 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             if (response.optString("market") != "p2p") throw IllegalStateException("La API devolvió un mercado distinto de Plaza")
             val referenceMetric = response.optString("reference_metric", "")
             prefs.edit().putString("p2p_reference_metric", referenceMetric).apply()
-            if (referenceMetric != "latest fulfilled sale per unit in FLOWER" &&
-                referenceMetric != "latest sale in FLOWER") {
-                throw IllegalStateException("El Worker publica una métrica de precios no reconocida; se bloquean valores incompatibles.")
+            if (referenceMetric != "floor in FLOWER") {
+                throw IllegalStateException("El servidor no publicó el precio floor de FLOWER.")
             }
             val sourcePrices = response.optJSONObject("prices")
                 ?: throw IllegalStateException("La API Plaza no contiene precios")
-            // El catálogo completo conserva la clave única de cada objeto para
-            // no mezclar artículos con nombres repetidos en el navegador de mercado.
-            val detailedCatalog = response.optJSONArray("items")
-            if (detailedCatalog != null) {
-                prefs.edit().putString("marketplace_catalog", detailedCatalog.toString()).apply()
-            } else {
-                prefs.edit().remove("marketplace_catalog").apply()
-            }
             val prices = linkedMapOf<String, Double>()
             val keys = sourcePrices.keys()
             while (keys.hasNext()) {
@@ -136,11 +127,14 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
 
 
     private fun syncWatchlist(prefs: android.content.SharedPreferences) {
+        val selected = prefs.getStringSet("marketplace_watchlist", emptySet()) ?: emptySet()
+        val signature = selected.sorted().joinToString("|")
+        if (prefs.getString("marketplace_watchlist_synced_signature", null) == signature) return
+
         val clientId = prefs.getString("marketplace_watchlist_client_id", null)
             ?: java.util.UUID.randomUUID().toString().also {
                 prefs.edit().putString("marketplace_watchlist_client_id", it).apply()
             }
-        val selected = prefs.getStringSet("marketplace_watchlist", emptySet()) ?: emptySet()
         val items = JSONArray()
 
         for (key in selected.sorted()) {
@@ -183,6 +177,7 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                 val detail = try { JSONObject(responseText).optString("error") } catch (_: Exception) { "" }
                 throw IllegalStateException(detail.ifBlank { "No se pudo sincronizar el seguimiento (HTTP $code)" })
             }
+            prefs.edit().putString("marketplace_watchlist_synced_signature", signature).apply()
         } finally {
             connection?.disconnect()
         }
