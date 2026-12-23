@@ -961,6 +961,8 @@ class MainActivity : Activity() {
         Thread {
             try {
                 val response = requestFarmProfile(farmId)
+                val farm = farmState(response)
+                if (farm.length() == 0) throw IllegalStateException("La API respondió, pero no incluyó los datos de la granja.")
                 prefs.edit()
                     .putString("farm_id", farmId)
                     .putString("farm_profile_json", response.toString())
@@ -968,11 +970,10 @@ class MainActivity : Activity() {
                     .apply()
 
                 runOnUiThread {
-                    if (::farmStatusLabel.isInitialized) farmStatusLabel.text = "Granja conectada correctamente."
+                    val username = farm.optString("username").takeIf { it.isNotBlank() }
+                    if (::farmStatusLabel.isInitialized) farmStatusLabel.text = "Conectada · " + (username ?: "Granja #$farmId")
                     if (::farmSummaryLabel.isInitialized) farmSummaryLabel.text = describeFarm(response, farmId)
                     if (::homeFarmSummary.isInitialized) {
-                        val farm = farmState(response)
-                        val username = farm.optString("username").takeIf { it.isNotBlank() }
                         homeFarmSummary.text = (username?.let { "¡Bienvenido, $it!" } ?: "¡Tu granja está conectada!") +
                             "\nFarm ID #" + farmId
                     }
@@ -996,18 +997,18 @@ class MainActivity : Activity() {
 
     private fun requestFarmProfile(farmId: String): org.json.JSONObject {
         var lastError: Exception? = null
-        for (attempt in 0..1) {
+        for (attempt in 0..2) {
             var connection: java.net.HttpURLConnection? = null
             try {
                 val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/farm/" + farmId
                 connection = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
-                    connectTimeout = 18000
-                    readTimeout = 30000
+                    connectTimeout = 20000
+                    readTimeout = 45000
                     requestMethod = "GET"
                     setRequestProperty("Accept", "application/json")
                     setRequestProperty("Connection", "close")
                     setRequestProperty("Cache-Control", "no-cache")
-                    setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.3")
+                    setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.5")
                 }
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
@@ -1021,8 +1022,8 @@ class MainActivity : Activity() {
                 return org.json.JSONObject(responseText)
             } catch (error: java.io.IOException) {
                 lastError = error
-                if (attempt == 1) throw error
-                Thread.sleep(1200)
+                if (attempt == 2) throw error
+                Thread.sleep(1000L * (attempt + 1))
             } finally {
                 connection?.disconnect()
             }
@@ -1059,20 +1060,392 @@ class MainActivity : Activity() {
         }
     }
 
+private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5405, 7905, 10905, 14405, 18405, 22905, 27905, 33655, 40155, 47405, 55405, 64155, 73905, 84655, 96405, 109155, 122905, 137405, 152905, 169405, 186905, 205405, 225405, 246905, 269905, 294405, 320405, 348405, 378405, 410405, 444405, 480405, 518905, 559905, 603405, 649405, 697905, 749405, 803905, 861405, 921905, 985405, 1053905, 1127405, 1205905, 1289405, 1377905, 1476405, 1584905, 1703405, 1831905, 1970405, 2128905, 2287405, 2485905, 2704405, 2942905, 3221405, 3539905, 3898405, 4296905, 4735405, 5233905, 5743905, 6263905, 6793905, 7333905, 7883905, 8443905, 9013905, 9593905, 10183905, 10783905, 11393905, 12013905, 12643905, 13283905, 13933905, 14593905, 15263905, 15943905, 16633905, 17333905, 18043905, 18763905, 19493905, 20233905, 20983905, 21743905, 22513905, 23293905, 24083905, 24893905, 25723905, 26573905, 27443905, 28333905, 29243905, 30173905, 31123905, 32093905, 33083905, 34093905, 35123905, 36173905, 37243905, 38333905, 39443905, 40573905, 41723905, 42893905, 44083905, 45293905, 46523905, 47773905, 49043905, 50333905, 51653905, 53003905, 54383905, 55793905, 57233905, 58708905, 60218905, 61763905, 63343905, 64958905, 66613905, 68308905, 70043905, 71818905, 73633905, 75493905, 77398905, 79348905, 81343905, 83383905, 85473905, 87613905, 89803905, 92043905, 94333905)
+
+    private fun bumpkinProgress(experience: Double): Triple<Int, Double, Double> {
+        var level = 1
+        for (index in bumpkinLevelXp.indices) {
+            if (experience >= bumpkinLevelXp[index].toDouble()) level = index + 1 else break
+        }
+        if (level >= bumpkinLevelXp.size) return Triple(150, 0.0, 0.0)
+        val current = bumpkinLevelXp[level - 1].toDouble()
+        val next = bumpkinLevelXp[level].toDouble()
+        return Triple(level, (experience - current).coerceAtLeast(0.0), next - current)
+    }
+
+    private fun farmDate(timestamp: Long): String {
+        if (timestamp <= 0L) return "—"
+        return try {
+            java.text.SimpleDateFormat("d MMM yyyy", java.util.Locale("es")).format(java.util.Date(timestamp))
+        } catch (_: Exception) { "—" }
+    }
+
+    private fun farmRemaining(timestamp: Long): String {
+        val remaining = timestamp - System.currentTimeMillis()
+        if (remaining <= 0L) return "Listo"
+        val totalHours = remaining / 3_600_000L
+        val days = totalHours / 24L
+        val hours = totalHours % 24L
+        return if (days > 0) "${days}d ${hours}h" else "${hours}h"
+    }
+
+    private fun inventoryAmount(farm: org.json.JSONObject, name: String): Double? =
+        farmNumber(farm.optJSONObject("inventory")?.opt(name))
+
     private fun describeFarm(response: org.json.JSONObject, farmId: String): String {
         val data = response.optJSONObject("data") ?: response
         val farm = data.optJSONObject("farm") ?: data
-        val nftId = data.opt("nft_id")?.toString()?.takeIf { it.isNotBlank() && it != "null" }
-        val username = farm.optString("username").takeIf { it.isNotBlank() }
-        val coins = farm.opt("coins")?.toString()?.toDoubleOrNull()
-        val balance = farm.opt("balance")?.toString()?.toDoubleOrNull()
+        val island = farm.optJSONObject("island")
+        val faction = farm.optJSONObject("faction")
+        val bumpkin = farm.optJSONObject("bumpkin")
+        val experience = farmNumber(bumpkin?.opt("experience"))
+        val level = experience?.let { bumpkinProgress(it) }
+        val vipExpiry = farmNumber(farm.optJSONObject("vip")?.opt("expiresAt"))?.toLong()
+        val vipDays = vipExpiry?.let { kotlin.math.ceil((it - System.currentTimeMillis()) / 86_400_000.0).toLong() }
+        val username = farm.optString("username").takeIf { it.isNotBlank() } ?: "Granjero"
+        val islandName = island?.optString("type")?.takeIf { it.isNotBlank() }
         return buildString {
-            append(username?.let { "Granja de $it" } ?: "Perfil público de Sunflower Land")
-            append("\nFarm ID: #").append(farmId)
-            if (nftId != null) append("\nNFT vinculado: #").append(nftId)
-            if (coins != null) append("\nCoins: ").append(formatFarmNumber(coins))
-            if (balance != null) append("\nFLOWER: ").append(formatFarmNumber(balance))
-            append("\nInventario, vestuario y objetos cargados desde el perfil público.")
+            append(username).append(" · Farm ID #").append(data.optString("id", farmId))
+            islandName?.let { append("\n").append(it.replaceFirstChar { c -> c.uppercase() }) }
+            faction?.optString("name")?.takeIf { it.isNotBlank() }?.let { append("\nFacción: ").append(it) }
+            level?.let { append("\nNivel ").append(it.first).append(" · ").append(formatFarmNumber(experience ?: 0.0)).append(" XP") }
+            farmNumber(farm.opt("coins"))?.let { append("\nCoins: ").append(formatFarmNumber(it)) }
+            farmNumber(farm.opt("balance"))?.let { append(" · FLOWER: ").append(formatFarmNumber(it)) }
+            vipDays?.takeIf { it > 0 }?.let { append("\nVIP: quedan ").append(it).append(" días") }
+        }
+    }
+
+    private fun refreshFarmSummary() {
+        if (!::farmStatusLabel.isInitialized) return
+        val farmId = prefs.getString("farm_id", "") ?: ""
+        val raw = prefs.getString("farm_profile_json", null)
+        if (farmId.isBlank()) {
+            farmStatusLabel.text = "Sin granja conectada."
+            farmSummaryLabel.text = "Introduce tu Farm ID para consultar el perfil público de tu granja."
+            if (::homeFarmSummary.isInitialized) homeFarmSummary.text = "Conecta tu Farm ID para personalizar la aplicación."
+            if (::homeBumpkinImage.isInitialized) {
+                homeBumpkinImage.setImageDrawable(null)
+                homeBumpkinImage.visibility = View.GONE
+            }
+            if (::farmBumpkinImage.isInitialized) {
+                farmBumpkinImage.setImageDrawable(null)
+                farmBumpkinImage.visibility = View.GONE
+            }
+            if (::homeFarmAssets.isInitialized) {
+                homeFarmAssets.removeAllViews()
+                homeFarmAssets.visibility = View.GONE
+            }
+            if (::farmAssets.isInitialized) {
+                farmAssets.removeAllViews()
+                farmAssets.visibility = View.GONE
+            }
+        } else if (!raw.isNullOrBlank()) {
+            val response = try { org.json.JSONObject(raw) } catch (_: Exception) { org.json.JSONObject() }
+            val farm = farmState(response)
+            val username = farm.optString("username").takeIf { it.isNotBlank() }
+            farmStatusLabel.text = "Granja guardada · " + (username ?: "#$farmId")
+            farmSummaryLabel.text = describeFarm(response, farmId)
+            showBumpkinAvatar(response, farmId)
+            if (::homeFarmSummary.isInitialized) {
+                homeFarmSummary.text = (username?.let { "¡Bienvenido, $it!" } ?: "¡Tu granja está conectada!") +
+                    "\nFarm ID #" + farmId
+            }
+            if (::homeFarmAssets.isInitialized) renderFarmAssets(response, homeFarmAssets, farmId)
+            if (::farmAssets.isInitialized) renderFarmAssets(response, farmAssets, farmId)
+        } else {
+            farmStatusLabel.text = "Farm ID guardado · #$farmId"
+            farmSummaryLabel.text = "Aún no se ha recuperado el perfil. Pulsa GUARDAR Y CONECTAR."
+            if (::homeFarmSummary.isInitialized) homeFarmSummary.text = "Farm ID configurado · #$farmId"
+        }
+        if (::farmIdInput.isInitialized && farmIdInput.text.isNullOrBlank() && farmId.isNotBlank()) {
+            farmIdInput.setText(farmId)
+        }
+        if (::homeFarmIdInput.isInitialized && homeFarmIdInput.text.isNullOrBlank() && farmId.isNotBlank()) {
+            homeFarmIdInput.setText(farmId)
+        }
+    }
+
+    private fun farmState(response: org.json.JSONObject): org.json.JSONObject {
+        val data = response.optJSONObject("data") ?: response
+        return data.optJSONObject("farm") ?: data
+    }
+
+    private fun farmNumber(value: Any?): Double? {
+        return when (value) {
+            is Number -> value.toDouble().takeIf { it.isFinite() }
+            is String -> value.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+            is org.json.JSONObject -> {
+                val keys = listOf("value", "amount", "quantity", "count", "balance", "level")
+                keys.firstNotNullOfOrNull { key ->
+                    if (value.has(key)) farmNumber(value.opt(key)) else null
+                }
+            }
+            else -> null
+        }
+    }
+
+    private fun formatFarmNumber(value: Double): String {
+        return if (kotlin.math.abs(value - kotlin.math.round(value)) < 0.000001) {
+            value.toLong().toString()
+        } else {
+            "%.3f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
+        }
+    }
+
+    private fun farmMapLines(map: org.json.JSONObject?): String {
+        if (map == null || map.length() == 0) return ""
+        val lines = mutableListOf<String>()
+        val keys = map.keys().asSequence().toList().sortedBy { it.lowercase(java.util.Locale.ROOT) }
+        for (key in keys) {
+            val value = map.opt(key)
+            val amount = farmNumber(value)
+            val line = when {
+                amount != null -> "$key  ×  " + formatFarmNumber(amount)
+                value is org.json.JSONArray -> "$key  ×  " + value.length()
+                value is org.json.JSONObject -> {
+                    val detail = listOf("name", "type", "item", "crop", "level")
+                        .firstNotNullOfOrNull { field ->
+                            value.opt(field)?.toString()?.takeIf { it.isNotBlank() && it != "null" }
+                        }
+                    if (detail != null && detail != key) "$key  ·  $detail" else "$key  ·  1 registrado"
+                }
+                value == null || value == org.json.JSONObject.NULL -> null
+                else -> "$key  ·  $value"
+            }
+            if (!line.isNullOrBlank()) lines += line
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun farmObjectCount(value: Any?): Int {
+        return when (value) {
+            is org.json.JSONObject -> value.length()
+            is org.json.JSONArray -> value.length()
+            else -> 0
+        }
+    }
+
+    private fun addFarmSection(container: LinearLayout, title: String, details: String) {
+        if (details.isBlank()) return
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(7), dp(10), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFFF8E9.toInt())
+                cornerRadius = dp(10).toFloat()
+            }
+        }
+        section.addView(screenLabel(title, 13f, 0xFF355B3E.toInt(), true))
+        section.addView(TextView(this).apply {
+            text = details
+            textSize = 12f
+            setTextColor(0xFF334638.toInt())
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setTextIsSelectable(true)
+        })
+        container.addView(section, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(7)
+        })
+    }
+
+    private fun factionRequestLines(faction: org.json.JSONObject): String {
+        val lines = mutableListOf<String>()
+        val kitchen = faction.optJSONObject("kitchen")?.optJSONArray("requests") ?: org.json.JSONArray()
+        for (i in 0 until minOf(kitchen.length(), 4)) {
+            val request = kitchen.optJSONObject(i) ?: continue
+            val item = request.optString("item")
+            val amount = farmNumber(request.opt("amount"))
+            if (item.isNotBlank()) lines += "Cocina · ${item}" + (amount?.let { " × ${formatFarmNumber(it)}" } ?: "")
+        }
+        val pet = faction.optJSONObject("pet")?.optJSONArray("requests") ?: org.json.JSONArray()
+        for (i in 0 until minOf(pet.length(), 4)) {
+            val request = pet.optJSONObject(i) ?: continue
+            val food = request.optString("food")
+            val quantity = farmNumber(request.opt("quantity"))
+            if (food.isNotBlank()) lines += "Mascota · ${food}" + (quantity?.let { " × ${formatFarmNumber(it)}" } ?: "")
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun currentDateKey(): String =
+        java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+
+    private fun renderFarmAssets(response: org.json.JSONObject, container: LinearLayout, farmId: String) {
+        val data = response.optJSONObject("data") ?: response
+        val farm = farmState(response)
+        container.removeAllViews()
+        container.visibility = View.VISIBLE
+        container.addView(screenLabel("RESUMEN DE TU GRANJA", 18f, 0xFF294B32.toInt(), true))
+        val identity = mutableListOf<String>()
+        val username = farm.optString("username").takeIf { it.isNotBlank() }
+        if (username != null) identity += "Jugador: $username"
+        identity += "Farm ID: #${data.optString("id", farmId)}"
+        data.opt("nft_id")?.toString()?.takeIf { it.isNotBlank() && it != "null" }?.let { identity += "NFT vinculado: #$it" }
+        val island = farm.optJSONObject("island")
+        island?.optString("type")?.takeIf { it.isNotBlank() }?.let { identity += "Isla: " + it.replaceFirstChar { c -> c.uppercase() } }
+        val faction = farm.optJSONObject("faction")
+        faction?.optString("name")?.takeIf { it.isNotBlank() }?.let { identity += "Facción: " + it.replaceFirstChar { c -> c.uppercase() } }
+        val expansions = inventoryAmount(farm, "Basic Land")
+        expansions?.let { identity += "Expansiones: " + formatFarmNumber(it) }
+        farmNumber(farm.opt("createdAt"))?.toLong()?.let { identity += "Granjero desde: " + farmDate(it) }
+        for (social in listOf("telegram" to "Telegram", "discord" to "Discord")) {
+            val value = farm.opt(social.first)
+            val connected = value != null && value != org.json.JSONObject.NULL &&
+                (value !is String || value.isNotBlank())
+            identity += "${social.second}: " + if (connected) "Conectado" else "No conectado"
+        }
+        val vipExpiry = farmNumber(farm.optJSONObject("vip")?.opt("expiresAt"))?.toLong()
+        if (vipExpiry != null && vipExpiry > System.currentTimeMillis()) {
+            val days = kotlin.math.ceil((vipExpiry - System.currentTimeMillis()) / 86_400_000.0).toLong()
+            identity += "VIP: quedan $days días"
+        } else identity += "VIP: no activo"
+        identity += "Verificada: " + if (farm.optBoolean("verified")) "Sí" else "No"
+
+        val bumpkin = farm.optJSONObject("bumpkin")
+        val xp = farmNumber(bumpkin?.opt("experience"))
+        if (xp != null) {
+            val progress = bumpkinProgress(xp)
+            identity += "Nivel Bumpkin: ${progress.first} · ${formatFarmNumber(progress.second)} / ${formatFarmNumber(progress.third)} XP"
+        }
+        val dailyRewards = farm.optJSONObject("dailyRewards")
+        farmNumber(dailyRewards?.opt("streaks"))?.let { identity += "Racha diaria: ${formatFarmNumber(it)} días" }
+        addFarmSection(container, "PERFIL", identity.joinToString("\n"))
+
+        val money = mutableListOf<String>()
+        farmNumber(farm.opt("coins"))?.let { money += "Coins: " + formatFarmNumber(it) }
+        farmNumber(farm.opt("balance"))?.let { money += "FLOWER: " + formatFarmNumber(it) }
+        inventoryAmount(farm, "Gem")?.let { money += "Gemas: " + formatFarmNumber(it) }
+        inventoryAmount(farm, "Mark")?.let { money += "Marks: " + formatFarmNumber(it) }
+        inventoryAmount(farm, "Love Charm")?.let { money += "Love Charms: " + formatFarmNumber(it) }
+        inventoryAmount(farm, "Cheer")?.let { money += "Cheers: " + formatFarmNumber(it) }
+        addFarmSection(container, "SALDOS", money.joinToString("\n"))
+
+        val games = farm.optJSONObject("minigames")?.optJSONObject("games")
+        if (games != null) {
+            val today = currentDateKey()
+            var completed = 0
+            val keys = games.keys()
+            while (keys.hasNext()) {
+                val game = games.optJSONObject(keys.next()) ?: continue
+                val history = game.optJSONObject("history") ?: continue
+                val todayResult = history.optJSONObject(today) ?: continue
+                if (farmNumber(todayResult.opt("prizeClaimedAt")) != null) completed++
+            }
+            addFarmSection(container, "MINIJUEGOS DE HOY", "$completed recompensas reclamadas hoy · ${games.length()} registros en el perfil")
+        }
+
+        val chores = farm.optJSONObject("kingdomChores")
+        val choresArray = chores?.optJSONArray("chores")
+        if (chores != null && choresArray != null) {
+            val done = chores.optInt("choresCompleted", 0)
+            addFarmSection(container, "TAREAS SEMANALES", "$done / ${choresArray.length()} completadas · ${chores.optInt("choresSkipped", 0)} omitidas")
+        }
+        val choreBoard = farm.optJSONObject("choreBoard")?.optJSONObject("chores")
+        if (choreBoard != null && choreBoard.length() > 0) {
+            addFarmSection(container, "TAREAS DE NPC", "${choreBoard.length()} tareas registradas")
+        }
+
+        if (faction != null) {
+            val factionLines = mutableListOf<String>()
+            faction.optString("name").takeIf { it.isNotBlank() }?.let { factionLines += "Facción: " + it }
+            farmNumber(faction.opt("points"))?.let { factionLines += "Puntos acumulados: " + formatFarmNumber(it) }
+            faction.optJSONObject("pet")?.optString("week")?.takeIf { it.isNotBlank() }?.let { factionLines += "Semana de mascota: $it" }
+            faction.optJSONObject("kitchen")?.optString("week")?.takeIf { it.isNotBlank() }?.let { factionLines += "Semana de cocina: $it" }
+            factionRequestLines(faction).takeIf { it.isNotBlank() }?.let { factionLines += it }
+            val history = faction.optJSONObject("history")
+            if (history != null && history.length() > 0) {
+                val keys = history.keys().asSequence().toList().sorted()
+                val week = history.optJSONObject(keys.last())
+                val collective = week?.optJSONObject("collectivePet")
+                if (collective != null) {
+                    factionLines += "Mascota del grupo: ${formatFarmNumber(farmNumber(collective.opt("totalXP")) ?: 0.0)} / ${formatFarmNumber(farmNumber(collective.opt("goalXP")) ?: 0.0)} XP · racha ${collective.optInt("streak", 0)}"
+                }
+            }
+            addFarmSection(container, "FACCIÓN", factionLines.joinToString("\n"))
+        }
+
+        val construction = farm.optJSONObject("expansionConstruction")
+        if (construction != null) {
+            val readyAt = farmNumber(construction.opt("readyAt"))?.toLong()
+            val constructionText = readyAt?.let { "Construcción: " + farmRemaining(it) } ?: "Construcción en curso"
+            addFarmSection(container, "PRÓXIMA EXPANSIÓN", constructionText)
+        }
+
+        val activity = farm.optJSONObject("farmActivity")
+        if (activity != null) {
+            val labels = listOf(
+                "Sunflower Harvested" to "Girasoles cosechados",
+                "Egg Collected" to "Huevos recogidos",
+                "Tree Chopped" to "Árboles talados",
+                "Stone Mined" to "Piedra minada",
+                "Iron Mined" to "Hierro minado",
+                "Gold Mined" to "Oro minado",
+                "Crimstone Mined" to "Crimstone minado"
+            )
+            val activityLines = labels.mapNotNull { (key, label) ->
+                farmNumber(activity.opt(key))?.let { "$label: " + formatFarmNumber(it) }
+            }
+            farmNumber(farm.optJSONObject("delivery")?.opt("fulfilledCount"))?.let { activityLines.plus("Entregas: " + formatFarmNumber(it)) }
+            if (activityLines.isNotEmpty()) addFarmSection(container, "ACTIVIDAD", activityLines.joinToString("\n"))
+        }
+
+        val inventory = farm.optJSONObject("inventory")
+        addFarmSection(container, "INVENTARIO Y RECURSOS", farmMapLines(inventory))
+        addFarmSection(container, "VESTUARIO", farmMapLines(farm.optJSONObject("wardrobe")))
+        addFarmSection(container, "ALMACÉN", farmMapLines(farm.optJSONObject("stock")))
+        val home = farm.optJSONObject("home")
+        addFarmSection(container, "COLECCIONABLES COLOCADOS", farmMapLines(home?.optJSONObject("collectibles")))
+        addFarmSection(container, "COLECCIONABLES", farmMapLines(farm.optJSONObject("collectibles")))
+        val pets = farm.optJSONObject("pets")
+        val petLines = listOf(
+            "Mascotas comunes" to farmMapLines(pets?.optJSONObject("common")),
+            "Mascotas NFT" to farmMapLines(pets?.optJSONObject("nfts"))
+        ).filter { it.second.isNotBlank() }.joinToString("\n\n") { it.first + "\n" + it.second }
+        addFarmSection(container, "MASCOTAS", petLines)
+        addFarmSection(container, "BUDS", farmMapLines(farm.optJSONObject("buds")))
+
+        val farmHands = farm.optJSONObject("farmHands")
+        addFarmSection(container, "TRABAJADORES", farmMapLines(farmHands?.optJSONObject("bumpkins")))
+
+        val terrainMaps = listOf(
+            "Parcelas de cultivo" to farm.optJSONObject("crops"),
+            "Árboles" to farm.optJSONObject("trees"),
+            "Piedras" to farm.optJSONObject("stones"),
+            "Oro" to farm.optJSONObject("gold"),
+            "Hierro" to farm.optJSONObject("iron"),
+            "Crimstone" to farm.optJSONObject("crimstones"),
+            "Sunstones" to farm.optJSONObject("sunstones"),
+            "Cristales de ascensión" to farm.optJSONObject("ascensionCrystals"),
+            "Frutales" to farm.optJSONObject("fruitPatches"),
+            "Invernadero" to farm.optJSONObject("greenhouse")?.optJSONObject("pots"),
+            "Colmenas" to farm.optJSONObject("beehives")?.optJSONObject("hives"),
+            "Flores" to farm.optJSONObject("flowers")?.optJSONObject("flowerBeds"),
+            "Reservas de petróleo" to farm.optJSONObject("oilReserves")
+        )
+        val terrainSummary = terrainMaps.mapNotNull { (label, map) ->
+            val count = farmObjectCount(map)
+            if (count > 0) "$label: $count" else null
+        }
+        if (terrainSummary.isNotEmpty()) {
+            addFarmSection(container, "TERRENO Y PRODUCCIÓN", terrainSummary.joinToString("\n"))
+        }
+
+        val buildings = farm.optJSONObject("buildings")
+        val buildingLines = mutableListOf<String>()
+        if (buildings != null && buildings.length() > 0) buildingLines += farmMapLines(buildings)
+        listOf("henHouse", "barn", "pigpen", "waterWell", "agingShed", "petHouse", "craftingBox")
+            .forEach { key ->
+                val value = farm.opt(key)
+                if (value is org.json.JSONObject && value.length() > 0 && buildingLines.none { it.startsWith(key) }) {
+                    buildingLines += key + "  ·  disponible"
+                }
+            }
+        addFarmSection(container, "EDIFICIOS Y ESTACIONES", buildingLines.joinToString("\n"))
+
+        val updatedAt = farmNumber(data.opt("updatedAt"))?.toLong()
+        updatedAt?.let { addFarmSection(container, "ÚLTIMA ACTUALIZACIÓN DE LA GRANJA", farmDate(it)) }
+        if (container.childCount == 1) {
+            container.addView(screenLabel("La API devolvió el perfil, pero no encontramos secciones que mostrar.", 12f, 0xFF71806B.toInt()))
         }
     }
 
