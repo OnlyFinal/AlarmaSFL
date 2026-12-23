@@ -113,7 +113,21 @@ object AnimalProfitability {
     }
 
     fun showBestFoodDialog(context:Context) {
-        val view=ScrollView(context).apply { addView(TextView(context).apply { text=comparisonReport();textSize=13f;setPadding(24,18,24,18);setTextIsSelectable(true) }) }
-        AlertDialog.Builder(context).setTitle("Animales · comida y rentabilidad").setView(view).setPositiveButton("Cerrar",null).show()
+        val view=ScrollView(context).apply {
+            setBackgroundColor(0xFF2D211D.toInt())
+            addView(TextView(context).apply {
+                text = comparisonReport()
+                textSize = 15f
+                setTextColor(0xFFFFEBD0.toInt())
+                setLineSpacing(5f, 1.08f)
+                setPadding(20, 18, 20, 22)
+                setTextIsSelectable(true)
+            })
+        }
+        AlertDialog.Builder(context)
+            .setTitle("Animales · comida y rentabilidad")
+            .setView(view)
+            .setPositiveButton("Cerrar", null)
+            .show()
     }
 }
