@@ -32,6 +32,9 @@ const COMMUNITY_URL = "https://api.sunflower-land.com/community/data?type=market
 const TRADEABLE_URL = "https://api.sunflower-land.com/community/data";
 const TRADEABLE_COLLECTIONS = new Set(["collectibles", "wearables", "buds", "pets"]);
 const TRADEABLE_BATCH_SIZE = 3;
+const TRADEABLE_PRIORITY_BATCH_SIZE = 2;
+const WATCHLIST_MAX_ITEMS = 30;
+const WATCHLIST_ACTIVE_SECONDS = 30 * 24 * 60 * 60;
 const TRADEABLE_REQUEST_GAP_MS = 8000;
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
 const HISTORY_RANGE_SECONDS: Record<string, number> = {
@@ -248,20 +251,33 @@ function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function rotateMarketplaceItems(items: MarketplaceItem[], lastKey: string | null): MarketplaceItem[] {
+  if (!items.length || !lastKey) return items;
+  const previousIndex = items.findIndex((item) => item.key === lastKey);
+  if (previousIndex < 0) return items;
+  return [...items.slice(previousIndex + 1), ...items.slice(0, previousIndex + 1)];
+}
+
 /**
- * Scans a rotating slice of the catalogue every minute. Requests are spaced
- * to respect the Community API rate limit; verified sale prices are cached in D1.
+ * Checks watched objects first, then uses remaining request capacity for the
+ * background catalogue scan. At most three Tradeable requests run per minute.
  */
 async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
   const apiKey = env.SFL_COMMUNITY_API_KEY?.trim();
   if (!apiKey) throw new Error("Falta el secreto SFL_COMMUNITY_API_KEY en Cloudflare Workers");
 
-  const [scanState, marketState] = await Promise.all([
-    env.DB.prepare(
-      "SELECT last_item_key, last_scan_at FROM tradeable_scan_state WHERE id=1"
-    ).first<{ last_item_key: string | null; last_scan_at: number | null }>(),
+  const now = Math.floor(Date.now() / 1000);
+  const [scanState, priorityState, marketState, watchlistState] = await Promise.all([
+    env.DB.prepare("SELECT last_item_key, last_scan_at FROM tradeable_scan_state WHERE id=1")
+      .first<{ last_item_key: string | null; last_scan_at: number | null }>(),
+    env.DB.prepare("SELECT last_item_key FROM tradeable_priority_scan_state WHERE id=1")
+      .first<{ last_item_key: string | null }>(),
     env.DB.prepare("SELECT items_json FROM marketplace_state WHERE id=1")
       .first<{ items_json: string }>(),
+    env.DB.prepare(
+      "SELECT item_key, collection, item_id FROM marketplace_watchlist " +
+      "WHERE updated_at >= ? GROUP BY item_key, collection, item_id ORDER BY item_key"
+    ).bind(now - WATCHLIST_ACTIVE_SECONDS).all<{ item_key: string; collection: string; item_id: string }>(),
   ]);
   if (!marketState?.items_json) return;
 
@@ -271,15 +287,21 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
     .sort((a, b) => a.key.localeCompare(b.key));
   if (!candidates.length) return;
 
-  let startIndex = 0;
-  if (scanState?.last_item_key) {
-    const previousIndex = candidates.findIndex((item) => item.key === scanState.last_item_key);
-    if (previousIndex >= 0) startIndex = (previousIndex + 1) % candidates.length;
-  }
-  const ordered = [...candidates.slice(startIndex), ...candidates.slice(0, startIndex)];
-  const batch = ordered.slice(0, Math.min(TRADEABLE_BATCH_SIZE, ordered.length));
+  const watchedKeys = new Set((watchlistState.results || []).map((item) => item.item_key));
+  const priorityCandidates = candidates.filter((item) => watchedKeys.has(item.key));
+  const backgroundCandidates = candidates.filter((item) => !watchedKeys.has(item.key));
+  const priorityCount = Math.min(TRADEABLE_PRIORITY_BATCH_SIZE, priorityCandidates.length);
+  const priorityBatch = rotateMarketplaceItems(priorityCandidates, priorityState?.last_item_key)
+    .slice(0, priorityCount);
+  const backgroundSlots = Math.max(0, TRADEABLE_BATCH_SIZE - priorityBatch.length);
+  const backgroundBatch = rotateMarketplaceItems(backgroundCandidates, scanState?.last_item_key)
+    .slice(0, backgroundSlots);
+  const batch = [...priorityBatch, ...backgroundBatch];
+  if (!batch.length) return;
 
+  const priorityBatchKeys = new Set(priorityBatch.map((item) => item.key));
   let lastItemKey = scanState?.last_item_key ?? null;
+  let lastPriorityItemKey = priorityState?.last_item_key ?? null;
   let processed = 0;
   let changed = false;
   let lastError: string | null = null;
@@ -313,8 +335,8 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
         break;
       }
       if (response.status === 400 || response.status === 404) {
-        // Some catalog entries may no longer be tradeable; skip them safely.
-        lastItemKey = item.key;
+        if (priorityBatchKeys.has(item.key)) lastPriorityItemKey = item.key;
+        else lastItemKey = item.key;
         processed += 1;
         continue;
       }
@@ -331,7 +353,8 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
         item.referencePrice = sale.price;
         changed = true;
       }
-      lastItemKey = item.key;
+      if (priorityBatchKeys.has(item.key)) lastPriorityItemKey = item.key;
+      else lastItemKey = item.key;
       processed += 1;
     } catch (error) {
       lastError = error instanceof Error ? error.message : "Error consultando Tradeable API";
@@ -345,12 +368,20 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
   }
 
   const scannedAt = processed > 0 ? Math.floor(Date.now() / 1000) : scanState?.last_scan_at ?? null;
-  await env.DB.prepare(
-    "INSERT INTO tradeable_scan_state (id, last_item_key, last_scan_at, last_error) " +
-    "VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET " +
-    "last_item_key=excluded.last_item_key, last_scan_at=excluded.last_scan_at, last_error=excluded.last_error"
-  ).bind(lastItemKey, scannedAt, lastError).run();
+  await Promise.all([
+    env.DB.prepare(
+      "INSERT INTO tradeable_scan_state (id, last_item_key, last_scan_at, last_error) " +
+      "VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET " +
+      "last_item_key=excluded.last_item_key, last_scan_at=excluded.last_scan_at, last_error=excluded.last_error"
+    ).bind(lastItemKey, scannedAt, lastError).run(),
+    env.DB.prepare(
+      "INSERT INTO tradeable_priority_scan_state (id, last_item_key, last_scan_at, last_error) " +
+      "VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET " +
+      "last_item_key=excluded.last_item_key, last_scan_at=excluded.last_scan_at, last_error=excluded.last_error"
+    ).bind(lastPriorityItemKey, scannedAt, lastError).run(),
+  ]);
 }
+
 
 async function capture(env: Env): Promise<{ count: number; capturedAt: number; historySaved: boolean }> {
   const apiKey = env.SFL_COMMUNITY_API_KEY?.trim();
