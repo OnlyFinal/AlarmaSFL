@@ -75,9 +75,9 @@ object OfficialSflAssets {
         "chicken", "hen", "gallina" ->
             "https://sunflower-land.com/game-assets/resources/animals/chicken.png"
         "cow", "vaca" ->
-            "https://sunflower-land.com/game-assets/resources/animals/cow.png"
+            "https://sunflower-land.com/game-assets/resources/cow.png"
         "sheep", "oveja" ->
-            "https://sunflower-land.com/game-assets/resources/animals/sheep.png"
+            "https://sunflower-land.com/game-assets/animals/sheep/idle.webp"
         "pig", "cerdo" ->
             "https://sunflower-land.com/game-assets/animals/pigs/idle.webp"
         else -> null
