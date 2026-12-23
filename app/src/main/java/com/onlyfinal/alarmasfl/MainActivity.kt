@@ -153,8 +153,8 @@ class MainActivity : Activity() {
     )
 
     private val materialProfitReferences = listOf(
-        MaterialProfitReference("Madera", "Wood", 0.0107, 6480, 1.2, 19, 0.0, 250, "Axe", 20),
-        MaterialProfitReference("Piedra", "Stone", 0.0207, 10080, 2.2, 17, 0.0321, 130, "Pickaxe", 20),
+        MaterialProfitReference("Madera", "Wood", 0.0107, 7200, 1.2, 19, 0.0, 250, "Axe", 20),
+        MaterialProfitReference("Piedra", "Stone", 0.0207, 14400, 2.2, 17, 0.0321, 130, "Pickaxe", 20),
         MaterialProfitReference("Hierro", "Iron", 0.0701, 28800, 0.5, 10, 0.1035, 40, "Stone Pickaxe", 20),
         MaterialProfitReference("Oro", "Gold", 0.3, 86400, 1.0, 6, 0.3505, 12, "Iron Pickaxe", 80),
         MaterialProfitReference("Crimstone", "Crimstone", 0.696, 86400, 1.0, 2, 0.9, 7, "Gold Pickaxe", 100)
