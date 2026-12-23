@@ -1385,7 +1385,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             )
             val activityLines = labels.mapNotNull { (key, label) ->
                 farmNumber(activity.opt(key))?.let { "$label: " + formatFarmNumber(it) }
-            }
+            }.toMutableList()
             farmNumber(farm.optJSONObject("delivery")?.opt("fulfilledCount"))?.let { activityLines += "Entregas: " + formatFarmNumber(it) }
             if (activityLines.isNotEmpty()) addFarmSection(container, "ACTIVIDAD", activityLines.joinToString("\n"))
         }
