@@ -25,7 +25,8 @@ data class MarketplaceItem(
     val latest: Double?,
     val referencePrice: Double?,
     val category: MarketCategory,
-    val imageUrl: String? = null
+    val imageUrl: String? = null,
+    val isSeasonal: Boolean = false
 )
 
 object MarketplaceCatalog {
@@ -41,7 +42,9 @@ object MarketplaceCatalog {
     )
 
     @Volatile private var cachedOfficialCatalog: JSONObject? = null
-    @Volatile private var cachedUtilityKeys: Set<String>? = null
+    @Volatile private var cachedNftKeys: Set<String>? = null
+    @Volatile private var cachedSeasonalKeys: Set<String>? = null
+    @Volatile private var cachedNftManifest: JSONObject? = null
     @Volatile private var cachedResources: Set<String>? = null
     @Volatile private var cachedResourceItems: List<MarketplaceItem>? = null
     @Volatile private var cachedRemoteJson: String? = null
@@ -124,13 +127,23 @@ object MarketplaceCatalog {
         return result
     }
 
-    private fun utilityItemKeys(context: android.content.Context): Set<String> {
-        cachedUtilityKeys?.let { return it }
-        val root = try {
-            JSONObject(context.assets.open("sfl_marketplace_utility_ids.json").bufferedReader().use { it.readText() })
-        } catch (_: Exception) {
-            JSONObject()
+    private fun nftManifest(context: android.content.Context): JSONObject {
+        cachedNftManifest?.let { return it }
+        synchronized(this) {
+            cachedNftManifest?.let { return it }
+            val loaded = try {
+                JSONObject(context.assets.open("sfl_marketplace_nft_ids.json").bufferedReader().use { it.readText() })
+            } catch (_: Exception) {
+                JSONObject()
+            }
+            cachedNftManifest = loaded
+            return loaded
         }
+    }
+
+    private fun nftItemKeys(context: android.content.Context): Set<String> {
+        cachedNftKeys?.let { return it }
+        val root = nftManifest(context)
         val result = mutableSetOf<String>()
         val collectibles = root.optJSONArray("collectibleIds") ?: JSONArray()
         val wearables = root.optJSONArray("wearableIds") ?: JSONArray()
@@ -142,7 +155,25 @@ object MarketplaceCatalog {
             val id = wearables.optInt(i, -1)
             if (id > 0) result += "wearables-$id"
         }
-        cachedUtilityKeys = result
+        cachedNftKeys = result
+        return result
+    }
+
+    private fun seasonalItemKeys(context: android.content.Context): Set<String> {
+        cachedSeasonalKeys?.let { return it }
+        val root = nftManifest(context)
+        val result = mutableSetOf<String>()
+        val collectibles = root.optJSONArray("seasonalCollectibleIds") ?: JSONArray()
+        val wearables = root.optJSONArray("seasonalWearableIds") ?: JSONArray()
+        for (i in 0 until collectibles.length()) {
+            val id = collectibles.optInt(i, -1)
+            if (id > 0) result += "collectibles-$id"
+        }
+        for (i in 0 until wearables.length()) {
+            val id = wearables.optInt(i, -1)
+            if (id > 0) result += "wearables-$id"
+        }
+        cachedSeasonalKeys = result
         return result
     }
 
@@ -154,7 +185,7 @@ object MarketplaceCatalog {
         itemId: String,
         name: String,
         tradeResources: Set<String>,
-        utilityKeys: Set<String>
+        nftKeys: Set<String>
     ): MarketCategory? {
         val source = collection.trim().lowercase(Locale.ROOT)
         val normalized = normalizeName(name)
@@ -164,8 +195,8 @@ object MarketplaceCatalog {
             source == "resources" -> resourceCategory ?: MarketCategory.UNCLASSIFIED
             source == "collectibles" && resourceCategory != null -> resourceCategory
             source == "collectibles" && isTradeResource -> MarketCategory.UNCLASSIFIED
-            source == "collectibles" && "collectibles-$itemId" in utilityKeys -> MarketCategory.NFT
-            source == "wearables" && "wearables-$itemId" in utilityKeys -> MarketCategory.NFT
+            source == "collectibles" && "collectibles-$itemId" in nftKeys -> MarketCategory.NFT
+            source == "wearables" && "wearables-$itemId" in nftKeys -> MarketCategory.NFT
             else -> null
         }
     }
@@ -183,7 +214,8 @@ object MarketplaceCatalog {
                 cachedRemoteItems?.let { return it }
             }
         }
-        val utilityKeys = utilityItemKeys(context)
+        val nftKeys = nftItemKeys(context)
+        val seasonalKeys = seasonalItemKeys(context)
         val array = try { JSONArray(json) } catch (_: Exception) { JSONArray() }
         val result = linkedMapOf<String, MarketplaceItem>()
         for (index in 0 until array.length()) {
@@ -195,7 +227,7 @@ object MarketplaceCatalog {
                 ?: item.optString("itemId").takeIf { it.matches(Regex("[0-9]+")) }
                 ?: continue
 
-            val category = classify(sourceCollection, itemId, name, tradeResources, utilityKeys) ?: continue
+            val category = classify(sourceCollection, itemId, name, tradeResources, nftKeys) ?: continue
             val isResource = sourceCollection == "resources" ||
                 (sourceCollection == "collectibles" &&
                     (resourceCategoryForName(name) != null || normalizeName(name) in tradeResources))
@@ -212,7 +244,8 @@ object MarketplaceCatalog {
                 referencePrice = item.numberOrNull("referencePrice") ?: item.numberOrNull("floor"),
                 category = category,
                 imageUrl = (item.optString("imageUrl").ifBlank { item.optString("image") }).trim()
-                    .takeIf { it.startsWith("https://") || it.startsWith("http://") }
+                    .takeIf { it.startsWith("https://") || it.startsWith("http://") },
+                isSeasonal = key in seasonalKeys
             )
         }
         val sorted = result.values.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))

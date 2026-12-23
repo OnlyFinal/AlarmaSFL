@@ -970,7 +970,7 @@ class MainActivity : Activity() {
                 title.text = (if (tracked) "★ " else "") + item.name
                 val priceText = marketPriceFor(item)?.let { "Floor: " + fmt(it) + " FLOWER" } ?: "Precio no disponible"
                 metrics.text = if (tracked) "★ Seguimiento prioritario  ·  " + priceText else priceText
-                meta.text = item.category.title + "  ·  " + item.key
+                meta.text = item.category.title + (if (item.isSeasonal) "  ·  Cave Dwellers" else "") + "  ·  " + item.key
                 return card
             }
         }
