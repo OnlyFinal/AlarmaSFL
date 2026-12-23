@@ -166,9 +166,9 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
   const quantity = firstNumber([stats, item], ["quantity"]);
   const listingCount = firstNumber([market, item], ["listingCount", "listing_count"]);
   const offerCount = firstNumber([market, item], ["offerCount", "offer_count"]);
-  // The live alarm/list price is the marketplace floor. The latest completed
-  // sale is kept separately and never replaces the current floor.
-  const referencePrice = floor;
+  // All calculator/alert reference prices use the latest completed sale only.
+  // Floor remains a separate order-book metric and is never a price fallback.
+  const referencePrice = latest;
   const rawImage = getCaseInsensitive(market, "image") ?? getCaseInsensitive(item, "image");
   const imageUrl = typeof rawImage === "string" ? rawImage.trim() || null : null;
 
@@ -360,9 +360,17 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
   }
 
   if (changed) {
-    await env.DB.prepare("UPDATE marketplace_state SET items_json=? WHERE id=1")
-      .bind(JSON.stringify(items)).run();
-
+    const itemsJson = JSON.stringify(items);
+    const latestPricesJson = JSON.stringify(buildLatestPriceMap(items));
+    const updatedAt = Math.floor(Date.now() / 1000);
+    await Promise.all([
+      env.DB.prepare("UPDATE marketplace_state SET items_json=? WHERE id=1")
+        .bind(itemsJson).run(),
+      env.DB.prepare(
+        "INSERT INTO marketplace_price_state (id, updated_at, prices_json) VALUES (1, ?, ?) " +
+        "ON CONFLICT(id) DO UPDATE SET updated_at=excluded.updated_at, prices_json=excluded.prices_json"
+      ).bind(updatedAt, latestPricesJson).run(),
+    ]);
   }
 
   const scannedAt = processed > 0 ? Math.floor(Date.now() / 1000) : scanState?.last_scan_at ?? null;
@@ -458,7 +466,7 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
       .all<{ item_key: string }>();
     const historyKeys = new Set((activeWatchlist.results || []).map((item) => item.item_key));
     const historyItems = report.items.filter((item) =>
-      item.referencePrice !== null &&
+      item.latest !== null && item.latest > 0 &&
       (historyKeys.has(item.key) || item.name.toLowerCase() === "pepper" || item.name.toLowerCase() === "blueberry")
     );
     const statements = historyItems
@@ -472,7 +480,7 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
       ).bind(
         item.key, item.name, Math.floor(capturedAt / 900), capturedAt,
         item.floor, item.latest, item.bestOffer, item.low, item.high, item.volume, item.trades,
-        item.quantity, item.listingCount, item.offerCount, item.referencePrice
+        item.quantity, item.listingCount, item.offerCount, item.latest
       ));
 
     // D1 batches are chunked to keep each transaction comfortably below statement limits.
@@ -493,13 +501,13 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
   return { count: report.items.length, capturedAt, historySaved };
 }
 
-function buildFloorPriceMap(items: MarketplaceItem[]): Record<string, number> {
+function buildLatestPriceMap(items: MarketplaceItem[]): Record<string, number> {
   const prices: Record<string, number> = {};
   for (const item of items) {
-    const floor = numberValue(item.floor);
-    if (floor === null || floor < 0) continue;
+    const latest = numberValue(item.latest);
+    if (latest === null || latest <= 0) continue;
     const key = Object.prototype.hasOwnProperty.call(prices, item.name) ? item.key : item.name;
-    prices[key] = floor;
+    prices[key] = latest;
   }
   return prices;
 }
@@ -518,7 +526,7 @@ async function getCurrentPrices(env: Env): Promise<Response> {
     ).first<{ captured_at: number; items_json: string }>();
     if (catalogue && catalogue.captured_at > 0) {
       const items = JSON.parse(catalogue.items_json) as MarketplaceItem[];
-      const pricesJson = JSON.stringify(buildFloorPriceMap(items));
+      const pricesJson = JSON.stringify(buildLatestPriceMap(items));
       await env.DB.prepare(
         "INSERT INTO marketplace_price_state (id, updated_at, prices_json) VALUES (1, ?, ?) " +
         "ON CONFLICT(id) DO UPDATE SET updated_at=excluded.updated_at, prices_json=excluded.prices_json"
@@ -527,11 +535,11 @@ async function getCurrentPrices(env: Env): Promise<Response> {
     }
   }
 
-  if (!row) return json({ error: "Aún no hay precios de Marketplace Activity" }, 503);
+  if (!row) return json({ error: "Aún no hay ventas completadas verificadas" }, 503);
   const response = {
     market: "p2p",
     updated_at: row.updated_at,
-    reference_metric: "floor in FLOWER",
+    reference_metric: "latest completed sale in FLOWER",
     prices: JSON.parse(row.prices_json) as Record<string, number>,
   };
 
