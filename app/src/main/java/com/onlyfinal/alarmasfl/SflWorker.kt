@@ -36,6 +36,15 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             val now = System.currentTimeMillis()
             val editor = prefs.edit()
             val cropNames = JSONArray()
+            val previousNames = try { JSONArray(prefs.getString(SflData.cropsKey(source), "[]") ?: "[]") }
+                catch (_: Exception) { JSONArray() }
+            val currentNames = prices.keys.map { it.lowercase(java.util.Locale.ROOT) }.toSet()
+            for (index in 0 until previousNames.length()) {
+                val previousName = previousNames.optString(index)
+                if (previousName.isNotBlank() && previousName.lowercase(java.util.Locale.ROOT) !in currentNames) {
+                    editor.remove(SflData.priceKey(source, previousName))
+                }
+            }
             prices.forEach { (crop, price) ->
                 cropNames.put(crop)
                 editor.putString(SflData.priceKey(source, crop), price.toString())
