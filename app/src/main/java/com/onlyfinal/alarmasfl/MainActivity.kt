@@ -471,10 +471,14 @@ class MainActivity : Activity() {
 
         root.addView(heading("9. OTRAS HERRAMIENTAS · COMING SOON"))
         val comingSoonItems = listOf(
-            "ANIMALES Y PRODUCCIÓN" to "Coming soon · Gallinas y otros animales, alimentos, ciclos, huevos, plumas y rentabilidad.",
-            "ARTESANÍA Y RECETAS" to "Coming soon · Coste P2P de ingredientes, cantidades producidas y margen real de fabricación.",
-            "RENTABILIDAD DE NFT" to "Coming soon · Coste de adquisición, precio P2P de venta, comisión y resultado por objeto.",
-            "BONIFICACIONES Y OPTIMIZACIÓN" to "Coming soon · Comparación de VIP, buffs, edificios, santuarios y efectos sobre la producción."
+            "ANIMALES Y ABEJAS" to "Coming soon · Gallinas, vacas, ovejas, cerdos, abejas, alimentos, ciclos y rentabilidad.",
+            "COCINA Y COMIDA" to "Coming soon · Recetas, raciones, tiempos, XP, costes P2P y efectos de skills, ropa y boosts.",
+            "PESCA" to "Coming soon · Cañas, cebos, probabilidades, coste de captura, valor P2P y experiencia.",
+            "PRODUCCIÓN AVANZADA" to "Coming soon · Frutas, invernadero, Crop Machine, flores y producción diaria real.",
+            "EDIFICIOS Y MEJORAS" to "Coming soon · Requisitos, materiales, Coins, tiempos de construcción, niveles y compostadores.",
+            "ARTESANÍA Y RECETAS" to "Coming soon · Ingredientes, cantidades, posiciones de fabricación y coste total frente al precio P2P.",
+            "INVENTARIO, COFRES Y SUBASTAS" to "Coming soon · Valor del inventario, decisión de vender o guardar, probabilidades y valor esperado de premios.",
+            "GUÍA Y SIMULADOR DE SKILLS/NFT" to "Coming soon · Plan de progreso, objetivos, buffs y simulación de skills, wearables y NFT antes de adquirirlos."
         )
         comingSoonItems.forEach { (title, description) ->
             val card = LinearLayout(this).apply {
