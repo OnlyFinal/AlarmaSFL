@@ -1932,11 +1932,14 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         if (!::materialProfitSummary.isInitialized) return
         materialProfitSummary.text = materialProfitReferences.joinToString("\n\n") { reference ->
             val currentPrice = findMaterialMarketItem(reference.marketName)?.let { marketPriceFor(it) }
+            val salePrice = currentPrice ?: reference.referencePrice
             val priceText = currentPrice?.let { calcFmt(it) + " FLOWER (P2P actual)" }
                 ?: (calcFmt(reference.referencePrice) + " FLOWER (referencia de tu tabla)")
+            val netUnitPrice = salePrice * (1.0 - P2P_SALE_COMMISSION)
             val hours = reference.timeSeconds / 3600.0
             buildString {
                 append(reference.name).append(" · Precio: ").append(priceText)
+                append("\\nVenta neta por unidad tras comisión: ").append(calcFmt(netUnitPrice)).append(" FLOWER")
                 append("\nTiempo: ").append(calcFmt(hours)).append(" h")
                 append(" · Multiplicador: x").append(calcFmt(reference.multiplier))
                 append(" · Nodos: ").append(reference.nodes)
