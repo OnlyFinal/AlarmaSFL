@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private var crops: List<String> = listOf("Pepper", "Blueberry")
     private var updatingMarket = false
     private var marketRenderedUpdatedAt = 0L
+    private var widgetOptionsLastSignature = ""
     private lateinit var marketList: ListView
     private lateinit var marketEmptyView: TextView
     private lateinit var marketSearch: EditText
@@ -1885,7 +1886,11 @@ class MainActivity : Activity() {
         }
 
         val query = marketSearch.text.toString().trim().lowercase(java.util.Locale.ROOT)
-        updateWidgetItemOptions(marketItems)
+        val widgetOptionsSignature = marketItems.joinToString("|") { it.key }
+        if (widgetOptionsSignature != widgetOptionsLastSignature) {
+            widgetOptionsLastSignature = widgetOptionsSignature
+            updateWidgetItemOptions(marketItems)
+        }
         val filtered = marketItems.filter { item ->
             item.category.title == selectedMarketCategory &&
                 (query.isBlank() || item.name.lowercase(java.util.Locale.ROOT).contains(query))
