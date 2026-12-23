@@ -113,10 +113,11 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             if (response.optString("market") != "p2p") throw IllegalStateException("La API devolvió un mercado distinto de Plaza")
             val referenceMetric = response.optString("reference_metric", "")
-            prefs.edit().putString("p2p_reference_metric", referenceMetric).apply()
             if (referenceMetric != "latest completed sale in FLOWER") {
-                throw IllegalStateException("El servidor no publicó la última venta completada verificada.")
+                invalidateLegacyP2pPrices(prefs)
+                throw IllegalStateException("El servidor todavía publica floor y no la última venta completada. Se ocultaron los precios antiguos para evitar cálculos incorrectos.")
             }
+            prefs.edit().putString("p2p_reference_metric", referenceMetric).apply()
             val sourcePrices = response.optJSONObject("prices")
                 ?: throw IllegalStateException("La API Plaza no contiene precios")
             val prices = linkedMapOf<String, Double>()
@@ -124,7 +125,7 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             while (keys.hasNext()) {
                 val crop = keys.next()
                 val price = sourcePrices.optDouble(crop, Double.NaN)
-                if (crop.isNotBlank() && price.isFinite() && price >= 0.0) prices[crop] = price
+                if (crop.isNotBlank() && price.isFinite() && price > 0.0) prices[crop] = price
             }
             // El catálogo puede llegar antes que la primera venta del escaneo incremental.
             // En ese caso se conserva el catálogo y se espera a que haya precios verificados.
@@ -134,6 +135,24 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
         }
     }
 
+
+    private fun invalidateLegacyP2pPrices(prefs: android.content.SharedPreferences) {
+        val previousNames = try {
+            JSONArray(prefs.getString(SflData.cropsKey("p2p"), "[]") ?: "[]")
+        } catch (_: Exception) {
+            JSONArray()
+        }
+        val editor = prefs.edit()
+        for (index in 0 until previousNames.length()) {
+            val name = previousNames.optString(index).trim()
+            if (name.isBlank()) continue
+            editor.remove(SflData.priceKey("p2p", name))
+            editor.remove(SflData.historyKey("p2p", name))
+        }
+        editor.remove(SflData.cropsKey("p2p"))
+        editor.putString("p2p_reference_metric", "legacy-floor-invalidated")
+        editor.apply()
+    }
 
     private fun syncWatchlist(prefs: android.content.SharedPreferences) {
         val selected = prefs.getStringSet("marketplace_watchlist", emptySet()) ?: emptySet()
