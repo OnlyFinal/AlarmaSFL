@@ -124,7 +124,6 @@ class MainActivity : Activity() {
     )
 
     private companion object {
-        const val P2P_SALE_COMMISSION = 0.125
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -325,7 +324,7 @@ class MainActivity : Activity() {
 
         root.addView(heading("7. BASE DE RENTABILIDAD DE MATERIALES"))
         root.addView(label(
-            "La comisión del 12,5 % se aplica siempre. Con inversión se descontarán por separado los recursos de la herramienta valorados a P2P y las Coins que cuesta recolectar. Sin inversión: solo cuenta el tiempo; no se descuentan esos costes, pero sí la comisión.",
+            "La comisión se calcula según la isla, el VIP y los beneficios activos de la granja cargada. Se aplica a todas las ventas de esa granja. Con inversión se descuentan por separado los recursos de las herramientas valorados a P2P y las Coins de recolección; sin inversión solo cuenta el tiempo, pero sí se aplica la comisión.",
             11f, 0xFF71806B.toInt()
         ))
         val includeMaterialP2pCosts = CheckBox(this).apply {
@@ -1952,9 +1951,9 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             buildString {
                 append(reference.name).append(" · Precio: ").append(priceText)
                 if (netUnitPrice != null) {
-                    append("\\nVenta neta por unidad tras comisión de la granja: ").append(calcFmt(netUnitPrice)).append(" FLOWER")
+                    append("\nVenta neta por unidad tras comisión de la granja: ").append(calcFmt(netUnitPrice)).append(" FLOWER")
                 } else {
-                    append("\\nComisión: carga una granja para calcular el neto de venta")
+                    append("\nComisión: carga una granja para calcular el neto de venta")
                 }
                 append("\nTiempo: ").append(calcFmt(hours)).append(" h")
                 append(" · Multiplicador: x").append(calcFmt(reference.multiplier))
