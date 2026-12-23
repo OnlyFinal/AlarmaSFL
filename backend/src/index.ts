@@ -16,6 +16,7 @@ type MarketplaceItem = {
   floor: NullableNumber;
   bestOffer: NullableNumber;
   latest: NullableNumber;
+  latestSaleAt: NullableNumber;
   low: NullableNumber;
   high: NullableNumber;
   volume: NullableNumber;
@@ -28,6 +29,10 @@ type MarketplaceItem = {
 };
 
 const COMMUNITY_URL = "https://api.sunflower-land.com/community/data?type=marketplaceActivity";
+const TRADEABLE_URL = "https://api.sunflower-land.com/community/data";
+const TRADEABLE_COLLECTIONS = new Set(["collectibles", "wearables", "buds", "pets"]);
+const TRADEABLE_BATCH_SIZE = 3;
+const TRADEABLE_REQUEST_GAP_MS = 8000;
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
 const HISTORY_RANGE_SECONDS: Record<string, number> = {
   "1h": 3600,
@@ -148,7 +153,9 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
   const nameParts = itemNameForKey(itemKey, item);
   const floor = firstNumber([market, item], ["floor"]);
   const bestOffer = firstNumber([market, item], ["bestOffer", "best_offer"]);
-  const latest = firstNumber([stats, item], ["latest"]);
+  // Marketplace Activity does not provide verified per-item sale history.
+  // Tradeable is the source for latest/referencePrice.
+  const latest: NullableNumber = null;
   const low = firstNumber([stats, item], ["low"]);
   const high = firstNumber([stats, item], ["high"]);
   const volume = firstNumber([stats, item], ["volume"]);
@@ -172,6 +179,7 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
     floor,
     bestOffer,
     latest,
+    latestSaleAt: null,
     low,
     high,
     volume,
@@ -210,6 +218,140 @@ function normalizeReport(payload: unknown, capturedAt: number) {
   };
 }
 
+type TradeableSale = { price: number; fulfilledAt: number };
+
+function latestTradeableSale(payload: unknown): TradeableSale | null {
+  const envelope = asRecord(payload);
+  const data = asRecord(getCaseInsensitive(envelope, "data")) || envelope;
+  const history = asRecord(getCaseInsensitive(data, "history"));
+  const sales = getCaseInsensitive(history, "sales");
+  if (!Array.isArray(sales)) return null;
+
+  let latest: TradeableSale | null = null;
+  for (const rawSale of sales) {
+    const sale = asRecord(rawSale);
+    if (!sale) continue;
+    const totalSfl = numberValue(getCaseInsensitive(sale, "sfl"));
+    const quantity = numberValue(getCaseInsensitive(sale, "quantity"));
+    const fulfilledAt = numberValue(getCaseInsensitive(sale, "fulfilledAt"));
+    if (totalSfl === null || totalSfl <= 0 || quantity === null || quantity <= 0 ||
+        fulfilledAt === null || fulfilledAt <= 0) continue;
+
+    const price = totalSfl / quantity;
+    if (!Number.isFinite(price) || price <= 0) continue;
+    if (!latest || fulfilledAt > latest.fulfilledAt) latest = { price, fulfilledAt };
+  }
+  return latest;
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Scans a rotating slice of the catalogue every minute. Requests are spaced
+ * to respect the Community API rate limit; verified sale prices are cached in D1.
+ */
+async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
+  const apiKey = env.SFL_COMMUNITY_API_KEY?.trim();
+  if (!apiKey) throw new Error("Falta el secreto SFL_COMMUNITY_API_KEY en Cloudflare Workers");
+
+  const [scanState, marketState] = await Promise.all([
+    env.DB.prepare(
+      "SELECT last_item_key, last_scan_at FROM tradeable_scan_state WHERE id=1"
+    ).first<{ last_item_key: string | null; last_scan_at: number | null }>(),
+    env.DB.prepare("SELECT items_json FROM marketplace_state WHERE id=1")
+      .first<{ items_json: string }>(),
+  ]);
+  if (!marketState?.items_json) return;
+
+  const items = JSON.parse(marketState.items_json) as MarketplaceItem[];
+  const candidates = items
+    .filter((item) => TRADEABLE_COLLECTIONS.has((item.collection || "").toLowerCase()))
+    .sort((a, b) => a.key.localeCompare(b.key));
+  if (!candidates.length) return;
+
+  let startIndex = 0;
+  if (scanState?.last_item_key) {
+    const previousIndex = candidates.findIndex((item) => item.key === scanState.last_item_key);
+    if (previousIndex >= 0) startIndex = (previousIndex + 1) % candidates.length;
+  }
+  const ordered = [...candidates.slice(startIndex), ...candidates.slice(0, startIndex)];
+  const batch = ordered.slice(0, Math.min(TRADEABLE_BATCH_SIZE, ordered.length));
+
+  let lastItemKey = scanState?.last_item_key ?? null;
+  let processed = 0;
+  let changed = false;
+  let lastError: string | null = null;
+
+  for (let i = 0; i < batch.length; i += 1) {
+    const item = batch[i];
+    if (i === 0 && initialDelayMs > 0) await wait(initialDelayMs);
+    else if (i > 0) await wait(TRADEABLE_REQUEST_GAP_MS);
+
+    const url = new URL(TRADEABLE_URL);
+    url.searchParams.set("type", "tradeable");
+    url.searchParams.set("collection", item.collection);
+    url.searchParams.set("id", item.itemId);
+
+    try {
+      const response = await fetch(url.toString(), {
+        headers: {
+          accept: "application/json",
+          "user-agent": "AlarmaSFL/1.5",
+          "x-api-key": apiKey,
+        },
+        signal: AbortSignal.timeout(7000),
+      });
+
+      if (response.status === 401) {
+        lastError = "Tradeable API respondió 401: revisa la clave de Community API";
+        break;
+      }
+      if (response.status === 429) {
+        lastError = "Tradeable API respondió 429: se continuará en la próxima ejecución";
+        break;
+      }
+      if (response.status === 400 || response.status === 404) {
+        // Some catalog entries may no longer be tradeable; skip them safely.
+        lastItemKey = item.key;
+        processed += 1;
+        continue;
+      }
+      if (!response.ok) {
+        lastError = "Tradeable API respondió HTTP " + response.status;
+        break;
+      }
+
+      const payload: unknown = await response.json();
+      const sale = latestTradeableSale(payload);
+      if (sale && sale.fulfilledAt > (item.latestSaleAt ?? 0)) {
+        item.latest = sale.price;
+        item.latestSaleAt = sale.fulfilledAt;
+        item.referencePrice = sale.price;
+        changed = true;
+      }
+      lastItemKey = item.key;
+      processed += 1;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : "Error consultando Tradeable API";
+      break;
+    }
+  }
+
+  if (changed) {
+    await env.DB.prepare("UPDATE marketplace_state SET items_json=? WHERE id=1")
+      .bind(JSON.stringify(items)).run();
+  }
+
+  const scannedAt = processed > 0 ? Math.floor(Date.now() / 1000) : scanState?.last_scan_at ?? null;
+  await env.DB.prepare(
+    "INSERT INTO tradeable_scan_state (id, last_item_key, last_scan_at, last_error) " +
+    "VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET " +
+    "last_item_key=excluded.last_item_key, last_scan_at=excluded.last_scan_at, last_error=excluded.last_error"
+  ).bind(lastItemKey, scannedAt, lastError).run();
+}
+
 async function capture(env: Env): Promise<{ count: number; capturedAt: number; historySaved: boolean }> {
   const apiKey = env.SFL_COMMUNITY_API_KEY?.trim();
   if (!apiKey) throw new Error("Falta el secreto SFL_COMMUNITY_API_KEY en Cloudflare Workers");
@@ -220,7 +362,7 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
       "user-agent": "AlarmaSFL/1.4",
       "x-api-key": apiKey,
     },
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(8000),
   });
 
   if (response.status === 401) throw new Error("Community API respondió 401: revisa la API key, VIP y nivel de la granja");
@@ -230,6 +372,28 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
   const payload: unknown = await response.json();
   const capturedAt = Math.floor(Date.now() / 1000);
   const report = normalizeReport(payload, capturedAt);
+
+  // Preserve previously verified per-item sales when the catalogue snapshot refreshes.
+  const previousState = await env.DB.prepare(
+    "SELECT items_json FROM marketplace_state WHERE id=1"
+  ).first<{ items_json: string }>();
+  if (previousState?.items_json) {
+    const previousItems = JSON.parse(previousState.items_json) as MarketplaceItem[];
+    const previousByKey = new Map(previousItems.map((item) => [item.key, item]));
+    report.items = report.items.map((item) => {
+      const previous = previousByKey.get(item.key);
+      const previousSaleAt = numberValue(previous?.latestSaleAt);
+      const previousSalePrice = numberValue(previous?.latest);
+      if (previousSaleAt === null || previousSalePrice === null) return item;
+      return {
+        ...item,
+        latest: previousSalePrice,
+        latestSaleAt: previousSaleAt,
+        referencePrice: previousSalePrice,
+      };
+    });
+  }
+
   const itemsJson = JSON.stringify(report.items);
   if (itemsJson.length > 1_500_000) throw new Error("El informe del mercado supera el tamaño seguro de almacenamiento");
 
@@ -295,7 +459,7 @@ async function getCurrentPrices(env: Env): Promise<Response> {
   return json({
     market: "p2p",
     updated_at: row.captured_at,
-    reference_metric: "latest sale in FLOWER",
+    reference_metric: "latest fulfilled sale per unit in FLOWER",
     prices,
     // Detailed catalogue is included for the Android category browser. Existing
     // consumers can continue reading the same prices map without modification.
@@ -454,18 +618,24 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   const url = new URL(request.url);
   if (url.pathname === "/v1/health") {
-    const [old, latest] = await Promise.all([
+    const [old, latest, scan] = await Promise.all([
       env.DB.prepare("SELECT COUNT(*) AS points, MAX(captured_at) AS last_capture FROM price_history WHERE market='p2p'")
         .first<{ points: number; last_capture: number | null }>(),
       env.DB.prepare("SELECT captured_at, report_date, last_attempt_at, last_error FROM marketplace_state WHERE id=1")
         .first<{ captured_at: number; report_date: string | null; last_attempt_at: number | null; last_error: string | null }>(),
+      env.DB.prepare("SELECT last_item_key, last_scan_at, last_error FROM tradeable_scan_state WHERE id=1")
+        .first<{ last_item_key: string | null; last_scan_at: number | null; last_error: string | null }>(),
     ]);
     return json({
       ok: true,
       market: "p2p",
-      source: "Sunflower Land Community API / Marketplace Activity",
+      source: "Sunflower Land Community API / Marketplace Activity + Tradeable",
       community_api_key_configured: Boolean(env.SFL_COMMUNITY_API_KEY),
       interval_minutes: 5,
+      tradeable_scan_interval_minutes: 1,
+      tradeable_last_item_key: scan?.last_item_key ?? null,
+      tradeable_last_scan: scan?.last_scan_at ?? null,
+      tradeable_last_error: scan?.last_error ?? null,
       history_interval_minutes: 15,
       retention_days: 365,
       last_capture: latest?.captured_at ?? old?.last_capture ?? null,
@@ -492,14 +662,37 @@ export default {
     }
   },
   async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(capture(env).catch(async (error) => {
-      const attemptedAt = Math.floor(Date.now() / 1000);
-      const message = error instanceof Error ? error.message : "Error desconocido en Marketplace Activity";
-      await env.DB.prepare(
-        "INSERT INTO marketplace_state (id, last_attempt_at, captured_at, report_date, volume, trade_count, flower_price_usd, items_json, last_error) " +
-        "VALUES (1, ?, 0, NULL, NULL, NULL, NULL, '[]', ?) ON CONFLICT(id) DO UPDATE SET " +
-        "last_attempt_at=excluded.last_attempt_at, last_error=excluded.last_error"
-      ).bind(attemptedAt, message).run();
-    }));
+    ctx.waitUntil((async () => {
+      const state = await env.DB.prepare(
+        "SELECT last_attempt_at FROM marketplace_state WHERE id=1"
+      ).first<{ last_attempt_at: number | null }>();
+      const now = Math.floor(Date.now() / 1000);
+      const shouldCaptureActivity = !state?.last_attempt_at || now - state.last_attempt_at >= 300;
+      let activityCaptured = false;
+
+      if (shouldCaptureActivity) {
+        try {
+          await capture(env);
+          activityCaptured = true;
+        } catch (error) {
+          const attemptedAt = Math.floor(Date.now() / 1000);
+          const message = error instanceof Error ? error.message : "Error desconocido en Marketplace Activity";
+          await env.DB.prepare(
+            "INSERT INTO marketplace_state (id, last_attempt_at, captured_at, report_date, volume, trade_count, flower_price_usd, items_json, last_error) " +
+            "VALUES (1, ?, 0, NULL, NULL, NULL, NULL, '[]', ?) ON CONFLICT(id) DO UPDATE SET " +
+            "last_attempt_at=excluded.last_attempt_at, last_error=excluded.last_error"
+          ).bind(attemptedAt, message).run();
+          return;
+        }
+      }
+
+      try {
+        await scanTradeableBatch(env, activityCaptured ? TRADEABLE_REQUEST_GAP_MS : 0);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Error desconocido en Tradeable API";
+        await env.DB.prepare("UPDATE tradeable_scan_state SET last_error=? WHERE id=1")
+          .bind(message).run();
+      }
+    })());
   },
 };
