@@ -166,6 +166,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try {
         if (Build.VERSION.SDK_INT >= 33) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
         }
@@ -608,6 +609,53 @@ class MainActivity : Activity() {
 
         SflWork.schedule(this)
         SflWork.refreshNow(this)
+        } catch (error: Throwable) {
+            showStartupDiagnostic(error)
+        }
+    }
+
+    private fun showStartupDiagnostic(error: Throwable) {
+        val details = android.util.Log.getStackTraceString(error)
+        try {
+            prefs.edit().putString("startup_crash_report", details).apply()
+        } catch (_: Throwable) { }
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(22), dp(18), dp(22))
+            setBackgroundColor(0xFFF1E8D2.toInt())
+        }
+        page.addView(TextView(this).apply {
+            text = "ALARMA SFL · DIAGNÓSTICO DE INICIO"
+            textSize = 20f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFF294B32.toInt())
+        })
+        page.addView(TextView(this).apply {
+            text = "La aplicación encontró un error al iniciar. No hace falta desinstalarla ni borrar tus datos. Copia este informe y envíamelo para corregir la causa."
+            textSize = 14f
+            setTextColor(0xFF334638.toInt())
+            setPadding(0, dp(12), 0, dp(12))
+        })
+        page.addView(Button(this).apply {
+            text = "COPIAR INFORME DEL ERROR"
+            isAllCaps = false
+            setOnClickListener {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Error de inicio AlarmaSFL", details))
+                Toast.makeText(this@MainActivity, "Informe copiado. Pégalo aquí en el chat.", Toast.LENGTH_LONG).show()
+            }
+        })
+        page.addView(ScrollView(this).apply {
+            isFillViewport = false
+            addView(TextView(this@MainActivity).apply {
+                text = details.ifBlank { "Error sin información de stack trace." }
+                textSize = 12f
+                setTextColor(0xFF263B2D.toInt())
+                setTextIsSelectable(true)
+                setPadding(dp(10), dp(12), dp(10), dp(12))
+            })
+        }, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(page)
     }
 
 
