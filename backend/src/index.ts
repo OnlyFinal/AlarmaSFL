@@ -818,9 +818,9 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
   if (url.pathname === "/v1/health") {
     return withEdgeCache(request, 60, async () => {
-    const [old, latest, scan, priorityScan, watchlist] = await Promise.all([
-      env.DB.prepare("SELECT COUNT(*) AS points, MAX(captured_at) AS last_capture FROM price_history WHERE market='p2p'")
-        .first<{ points: number; last_capture: number | null }>(),
+    // Do not COUNT(*) across the legacy 580k+ row history table on health
+    // checks. It consumed most of the D1 daily row-read allowance for no app value.
+    const [latest, scan, priorityScan, watchlist] = await Promise.all([
       env.DB.prepare("SELECT captured_at, report_date, last_attempt_at, last_error FROM marketplace_state WHERE id=1")
         .first<{ captured_at: number; report_date: string | null; last_attempt_at: number | null; last_error: string | null }>(),
       env.DB.prepare("SELECT last_item_key, last_scan_at, last_error FROM tradeable_scan_state WHERE id=1")
@@ -847,11 +847,11 @@ async function route(request: Request, env: Env): Promise<Response> {
       priority_last_error: priorityScan?.last_error ?? null,
       history_interval_minutes: 15,
       retention_days: 365,
-      last_capture: latest?.captured_at ?? old?.last_capture ?? null,
+      last_capture: latest?.captured_at ?? null,
       report_date: latest?.report_date ?? null,
       last_attempt_at: latest?.last_attempt_at ?? null,
       last_error: latest?.last_error ?? null,
-      points: old?.points ?? 0,
+      points: null,
     });
     });
   }
