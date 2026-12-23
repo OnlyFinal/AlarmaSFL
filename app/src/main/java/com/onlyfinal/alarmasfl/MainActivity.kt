@@ -23,8 +23,7 @@ class MainActivity : Activity() {
     private lateinit var alarmBuy: EditText
     private lateinit var alarmSell: EditText
     private lateinit var alarmList: LinearLayout
-    private lateinit var slotOne: Spinner
-    private lateinit var slotTwo: Spinner
+    private lateinit var widgetItem: Spinner
     private lateinit var historyPeriod: Spinner
     private lateinit var updateLabel: TextView
     private lateinit var errorLabel: TextView
@@ -170,23 +169,33 @@ class MainActivity : Activity() {
         source.setSelection(if (prefs.getString("source", "p2p") == "seq") 1 else 0)
         root.addView(source)
 
-        root.addView(heading("2. ELIGE LOS CULTIVOS DEL WIDGET"))
-        root.addView(label("Espacio 1", 13f, 0xFF71806B.toInt()))
-        slotOne = spinner(crops); root.addView(slotOne)
-        root.addView(label("Espacio 2", 13f, 0xFF71806B.toInt()))
-        slotTwo = spinner(crops); root.addView(slotTwo)
-        root.addView(label("Período de la gráfica y los indicadores", 13f, 0xFF71806B.toInt()))
+        root.addView(heading("2. CONFIGURA TU WIDGET"))
+        root.addView(label("Elige un objeto para mostrarlo en una sola tarjeta con su gráfica.", 12f, 0xFF71806B.toInt()))
+        widgetItem = spinner(crops); root.addView(widgetItem)
+        root.addView(label("Período de la gráfica", 13f, 0xFF71806B.toInt()))
         historyPeriod = spinner(periodLabels); root.addView(historyPeriod)
         root.addView(Button(this).apply {
             text = "GUARDAR CONFIGURACIÓN DEL WIDGET"
             setOnClickListener {
+                val selectedName = widgetItem.selectedItem?.toString() ?: "Pepper"
+                val item = findWidgetMarketItem(selectedName)
+                val keys = watchedMarketKeys()
+                if (currentMarket() == "p2p" && item != null && !keys.contains(item.key)) {
+                    if (keys.size >= 30) {
+                        Toast.makeText(this@MainActivity, "Ya tienes 30 objetos en seguimiento. Quita uno del mercado para añadir este al widget.", Toast.LENGTH_LONG).show()
+                        return@setOnClickListener
+                    }
+                    keys.add(item.key)
+                    prefs.edit().putStringSet("marketplace_watchlist", HashSet(keys)).apply()
+                }
                 prefs.edit()
-                    .putString("widget_crop_1", slotOne.selectedItem?.toString() ?: "Pepper")
-                    .putString("widget_crop_2", slotTwo.selectedItem?.toString() ?: "Blueberry")
+                    .putString("widget_item", selectedName)
+                    .putString("widget_item_key", item?.key ?: selectedName)
                     .putString("history_period", periodKeys.getOrElse(historyPeriod.selectedItemPosition) { "24h" })
                     .apply()
                 SflWidgetProvider.updateAll(this@MainActivity)
-                Toast.makeText(this@MainActivity, "Configuración guardada", Toast.LENGTH_SHORT).show()
+                if (item != null && currentMarket() == "p2p") SflWork.refreshNow(this@MainActivity)
+                Toast.makeText(this@MainActivity, "Widget configurado", Toast.LENGTH_SHORT).show()
             }
         })
 
@@ -914,6 +923,7 @@ class MainActivity : Activity() {
         }
 
         val query = marketSearch.text.toString().trim().lowercase(java.util.Locale.ROOT)
+        updateWidgetItemOptions(marketItems)
         val filtered = marketItems.filter { item ->
             item.category.title == selectedMarketCategory &&
                 (query.isBlank() || item.name.lowercase(java.util.Locale.ROOT).contains(query))
@@ -1662,21 +1672,34 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             (0 until a.length()).mapNotNull { a.optString(it).takeIf { s -> s.isNotBlank() } }.distinct().sorted()
         } catch (_: Exception) { emptyList() }
         crops = if (fromApi.isNotEmpty()) fromApi else listOf("Pepper", "Blueberry")
-        val previousOne = prefs.getString("widget_crop_1", "Pepper") ?: "Pepper"
-        val previousTwo = prefs.getString("widget_crop_2", "Blueberry") ?: "Blueberry"
+        val previousWidget = prefs.getString("widget_item", "Pepper") ?: "Pepper"
         val previousAlarm = if (::cropForAlarm.isInitialized) cropForAlarm.selectedItem?.toString() else null
         val adapter = styledSpinnerAdapter(crops)
-        if (::slotOne.isInitialized) slotOne.adapter = adapter
-        if (::slotTwo.isInitialized) slotTwo.adapter = adapter
+        if (::widgetItem.isInitialized) widgetItem.adapter = adapter
         if (::cropForAlarm.isInitialized) cropForAlarm.adapter = adapter
-        selectSpinner(slotOneOrNull(), previousOne)
-        selectSpinner(slotTwoOrNull(), previousTwo)
-        selectSpinner(if (::cropForAlarm.isInitialized) cropForAlarm else null, previousAlarm ?: previousOne)
-
+        if (::widgetItem.isInitialized) {
+            val index = crops.indexOfFirst { it.equals(previousWidget, true) }
+            widgetItem.setSelection(if (index >= 0) index else 0)
+        }
+        selectSpinner(if (::cropForAlarm.isInitialized) cropForAlarm else null, previousAlarm ?: previousWidget)
     }
 
-    private fun slotOneOrNull() = if (::slotOne.isInitialized) slotOne else null
-    private fun slotTwoOrNull() = if (::slotTwo.isInitialized) slotTwo else null
+    private fun findWidgetMarketItem(name: String): MarketplaceItem? {
+        if (currentMarket() != "p2p") return null
+        val resources = MarketplaceCatalog.fromOfficialResources(this)
+        val nfts = MarketplaceCatalog.fromOfficialNfts(this)
+        val remote = MarketplaceCatalog.read(this, prefs.getString("marketplace_catalog", "[]") ?: "[]", MarketplaceCatalog.tradeResourceNames(this))
+        return (resources + nfts + remote).firstOrNull { it.name.equals(name, true) }
+    }
+
+    private fun updateWidgetItemOptions(items: List<MarketplaceItem>) {
+        if (!::widgetItem.isInitialized) return
+        val selected = widgetItem.selectedItem?.toString() ?: prefs.getString("widget_item", "Pepper") ?: "Pepper"
+        val names = (crops + items.map { it.name }).distinct().sorted()
+        widgetItem.adapter = styledSpinnerAdapter(names)
+        val index = names.indexOfFirst { it.equals(selected, true) }
+        widgetItem.setSelection(if (index >= 0) index else 0)
+    }
 
     private fun selectSpinner(spinner: Spinner?, value: String) {
         if (spinner == null) return
@@ -1685,8 +1708,9 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
     }
 
     private fun loadWidgetSettings() {
-        selectSpinner(slotOne, prefs.getString("widget_crop_1", "Pepper") ?: "Pepper")
-        selectSpinner(slotTwo, prefs.getString("widget_crop_2", "Blueberry") ?: "Blueberry")
+        val selected = prefs.getString("widget_item", "Pepper") ?: "Pepper"
+        val index = crops.indexOfFirst { it.equals(selected, true) }
+        widgetItem.setSelection(if (index >= 0) index else 0)
         historyPeriod.setSelection(periodKeys.indexOf(prefs.getString("history_period", "24h")).coerceAtLeast(0))
     }
 
