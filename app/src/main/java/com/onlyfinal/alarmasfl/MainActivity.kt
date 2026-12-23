@@ -779,11 +779,11 @@ class MainActivity : Activity() {
 
     private fun marketPriceFor(item: MarketplaceItem): Double? {
         val metric = prefs.getString("p2p_reference_metric", "") ?: ""
-        val cached = if (metric == "floor in FLOWER") {
-            prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
+        if (metric == "floor in FLOWER") {
+            return prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
                 ?: prefs.getString(SflData.priceKey("p2p", item.key), null)?.toDoubleOrNull()
-        } else null
-        return cached ?: item.floor ?: item.referencePrice
+        }
+        return item.floor ?: item.referencePrice
     }
 
     /**
