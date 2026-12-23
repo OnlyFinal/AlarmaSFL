@@ -1494,6 +1494,33 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         farmNumber(dailyRewards?.opt("streaks"))?.let { identity += "Racha diaria: ${formatFarmNumber(it)} días" }
         addFarmSection(container, "PERFIL", identity.joinToString("\n"))
 
+        // Skills and equipment are read from the official farm state when present.
+        // Missing fields stay explicitly marked; they are never replaced with guesses.
+        val skills = bumpkin?.optJSONObject("skills")
+        addFarmSection(
+            container,
+            "SKILLS DEL BUMPKIN",
+            if (skills != null && skills.length() > 0) farmMapLines(skills)
+            else "Dato no incluido en la respuesta recibida."
+        )
+
+        val equipped = bumpkin?.optJSONObject("equipped")
+        addFarmSection(
+            container,
+            "EQUIPO ACTIVO",
+            if (equipped != null && equipped.length() > 0) farmMapLines(equipped)
+            else "Dato no incluido en la respuesta recibida."
+        )
+
+        val season = farm.optJSONObject("season")
+        addFarmSection(
+            container,
+            "ESTACIÓN ACTUAL",
+            season?.optString("season")?.takeIf { it.isNotBlank() }
+                ?.replaceFirstChar { c -> c.uppercase() }
+                ?: "Dato no incluido en la respuesta recibida."
+        )
+
         val money = mutableListOf<String>()
         farmNumber(farm.opt("coins"))?.let { money += "Coins: " + formatFarmNumber(it) }
         farmNumber(farm.opt("balance"))?.let { money += "FLOWER: " + formatFarmNumber(it) }
@@ -1624,6 +1651,56 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                 }
             }
         addFarmSection(container, "EDIFICIOS Y ESTACIONES", buildingLines.joinToString("\n"))
+
+        // Show the actual animal records found in each building. Do not infer
+        // feed type, sleep duration or production from the building alone.
+        val animalLines = mutableListOf<String>()
+        listOf(
+            "Gallinero" to "henHouse",
+            "Granero" to "barn",
+            "Porqueriza" to "pigpen"
+        ).forEach { (buildingLabel, buildingKey) ->
+            val building = farm.optJSONObject(buildingKey)
+            if (building == null) {
+                animalLines += "$buildingLabel: dato no incluido en la respuesta."
+            } else {
+                val level = farmNumber(building.opt("level"))
+                val animals = building.optJSONObject("animals")
+                val animalCount = animals?.length() ?: 0
+                val heading = buildString {
+                    append(buildingLabel)
+                    level?.let { append(" · Nivel ").append(formatFarmNumber(it)) }
+                    append(" · ").append(animalCount).append(" registrados")
+                }
+                animalLines += heading
+                if (animals == null || animals.length() == 0) {
+                    animalLines += "  Detalle individual no incluido en la respuesta."
+                } else {
+                    animals.keys().asSequence().toList().sorted().forEach { animalId ->
+                        val animal = animals.optJSONObject(animalId) ?: return@forEach
+                        val details = mutableListOf<String>()
+                        animal.optString("type").takeIf { it.isNotBlank() }?.let { details += it }
+                        animal.optString("state").takeIf { it.isNotBlank() }?.let { details += "Estado: $it" }
+                        farmNumber(animal.opt("experience"))?.let {
+                            details += "XP: " + formatFarmNumber(it)
+                        }
+                        animal.optJSONObject("feedBuff")?.optString("name")
+                            ?.takeIf { it.isNotBlank() }?.let { details += "Alimento especial: $it" }
+                        farmNumber(animal.optJSONObject("mud")?.opt("harvestsRemaining"))?.let {
+                            details += "Cargas de barro: " + formatFarmNumber(it)
+                        }
+                        animalLines += "  #$animalId · " + details.joinToString(" · ").ifBlank {
+                            "Datos individuales incompletos"
+                        }
+                    }
+                }
+            }
+        }
+        addFarmSection(
+            container,
+            "ANIMALES Y DATOS INDIVIDUALES",
+            animalLines.joinToString("\n").ifBlank { "Datos de animales no incluidos en la respuesta." }
+        )
 
         val updatedAt = farmNumber(data.opt("updatedAt"))?.toLong()
         updatedAt?.let { addFarmSection(container, "ÚLTIMA ACTUALIZACIÓN DE LA GRANJA", farmDate(it)) }
