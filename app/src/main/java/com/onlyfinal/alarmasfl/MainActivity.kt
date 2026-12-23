@@ -1028,6 +1028,7 @@ class MainActivity : Activity() {
             "No hay objetos en esta categoría con ese filtro. Los NFT se cargan desde el catálogo local."
         else "No hay objetos en esta categoría con ese filtro."
         marketList.adapter = adapter
+        refreshMaterialProfitSummary()
     }
 
     private fun buildFarmPage(): View {
@@ -1910,7 +1911,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
     private fun refreshMaterialProfitSummary() {
         if (!::materialProfitSummary.isInitialized) return
         materialProfitSummary.text = materialProfitReferences.joinToString("\n\n") { reference ->
-            val currentPrice = findWidgetMarketItem(reference.marketName)?.let { marketPriceFor(it) }
+            val currentPrice = findMaterialMarketItem(reference.marketName)?.let { marketPriceFor(it) }
             val priceText = currentPrice?.let { calcFmt(it) + " FLOWER (P2P actual)" }
                 ?: (calcFmt(reference.referencePrice) + " FLOWER (referencia de tu tabla)")
             val hours = reference.timeSeconds / 3600.0
@@ -1924,6 +1925,16 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                 append("\nCoste de recolección: partida independiente")
             }
         }
+    }
+
+    private fun findMaterialMarketItem(name: String): MarketplaceItem? {
+        val resources = MarketplaceCatalog.fromOfficialResources(this)
+        val remote = MarketplaceCatalog.read(
+            this,
+            prefs.getString("marketplace_catalog", "[]") ?: "[]",
+            MarketplaceCatalog.tradeResourceNames(this)
+        )
+        return (resources + remote).firstOrNull { it.name.equals(name, true) }
     }
 
     private fun findWidgetMarketItem(name: String): MarketplaceItem? {
