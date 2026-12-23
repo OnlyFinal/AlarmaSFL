@@ -439,7 +439,7 @@ class MainActivity : Activity() {
                         "\nVenta neta: " + calcFmt(netRevenue) +
                         "\nResultado: " + (if (profit >= 0) "+" else "") + calcFmt(profit) +
                         "\nRentabilidad: " + "%.2f".format(java.util.Locale.US, roi) + "%"
-                    calculatorResult.setTextColor(if (profit >= 0) 0xFF2F713F.toInt() else 0xFFB33A32.toInt())
+                    calculatorResult.setTextColor(if (profit >= 0) 0xFF9BDE8D.toInt() else 0xFFFF8D82.toInt())
                 }
                 }
             }
@@ -931,7 +931,16 @@ class MainActivity : Activity() {
         }
 
         if (view is TextView) {
-            val recoloredText = readableTextColor(view.currentTextColor)
+            var recoloredText = readableTextColor(view.currentTextColor)
+            if (recoloredText == null) {
+                val color = view.currentTextColor
+                val luminance = (
+                    0.2126 * android.graphics.Color.red(color) +
+                    0.7152 * android.graphics.Color.green(color) +
+                    0.0722 * android.graphics.Color.blue(color)
+                ) / 255.0
+                if (luminance < 0.45) recoloredText = 0xFFFFEBD0.toInt()
+            }
             if (recoloredText != null) view.setTextColor(recoloredText)
 
             val currentSp = view.textSize / resources.displayMetrics.scaledDensity
@@ -1406,11 +1415,11 @@ class MainActivity : Activity() {
         marketCategoryButtons.forEach { (name, button) ->
             val selected = name == selectedMarketCategory
             button.background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(if (selected) 0xFF47764A.toInt() else 0xFFFFFCF4.toInt())
+                setColor(if (selected) 0xFF47764A.toInt() else 0xFF49362D.toInt())
                 cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), if (selected) 0xFF315B38.toInt() else 0xFFD1C5A9.toInt())
+                setStroke(dp(1), if (selected) 0xFFD5A85F.toInt() else 0xFF8A6B4B.toInt())
             }
-            button.setTextColor(if (selected) 0xFFFFF8E9.toInt() else 0xFF334638.toInt())
+            button.setTextColor(if (selected) 0xFFFFEBD0.toInt() else 0xFFD0B991.toInt())
         }
     }
 
