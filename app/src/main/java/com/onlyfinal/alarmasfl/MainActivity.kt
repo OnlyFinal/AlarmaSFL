@@ -475,7 +475,7 @@ class MainActivity : Activity() {
             text = "REGISTRAR AUDITORÍA DE MATERIALES"
             setOnClickListener { saveMaterialAuditSnapshot() }
         })
-        refreshMaterialProfitSummary()
+        // Materials are rendered lazily when this section is opened.
 
         root.addView(heading("8. CULTIVOS Y TIEMPOS BASE"))
         root.addView(label("Toca cualquier encabezado para ordenar. La ganancia de 24 h solo aparece cuando hay rendimiento por parcela y coste de semilla validados.", 13f, 0xFF71806B.toInt()))
@@ -498,12 +498,11 @@ class MainActivity : Activity() {
             text = "REGISTRAR AUDITORÍA DE CULTIVOS"
             setOnClickListener { saveCropAuditSnapshot() }
         })
-        refreshCropGrowthSummary()
+        // Crop calculations are rendered lazily when this section is opened.
 
         root.addView(heading("8B. ANIMALES · COMIDA Y RENTABILIDAD"))
         animalProfitabilityContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(animalProfitabilityContainer)
-        renderAnimalProgressionTable()
 
         root.addView(heading("9. DEPURACIÓN DE CÁLCULOS · VERSIÓN DE PRUEBA"))
         calculationAuditStatus = label("Preparando registro de cálculos...", 11f, 0xFF71806B.toInt()).apply { styleReportPanel(this) }
@@ -1951,8 +1950,8 @@ class MainActivity : Activity() {
             "No hay objetos en esta categoría con ese filtro. Los NFT se cargan desde el catálogo local."
         else "No hay objetos en esta categoría con ese filtro."
         marketList.adapter = adapter
-        refreshMaterialProfitSummary()
-        refreshCropGrowthSummary()
+        if (selectedSectionIndex == 6) refreshMaterialProfitSummary()
+        if (selectedSectionIndex == 4) refreshCropGrowthSummary()
     }
 
     private fun buildFarmPage(): View {
@@ -2051,8 +2050,9 @@ class MainActivity : Activity() {
                     showBumpkinAvatar(response, farmId)
                     if (::homeFarmAssets.isInitialized) renderFarmAssets(response, homeFarmAssets, farmId)
                     if (::farmAssets.isInitialized) renderFarmAssets(response, farmAssets, farmId)
-                    refreshMaterialProfitSummary()
-                    refreshCropGrowthSummary()
+                    if (selectedSectionIndex == 6) refreshMaterialProfitSummary()
+                    if (selectedSectionIndex == 4) refreshCropGrowthSummary()
+                    if (selectedSectionIndex == 5) renderAnimalProgressionTable()
                     if (::homeFarmIdInput.isInitialized) homeFarmIdInput.setText(farmId)
                     if (::farmIdInput.isInitialized) farmIdInput.setText(farmId)
                     Toast.makeText(this, "Granja cargada correctamente.", Toast.LENGTH_SHORT).show()
@@ -3174,10 +3174,17 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         loadCrops()
         refreshAlarmList()
 
-        refreshMarketItems()
+        if (selectedSectionIndex == 1 || selectedSectionIndex == 10) refreshMarketItems()
         refreshFarmSummary()
-        refreshMaterialProfitSummary()
-        refreshCropGrowthSummary()
+        if (selectedSectionIndex == 6) refreshMaterialProfitSummary()
+        if (selectedSectionIndex == 4) refreshCropGrowthSummary()
+        if (selectedSectionIndex == 5) renderAnimalProgressionTable()
+    }
+
+    override fun onDestroy() {
+        pendingMarketSearch?.let { marketSearchHandler.removeCallbacks(it) }
+        pendingMarketSearch = null
+        super.onDestroy()
     }
 
     private data class FarmSaleFee(
