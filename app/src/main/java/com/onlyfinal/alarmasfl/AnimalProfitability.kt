@@ -1,8 +1,5 @@
 package com.onlyfinal.alarmasfl
 
-import android.content.Context
-import kotlin.math.max
-
 /**
  * Animal feed audit based on the user's Excel values.
  * Only Chicken has a complete, user-confirmed profitability block in the recovered workbook data.
@@ -39,6 +36,25 @@ object AnimalProfitability {
         FeedOption("Barley", 30.0, 10.66666667, 0.216533333, -0.046733333, -0.067958333),
         FeedOption("Mix", 80.0, 4.0, 0.202, -0.0322, -0.053425)
     )
+
+    data class BeetleFeed(
+        val color: String,
+        val xp: Int,
+        val cost: Double,
+        val costPerLevel: Double
+    )
+
+    // Los escarabajos también son comida. XP y costes transcritos de la tabla del usuario.
+    // Se mantienen separados de las comidas normales: los bonus de XP de comida no se aplican a escarabajos.
+    val beetleFeeds = listOf(
+        BeetleFeed("Verde", 100, 0.1616, 0.51712),
+        BeetleFeed("Azul", 200, 0.15, 0.24),
+        BeetleFeed("Morado", 400, 0.2942, 0.23536),
+        BeetleFeed("Amarillo", 800, 0.5593, 0.22372)
+    )
+
+    // Ciclo base de sueño/producción animal confirmado: 24 horas.
+    const val BASE_ANIMAL_SLEEP_HOURS = 24
 
     // Costes unitarios P2P de ingredientes recogidos en el Excel.
     val ingredientPrices = linkedMapOf(
@@ -104,7 +120,7 @@ object AnimalProfitability {
             append("\n\nLas cuatro opciones tienen pérdida en el Excel; Mix es la menos desfavorable.")
         }
         android.app.AlertDialog.Builder(context)
-            .setTitle("Mejor comida para la gallina")
+            .setTitle("Evaluador de comida y escarabajos")
             .setMessage(details)
             .setPositiveButton("Entendido", null)
             .show()
