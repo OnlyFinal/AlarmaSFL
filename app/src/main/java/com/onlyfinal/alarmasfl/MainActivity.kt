@@ -2240,7 +2240,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                     } else {
                         append("\nPrecio P2P: no disponible en el catálogo/API actual.")
                     }
-                    append("\nFórmula objetivo de beneficio/24 h = (cosechas equivalentes × unidades por cosecha × precio neto) − (cosechas equivalentes × coste de siembra por cosecha).")
+                    append("\nFórmula objetivo de beneficio/24 h = (cosechas completas × unidades por cosecha × precio neto) − (cosechas completas × coste de siembra por cosecha).")
                     append("\nBeneficio final: PENDIENTE. Falta enlazar a esta fórmula las unidades reales por parcela/cosecha y el coste de siembra correspondiente.")
                 }
             }
