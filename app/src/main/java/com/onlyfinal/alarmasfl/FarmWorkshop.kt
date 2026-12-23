@@ -98,6 +98,7 @@ class FarmWorkshop(
         val product: String, val cost: Double, val dailyCost: Double)
 
     fun buildPage(): View {
+        season = pref("ws_season", "Actual")
         val scroll = ScrollView(activity)
         val root = column().apply {
             setPadding(dp(13), dp(13), dp(13), dp(25))
@@ -235,7 +236,13 @@ class FarmWorkshop(
         val page = column()
         val config = card("CONFIGURACIÓN DEL ESCENARIO", "Las pruebas se guardan en el dispositivo y nunca sobrescriben el perfil de granja.")
         seasonSpinner = spinner(seasons)
-        seasonSpinner.setSelection(seasons.indexOf(pref("ws_season", "Actual")).coerceAtLeast(0))
+        seasonSpinner.setSelection(seasons.indexOf(season).coerceAtLeast(0))
+        seasonSpinner.onItemSelectedListener = listener {
+            season = seasonSpinner.selectedItem.toString()
+            prefs.edit().putString("ws_season", season).apply()
+            buildBaselines()
+            updateScenario()
+        }
         seasonSpinner.onItemSelectedListener = listener { prefs.edit().putString("ws_season", seasonSpinner.selectedItem.toString()).apply(); buildBaselines(); updateScenario() }
         config.addView(label("Estación"))
         config.addView(seasonSpinner)
@@ -355,6 +362,8 @@ class FarmWorkshop(
         }
     }
 
+    private fun baseline(group: String): Double? = number(pref(baselineKey(group)))
+
     private fun baselineKey(group: String): String {
         val selected = if (pref("ws_season", "Actual") == "Actual") currentSeason() else pref("ws_season", "Actual")
         return "ws_base_" + slug(selected) + "_" + slug(group)
@@ -406,13 +415,17 @@ class FarmWorkshop(
             val result = boostImpact(it)
             if (result.first == null) pending += it.name + ": " + (result.second ?: "faltan datos")
         }
-        scenarioResult.text = "Estación: $season · Aplicar pruebas: " + if (prefs.getBoolean("ws_apply", true)) "sí" else "no" +
-            "\nBase conocida: " + fmt(baseTotal) + " FLOWER/día" +
-            "\nEscenario calculable: " + fmt(afterTotal) + " FLOWER/día" +
-            "\nDiferencia: " + signed(afterTotal - baseTotal) + " FLOWER/día" +
-            "\n" + if (points.isEmpty()) "Introduce bases netas por grupo para activar el cálculo porcentual.\n" else "" +
-            if (pending.isEmpty()) "Sin cálculos pendientes en las mejoras activas." else "Pendiente: " + pending.joinToString("; ") +
-            "\nSolo se suman grupos con base introducida; no se tratan los datos ausentes como cero."
+        scenarioResult.text = buildString {
+            append("Estación: ").append(season).append(" · Aplicar pruebas: ")
+                .append(if (prefs.getBoolean("ws_apply", true)) "sí" else "no")
+            append("\nBase conocida: ").append(fmt(baseTotal)).append(" FLOWER/día")
+            append("\nEscenario calculable: ").append(fmt(afterTotal)).append(" FLOWER/día")
+            append("\nDiferencia: ").append(signed(afterTotal - baseTotal)).append(" FLOWER/día")
+            if (points.isEmpty()) append("\nIntroduce bases netas por grupo para activar el cálculo porcentual.")
+            if (pending.isEmpty()) append("\nSin cálculos pendientes en las mejoras activas.")
+            else append("\nPendiente: ").append(pending.joinToString("; "))
+            append("\nSolo se suman grupos con base introducida; no se tratan los datos ausentes como cero.")
+        }
         scenarioChart.setPoints(points)
         boostRows.removeAllViews()
         readBoosts().forEach { b ->
