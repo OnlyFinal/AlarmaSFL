@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private var marketPriceRefreshRequestedAt = 0L
     private var switchTab: ((Int) -> Unit)? = null
     private lateinit var animalProfitabilityContainer: LinearLayout
+    private lateinit var farmWorkshop: FarmWorkshop
     private var selectedAnimalIndex = 0
     private lateinit var cropTableContainer: LinearLayout
     private lateinit var materialTableContainer: LinearLayout
@@ -138,7 +139,7 @@ class MainActivity : Activity() {
         selectedSectionIndex = (
             savedInstanceState?.getInt(STATE_SELECTED_SECTION)
                 ?: prefs.getInt(PREF_SELECTED_SECTION, 0)
-            ).coerceIn(0, 10)
+            ).coerceIn(0, 11)
         try {
         if (Build.VERSION.SDK_INT >= 33) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
@@ -765,7 +766,19 @@ class MainActivity : Activity() {
         val animalPage = scrollPage(groups["Animales"]!!, "Animales", "Alimentación y comparación de rentabilidad.")
         val debugPage = scrollPage(groups["Depuración"]!!, "Depuración de cálculos", "Registro técnico de entradas, fórmulas, pasos y resultados.")
         val morePage = scrollPage(groups["Más módulos"]!!, "Más módulos", "Secciones que se irán incorporando progresivamente.")
-        val pages = listOf(homePage, marketPage, farmPage, alarmPage, cropPage, animalPage, materialPage, calculatorPage, debugPage, morePage, widgetPage)
+        farmWorkshop = FarmWorkshop(
+            activity = this,
+            farmProvider = { prefs.getString("farm_profile_json", null)?.let { raw ->
+                try { org.json.JSONObject(raw) } catch (_: Exception) { null }
+            } },
+            p2pPrice = { name ->
+                if (currentMarket() != "p2p") null
+                else (findMaterialMarketItem(name) ?: findWidgetMarketItem(name))?.let { marketPriceFor(it) }
+            },
+            saleFee = { currentFarmSaleFee()?.rate }
+        )
+        val workshopPage = farmWorkshop.buildPage()
+        val pages = listOf(homePage, marketPage, farmPage, alarmPage, cropPage, animalPage, materialPage, calculatorPage, debugPage, morePage, widgetPage, workshopPage)
         pages.forEach { it.visibility = View.GONE }
         val pageHost = FrameLayout(this)
         pages.forEach { pageHost.addView(it, FrameLayout.LayoutParams(-1, -1)) }
@@ -801,7 +814,8 @@ class MainActivity : Activity() {
             Triple("Inicio", "⌂", 0), Triple("Mercado", "▤", 1), Triple("Granja", "♧", 2),
             Triple("Alarmas", "◷", 3), Triple("Cultivos", "♣", 4), Triple("Animales", "🐾", 5),
             Triple("Materiales", "◇", 6), Triple("Calculadoras", "％", 7),
-            Triple("Depuración", "⌕", 8), Triple("Más módulos", "＋", 9), Triple("Widget", "▣", 10)
+            Triple("Depuración", "⌕", 8), Triple("Más módulos", "＋", 9), Triple("Widget", "▣", 10),
+            Triple("Taller", "✦", 11)
         )
         val navButtons = nav.map { (title, mark, index) ->
             val button = TextView(this).apply {
@@ -859,6 +873,7 @@ class MainActivity : Activity() {
             if (activeIndex == 5) renderAnimalProgressionTable()
             if (activeIndex == 6) refreshMaterialProfitSummary()
             if (activeIndex == 8) updateCalculationAuditStatus()
+            if (activeIndex == 11) farmWorkshop.refresh()
         }
         switchTab?.invoke(selectedSectionIndex)
         applyReadableTheme(rootShell)
@@ -2082,6 +2097,7 @@ class MainActivity : Activity() {
                     if (selectedSectionIndex == 6) refreshMaterialProfitSummary()
                     if (selectedSectionIndex == 4) refreshCropGrowthSummary()
                     if (selectedSectionIndex == 5) renderAnimalProgressionTable()
+                    if (selectedSectionIndex == 11 && ::farmWorkshop.isInitialized) farmWorkshop.refresh()
                     if (::homeFarmIdInput.isInitialized) homeFarmIdInput.setText(farmId)
                     if (::farmIdInput.isInitialized) farmIdInput.setText(farmId)
                     Toast.makeText(this, "Granja cargada correctamente.", Toast.LENGTH_SHORT).show()
