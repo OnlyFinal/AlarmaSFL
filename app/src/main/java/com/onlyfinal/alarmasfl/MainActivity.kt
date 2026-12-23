@@ -2247,7 +2247,8 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                     append("\nBeneficio final: PENDIENTE. Falta enlazar a esta fórmula las unidades reales por parcela/cosecha y el coste de siembra correspondiente.")
                 }
             }
-        } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. La producción efectiva de 24 h cuenta cosechas completas y replanta inmediatamente cada parcela; la tasa fraccionaria se muestra aparte como promedio teórico."
+        } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. La producción efectiva de 24 h cuenta cosechas completas y replanta inmediatamente cada parcela; la tasa fraccionaria se muestra aparte como promedio teórico." +
+            "\n\n" + ProductionProfitability.report(this, fee?.rate)
     }
 
     private fun findMaterialMarketItem(name: String): MarketplaceItem? {
