@@ -115,6 +115,24 @@ class MainActivity : Activity() {
         val toolCoinCost: Int
     )
 
+    private data class ToolReference(
+        val name: String,
+        val coinCost: Int,
+        val extraMaterials: String,
+        val stock: Int,
+        val dailyRestock: Int,
+        val gathers: String
+    )
+
+    private val toolReferences = listOf(
+        ToolReference("Axe", 20, "Ninguno", 200, 50, "Madera"),
+        ToolReference("Pickaxe", 20, "3 madera", 60, 15, "Piedra"),
+        ToolReference("Stone Pickaxe", 20, "3 madera + 5 piedra", 20, 5, "Hierro"),
+        ToolReference("Iron Pickaxe", 80, "3 madera + 5 hierro", 5, 1, "Oro"),
+        ToolReference("Gold Pickaxe", 100, "3 madera + 3 oro", 5, 0, "Crimstone y Sunstone"),
+        ToolReference("Oil Drill", 100, "20 madera + 9 hierro + 10 cuero", 5, 0, "Petróleo")
+    )
+
     private val materialProfitReferences = listOf(
         MaterialProfitReference("Madera", "Wood", 0.0107, 7200, 1.2, 19, 0.0, 250, "Axe", 20),
         MaterialProfitReference("Piedra", "Stone", 0.0207, 14400, 2.2, 17, 0.0321, 130, "Pickaxe", 20),
@@ -1970,6 +1988,16 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                 } else {
                     append("\nCoste en Coins de ").append(reference.toolName).append(": excluido")
                 }
+            }
+        } + "\\n\\nHERRAMIENTAS Y STOCK\\n" + toolReferences.joinToString("\\n") { tool ->
+            buildString {
+                append(tool.name).append(": ").append(tool.coinCost).append(" Coins")
+                append(" · Materiales: ").append(tool.extraMaterials)
+                append(" · Stock: ").append(tool.stock)
+                append(" · Reposición diaria: ")
+                append(if (tool.dailyRestock > 0) "+${tool.dailyRestock}" else "ninguna")
+                append(" · Recolecta: ").append(tool.gathers)
+                append(" · 1 uso")
             }
         }
     }
