@@ -1108,7 +1108,8 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             append(username).append(" · Farm ID #").append(data.optString("id", farmId))
             islandName?.let { append("\n").append(it.replaceFirstChar { c -> c.uppercase() }) }
             faction?.optString("name")?.takeIf { it.isNotBlank() }?.let { append("\nFacción: ").append(it) }
-            level?.let { append("\nNivel ").append(it.first).append(" · ").append(formatFarmNumber(experience ?: 0.0)).append(" XP") }
+            level?.let { append("\nNivel ").append(it.first).append(" · ")
+            .append(formatFarmNumber(it.second)).append(" / ").append(formatFarmNumber(it.third)).append(" XP") }
             farmNumber(farm.opt("coins"))?.let { append("\nCoins: ").append(formatFarmNumber(it)) }
             farmNumber(farm.opt("balance"))?.let { append(" · FLOWER: ").append(formatFarmNumber(it)) }
             vipDays?.takeIf { it > 0 }?.let { append("\nVIP: quedan ").append(it).append(" días") }
