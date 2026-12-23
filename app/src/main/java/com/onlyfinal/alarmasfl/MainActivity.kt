@@ -1314,23 +1314,99 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
     }
 
     private fun addFarmSection(container: LinearLayout, title: String, details: String) {
-        if (details.isBlank()) return
+        val lines = details.lines().map { it.trim() }.filter { it.isNotBlank() }
+        if (lines.isEmpty()) return
+
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(7), dp(10), dp(8))
+            setPadding(dp(12), dp(9), dp(12), dp(9))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFF8E9.toInt())
-                cornerRadius = dp(10).toFloat()
+                setColor(0xFFFFFCF5.toInt())
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), 0xFFE5DCC8.toInt())
             }
         }
-        section.addView(screenLabel(title, 13f, 0xFF355B3E.toInt(), true))
-        section.addView(TextView(this).apply {
-            text = details
-            textSize = 12f
-            setTextColor(0xFF334638.toInt())
-            setLineSpacing(dp(2).toFloat(), 1f)
-            setTextIsSelectable(true)
-        })
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val titleView = screenLabel(title, 12f, 0xFF355B3E.toInt(), true)
+        header.addView(titleView, LinearLayout.LayoutParams(0, -2, 1f))
+        val canCollapse = lines.size > 5
+        val toggle = screenLabel(if (canCollapse) "Ver  ▾" else "", 10f, 0xFF8A775D.toInt(), true)
+        header.addView(toggle)
+        section.addView(header)
+
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val compactInventory = lines.size > 12
+        if (compactInventory) {
+            // Long inventory lists stay as one lightweight text view until opened.
+            content.addView(TextView(this).apply {
+                text = details
+                textSize = 11f
+                setTextColor(0xFF586454.toInt())
+                setLineSpacing(dp(1).toFloat(), 1f)
+                setTextIsSelectable(true)
+            })
+        } else {
+            lines.forEachIndexed { index, line ->
+                val separator = line.indexOf(':')
+                if (separator > 0) {
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(3), 0, dp(3))
+                    }
+                    row.addView(TextView(this).apply {
+                        text = line.substring(0, separator).trim()
+                        textSize = 10.5f
+                        setTextColor(0xFF858477.toInt())
+                        maxLines = 2
+                    }, LinearLayout.LayoutParams(0, -2, 0.45f))
+                    row.addView(TextView(this).apply {
+                        text = line.substring(separator + 1).trim()
+                        textSize = 11.5f
+                        setTextColor(0xFF334638.toInt())
+                        gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        maxLines = 2
+                    }, LinearLayout.LayoutParams(0, -2, 0.55f))
+                    content.addView(row)
+                } else {
+                    content.addView(TextView(this).apply {
+                        text = line
+                        textSize = 11.5f
+                        setTextColor(0xFF586454.toInt())
+                        setPadding(0, dp(3), 0, dp(3))
+                        maxLines = 3
+                    })
+                }
+                if (index < lines.lastIndex) {
+                    content.addView(View(this).apply {
+                        setBackgroundColor(0xFFEFE7D8.toInt())
+                    }, LinearLayout.LayoutParams(-1, dp(1)).apply {
+                        topMargin = dp(2)
+                    })
+                }
+            }
+        }
+
+        val expandedByDefault = title in setOf("PERFIL", "SALDOS", "FACCIÓN") || lines.size <= 5
+        content.visibility = if (canCollapse && !expandedByDefault) View.GONE else View.VISIBLE
+        toggle.text = when {
+            !canCollapse -> ""
+            expandedByDefault -> "Ocultar  ▴"
+            else -> "Ver  ▾"
+        }
+        header.isClickable = canCollapse
+        header.setOnClickListener {
+            if (!canCollapse) return@setOnClickListener
+            val expand = content.visibility != View.VISIBLE
+            content.visibility = if (expand) View.VISIBLE else View.GONE
+            toggle.text = if (expand) "Ocultar  ▴" else "Ver  ▾"
+        }
+        section.addView(content)
         container.addView(section, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = dp(7)
         })
