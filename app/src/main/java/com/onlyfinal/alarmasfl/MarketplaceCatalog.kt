@@ -211,9 +211,9 @@ object MarketplaceCatalog {
         val resourceCategory = resourceCategoryForName(name)
         val isTradeResource = normalized in tradeResources
         return when {
-            source == "resources" -> resourceCategory ?: MarketCategory.UNCLASSIFIED
+            source == "resources" -> resourceCategory
             source == "collectibles" && resourceCategory != null -> resourceCategory
-            source == "collectibles" && isTradeResource -> MarketCategory.UNCLASSIFIED
+            source == "collectibles" && isTradeResource -> null
             source == "collectibles" && "collectibles-$itemId" in nftKeys -> MarketCategory.NFT
             source == "wearables" && "wearables-$itemId" in nftKeys -> MarketCategory.NFT
             else -> null
@@ -283,16 +283,13 @@ object MarketplaceCatalog {
         cachedResourceItems?.let { return it }
         val root = officialCatalog(context)
         val resources = root.optJSONObject("resourceCategories") ?: JSONObject()
-        val inventory = root.optJSONObject("inventory") ?: JSONObject()
         val result = mutableListOf<MarketplaceItem>()
-        val knownResourceNames = mutableSetOf<String>()
         val keys = resources.keys()
         while (keys.hasNext()) {
             val name = keys.next()
             val info = resources.optJSONObject(name) ?: continue
             val id = info.optInt("inventoryId", -1)
             if (id <= 0) continue
-            knownResourceNames += normalizeName(name)
             val categoryName = info.optString("category")
             val category = MarketCategory.values().firstOrNull { it.title == categoryName }
                 ?: MarketCategory.UNCLASSIFIED
@@ -308,27 +305,6 @@ object MarketplaceCatalog {
             )
         }
 
-        // New official trade resources are surfaced without guessing a subcategory.
-        val tradeNames = root.optJSONArray("tradeResources") ?: JSONArray()
-        val inventoryKeys = inventory.keys().asSequence().associateBy { normalizeName(it) }
-        for (index in 0 until tradeNames.length()) {
-            val name = tradeNames.optString(index).trim()
-            val normalized = normalizeName(name)
-            if (name.isBlank() || resourceCategoryForName(name) != null || normalized in knownResourceNames) continue
-            val officialName = inventoryKeys[normalized] ?: continue
-            val id = inventory.optInt(officialName, -1)
-            if (id <= 0) continue
-            result += MarketplaceItem(
-                key = "resources-$id",
-                name = name,
-                collection = "resources",
-                floor = null,
-                bestOffer = null,
-                latest = null,
-                referencePrice = null,
-                category = MarketCategory.UNCLASSIFIED
-            )
-        }
         val sorted = result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
         cachedResourceItems = sorted
         return sorted
