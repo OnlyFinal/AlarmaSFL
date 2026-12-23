@@ -117,8 +117,19 @@ object AnimalProfitability {
             append("• ").append(animal.name).append(": ").append(animal.purchaseCoins)
                 .append(" Coins · desbloqueo nivel ").append(animal.unlockLevel)
                 .append(" · edificio: ").append(animal.home)
-                .append(" · rentabilidad y mejor comida: PENDIENTES de sus filas exactas del Excel.\n")
+                .append(" · ración: ").append(animal.ration)
+                .append(" · sueño base: ").append(animal.sleepHours).append(" h")
+                .append(" · rentabilidad detallada pendiente de enlazar a producción y precios exactos.\\n")
         }
+        append("\\nXP DE COMIDA DEL CERDO POR NIVEL\\n")
+        append("Comida | Nivel 0–2 | Nivel 3–5 | Nivel 6–9 | Nivel 10–15\\n")
+        pigFeedXp.forEach { row ->
+            append(row.food).append(" | ").append(row.level0to2).append(" | ")
+                .append(row.level3to5).append(" | ").append(row.level6to9).append(" | ")
+                .append(row.level10to15).append(" XP\\n")
+        }
+        append("Favorita por tramo: Basic Slop, Hearty Slop, Rich Slop y Gourmet Slop.\\n")
+        append("La XP se toma del nivel ACTUAL del animal antes de alimentarlo.\\n")
         append("\nDATOS DE GALLINA\n")
         append("• Compra: 50 Coins · desbloqueo nivel 6 · edificio: Hen House.\n")
         append("• XP objetivo del bloque Excel: 320.\n")
