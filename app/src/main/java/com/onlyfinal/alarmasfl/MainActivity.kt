@@ -42,6 +42,7 @@ class MainActivity : Activity() {
     private lateinit var farmAssets: LinearLayout
     private lateinit var materialProfitSummary: TextView
     private lateinit var cropGrowthSummary: TextView
+    private lateinit var calculationAuditStatus: TextView
     private lateinit var homeBumpkinImage: ImageView
     private lateinit var farmBumpkinImage: ImageView
     private val marketCategoryButtons = mutableMapOf<String, Button>()
