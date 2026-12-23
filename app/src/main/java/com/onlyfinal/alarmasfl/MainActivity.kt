@@ -439,6 +439,7 @@ class MainActivity : Activity() {
                 prefs.edit().putBoolean("calculation_audit_mode", checked).apply()
                 refreshMaterialProfitSummary()
                 refreshCropGrowthSummary()
+                updateCalculationAuditStatus()
             }
         }
         root.addView(auditModeToggle)
@@ -462,15 +463,36 @@ class MainActivity : Activity() {
         root.addView(includeMaterialCoinCosts)
         materialProfitSummary = label("", 12f, 0xFF334638.toInt())
         root.addView(materialProfitSummary)
+        root.addView(Button(this).apply {
+            text = "REGISTRAR AUDITORÍA DE MATERIALES"
+            setOnClickListener { saveMaterialAuditSnapshot() }
+        })
         refreshMaterialProfitSummary()
 
         root.addView(heading("8. CULTIVOS Y TIEMPOS BASE"))
         root.addView(label("Clasificación confirmada por ti. Los precios se leen del catálogo P2P; los tiempos son base, sin potenciadores.", 11f, 0xFF71806B.toInt()))
         cropGrowthSummary = label("", 12f, 0xFF334638.toInt())
         root.addView(cropGrowthSummary)
+        root.addView(Button(this).apply {
+            text = "REGISTRAR AUDITORÍA DE CULTIVOS"
+            setOnClickListener { saveCropAuditSnapshot() }
+        })
         refreshCropGrowthSummary()
 
-        root.addView(heading("9. OTRAS HERRAMIENTAS · COMING SOON"))
+        root.addView(heading("9. DEPURACIÓN DE CÁLCULOS · VERSIÓN DE PRUEBA"))
+        calculationAuditStatus = label("Preparando registro de cálculos...", 11f, 0xFF71806B.toInt())
+        root.addView(calculationAuditStatus)
+        root.addView(Button(this).apply {
+            text = "VER HISTORIAL Y DESGLOSES"
+            setOnClickListener { showCalculationAuditHistory() }
+        })
+        root.addView(Button(this).apply {
+            text = "BORRAR HISTORIAL DE DEPURACIÓN"
+            setOnClickListener { confirmClearCalculationAuditHistory() }
+        })
+        updateCalculationAuditStatus()
+
+        root.addView(heading("10. OTRAS HERRAMIENTAS · COMING SOON"))
         val comingSoonItems = listOf(
             "ANIMALES Y ABEJAS" to "Coming soon · Gallinas, vacas, ovejas, cerdos, abejas, alimentos, ciclos y rentabilidad.",
             "COCINA Y COMIDA" to "Coming soon · Recetas, raciones, tiempos, XP, costes P2P y efectos de skills, ropa y boosts.",
