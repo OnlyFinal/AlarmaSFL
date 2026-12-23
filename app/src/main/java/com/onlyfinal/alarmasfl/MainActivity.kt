@@ -45,7 +45,9 @@ class MainActivity : Activity() {
     private lateinit var homeBumpkinImage: ImageView
     private lateinit var farmBumpkinImage: ImageView
     private val marketCategoryButtons = mutableMapOf<String, Button>()
-    private var selectedMarketCategory = "Todos"
+    private var selectedMarketCategory = MarketCategory.CROP.title
+    @Volatile private var marketCatalogLoading = false
+    private var marketCatalogLastCheckAt = 0L
     private var switchTab: ((Int) -> Unit)? = null
     private val cropIconData: org.json.JSONObject by lazy {
         try { org.json.JSONObject(assets.open("crop_icons.json").bufferedReader().use { it.readText() }) }
@@ -504,7 +506,10 @@ class MainActivity : Activity() {
                 button.setTextColor(if (selected) 0xFFFFD987.toInt() else 0xFFFFE9BD.toInt())
             }
             drawerOverlay.visibility = View.GONE
-            if (index == 1) refreshMarketItems()
+            if (index == 1) {
+                refreshMarketItems()
+                refreshMarketplaceCatalogIfNeeded()
+            }
             if (index == 2) refreshFarmSummary()
         }
 
@@ -639,7 +644,7 @@ class MainActivity : Activity() {
 
     private fun toggleMarketWatch(item: MarketplaceItem) {
         val collection = item.collection.lowercase(java.util.Locale.ROOT)
-        val watchable = collection in setOf("collectibles", "wearables", "buds", "pets", "resources")
+        val watchable = collection in setOf("collectibles", "wearables", "resources")
         if (!watchable) {
             Toast.makeText(this, "Este objeto no se puede consultar en el mercado.", Toast.LENGTH_SHORT).show()
             return
@@ -735,12 +740,13 @@ class MainActivity : Activity() {
                 val message = buildString {
                     append("Categoría: ").append(item.category.title).append("\\n")
                     append("Clave: ").append(item.key).append("\\n")
-                    append("Precio: ").append(item.referencePrice?.let { fmt(it) + " FLOWERS$" } ?: "Todavía sin ventas verificadas")
+                    append("Floor: ").append(marketPriceFor(item)?.let { fmt(it) + " FLOWER" } ?: "No disponible")
+                    item.latest?.let { append("\\nÚltima venta: ").append(fmt(it)).append(" FLOWER") }
                     append("\\n\\n")
-                    append(if (tracked) "Este objeto está en tu seguimiento prioritario." else "Puedes añadirlo al seguimiento para que el servidor consulte sus ventas antes que el resto del catálogo.")
+                    append(if (tracked) "Este objeto está en tu seguimiento prioritario." else "Puedes añadirlo al seguimiento prioritario.")
                 }
                 val collection = item.collection.lowercase(java.util.Locale.ROOT)
-                val canTrack = collection in setOf("collectibles", "wearables", "buds", "pets", "resources")
+                val canTrack = collection in setOf("collectibles", "wearables", "resources")
                 val dialog = android.app.AlertDialog.Builder(this@MainActivity)
                     .setTitle(item.name)
                     .setMessage(message)
@@ -771,30 +777,111 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun marketPriceFor(item: MarketplaceItem): Double? {
+        val metric = prefs.getString("p2p_reference_metric", "") ?: ""
+        val cached = if (metric == "floor in FLOWER") {
+            prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
+                ?: prefs.getString(SflData.priceKey("p2p", item.key), null)?.toDoubleOrNull()
+        } else null
+        return cached ?: item.floor ?: item.referencePrice
+    }
+
+    /**
+     * Catalogue metadata is fetched only when its structural version changes.
+     * Regular 15-minute price refreshes download only the compact prices map.
+     */
+    private fun refreshMarketplaceCatalogIfNeeded(force: Boolean = false) {
+        if (currentMarket() != "p2p" || marketCatalogLoading) return
+        val now = System.currentTimeMillis()
+        if (!force && now - marketCatalogLastCheckAt < 5 * 60 * 1000L) return
+        marketCatalogLastCheckAt = now
+        marketCatalogLoading = true
+
+        Thread {
+            var connection: java.net.HttpURLConnection? = null
+            try {
+                fun requestJson(endpoint: String, timeoutMs: Int): org.json.JSONObject {
+                    var request: java.net.HttpURLConnection? = null
+                    try {
+                        request = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+                            connectTimeout = 8000
+                            readTimeout = timeoutMs
+                            requestMethod = "GET"
+                            setRequestProperty("Accept", "application/json")
+                            setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.6")
+                            setRequestProperty("Connection", "close")
+                        }
+                        val code = request.responseCode
+                        if (code !in 200..299) throw IllegalStateException("HTTP $code")
+                        return org.json.JSONObject(request.inputStream.bufferedReader().use { it.readText() })
+                    } finally {
+                        request?.disconnect()
+                    }
+                }
+
+                val versionResponse = requestJson(
+                    "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/version",
+                    10000
+                )
+                if (versionResponse.optString("market") != "p2p") {
+                    throw IllegalStateException("Respuesta de versión de catálogo no válida")
+                }
+                val version = versionResponse.optString("catalog_version")
+                if (version.isBlank()) throw IllegalStateException("El servidor no devolvió la versión del catálogo")
+
+                val storedVersion = prefs.getString("marketplace_catalog_version", "") ?: ""
+                val storedCatalog = prefs.getString("marketplace_catalog", "[]") ?: "[]"
+                if (force || version != storedVersion || storedCatalog == "[]") {
+                    val catalogResponse = requestJson(
+                        "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/current",
+                        20000
+                    )
+                    if (catalogResponse.optString("market") != "p2p") {
+                        throw IllegalStateException("El servidor devolvió otro mercado")
+                    }
+                    val items = catalogResponse.optJSONArray("items")
+                        ?: throw IllegalStateException("El catálogo no contiene objetos")
+                    prefs.edit()
+                        .putString("marketplace_catalog", items.toString())
+                        .putString("marketplace_catalog_version", version)
+                        .putLong("marketplace_catalog_saved_at", System.currentTimeMillis())
+                        .remove("marketplace_catalog_error")
+                        .apply()
+                    runOnUiThread { refreshMarketItems() }
+                }
+            } catch (error: Exception) {
+                prefs.edit().putString(
+                    "marketplace_catalog_error",
+                    error.message ?: "No se pudo actualizar el catálogo"
+                ).apply()
+            } finally {
+                marketCatalogLoading = false
+            }
+        }.start()
+    }
+
     private fun refreshMarketItems() {
         if (!::marketList.isInitialized) return
         val marketSource = currentMarket()
         val tradeResources = MarketplaceCatalog.tradeResourceNames(this)
         val marketItems = if (marketSource == "p2p") {
             val remoteCatalog = MarketplaceCatalog.read(
+                this,
                 prefs.getString("marketplace_catalog", "[]") ?: "[]",
                 tradeResources
             )
-            // The local official registry fills in every known collectible/NFT
-            // while the Worker catalogue is incomplete or temporarily unavailable.
-            val localCatalog = MarketplaceCatalog.fromOfficialResources(this) +
-                MarketplaceCatalog.fromOfficialInventory(this)
-            val verifiedMetric = prefs.getString("p2p_reference_metric", "") ?: ""
-            val verifiedPrices = verifiedMetric == "latest fulfilled sale per unit in FLOWER" || verifiedMetric == "latest sale in FLOWER"
+            // Only the resource fallback is local. NFT cards come from the
+            // official marketplace catalogue and the utility-ID allowlist.
+            val localCatalog = MarketplaceCatalog.fromOfficialResources(this)
             val merged = linkedMapOf<String, MarketplaceItem>()
             for (item in localCatalog) {
-                val cachedPrice = if (verifiedPrices) {
-                    prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
-                } else null
-                merged[item.key] = item.copy(referencePrice = cachedPrice)
+                merged[item.key] = item.copy(referencePrice = marketPriceFor(item))
             }
-            // Remote rows are authoritative and replace their local fallback by ID.
-            for (item in remoteCatalog) merged[item.key] = item
+            // Resource IDs are canonicalized as resources-{id}, so remote
+            // collectibles replace the fallback instead of appearing twice.
+            for (item in remoteCatalog) {
+                merged[item.key] = item.copy(referencePrice = marketPriceFor(item))
+            }
             merged.values.sortedWith(
                 compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(java.util.Locale.ROOT) })
             )
@@ -808,7 +895,7 @@ class MainActivity : Activity() {
 
         val query = marketSearch.text.toString().trim().lowercase(java.util.Locale.ROOT)
         val filtered = marketItems.filter { item ->
-            (selectedMarketCategory == "Todos" || item.category.title == selectedMarketCategory) &&
+            item.category.title == selectedMarketCategory &&
                 (query.isBlank() || item.name.lowercase(java.util.Locale.ROOT).contains(query))
         }
         val watchedKeys = watchedMarketKeys()
@@ -861,7 +948,7 @@ class MainActivity : Activity() {
                 )
                 val tracked = watchedKeys.contains(item.key)
                 title.text = (if (tracked) "★ " else "") + item.name
-                val priceText = item.referencePrice?.let { fmt(it) + " FLOWERS$" } ?: "Precio no disponible"
+                val priceText = marketPriceFor(item)?.let { "Floor: " + fmt(it) + " FLOWER" } ?: "Precio no disponible"
                 metrics.text = if (tracked) "★ Seguimiento prioritario  ·  " + priceText else priceText
                 meta.text = item.category.title + "  ·  " + item.key
                 return card
