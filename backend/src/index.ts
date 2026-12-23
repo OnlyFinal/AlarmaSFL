@@ -417,7 +417,6 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
         ...item,
         latest: previousSalePrice,
         latestSaleAt: previousSaleAt,
-        referencePrice: previousSalePrice,
       };
     });
   }
@@ -425,14 +424,22 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
   const itemsJson = JSON.stringify(report.items);
   if (itemsJson.length > 1_500_000) throw new Error("El informe del mercado supera el tamaño seguro de almacenamiento");
 
-  // Una sola fila mantiene el catálogo completo más reciente sin miles de escrituras por captura.
-  await env.DB.prepare(
-    "INSERT INTO marketplace_state (id, last_attempt_at, captured_at, report_date, volume, trade_count, flower_price_usd, items_json, last_error) " +
-    "VALUES (1, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT(id) DO UPDATE SET " +
-    "last_attempt_at=excluded.last_attempt_at, captured_at=excluded.captured_at, report_date=excluded.report_date, " +
-    "volume=excluded.volume, trade_count=excluded.trade_count, flower_price_usd=excluded.flower_price_usd, " +
-    "items_json=excluded.items_json, last_error=NULL"
-  ).bind(capturedAt, capturedAt, report.reportDate, report.volume, report.tradeCount, report.flowerPrice, itemsJson).run();
+  // El catálogo detallado y el caché de precios se guardan por separado.
+  const priceMap = buildFloorPriceMap(report.items);
+  const pricesJson = JSON.stringify(priceMap);
+  await Promise.all([
+    env.DB.prepare(
+      "INSERT INTO marketplace_state (id, last_attempt_at, captured_at, report_date, volume, trade_count, flower_price_usd, items_json, last_error) " +
+      "VALUES (1, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT(id) DO UPDATE SET " +
+      "last_attempt_at=excluded.last_attempt_at, captured_at=excluded.captured_at, report_date=excluded.report_date, " +
+      "volume=excluded.volume, trade_count=excluded.trade_count, flower_price_usd=excluded.flower_price_usd, " +
+      "items_json=excluded.items_json, last_error=NULL"
+    ).bind(capturedAt, capturedAt, report.reportDate, report.volume, report.tradeCount, report.flowerPrice, itemsJson).run(),
+    env.DB.prepare(
+      "INSERT INTO marketplace_price_state (id, updated_at, prices_json) VALUES (1, ?, ?) " +
+      "ON CONFLICT(id) DO UPDATE SET updated_at=excluded.updated_at, prices_json=excluded.prices_json"
+    ).bind(capturedAt, pricesJson).run(),
+  ]);
 
   // El precio actual se actualiza cada 5 min. El historial detallado se guarda cada 15 min.
   const minute = new Date(capturedAt * 1000).getUTCMinutes();
@@ -471,24 +478,45 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
   return { count: report.items.length, capturedAt, historySaved };
 }
 
-async function getCurrentPrices(env: Env): Promise<Response> {
-  const row = await env.DB.prepare(
-    "SELECT captured_at, items_json, last_error FROM marketplace_state WHERE id=1"
-  ).first<{ captured_at: number; items_json: string; last_error: string | null }>();
-  if (!row || row.captured_at <= 0) return json({ error: row?.last_error || "Aún no hay capturas de Marketplace Activity" }, 503);
-
-  const items = JSON.parse(row.items_json) as MarketplaceItem[];
+function buildFloorPriceMap(items: MarketplaceItem[]): Record<string, number> {
   const prices: Record<string, number> = {};
   for (const item of items) {
-    if (item.referencePrice === null || !Number.isFinite(item.referencePrice)) continue;
+    const floor = numberValue(item.floor);
+    if (floor === null || floor < 0) continue;
     const key = Object.prototype.hasOwnProperty.call(prices, item.name) ? item.key : item.name;
-    prices[key] = item.referencePrice;
+    prices[key] = floor;
   }
+  return prices;
+}
+
+async function getCurrentPrices(env: Env): Promise<Response> {
+  let row = await env.DB.prepare(
+    "SELECT updated_at, prices_json FROM marketplace_price_state WHERE id=1"
+  ).first<{ updated_at: number; prices_json: string }>();
+
+  // One-time compatibility fill for databases that already have the catalogue
+  // but have not yet written the separated compact price cache.
+  if (!row) {
+    const catalogue = await env.DB.prepare(
+      "SELECT captured_at, items_json FROM marketplace_state WHERE id=1"
+    ).first<{ captured_at: number; items_json: string }>();
+    if (catalogue && catalogue.captured_at > 0) {
+      const items = JSON.parse(catalogue.items_json) as MarketplaceItem[];
+      const pricesJson = JSON.stringify(buildFloorPriceMap(items));
+      await env.DB.prepare(
+        "INSERT INTO marketplace_price_state (id, updated_at, prices_json) VALUES (1, ?, ?) " +
+        "ON CONFLICT(id) DO UPDATE SET updated_at=excluded.updated_at, prices_json=excluded.prices_json"
+      ).bind(catalogue.captured_at, pricesJson).run();
+      row = { updated_at: catalogue.captured_at, prices_json: pricesJson };
+    }
+  }
+
+  if (!row) return json({ error: "Aún no hay precios de Marketplace Activity" }, 503);
   return json({
     market: "p2p",
-    updated_at: row.captured_at,
+    updated_at: row.updated_at,
     reference_metric: "floor in FLOWER",
-    prices,
+    prices: JSON.parse(row.prices_json) as Record<string, number>,
   });
 }
 
