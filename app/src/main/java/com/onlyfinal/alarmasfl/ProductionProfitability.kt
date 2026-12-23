@@ -5,7 +5,7 @@ import kotlin.math.floor
 
 /** Reference-driven 24-hour production calculations. Unknown values stay explicitly pending. */
 object ProductionProfitability {
-    data class Crop(val name:String,val season:String,val seconds:Int)
+    data class Crop(val name:String,val group:String,val seconds:Int)
     data class Fruit(val name:String)
     data class Greenhouse(val name:String,val seconds:Int?)
     data class Material(val name:String,val seconds:Int?,val multiplier:Double?,val nodes:Int?,val tool:String,val coins:Int,val recipe:String,val stock:Int,val restock:Int,val recipeInputs:List<Pair<String,Double>>)
@@ -32,10 +32,10 @@ object ProductionProfitability {
     private fun fmt(v:Double)=String.format(java.util.Locale.US,"%.6f",v).trimEnd('0').trimEnd('.')
     fun report(context:Context, feeRate:Double?):String = buildString {
         append("PRODUCCIÓN · AUDITORÍA DE RENTABILIDAD\nHorizonte: 24 horas; precios P2P y comisión real de la granja. Sin precios NPC.\n\n")
-        append("CULTIVOS · ESTACIÓN Y TIEMPO\n")
+        append("CULTIVOS · GRUPO Y TIEMPO\n")
         crops.forEach { c ->
             val cycles=floor(86400.0/c.seconds).toInt()
-            append("• ").append(c.name).append(" · estación ").append(c.season).append(" · ")
+            append("• ").append(c.name).append(" · grupo ").append(c.group).append(" · estación exacta pendiente · ")
                 .append(c.seconds).append(" s · cosechas completas/24h: ").append(cycles)
                 .append(" · rentabilidad PENDIENTE: falta coste de semilla y unidades reales por cosecha.\n")
         }
