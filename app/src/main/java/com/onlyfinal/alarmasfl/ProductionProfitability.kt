@@ -30,7 +30,7 @@ object ProductionProfitability {
     )
 
     private fun fmt(v:Double)=String.format(java.util.Locale.US,"%.6f",v).trimEnd('0').trimEnd('.')
-    fun report(context:Context):String = buildString {
+    fun report(context:Context, feeRate:Double?):String = buildString {
         append("PRODUCCIÓN · AUDITORÍA DE RENTABILIDAD\nHorizonte: 24 horas; precios P2P y comisión real de la granja. Sin precios NPC.\n\n")
         append("CULTIVOS · ESTACIÓN Y TIEMPO\n")
         crops.forEach { c ->
@@ -51,7 +51,6 @@ object ProductionProfitability {
                 .append(" · rentabilidad PENDIENTE: coste de semilla y unidades por ciclo.\n")
         }
         append("\nMATERIALES · PRODUCCIÓN Y COSTE EN 24H\n")
-        val fee=currentFee(context)
         materials.forEach { m ->
             append("• ").append(m.name).append('\n')
             if (m.seconds==null || m.multiplier==null || m.nodes==null) {
@@ -61,7 +60,7 @@ object ProductionProfitability {
                 val cycles=floor(86400.0/m.seconds).toInt()
                 val amount=cycles*m.nodes*m.multiplier
                 val price=marketPrice(context,m.name)
-                val net=if(price!=null && fee!=null) price*(1.0-fee) else null
+                val net=if(price!=null && feeRate!=null) price*(1.0-feeRate) else null
                 append("  Ciclos = floor(86400 / ").append(m.seconds).append(") = ").append(cycles).append('\n')
                 append("  Producción = ").append(cycles).append(" × ").append(m.nodes).append(" nodos × ").append(fmt(m.multiplier))
                     .append(" = ").append(fmt(amount)).append(" unidades/24h\n")
