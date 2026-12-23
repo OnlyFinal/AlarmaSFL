@@ -1,158 +1,119 @@
 package com.onlyfinal.alarmasfl
 
-/**
- * Animal feed audit based on the user's Excel values.
- * Only Chicken has a complete, user-confirmed profitability block in the recovered workbook data.
- * Other animal facts are reference information; missing profitability is never inferred.
- */
-object AnimalProfitability {
-    data class AnimalInfo(
-        val name: String,
-        val purchaseCoins: Int,
-        val unlockLevel: Int,
-        val home: String,
-        val ration: Int,
-        val sleepHours: Int = 24
-    )
+import android.content.Context
+import android.app.AlertDialog
+import android.widget.ScrollView
+import android.widget.TextView
 
-    data class FeedOption(
-        val name: String,
-        val xpPerUnit: Double,
-        val unitsFor320Xp: Double,
-        val unitCost: Double,
-        val total: Double,
-        val profit: Double
+/** Animal progression and feed data transcribed from the user's supplied reference. */
+object AnimalProfitability {
+    data class Stage(val range:String,val xp:Int,val cumulativeXp:Int,val favorite:String,val favoriteCost:Double,val output:String,val outputValue:Double,val alternative:String?=null,val alternativeCost:Double?=null)
+    data class Animal(val name:String,val building:String,val unlockLevel:Int,val purchaseCoins:Int,val ration:Int,val feedCost:Double,val outputValue:Double,val outputItems:String,val loopXp:Int,val loopOutput:String,val stages:List<Stage>) {
+        val net:Double get() = outputValue-feedCost
+    }
+    private fun f(v:Double)=String.format(java.util.Locale.US,"%.6f",v).trimEnd('0').trimEnd('.')
+
+    val standardXp = linkedMapOf(
+        "Kernel Blend" to listOf(60,10,10,10),
+        "Hay" to listOf(10,60,20,20),
+        "NutriBarley" to listOf(20,20,60,30),
+        "Mixed Grain" to listOf(30,30,30,80),
+        "Omnifeed" to listOf(60,60,60,80)
+    )
+    val standardCosts = linkedMapOf(
+        "Kernel Blend" to listOf(0.015,0.074,0.044),
+        "Hay" to listOf(0.016,0.078,0.047),
+        "NutriBarley" to listOf(0.020,0.101,0.061),
+        "Mixed Grain" to listOf(0.050,0.252,0.151),
+        "Omnifeed" to listOf(0.118,0.589,0.354)
+    )
+    val pigXp = linkedMapOf(
+        "Basic Slop" to listOf(60,10,10,10),
+        "Hearty Slop" to listOf(10,60,20,20),
+        "Rich Slop" to listOf(20,20,60,30),
+        "Gourmet Slop" to listOf(30,30,30,80)
+    )
+    val pigCosts = linkedMapOf(
+        "Basic Slop · Soybean ×9" to 0.023,
+        "Hearty Slop · Lemon ×4" to 0.036,
+        "Rich Slop · Clownfish ×1" to 0.0074,
+        "Gourmet Slop · Moray Eel ×1" to 0.0043
     )
 
     val animals = listOf(
-        AnimalInfo("Gallina", 50, 6, "Hen House", 1),
-        AnimalInfo("Vaca", 100, 14, "Cow Shed", 5),
-        AnimalInfo("Oveja", 120, 18, "Sheep Farm", 3),
-        AnimalInfo("Cerdo", 100, 30, "Pigpen", 1)
+        Animal("Gallina","Hen House",6,50,1,1.237,1.270,"Egg ×5 + Feather ×3",320,"Egg ×5 + Feather ×3",listOf(
+            Stage("0→3",240,240,"Kernel Blend · 60 XP",0.059,"Egg ×1; en nivel 2 añade Feather ×1",0.059),
+            Stage("3→6",420,660,"Hay · 60 XP",0.109,"Egg ×2 + Feather ×1",0.167),
+            Stage("6→10",780,1440,"NutriBarley · 60 XP",0.262,"Egg ×2–3 + Feather ×1–2",0.430),
+            Stage("10→15",1280,2720,"Mixed Grain · 80 XP",0.807,"Egg ×3–5 + Feather ×2–3",1.237)
+        )),
+        Animal("Vaca","Barn",14,100,5,18.553,4.487,"Milk ×4 + Leather ×4",960,"Milk ×4 + Leather ×4",listOf(
+            Stage("0→3",720,720,"Kernel Blend · 60 XP",0.885,"Milk ×1 + Leather ×1",0.885),
+            Stage("3→6",1260,1980,"Hay · 60 XP",1.628,"Milk ×2 + Leather ×2",2.512),
+            Stage("6→10",2340,4320,"NutriBarley · 60 XP",3.937,"Milk ×3 + Leather ×3",6.449),
+            Stage("10→15",3840,8160,"Mixed Grain · 80 XP",12.104,"Milk ×4 + Leather ×4",18.553)
+        )),
+        Animal("Oveja","Barn",18,120,3,7.421,1.689,"Wool ×4 + Merino Wool ×4",640,"Wool ×4 + Merino Wool ×4",listOf(
+            Stage("0→3",480,480,"Kernel Blend · 60 XP",0.354,"Wool ×1 + Merino Wool ×1",0.354),
+            Stage("3→6",840,1320,"Hay · 60 XP",0.651,"Wool ×2 + Merino Wool ×1",1.005),
+            Stage("6→10",1560,2880,"NutriBarley · 60 XP",1.575,"Wool ×3 + Merino Wool ×3",2.580),
+            Stage("10→15",2560,5440,"Mixed Grain · 80 XP",4.841,"Wool ×4 + Merino Wool ×4",7.421)
+        )),
+        Animal("Cerdo","Pigpen",30,100,1,0.779,1.823,"Truffle ×4",960,"Truffle ×4",listOf(
+            Stage("0→3",720,720,"Basic Slop · 60 XP",0.279,"Truffle ×1",0.103,"Gourmet Slop · 30 XP · Moray Eel",0.103),
+            Stage("3→6",1260,1980,"Hearty Slop · 60 XP",0.760,"Truffle ×2",0.284,"Gourmet Slop · 30 XP · Moray Eel",0.284),
+            Stage("6→10",2340,4320,"Rich Slop · 60 XP",0.289,"Truffle ×3",0.572),
+            Stage("10→15",3840,8160,"Gourmet Slop · 80 XP",0.206,"Truffle ×4",0.779)
+        ))
     )
 
-    // Valores transcritos del bloque de Gallina del Excel del usuario.
-    val chickenFeeds = listOf(
-        FeedOption("Maíz", 10.0, 32.0, 0.4576, -0.2878, -0.309025),
-        FeedOption("Trigo", 20.0, 16.0, 0.2544, -0.0846, -0.105825),
-        FeedOption("Barley", 30.0, 10.66666667, 0.216533333, -0.046733333, -0.067958333),
-        FeedOption("Mix", 80.0, 4.0, 0.202, -0.0322, -0.053425)
+    data class Building(val name:String,val capacity:Int,val cost:Double,val buildHours:Int=0,val note:String="")
+    val buildings=listOf(
+        Building("Hen House · construir",10,2.035,2),Building("Hen House · nivel 2",15,32.115),Building("Hen House · nivel 3",20,151.162,note="Chicken Coop añade 5 plazas por nivel."),
+        Building("Barn · construir",10,5.254,2),Building("Barn · nivel 2",15,64.201),Building("Barn · nivel 3",20,299.159,note="Barn Blueprint añade 5 plazas por nivel."),
+        Building("Pigpen · construir",3,5.254,2),Building("Pigpen · nivel 2",6,28.789),Building("Pigpen · nivel 3",9,133.163)
     )
 
-    data class BeetleFeed(
-        val color: String,
-        val xp: Int,
-        val cost: Double,
-        val costPerLevel: Double
-    )
-
-    // Los escarabajos también son comida. XP y costes transcritos de la tabla del usuario.
-    // Se mantienen separados de las comidas normales: los bonus de XP de comida no se aplican a escarabajos.
-    val beetleFeeds = listOf(
-        BeetleFeed("Verde", 100, 0.1616, 0.51712),
-        BeetleFeed("Azul", 200, 0.15, 0.24),
-        BeetleFeed("Morado", 400, 0.2942, 0.23536),
-        BeetleFeed("Amarillo", 800, 0.5593, 0.22372)
-    )
-
-    // Ciclo base de sueño/producción animal confirmado: 24 horas.
-    const val BASE_ANIMAL_SLEEP_HOURS = 24
-
-
-    data class PigFeedXp(
-        val food: String,
-        val level0to2: Int,
-        val level3to5: Int,
-        val level6to9: Int,
-        val level10to15: Int
-    )
-
-    // Tabla de XP del cerdo recuperada de primeras crypto.txt.
-    val pigFeedXp = listOf(
-        PigFeedXp("Basic Slop", 60, 10, 10, 10),
-        PigFeedXp("Hearty Slop", 10, 60, 20, 20),
-        PigFeedXp("Rich Slop", 20, 20, 60, 30),
-        PigFeedXp("Gourmet Slop", 30, 30, 30, 80)
-    )
-
-    // Costes unitarios P2P de ingredientes recogidos en el Excel.
-    val ingredientPrices = linkedMapOf(
-        "Maíz" to 0.0143,
-        "Trigo" to 0.0159,
-        "Barley" to 0.0203,
-        "Mix" to 0.0505
-    )
-
-    private fun fmt(value: Double): String =
-        String.format(java.util.Locale.US, "%.9f", value).trimEnd('0').trimEnd('.')
-
-    fun bestChickenFood(): FeedOption = chickenFeeds.maxByOrNull { it.profit }!!
-
-    fun comparisonReport(): String = buildString {
-        append("EVALUADOR DE COMIDA · GALLINA\n")
-        append("Objetivo del bloque Excel: 320 XP. Se conservan las cifras originales, sin recalcular ni corregir sus columnas.\n\n")
-        append("ALIMENTO | XP/UNIDAD | UNIDADES | COSTE | TOTAL | PROFIT\n")
-        chickenFeeds.forEach { feed ->
-            append(feed.name).append(" | ")
-                .append(fmt(feed.xpPerUnit)).append(" | ")
-                .append(fmt(feed.unitsFor320Xp)).append(" | ")
-                .append(fmt(feed.unitCost)).append(" | ")
-                .append(fmt(feed.total)).append(" | ")
-                .append(fmt(feed.profit)).append('\n')
+    fun comparisonReport()=buildString {
+        append("ANIMALES · REFERENCIA DEL USUARIO\nCiclo base de sueño: 24 h. Progresión 0→15 y bucle posterior. Valores de precio/coste de la referencia, no cotizaciones P2P en vivo.\n\n")
+        animals.forEach { a ->
+            append("=== ").append(a.name.uppercase()).append(" ===\n")
+            append("Edificio: ").append(a.building).append(" · Bumpkin nivel ").append(a.unlockLevel).append(" · Compra ").append(a.purchaseCoins).append(" Coins · Ración ×").append(a.ration).append("\n")
+            append("Comida total 0→15: ").append(f(a.feedCost)).append(" FLOWER · Producción: ").append(f(a.outputValue)).append(" FLOWER · ").append(a.outputItems).append("\n")
+            append(if(a.net>=0) "Ganas " else "Pierdes ").append(f(kotlin.math.abs(a.net))).append(" FLOWER\n")
+            append("Bucle nivel 15: ").append(a.loopXp).append(" XP · ").append(a.loopOutput).append("\n")
+            a.stages.forEach { s ->
+                append("Etapa ").append(s.range).append(": ").append(s.xp).append(" XP (acumulada ").append(s.cumulativeXp).append(") · favorita ").append(s.favorite).append(" · coste ").append(f(s.favoriteCost)).append(" FLOWER\n")
+                if(s.alternative!=null) append("  Alternativa indicada: ").append(s.alternative).append(" · ").append(f(s.alternativeCost?:0.0)).append(" FLOWER\n")
+            }
+            append("\n")
         }
-        val best = bestChickenFood()
-        append("\nMEJOR OPCIÓN SEGÚN PROFIT: ").append(best.name).append('\n')
-        append("Profit registrado en Excel: ").append(fmt(best.profit)).append(" FLOWER.\n")
-        append("Todas las opciones quedan negativas; ").append(best.name)
-            .append(" es la que genera la menor pérdida según esa columna.\n\n")
-        append("PRECIOS DE INGREDIENTES DEL EXCEL\n")
-        ingredientPrices.forEach { (name, price) ->
-            append("• ").append(name).append(": ").append(fmt(price)).append(" FLOWER/unidad\n")
+        append("XP POR NIVEL · GALLINA / VACA / OVEJA\nComida | 0–2 | 3–5 | 6–9 | 10–15\n")
+        standardXp.forEach { (n,x)->append(n).append(" | ").append(x.joinToString(" | ")).append("\n") }
+        append("\nCOSTE POR RACIÓN · GALLINA / VACA / OVEJA\n")
+        standardCosts.forEach { (n,c)->append(n).append(" | ").append(c.joinToString(" | "){f(it)}).append(" FLOWER\n") }
+        append("\nXP POR NIVEL · CERDO\n")
+        pigXp.forEach { (n,x)->append(n).append(" | ").append(x.joinToString(" | ")).append("\n") }
+        append("\nCOSTES DE RECETAS DE CERDO\n")
+        pigCosts.forEach { (n,c)->append(n).append(": ").append(f(c)).append(" FLOWER/ración\n") }
+        append("Basic Slop: Soybean ×9 o Cabbage ×15, Potato ×150, Carrot ×25, Pumpkin ×60, Broccoli ×15, Zucchini ×60, Rhubarb ×100, Yam ×25 o Sunflower ×800.\n")
+        append("Hearty Slop: Lemon ×4 o Parsnip ×5, Beetroot ×15, Cauliflower ×8, Blueberry ×4, Pepper ×15 o Tomato ×20.\n")
+        append("Rich Slop: favorita Clownfish ×1; se admiten las alternativas enumeradas en la referencia.\n")
+        append("Gourmet Slop: favorita Moray Eel ×1; se admiten las alternativas enumeradas en la referencia.\n")
+        append("Omnifeed: gemas, no FLOWER. Referencia: 650 gemas = 6.49 USD. No se mezcla con precios P2P.\n")
+        append("\nEDIFICIOS · COSTE TOTAL\n")
+        buildings.forEach { b ->
+            append(b.name).append(": aforo ").append(b.capacity).append(" · ").append(f(b.cost)).append(" FLOWER")
+            if(b.buildHours>0) append(" · ").append(b.buildHours).append(" h")
+            if(b.note.isNotBlank()) append(" · ").append(b.note)
+            append("\n")
         }
-        append("\nPRODUCTO REGISTRADO\n")
-        append("Huevo: valor 0.029 FLOWER · cantidad 5.4 · total 0.156 FLOWER (dato transcrito por separado).\n")
-        append("No se fuerza este dato a cuadrar con las columnas Total/Profit de la tabla de comida: el bloque recuperado no contiene una fórmula inequívoca para reconciliarlos.\n\n")
-        append("OTROS ANIMALES\n")
-        animals.drop(1).forEach { animal ->
-            append("• ").append(animal.name).append(": ").append(animal.purchaseCoins)
-                .append(" Coins · desbloqueo nivel ").append(animal.unlockLevel)
-                .append(" · edificio: ").append(animal.home)
-                .append(" · ración: ").append(animal.ration)
-                .append(" · sueño base: ").append(animal.sleepHours).append(" h")
-                .append(" · rentabilidad detallada pendiente de enlazar a producción y precios exactos.\\n")
-        }
-        append("\\nXP DE COMIDA DEL CERDO POR NIVEL\\n")
-        append("Comida | Nivel 0–2 | Nivel 3–5 | Nivel 6–9 | Nivel 10–15\\n")
-        pigFeedXp.forEach { row ->
-            append(row.food).append(" | ").append(row.level0to2).append(" | ")
-                .append(row.level3to5).append(" | ").append(row.level6to9).append(" | ")
-                .append(row.level10to15).append(" XP\\n")
-        }
-        append("Favorita por tramo: Basic Slop, Hearty Slop, Rich Slop y Gourmet Slop.\\n")
-        append("La XP se toma del nivel ACTUAL del animal antes de alimentarlo.\\n")
-        append("\nDATOS DE GALLINA\n")
-        append("• Compra: 50 Coins · desbloqueo nivel 6 · edificio: Hen House.\n")
-        append("• XP objetivo del bloque Excel: 320.\n")
-        append("• El botón ordena por la columna Profit del Excel (mayor valor = menor pérdida/mejor resultado), no por el menor coste de comida.\n")
-        append("• No se proyecta beneficio diario ni producción de huevos por animal hasta recuperar el intervalo y las cantidades exactas de producción de la hoja.\n")
+        append("\nMEDICINA\nBarn Delight: Lemon ×5 + Honey ×3 · 0.403 FLOWER/ración · cura un animal enfermo.\n")
+        append("\nLos costes de etapas y totales se conservan como los facilitaste. No se inventan bonificaciones ni se convierten gemas a FLOWER.")
     }
 
-    fun showBestFoodDialog(context: Context) {
-        val best = bestChickenFood()
-        val details = buildString {
-            append("Comparación de las 4 comidas para 320 XP:\n\n")
-            chickenFeeds.sortedByDescending { it.profit }.forEachIndexed { index, feed ->
-                append(index + 1).append(". ").append(feed.name)
-                    .append(" — Profit ").append(fmt(feed.profit)).append(" FLOWER\n")
-            }
-            append("\nMejor: ").append(best.name)
-                .append("\nProfit: ").append(fmt(best.profit)).append(" FLOWER")
-            append("\n\nLas cuatro opciones tienen pérdida en el Excel; Mix es la menos desfavorable.")
-        }
-        android.app.AlertDialog.Builder(context)
-            .setTitle("Evaluador de comida y escarabajos")
-            .setMessage(details)
-            .setPositiveButton("Entendido", null)
-            .show()
+    fun showBestFoodDialog(context:Context) {
+        val view=ScrollView(context).apply { addView(TextView(context).apply { text=comparisonReport();textSize=13f;setPadding(24,18,24,18);setTextIsSelectable(true) }) }
+        AlertDialog.Builder(context).setTitle("Animales · comida y rentabilidad").setView(view).setPositiveButton("Cerrar",null).show()
     }
 }
