@@ -368,6 +368,28 @@ class MainActivity : Activity() {
                         }
                     }
                 }
+                val auditInputs = listOf(
+                    "Inversión total: " + (investment?.let { calcFmt(it) + " FLOWER" } ?: "no válida"),
+                    "Precio de compra por unidad: " + (buyUnit?.let { calcFmt(it) + " FLOWER" } ?: "no válido"),
+                    "Precio de venta por unidad: " + (sellUnit?.let { calcFmt(it) + " FLOWER" } ?: "no introducido"),
+                    "Comisión: " + (fee?.let { calcFmt(it.rate * 100.0) + "% · " + it.island } ?: "no disponible"),
+                    "VIP: " + (fee?.let { if (it.vipActive) "activo" else "inactivo" } ?: "desconocido"),
+                    "Trading Shrine: " + (fee?.let { if (it.tradingShrineActive) "activo" else "inactivo" } ?: "desconocido")
+                )
+                val auditWarnings = mutableListOf<String>()
+                if (fee == null) auditWarnings += "Falta una granja cargada con isla identificada; no se puede validar la comisión."
+                if (investment == null || investment <= 0.0) auditWarnings += "La inversión total falta o no es válida."
+                if (buyUnit == null || buyUnit <= 0.0) auditWarnings += "El precio de compra por unidad falta o no es válido."
+                if (sellUnit == null || sellUnit <= 0.0) auditWarnings += "No se introdujo un precio de venta; solo puede calcularse el punto de equilibrio."
+                saveCalculationAudit(
+                    module = "Compra y reventa",
+                    title = "Cálculo exacto de operación",
+                    status = if (auditWarnings.isEmpty()) "OK" else "INCOMPLETO",
+                    inputs = auditInputs,
+                    steps = details.toString().lines().filter { it.isNotBlank() },
+                    result = calculatorResult.text.toString() + "\n" + minimumSellResult.text.toString(),
+                    warnings = auditWarnings
+                )
                 android.app.AlertDialog.Builder(this@MainActivity)
                     .setTitle("Desglose matemático")
                     .setMessage(details.toString())
