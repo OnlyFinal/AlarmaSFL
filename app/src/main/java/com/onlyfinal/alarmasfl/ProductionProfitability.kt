@@ -71,14 +71,14 @@ object ProductionProfitability {
                 val recipeCost=if(m.recipeInputs.isEmpty()) 0.0 else if(recipeCostParts.size==m.recipeInputs.size) recipeCostParts.sum() else null
                 val totalRecipeCost=recipeCost?.times(toolUses)
                 val flowerProfit=net?.times(amount)?.minus(totalRecipeCost ?: 0.0)
-                append("  Venta neta/24h = ").append(net?.let { fmt(it*amount)+" FLOWER" } ?: "PENDIENTE").append('\\n')
+                append("  Venta neta/24h = ").append(net?.let { fmt(it*amount)+" FLOWER" } ?: "PENDIENTE").append('\n')
                 append("  Usos de herramienta = ").append(toolUses).append(" · stock tienda = ").append(m.stock)
-                    .append(" · reposición diaria = +").append(m.restock).append('\\n')
-                append("  Coins por uso = ").append(m.coins).append(" · Coins/24h = ").append(m.coins.toLong()*toolUses).append('\\n')
+                    .append(" · reposición diaria = +").append(m.restock).append('\n')
+                append("  Coins por uso = ").append(m.coins).append(" · Coins/24h = ").append(m.coins.toLong()*toolUses).append('\n')
                 append("  Receta/uso = ").append(m.recipe).append(" · coste receta/uso = ").append(recipeCost?.let(::fmt) ?: if(m.recipeInputs.isEmpty()) "0" else "faltan precios")
-                    .append(" FLOWER · coste receta/24h = ").append(totalRecipeCost?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\\n")
-                append("  Resultado tras receta (Coins aparte) = ").append(flowerProfit?.let(::fmt) ?: "PENDIENTE").append(" FLOWER/24h\\n")
-                if(toolUses>m.stock+m.restock) append("  AVISO: usos requeridos superan stock + reposición diaria registrados.\\n")
+                    .append(" FLOWER · coste receta/24h = ").append(totalRecipeCost?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
+                append("  Resultado tras receta (Coins aparte) = ").append(flowerProfit?.let(::fmt) ?: "PENDIENTE").append(" FLOWER/24h\n")
+                if(toolUses>m.stock+m.restock) append("  AVISO: usos requeridos superan stock + reposición diaria registrados.\n")
             }
         }
         append("\nFÓRMULAS\nCultivos: ciclos completos × unidades/cosecha × precio neto − ciclos × coste de semilla.\n")
