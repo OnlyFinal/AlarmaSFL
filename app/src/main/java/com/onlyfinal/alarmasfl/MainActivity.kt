@@ -2153,6 +2153,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                 "Stone Pickaxe" -> listOf("Wood" to 3.0, "Stone" to 5.0)
                 "Iron Pickaxe" -> listOf("Wood" to 3.0, "Iron" to 5.0)
                 "Gold Pickaxe" -> listOf("Wood" to 3.0, "Gold" to 3.0)
+                "Oil Drill" -> listOf("Wood" to 20.0, "Iron" to 9.0, "Leather" to 10.0)
                 else -> emptyList()
             }
             if (recipe.isEmpty()) return 0.0 to "Ninguno"
