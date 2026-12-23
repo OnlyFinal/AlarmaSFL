@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private lateinit var homeFarmIdInput: EditText
     private lateinit var homeFarmAssets: LinearLayout
     private lateinit var farmAssets: LinearLayout
+    private lateinit var materialProfitSummary: TextView
     private lateinit var homeBumpkinImage: ImageView
     private lateinit var farmBumpkinImage: ImageView
     private val marketCategoryButtons = mutableMapOf<String, Button>()
@@ -98,6 +99,31 @@ class MainActivity : Activity() {
 
     private val periodLabels = listOf("1 hora", "6 horas", "24 horas", "7 días")
     private val periodKeys = listOf("1h", "6h", "24h", "7d")
+
+    // Datos de referencia enviados por el usuario para la rentabilidad de materiales.
+    // El coste de compra P2P y el coste de recolección se mantienen separados.
+    private data class MaterialProfitReference(
+        val name: String,
+        val marketName: String,
+        val referencePrice: Double,
+        val timeSeconds: Int,
+        val multiplier: Double,
+        val nodes: Int,
+        val p2pCost: Double,
+        val stock: Int
+    )
+
+    private val materialProfitReferences = listOf(
+        MaterialProfitReference("Madera", "Wood", 0.0107, 7200, 1.2, 19, 0.0, 250),
+        MaterialProfitReference("Piedra", "Stone", 0.0207, 14400, 2.2, 17, 0.0321, 130),
+        MaterialProfitReference("Hierro", "Iron", 0.0701, 28800, 0.5, 10, 0.1035, 40),
+        MaterialProfitReference("Oro", "Gold", 0.3, 86400, 1.0, 6, 0.3505, 12),
+        MaterialProfitReference("Crimstone", "Crimstone", 0.696, 86400, 1.0, 2, 0.9, 7)
+    )
+
+    private companion object {
+        const val P2P_SALE_COMMISSION = 0.125
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -231,9 +257,9 @@ class MainActivity : Activity() {
             }
         })
 
-        root.addView(heading("6. CALCULADORA DE RENTABILIDAD"))
-        root.addView(label("Calcula comprar y revender usando la comisión real de la isla y el VIP de tu granja vinculada.", 11f, 0xFF71806B.toInt()))
-        val commissionInfo = label("Comisión: esperando los datos de tu granja.", 11f, 0xFF71806B.toInt())
+        root.addView(heading("6. CALCULADORA DE COMPRA Y REVENTA"))
+        root.addView(label("La comisión de venta P2P es universal: 12,5 % para todos los productos.", 11f, 0xFF71806B.toInt()))
+        val commissionInfo = label("Comisión P2P universal: 12,5 %", 11f, 0xFF71806B.toInt())
         root.addView(commissionInfo)
         val investmentInput = priceInput("Ej. 6.3")
         addField("INVERSIÓN TOTAL", investmentInput)
@@ -251,38 +277,26 @@ class MainActivity : Activity() {
             val investment = investmentInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
             val buyUnit = buyUnitInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
             val sellUnit = sellUnitInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
-            val fee = currentFarmSaleFee()
-            if (fee == null) {
-                commissionInfo.text = "Comisión no disponible: conecta una granja con isla identificada."
-                calculatorResult.text = "Falta la isla o el perfil de la granja para calcular la comisión correcta."
+            val netFactor = 1.0 - P2P_SALE_COMMISSION
+            commissionInfo.text = "Comisión P2P universal: 12,5 %"
+            if (investment == null || buyUnit == null || investment <= 0.0 || buyUnit <= 0.0) {
+                calculatorResult.text = "Introduce una inversión y un precio de compra válidos."
                 minimumSellResult.text = "Precio mínimo de venta: --"
             } else {
-                val netFactor = 1.0 - fee.rate
-                val islandName = fee.island.replaceFirstChar { it.uppercase() }
-                commissionInfo.text = "Comisión P2P: " +
-                    "%.2f".format(java.util.Locale.US, fee.rate * 100.0) +
-                    "% · Isla: " + islandName +
-                    " · VIP: " + if (fee.vipActive) "activo" else "inactivo" +
-                    " · Trading Shrine: " + if (fee.tradingShrineActive) "activo" else "inactivo"
-                if (investment == null || buyUnit == null || investment <= 0.0 || buyUnit <= 0.0) {
-                    calculatorResult.text = "Introduce una inversión y un precio de compra válidos."
-                    minimumSellResult.text = "Precio mínimo de venta: --"
+                val quantity = investment / buyUnit
+                val minimumSell = buyUnit / netFactor
+                minimumSellResult.text = "Precio mínimo para no perder: " + calcFmt(minimumSell)
+                if (sellUnit == null || sellUnit <= 0.0) {
+                    calculatorResult.text = "Cantidad comprable: " + calcFmt(quantity) + " unidades."
                 } else {
-                    val quantity = investment / buyUnit
-                    val minimumSell = buyUnit / netFactor
-                    minimumSellResult.text = "Precio mínimo para no perder: " + calcFmt(minimumSell)
-                    if (sellUnit == null || sellUnit <= 0.0) {
-                        calculatorResult.text = "Cantidad comprable: " + calcFmt(quantity) + " unidades."
-                    } else {
-                        val netRevenue = quantity * sellUnit * netFactor
-                        val profit = netRevenue - investment
-                        val roi = profit / investment * 100.0
-                        calculatorResult.text = "Cantidad: " + calcFmt(quantity) +
-                            "\nVenta neta: " + calcFmt(netRevenue) +
-                            "\nResultado: " + (if (profit >= 0) "+" else "") + calcFmt(profit) +
-                            "\nRentabilidad: " + "%.2f".format(java.util.Locale.US, roi) + "%"
-                        calculatorResult.setTextColor(if (profit >= 0) 0xFF2F713F.toInt() else 0xFFB33A32.toInt())
-                    }
+                    val netRevenue = quantity * sellUnit * netFactor
+                    val profit = netRevenue - investment
+                    val roi = profit / investment * 100.0
+                    calculatorResult.text = "Cantidad: " + calcFmt(quantity) +
+                        "\nVenta neta: " + calcFmt(netRevenue) +
+                        "\nResultado: " + (if (profit >= 0) "+" else "") + calcFmt(profit) +
+                        "\nRentabilidad: " + "%.2f".format(java.util.Locale.US, roi) + "%"
+                    calculatorResult.setTextColor(if (profit >= 0) 0xFF2F713F.toInt() else 0xFFB33A32.toInt())
                 }
             }
         }
@@ -295,6 +309,15 @@ class MainActivity : Activity() {
         buyUnitInput.addTextChangedListener(calculatorWatcher)
         sellUnitInput.addTextChangedListener(calculatorWatcher)
         calculate()
+
+        root.addView(heading("7. BASE DE RENTABILIDAD DE MATERIALES"))
+        root.addView(label(
+            "La comisión del 12,5 % se aplica siempre. Para el resultado con inversión se mantendrán separados el coste de comprar los insumos en P2P y el coste de recolectarlos. Sin inversión: los materiales solo requieren tiempo; no se descuentan esos costes, pero sí la comisión.",
+            11f, 0xFF71806B.toInt()
+        ))
+        materialProfitSummary = label("", 12f, 0xFF334638.toInt())
+        root.addView(materialProfitSummary)
+        refreshMaterialProfitSummary()
 
         root.addView(heading("4. ALARMAS CONFIGURADAS"))
         alarmList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1884,6 +1907,25 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         selectSpinner(if (::cropForAlarm.isInitialized) cropForAlarm else null, previousAlarm ?: previousWidget)
     }
 
+    private fun refreshMaterialProfitSummary() {
+        if (!::materialProfitSummary.isInitialized) return
+        materialProfitSummary.text = materialProfitReferences.joinToString("\n\n") { reference ->
+            val currentPrice = findWidgetMarketItem(reference.marketName)?.let { marketPriceFor(it) }
+            val priceText = currentPrice?.let { calcFmt(it) + " FLOWER (P2P actual)" }
+                ?: (calcFmt(reference.referencePrice) + " FLOWER (referencia de tu tabla)")
+            val hours = reference.timeSeconds / 3600.0
+            buildString {
+                append(reference.name).append(" · Precio: ").append(priceText)
+                append("\nTiempo: ").append(calcFmt(hours)).append(" h")
+                append(" · Multiplicador: x").append(calcFmt(reference.multiplier))
+                append(" · Nodos: ").append(reference.nodes)
+                append(" · Stock: ").append(reference.stock)
+                append("\nCoste de compra P2P de referencia: ").append(calcFmt(reference.p2pCost))
+                append("\nCoste de recolección: partida independiente")
+            }
+        }
+    }
+
     private fun findWidgetMarketItem(name: String): MarketplaceItem? {
         if (currentMarket() != "p2p") return null
         val resources = MarketplaceCatalog.fromOfficialResources(this)
@@ -1992,56 +2034,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
 
         refreshMarketItems()
         refreshFarmSummary()
-    }
-
-    private data class FarmSaleFee(
-        val rate: Double,
-        val island: String,
-        val vipActive: Boolean,
-        val tradingShrineActive: Boolean
-    )
-
-    private fun hasActiveTradingShrine(farm: org.json.JSONObject, now: Long): Boolean {
-        val interior = farm.optJSONObject("interior")
-        val surfaces = listOf(
-            farm.optJSONObject("collectibles"),
-            farm.optJSONObject("home")?.optJSONObject("collectibles"),
-            interior?.optJSONObject("ground")?.optJSONObject("collectibles"),
-            interior?.optJSONObject("level_one")?.optJSONObject("collectibles")
-        )
-        val durationMs = 30L * 24L * 60L * 60L * 1000L
-        for (surface in surfaces) {
-            val placements = surface?.optJSONArray("Trading Shrine") ?: continue
-            for (i in 0 until placements.length()) {
-                val placement = placements.optJSONObject(i) ?: continue
-                val createdAt = farmNumber(placement.opt("createdAt"))?.toLong() ?: continue
-                val extension = farmNumber(placement.opt("extendedMs"))?.toLong() ?: 0L
-                if (createdAt + durationMs + extension > now) return true
-            }
-        }
-        return false
-    }
-
-    private fun currentFarmSaleFee(): FarmSaleFee? {
-        val raw = prefs.getString("farm_profile_json", null) ?: return null
-        val response = try { org.json.JSONObject(raw) } catch (_: Exception) { return null }
-        val farm = farmState(response)
-        val island = farm.optJSONObject("island")?.optString("type")
-            ?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotBlank() } ?: return null
-        val baseRate = when (island) {
-            "basic" -> 1.0
-            "spring" -> 0.55
-            "desert" -> 0.25
-            "volcano", "swamp", "spooky", "crystal", "galaxy", "marble" -> 0.15
-            else -> return null
-        }
-        val now = System.currentTimeMillis()
-        val vipExpiry = farmNumber(farm.optJSONObject("vip")?.opt("expiresAt"))?.toLong() ?: 0L
-        val vipActive = vipExpiry > now
-        val tradingShrine = hasActiveTradingShrine(farm, now)
-        var rate = if (vipActive) baseRate * 0.5 else baseRate
-        if (tradingShrine) rate -= 0.025
-        return FarmSaleFee(rate.coerceAtLeast(0.0), island, vipActive, tradingShrine)
+        refreshMaterialProfitSummary()
     }
 
     private fun formatDurationMs(durationMs: Double): String {
