@@ -2,7 +2,7 @@ name: Deploy AlarmaSFL Worker
 
 on:
   push:
-    branches: [main, feature/marketplace-redesign-1-5, feature/priority-price-watchlist]
+    branches: [main, feature/marketplace-redesign-1-5, feature/priority-price-watchlist, feature/calculation-audit-test]
     paths:
       - "backend/**"
       - ".github/workflows/worker-deploy.yml"
@@ -55,7 +55,7 @@ jobs:
             exit 0
           fi
           current_body="${current%HTTP_STATUS:*}"
-          echo "$current_body" | jq -e '.market == "p2p" and .reference_metric == "floor in FLOWER" and (.prices | type) == "object" and (.prices | length) > 0'
+          echo "$current_body" | jq -e '.market == "p2p" and .reference_metric == "latest completed sale in FLOWER" and (.prices | type) == "object" and .price_count == (.prices | length)'
 
           catalog_version="$(curl --fail --silent --show-error --max-time 15 https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/version)"
           echo "$catalog_version" | jq -e '.market == "p2p" and (.catalog_version | type) == "string" and .item_count > 0'
