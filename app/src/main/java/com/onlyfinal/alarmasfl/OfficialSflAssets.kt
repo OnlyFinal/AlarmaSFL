@@ -3,6 +3,8 @@ package com.onlyfinal.alarmasfl
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Movie
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
@@ -27,12 +29,17 @@ import java.util.concurrent.TimeUnit
  */
 object OfficialSflAssets {
     private const val CATALOG_FILE = "sfl_official_catalog.json"
+    private const val NFT_IMAGE_FILE = "sfl_nft_image_paths.json"
+    private const val NFT_ASSET_BASE = "https://raw.githubusercontent.com/sunflower-land/sunflower-land"
     private const val MAX_DOWNLOAD_BYTES = 768 * 1024
     private const val MAX_CACHE_BYTES = 8L * 1024L * 1024L
     private const val MISS_TTL_MS = 24L * 60L * 60L * 1000L
 
     @Volatile
     private var cachedCatalog: JSONObject? = null
+
+    @Volatile
+    private var cachedNftImagePaths: JSONObject? = null
 
     // Keep only two or three network decodes active at once on low-memory phones.
     private val imageExecutor = ThreadPoolExecutor(
@@ -66,38 +73,65 @@ object OfficialSflAssets {
         }
     }
 
+    private fun nftImageManifest(context: Context): JSONObject {
+        cachedNftImagePaths?.let { return it }
+        synchronized(this) {
+            cachedNftImagePaths?.let { return it }
+            val loaded = try {
+                JSONObject(context.assets.open(NFT_IMAGE_FILE).bufferedReader().use { it.readText() })
+            } catch (_: Exception) {
+                JSONObject()
+            }
+            cachedNftImagePaths = loaded
+            return loaded
+        }
+    }
+
     /**
-     * Official ERC-1155 metadata images use /play/erc1155/images/{id}.webp.
-     * Bumpkin wearables use /play/wearables/images/{wearableId}.png.
+     * Official image sources: item artwork from the game's asset repository,
+     * ERC-1155 collectible sprites, and the actual marketplace wearable PNGs.
      */
     fun marketplaceImageUrl(context: Context, item: MarketplaceItem): String? {
         val source = item.collection.trim().lowercase(Locale.ROOT)
         val keyId = item.key.substringAfterLast('-').toIntOrNull()?.takeIf { it > 0 }
-        val data = catalog(context)
-
+        val directImage = item.imageUrl?.takeIf {
+            it.startsWith("https://") || it.startsWith("http://")
+        }
         when (source) {
             "wearables" -> {
-                val wearableMap = data.optJSONObject("bumpkinWearables") ?: JSONObject()
+                val wearableMap = catalog(context).optJSONObject("bumpkinWearables") ?: JSONObject()
                 val wearableId = keyId ?: findId(wearableMap, item.name)
-                return wearableId?.let {
-                    "https://sunflower-land.com/src/assets/wearables/$it.webp"
+                return directImage ?: wearableId?.let {
+                    "https://sunflower-land.com/play/wearables/images/$it.png"
                 }
             }
-            "buds" -> return keyId?.let {
+            "buds" -> return directImage ?: keyId?.let {
                 "https://buds.sunflower-land.com/small-nfts/$it.webp"
             }
-            "pets" -> return keyId?.let {
+            "pets" -> return directImage ?: keyId?.let {
                 "https://pets.sunflower-land.com/marketplace/${it}_animated.webp"
             }
-            "economies" -> return item.imageUrl?.takeIf {
-                it.startsWith("https://") || it.startsWith("http://")
+            "economies" -> return directImage
+            "collectibles" -> {
+                val collectiblePaths = nftImageManifest(context).optJSONObject("collectiblePaths")
+                    ?: JSONObject()
+                val path = keyId?.let { collectiblePaths.optString(it.toString()).takeIf(String::isNotBlank) }
+                if (!path.isNullOrBlank()) {
+                    val sourceCommit = nftImageManifest(context).optString("source_commit")
+                    if (sourceCommit.isNotBlank()) {
+                        return "$NFT_ASSET_BASE/$sourceCommit/src/assets/$path"
+                    }
+                }
+                return directImage ?: keyId?.let {
+                    "https://sunflower-land.com/play/erc1155/images/$it.webp"
+                }
             }
         }
 
-        // Collectibles (including Resources) use the official ERC-1155 sprites.
-        val inventory = data.optJSONObject("inventory") ?: JSONObject()
+        // Resources and any other ERC-1155 entries use the official token sprites.
+        val inventory = catalog(context).optJSONObject("inventory") ?: JSONObject()
         val itemId = keyId ?: findId(inventory, item.name)
-        return itemId?.let {
+        return directImage ?: itemId?.let {
             "https://sunflower-land.com/play/erc1155/images/$it.webp"
         }
     }
@@ -295,7 +329,9 @@ object OfficialSflAssets {
     private fun decodeSampled(file: File, maxSide: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.absolutePath, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            return decodeGifFirstFrame(file, maxSide)
+        }
 
         var sample = 1
         while (bounds.outWidth / sample > maxSide * 2 || bounds.outHeight / sample > maxSide * 2) {
@@ -303,6 +339,27 @@ object OfficialSflAssets {
         }
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
         return BitmapFactory.decodeFile(file.absolutePath, options)
+            ?: decodeGifFirstFrame(file, maxSide)
+    }
+
+    // A number of official collectible sprites are GIFs. Android's BitmapFactory
+    // does not decode every GIF, so render the first frame for the market icon.
+    private fun decodeGifFirstFrame(file: File, maxSide: Int): Bitmap? {
+        val movie = Movie.decodeFile(file.absolutePath) ?: return null
+        val width = movie.width()
+        val height = movie.height()
+        if (width <= 0 || height <= 0) return null
+        val scale = minOf(1f, (maxSide * 2f) / maxOf(width, height))
+        val bitmap = Bitmap.createBitmap(
+            maxOf(1, (width * scale).toInt()),
+            maxOf(1, (height * scale).toInt()),
+            Bitmap.Config.ARGB_8888
+        )
+        val canvas = Canvas(bitmap)
+        canvas.scale(scale, scale)
+        movie.setTime(0)
+        movie.draw(canvas, 0f, 0f)
+        return bitmap
     }
 
     private fun trimCache(directory: File) {
