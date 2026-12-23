@@ -95,7 +95,7 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                 readTimeout = 30000
                 requestMethod = "GET"
                 setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.3")
+                setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.4")
                 setRequestProperty("Connection", "close")
                 setRequestProperty("Cache-Control", "no-cache")
             }
