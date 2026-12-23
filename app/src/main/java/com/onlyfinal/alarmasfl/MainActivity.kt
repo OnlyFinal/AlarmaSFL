@@ -299,7 +299,7 @@ class MainActivity : Activity() {
 
         root.addView(heading("6. CALCULADORA DE COMPRA Y REVENTA"))
         root.addView(label("La comisión depende de la isla y del VIP de la granja cargada; también se considera el Trading Shrine si está activo.", 11f, 0xFF71806B.toInt()))
-        val commissionInfo = label("Carga una granja para conocer su comisión P2P.", 11f, 0xFF71806B.toInt())
+        val commissionInfo = label("Carga una granja para conocer su comisión P2P.", 11f, 0xFF71806B.toInt()).apply { styleReportPanel(this) }
         root.addView(commissionInfo)
         val investmentInput = priceInput("Ej. 6.3")
         addField("INVERSIÓN TOTAL", investmentInput)
@@ -307,10 +307,11 @@ class MainActivity : Activity() {
         addField("PRECIO DE COMPRA POR UNIDAD", buyUnitInput)
         val sellUnitInput = priceInput("Ej. 0.0069")
         addField("PRECIO DE VENTA POR UNIDAD", sellUnitInput)
-        val calculatorResult = label("Introduce inversión y precios para calcular.", 14f, 0xFF334638.toInt())
+        val calculatorResult = label("Introduce inversión y precios para calcular.", 14f, 0xFF334638.toInt()).apply { styleReportPanel(this) }
         root.addView(calculatorResult)
         val minimumSellResult = label("Precio mínimo de venta: --", 16f, 0xFF2F713F.toInt()).apply {
             setTypeface(null, android.graphics.Typeface.BOLD)
+            styleReportPanel(this, highlight = true)
         }
         root.addView(minimumSellResult)
         root.addView(Button(this).apply {
@@ -484,7 +485,7 @@ class MainActivity : Activity() {
         }
         root.addView(includeMaterialP2pCosts)
         root.addView(includeMaterialCoinCosts)
-        materialProfitSummary = label("", 12f, 0xFF334638.toInt())
+        materialProfitSummary = label("", 12f, 0xFF334638.toInt()).apply { styleReportPanel(this) }
         root.addView(materialProfitSummary)
         root.addView(Button(this).apply {
             text = "REGISTRAR AUDITORÍA DE MATERIALES"
@@ -494,7 +495,7 @@ class MainActivity : Activity() {
 
         root.addView(heading("8. CULTIVOS Y TIEMPOS BASE"))
         root.addView(label("Clasificación confirmada por ti. Los precios se leen del catálogo P2P; los tiempos son base, sin potenciadores.", 11f, 0xFF71806B.toInt()))
-        cropGrowthSummary = label("", 12f, 0xFF334638.toInt())
+        cropGrowthSummary = label("", 12f, 0xFF334638.toInt()).apply { styleReportPanel(this) }
         root.addView(cropGrowthSummary)
         root.addView(Button(this).apply {
             text = "REGISTRAR AUDITORÍA DE CULTIVOS"
@@ -507,14 +508,14 @@ class MainActivity : Activity() {
             AnimalProfitability.comparisonReport(),
             12f,
             0xFF334638.toInt()
-        ))
+        ).apply { styleReportPanel(this) })
         root.addView(Button(this).apply {
             text = "EVALUAR MEJOR COMIDA"
             setOnClickListener { AnimalProfitability.showBestFoodDialog(this@MainActivity) }
         })
 
         root.addView(heading("9. DEPURACIÓN DE CÁLCULOS · VERSIÓN DE PRUEBA"))
-        calculationAuditStatus = label("Preparando registro de cálculos...", 11f, 0xFF71806B.toInt())
+        calculationAuditStatus = label("Preparando registro de cálculos...", 11f, 0xFF71806B.toInt()).apply { styleReportPanel(this) }
         root.addView(calculationAuditStatus)
         root.addView(Button(this).apply {
             text = "VER HISTORIAL Y DESGLOSES"
@@ -600,8 +601,8 @@ class MainActivity : Activity() {
             if (view is LinearLayout) for (i in 0 until view.childCount) applyControlStyle(view.getChildAt(i))
         }
         applyControlStyle(root)
-        window.statusBarColor = 0xFF294B32.toInt()
-        window.navigationBarColor = 0xFF294B32.toInt()
+        window.statusBarColor = 0xFF2D211D.toInt()
+        window.navigationBarColor = 0xFF2D211D.toInt()
         buildNavigationShell(root)
         loadCrops()
         loadWidgetSettings()
@@ -622,18 +623,18 @@ class MainActivity : Activity() {
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(22), dp(18), dp(22))
-            setBackgroundColor(0xFFF1E8D2.toInt())
+            setBackgroundColor(0xFF2D211D.toInt())
         }
         page.addView(TextView(this).apply {
             text = "ALARMA SFL · DIAGNÓSTICO DE INICIO"
             textSize = 20f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(0xFF294B32.toInt())
+            setTextColor(0xFFFFD987.toInt())
         })
         page.addView(TextView(this).apply {
             text = "La aplicación encontró un error al iniciar. No hace falta desinstalarla ni borrar tus datos. Copia este informe y envíamelo para corregir la causa."
             textSize = 14f
-            setTextColor(0xFF334638.toInt())
+            setTextColor(0xFFFFEBD0.toInt())
             setPadding(0, dp(12), 0, dp(12))
         })
         page.addView(Button(this).apply {
@@ -649,8 +650,8 @@ class MainActivity : Activity() {
             isFillViewport = false
             addView(TextView(this@MainActivity).apply {
                 text = details.ifBlank { "Error sin información de stack trace." }
-                textSize = 12f
-                setTextColor(0xFF263B2D.toInt())
+                textSize = 15f
+                setTextColor(0xFFFFEBD0.toInt())
                 setTextIsSelectable(true)
                 setPadding(dp(10), dp(12), dp(10), dp(12))
             })
@@ -672,7 +673,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), dp(5), dp(14), dp(5))
-            setBackgroundColor(0xFF211B2A.toInt())
+            setBackgroundColor(0xFF271D1B.toInt())
             elevation = dp(4).toFloat()
         }
         val menuButton = TextView(this).apply {
@@ -739,6 +740,7 @@ class MainActivity : Activity() {
             setPadding(dp(15), dp(13), dp(15), dp(13))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFF355B3E.toInt()); cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), 0xFFB78D50.toInt())
             }
             addView(TextView(this@MainActivity).apply {
                 text = title; textSize = 21f; setTypeface(null, android.graphics.Typeface.BOLD)
@@ -820,7 +822,7 @@ class MainActivity : Activity() {
                     setStroke(dp(1), 0xFF51443F.toInt())
                 }
             }
-            drawer.addView(button, LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(6) })
+            drawer.addView(button, LinearLayout.LayoutParams(-1, dp(50)).apply { bottomMargin = dp(7) })
             button.setOnClickListener { switchTab?.invoke(index) }
             button
         }
@@ -863,7 +865,74 @@ class MainActivity : Activity() {
             if (index == 8) updateCalculationAuditStatus()
         }
         switchTab?.invoke(0)
+        applyReadableTheme(rootShell)
         setContentView(rootShell)
+    }
+
+
+    private fun styleReportPanel(view: TextView, highlight: Boolean = false) {
+        view.setPadding(dp(14), dp(13), dp(14), dp(13))
+        view.background = android.graphics.drawable.GradientDrawable().apply {
+            setColor(if (highlight) 0xFF30462F.toInt() else 0xFF49362D.toInt())
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), if (highlight) 0xFF83B86F.toInt() else 0xFF8A6B4B.toInt())
+        }
+        view.setLineSpacing(dp(3).toFloat(), 1.08f)
+        view.setTextIsSelectable(true)
+    }
+
+    private fun readableBackgroundColor(color: Int): Int? = when (color) {
+        0xFFF1E8D2.toInt() -> 0xFF2D211D.toInt()
+        0xFFFFFCF4.toInt(), 0xFFFFFCF5.toInt(),
+        0xFFE8DDC5.toInt(), 0xFFE5D8BA.toInt(),
+        0xFFE5DCC8.toInt() -> 0xFF49362D.toInt()
+        0xFFEFE7D8.toInt() -> 0xFF6B5142.toInt()
+        else -> null
+    }
+
+    private fun readableTextColor(color: Int): Int? = when (color) {
+        0xFF334638.toInt(), 0xFF294B32.toInt(),
+        0xFF263B2D.toInt(), 0xFF355B3E.toInt() -> 0xFFFFEBD0.toInt()
+        0xFF71806B.toInt(), 0xFF8B927E.toInt(),
+        0xFF586454.toInt(), 0xFF858477.toInt(),
+        0xFF8A775D.toInt() -> 0xFFD0B991.toInt()
+        0xFF2F713F.toInt(), 0xFF47764A.toInt() -> 0xFF9BDE8D.toInt()
+        0xFFB33A32.toInt() -> 0xFFFF8D82.toInt()
+        else -> null
+    }
+
+    private fun applyReadableTheme(view: View) {
+        when (val background = view.background) {
+            is android.graphics.drawable.ColorDrawable -> {
+                readableBackgroundColor(background.color)?.let { view.setBackgroundColor(it) }
+            }
+            is android.graphics.drawable.GradientDrawable -> {
+                val fill = background.color?.defaultColor
+                val recolored = fill?.let { readableBackgroundColor(it) }
+                if (recolored != null) {
+                    background.setColor(recolored)
+                    background.setStroke(dp(1), 0xFF876849.toInt())
+                }
+            }
+        }
+
+        if (view is TextView) {
+            val recoloredText = readableTextColor(view.currentTextColor)
+            if (recoloredText != null) view.setTextColor(recoloredText)
+
+            val currentSp = view.textSize / resources.displayMetrics.scaledDensity
+            if (currentSp in 1f..14.99f) view.textSize = 15f
+            if (view !is Button) {
+                view.setLineSpacing(dp(3).toFloat(), 1.08f)
+                if (view.maxLines in 1..2) view.maxLines = 3
+            }
+        }
+
+        if (view is android.view.ViewGroup) {
+            for (index in 0 until view.childCount) {
+                applyReadableTheme(view.getChildAt(index))
+            }
+        }
     }
 
     private fun screenLabel(text: String, size: Float = 14f, color: Int = 0xFF334638.toInt(), bold: Boolean = false): TextView =
@@ -1290,22 +1359,22 @@ class MainActivity : Activity() {
                     card = LinearLayout(this@MainActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(12), dp(9), dp(12), dp(9))
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
                         background = screenCard()
-                        minimumHeight = dp(88)
+                        minimumHeight = dp(104)
                     }
                     icon = ImageView(this@MainActivity).apply {
                         scaleType = ImageView.ScaleType.FIT_CENTER
                         contentDescription = item.name
                     }
-                    card.addView(icon, LinearLayout.LayoutParams(dp(42), dp(42)))
+                    card.addView(icon, LinearLayout.LayoutParams(dp(50), dp(50)))
                     details = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
                     title = screenLabel("", 14f, 0xFF294B32.toInt(), true)
                     metrics = screenLabel("", 11f, 0xFF71806B.toInt())
                     meta = screenLabel("", 9f, 0xFF8B927E.toInt())
                     meta.visibility = View.GONE
                     details.addView(title); details.addView(metrics)
-                    card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+                    card.addView(details, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
                     card.tag = arrayOf(icon, title, metrics, meta)
                 } else {
                     card = convertView as LinearLayout
@@ -1328,6 +1397,7 @@ class MainActivity : Activity() {
                 val priceText = marketPriceFor(item)?.let { "Última venta: " + fmt(it) + " FLOWER" } ?: "Última venta no disponible"
                 metrics.text = if (tracked) "★ Seguimiento prioritario  ·  " + priceText else priceText
                 meta.text = item.category.title + (if (item.isSeasonal) "  ·  Cave Dwellers" else "") + "  ·  " + item.key
+                applyReadableTheme(card)
                 return card
             }
         }
@@ -1689,11 +1759,11 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
 
         val section = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(9), dp(12), dp(9))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFFFFFCF5.toInt())
                 cornerRadius = dp(12).toFloat()
-                setStroke(dp(1), 0xFFE5DCC8.toInt())
+                setStroke(dp(1), 0xFF8A6B4B.toInt())
             }
         }
 
@@ -1732,7 +1802,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                         text = line.substring(0, separator).trim()
                         textSize = 10.5f
                         setTextColor(0xFF858477.toInt())
-                        maxLines = 2
+                        maxLines = 3
                     }, LinearLayout.LayoutParams(0, -2, 0.45f))
                     row.addView(TextView(this).apply {
                         text = line.substring(separator + 1).trim()
@@ -1740,7 +1810,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                         setTextColor(0xFF334638.toInt())
                         gravity = Gravity.END or Gravity.CENTER_VERTICAL
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
-                        maxLines = 2
+                        maxLines = 3
                     }, LinearLayout.LayoutParams(0, -2, 0.55f))
                     content.addView(row)
                 } else {
@@ -1777,8 +1847,9 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             toggle.text = if (expand) "Ocultar  ▴" else "Ver  ▾"
         }
         section.addView(content)
+        applyReadableTheme(section)
         container.addView(section, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(7)
+            topMargin = dp(9)
         })
     }
 
@@ -2387,8 +2458,8 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(8, 5, 4, 5)
-                setBackgroundColor(0xFFE5D8BA.toInt())
+                setPadding(dp(10), dp(8), dp(8), dp(8))
+                background = screenCard()
             }
             val check = CheckBox(this).apply {
                 text = "$crop · ${if (kind == "buy") "Compra ≤" else "Venta ≥"} ${fmt(target)}"
@@ -2402,6 +2473,14 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             }
             val delete = Button(this).apply {
                 text = "Eliminar"
+                isAllCaps = false
+                textSize = 14f
+                setTextColor(0xFFFFEBD0.toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF70423A.toInt()); cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), 0xFFB78D50.toInt())
+                }
+                setPadding(dp(12), dp(9), dp(12), dp(9))
                 setOnClickListener {
                     val latest = SflData.alarms(this@MainActivity)
                     val kept = JSONArray()
@@ -2416,6 +2495,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             }
             row.addView(check, LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(delete)
+            applyReadableTheme(row)
             alarmList.addView(row, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 5 })
         }
         if (visible == 0) {
@@ -2667,9 +2747,9 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                 val body = ScrollView(this).apply {
                     addView(TextView(this@MainActivity).apply {
                         text = details
-                        textSize = 13f
-                        setTextColor(0xFF263B2D.toInt())
-                        setPadding(24, 18, 24, 18)
+                        textSize = 15f
+                        setTextColor(0xFFFFEBD0.toInt())
+                        setPadding(dp(18), dp(16), dp(18), dp(16))
                         setTextIsSelectable(true)
                     })
                 }
