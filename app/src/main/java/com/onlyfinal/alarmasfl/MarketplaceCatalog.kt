@@ -48,6 +48,7 @@ object MarketplaceCatalog {
     @Volatile private var cachedNftManifest: JSONObject? = null
     @Volatile private var cachedResources: Set<String>? = null
     @Volatile private var cachedResourceItems: List<MarketplaceItem>? = null
+    @Volatile private var cachedOfficialNftItems: List<MarketplaceItem>? = null
     @Volatile private var cachedRemoteJson: String? = null
     @Volatile private var cachedRemoteTradeResources: Set<String>? = null
     @Volatile private var cachedRemoteItems: List<MarketplaceItem>? = null
@@ -307,6 +308,55 @@ object MarketplaceCatalog {
 
         val sorted = result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
         cachedResourceItems = sorted
+        return sorted
+    }
+
+    // Offline NFT catalogue: names and IDs come from the official catalogue
+    // bundled in the APK, so D1/Worker availability never controls whether NFTs appear.
+    fun fromOfficialNfts(context: android.content.Context): List<MarketplaceItem> {
+        cachedOfficialNftItems?.let { return it }
+        val root = officialCatalog(context)
+        val inventory = root.optJSONObject("inventory") ?: JSONObject()
+        val wearables = root.optJSONObject("bumpkinWearables") ?: JSONObject()
+        val manifest = nftManifest(context)
+        val seasonal = seasonalItemKeys(context)
+        val notForSale = notForSaleItemKeys(context)
+        val result = linkedMapOf<String, MarketplaceItem>()
+
+        fun addItems(collection: String, ids: JSONArray, names: JSONObject) {
+            for (index in 0 until ids.length()) {
+                val id = ids.optInt(index, -1)
+                if (id <= 0) continue
+                val key = "$collection-$id"
+                if (key in notForSale) continue
+                var itemName: String? = null
+                val iterator = names.keys()
+                while (iterator.hasNext()) {
+                    val candidate = iterator.next()
+                    if (names.optInt(candidate, -1) == id) {
+                        itemName = candidate
+                        break
+                    }
+                }
+                val name = itemName ?: continue
+                result[key] = MarketplaceItem(
+                    key = key,
+                    name = name,
+                    collection = collection,
+                    floor = null,
+                    bestOffer = null,
+                    latest = null,
+                    referencePrice = null,
+                    category = MarketCategory.NFT,
+                    isSeasonal = key in seasonal
+                )
+            }
+        }
+
+        addItems("collectibles", manifest.optJSONArray("collectibleIds") ?: JSONArray(), inventory)
+        addItems("wearables", manifest.optJSONArray("wearableIds") ?: JSONArray(), wearables)
+        val sorted = result.values.sortedBy { it.name.lowercase(Locale.ROOT) }
+        cachedOfficialNftItems = sorted
         return sorted
     }
 

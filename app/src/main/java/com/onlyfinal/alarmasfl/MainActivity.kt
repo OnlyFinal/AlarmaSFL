@@ -288,14 +288,6 @@ class MainActivity : Activity() {
             }
         }
 
-        root.addView(Button(this).apply {
-            text = "ACTUALIZAR PRECIOS AHORA"
-            setOnClickListener {
-                saveMarket()
-                SflWork.refreshNow(this@MainActivity)
-                Toast.makeText(this@MainActivity, "Actualización solicitada", Toast.LENGTH_SHORT).show()
-            }
-        })
         root.addView(label("Las consultas automáticas se ejecutan en segundo plano. Android puede espaciar las actualizaciones.", 11f, 0xFF71806B.toInt()))
 
         source.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -779,6 +771,28 @@ class MainActivity : Activity() {
         val marketContainer = FrameLayout(this)
         marketContainer.addView(marketList, FrameLayout.LayoutParams(-1, -1))
         marketContainer.addView(marketEmptyView, FrameLayout.LayoutParams(-1, -1))
+        val refreshFab = TextView(this).apply {
+            text = "↻"
+            textSize = 29f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFF8E9.toInt())
+            contentDescription = "Actualizar precios"
+            elevation = dp(8).toFloat()
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0xFF47764A.toInt())
+                setStroke(dp(2), 0xFFFFD987.toInt())
+            }
+            setOnClickListener {
+                saveMarket()
+                SflWork.refreshNow(this@MainActivity)
+                Toast.makeText(this@MainActivity, "Actualización de precios solicitada", Toast.LENGTH_SHORT).show()
+            }
+        }
+        marketContainer.addView(refreshFab, FrameLayout.LayoutParams(dp(58), dp(58), Gravity.BOTTOM or Gravity.END).apply {
+            rightMargin = dp(18)
+            bottomMargin = dp(18)
+        })
         page.addView(marketContainer, LinearLayout.LayoutParams(-1, 0, 1f))
         updateMarketChips()
         return page
@@ -890,15 +904,16 @@ class MainActivity : Activity() {
                 prefs.getString("marketplace_catalog", "[]") ?: "[]",
                 tradeResources
             )
-            // Only the resource fallback is local. NFT cards come from the
-            // official marketplace catalogue and the utility-ID allowlist.
-            val localCatalog = MarketplaceCatalog.fromOfficialResources(this)
+            // Resources and all 274 saleable NFT identities are bundled locally.
+            // The remote catalogue only enriches those rows with current prices.
+            val localCatalog = MarketplaceCatalog.fromOfficialResources(this) +
+                MarketplaceCatalog.fromOfficialNfts(this)
             val merged = linkedMapOf<String, MarketplaceItem>()
             for (item in localCatalog) {
                 merged[item.key] = item.copy(referencePrice = marketPriceFor(item))
             }
-            // Resource IDs are canonicalized as resources-{id}, so remote
-            // collectibles replace the fallback instead of appearing twice.
+            // Remote rows replace local identities when available, but are not
+            // required for names or artwork to appear in the list.
             for (item in remoteCatalog) {
                 merged[item.key] = item.copy(referencePrice = marketPriceFor(item))
             }
@@ -975,7 +990,7 @@ class MainActivity : Activity() {
             }
         }
         marketEmptyView.text = if (currentMarket() == "p2p" && marketItems.isEmpty())
-            "Cargando el catálogo del mercado..."
+            "No hay objetos en esta categoría con ese filtro. Los NFT se cargan desde el catálogo local."
         else "No hay objetos en esta categoría con ese filtro."
         marketList.adapter = adapter
     }
