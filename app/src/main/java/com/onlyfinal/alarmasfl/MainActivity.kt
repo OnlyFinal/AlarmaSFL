@@ -26,8 +26,6 @@ class MainActivity : Activity() {
     private lateinit var slotOne: Spinner
     private lateinit var slotTwo: Spinner
     private lateinit var historyPeriod: Spinner
-    private lateinit var priceCrop: Spinner
-    private lateinit var priceValue: TextView
     private lateinit var updateLabel: TextView
     private lateinit var errorLabel: TextView
     private var crops: List<String> = listOf("Pepper", "Blueberry")
@@ -224,12 +222,6 @@ class MainActivity : Activity() {
             }
         })
 
-        root.addView(heading("5. CONSULTAR PRECIOS DISPONIBLES"))
-        root.addView(label("Selecciona un cultivo para consultar su precio actual en el mercado elegido.", 11f, 0xFF71806B.toInt()))
-        priceCrop = spinner(crops); root.addView(priceCrop)
-        priceValue = label("Precio: --", 21f, 0xFF2F713F.toInt()).apply { setTypeface(null, android.graphics.Typeface.BOLD) }
-        root.addView(priceValue)
-
         root.addView(heading("6. CALCULADORA DE RENTABILIDAD"))
         root.addView(label("Calcula si comprar y revender un cultivo deja ganancias. Se descuenta la comisión de venta del 12,5%.", 11f, 0xFF71806B.toInt()))
         val investmentInput = priceInput("Ej. 6.3")
@@ -281,13 +273,6 @@ class MainActivity : Activity() {
         root.addView(heading("4. ALARMAS CONFIGURADAS"))
         alarmList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(alarmList)
-        priceCrop.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                refreshSelectedPrice()
-            }
-        }
-
         root.addView(label("Las consultas automáticas se ejecutan en segundo plano. Android puede espaciar las actualizaciones.", 11f, 0xFF71806B.toInt()))
 
         source.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
@@ -334,7 +319,7 @@ class MainActivity : Activity() {
         loadCrops()
         loadWidgetSettings()
         refreshAlarmList()
-        refreshSelectedPrice()
+
         SflWork.schedule(this)
         SflWork.refreshNow(this)
     }
@@ -1680,17 +1665,14 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         val previousOne = prefs.getString("widget_crop_1", "Pepper") ?: "Pepper"
         val previousTwo = prefs.getString("widget_crop_2", "Blueberry") ?: "Blueberry"
         val previousAlarm = if (::cropForAlarm.isInitialized) cropForAlarm.selectedItem?.toString() else null
-        val previousPrice = if (::priceCrop.isInitialized) priceCrop.selectedItem?.toString() else null
         val adapter = styledSpinnerAdapter(crops)
         if (::slotOne.isInitialized) slotOne.adapter = adapter
         if (::slotTwo.isInitialized) slotTwo.adapter = adapter
         if (::cropForAlarm.isInitialized) cropForAlarm.adapter = adapter
-        if (::priceCrop.isInitialized) priceCrop.adapter = adapter
         selectSpinner(slotOneOrNull(), previousOne)
         selectSpinner(slotTwoOrNull(), previousTwo)
         selectSpinner(if (::cropForAlarm.isInitialized) cropForAlarm else null, previousAlarm ?: previousOne)
-        selectSpinner(if (::priceCrop.isInitialized) priceCrop else null, previousPrice ?: previousOne)
-        refreshSelectedPrice()
+
     }
 
     private fun slotOneOrNull() = if (::slotOne.isInitialized) slotOne else null
@@ -1706,15 +1688,6 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         selectSpinner(slotOne, prefs.getString("widget_crop_1", "Pepper") ?: "Pepper")
         selectSpinner(slotTwo, prefs.getString("widget_crop_2", "Blueberry") ?: "Blueberry")
         historyPeriod.setSelection(periodKeys.indexOf(prefs.getString("history_period", "24h")).coerceAtLeast(0))
-    }
-
-    private fun refreshSelectedPrice() {
-        if (!::priceValue.isInitialized || !::priceCrop.isInitialized || priceCrop.selectedItem == null) return
-        val crop = priceCrop.selectedItem.toString()
-        val market = currentMarket()
-        val price = prefs.getString(SflData.priceKey(market, crop), null)?.toDoubleOrNull()
-            ?: prefs.getString("${crop}_price", null)?.toDoubleOrNull()
-        priceValue.text = "Precio actual: " + (price?.let { fmt(it) } ?: "--")
     }
 
     private fun refreshAlarmList() {
@@ -1792,7 +1765,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         errorLabel.text = prefs.getString("last_error", "") ?: ""
         loadCrops()
         refreshAlarmList()
-        refreshSelectedPrice()
+
         refreshMarketItems()
         refreshFarmSummary()
     }
