@@ -29,6 +29,27 @@ jobs:
       - name: Install Wrangler
         run: npm install --no-audit --no-fund
 
+      # Create/reuse the free KV namespace for shared price snapshots.
+      - name: Configure free KV cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/storage/kv/namespaces"
+          headers=(-H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json")
+          namespaces="$(curl --fail --silent --show-error "${api}" "${headers[@]}")"
+          namespace_id="$(echo "${namespaces}" | jq -r '.result[] | select(.title == "alarmasfl-price-cache") | .id' | head -n 1)"
+          if [ -z "${namespace_id}" ] || [ "${namespace_id}" = "null" ]; then
+            created="$(curl --fail --silent --show-error -X POST "${api}" "${headers[@]}" --data '{"title":"alarmasfl-price-cache"}')"
+            echo "${created}" | jq -e '.success == true' >/dev/null
+            namespace_id="$(echo "${created}" | jq -r '.result.id')"
+          fi
+          test -n "${namespace_id}" && test "${namespace_id}" != "null"
+          printf '\n[[kv_namespaces]]\nbinding = "PRICE_CACHE"\nid = "%s"\n' "${namespace_id}" >> wrangler.toml
+          echo "Free KV namespace configured."
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       # All current D1 migrations (0002-0005) are already applied.
       # Do not rerun them on every deployment; this avoids unnecessary D1 writes.
       - name: Deploy Worker
