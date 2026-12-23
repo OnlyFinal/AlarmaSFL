@@ -62,6 +62,12 @@ jobs:
           current="$(curl --fail --silent --show-error --retry 10 --retry-delay 30 --retry-all-errors https://alarmasfl.finalshadovv.workers.dev/v1/prices/current)"
           echo "$current" | jq '{reference_metric, updated_at, price_count: (.prices | length), item_count: (.items | length)}'
           echo "$current" | jq -e '.market == "p2p" and .reference_metric == "latest fulfilled sale per unit in FLOWER" and (.prices | type) == "object" and (.items | length) > 0'
+          watchlist="$(curl --fail --silent --show-error -X PUT \
+            -H "Content-Type: application/json" \
+            -d '{"client_id":"00000000-0000-4000-8000-000000000000","items":[]}' \
+            https://alarmasfl.finalshadovv.workers.dev/v1/watchlist)"
+          echo "$watchlist" | jq .
+          echo "$watchlist" | jq -e '.ok == true and .tracked_items == 0 and .priority_scan == true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
