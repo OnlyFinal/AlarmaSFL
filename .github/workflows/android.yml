@@ -2,7 +2,7 @@ name: Build Alarma SFL APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/priority-price-watchlist]
   pull_request:
     branches: [main]
   workflow_dispatch:
