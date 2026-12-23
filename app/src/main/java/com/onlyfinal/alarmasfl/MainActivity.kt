@@ -1102,6 +1102,7 @@ class MainActivity : Activity() {
         else "No hay objetos en esta categoría con ese filtro."
         marketList.adapter = adapter
         refreshMaterialProfitSummary()
+        refreshCropGrowthSummary()
     }
 
     private fun buildFarmPage(): View {
@@ -2010,11 +2011,10 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         }
         materialProfitSummary.text = materialProfitReferences.joinToString("\n\n") { ref ->
             val currentPrice = p2pPrice(ref.marketName)
-            val salePrice = currentPrice ?: ref.referencePrice
-            val feeNet = fee?.let { salePrice * (1.0 - it.rate) }
+            val feeNet = if (currentPrice != null && fee != null) currentPrice * (1.0 - fee.rate) else null
             val (recipeTotal, recipeDescription) = recipeCost(ref.toolName)
             buildString {
-                append(ref.name).append(" · P2P: ").append(currentPrice?.let { calcFmt(it) } ?: "sin precio API (ref. ${calcFmt(ref.referencePrice)})")
+                append(ref.name).append(" · P2P: ").append(currentPrice?.let { calcFmt(it) } ?: "precio API no disponible")
                 append("\nTiempo base: ").append(formatDurationMs(ref.timeSeconds * 1000.0))
                 append(" · x").append(calcFmt(ref.multiplier)).append(" · nodos ").append(ref.nodes).append(" · stock ").append(ref.stock)
                 append("\nVenta neta por unidad: ").append(feeNet?.let { calcFmt(it) + " FLOWER" } ?: "carga tu granja")
