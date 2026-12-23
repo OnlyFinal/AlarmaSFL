@@ -33,6 +33,7 @@ class MainActivity : Activity() {
     private var crops: List<String> = listOf("Pepper", "Blueberry")
     private var updatingMarket = false
     private lateinit var marketList: ListView
+    private lateinit var marketEmptyView: TextView
     private lateinit var marketSearch: EditText
     private lateinit var marketWatchSummary: TextView
     private lateinit var farmIdInput: EditText
@@ -48,6 +49,7 @@ class MainActivity : Activity() {
     private var selectedMarketCategory = MarketCategory.CROP.title
     @Volatile private var marketCatalogLoading = false
     private var marketCatalogLastCheckAt = 0L
+    private var marketPriceRefreshRequestedAt = 0L
     private var switchTab: ((Int) -> Unit)? = null
     private val cropIconData: org.json.JSONObject by lazy {
         try { org.json.JSONObject(assets.open("crop_icons.json").bufferedReader().use { it.readText() }) }
@@ -509,6 +511,14 @@ class MainActivity : Activity() {
             if (index == 1) {
                 refreshMarketItems()
                 refreshMarketplaceCatalogIfNeeded()
+                val now = System.currentTimeMillis()
+                val lastPrices = prefs.getLong("updated", 0L)
+                if (currentMarket() == "p2p" &&
+                    now - marketPriceRefreshRequestedAt >= 5 * 60 * 1000L &&
+                    now - lastPrices >= 3 * 60 * 1000L) {
+                    marketPriceRefreshRequestedAt = now
+                    SflWork.refreshNow(this)
+                }
             }
             if (index == 2) refreshFarmSummary()
         }
@@ -759,7 +769,17 @@ class MainActivity : Activity() {
                 dialog.show()
             }
         }
-        page.addView(marketList, LinearLayout.LayoutParams(-1, 0, 1f))
+        marketEmptyView = TextView(this).apply {
+            textSize = 13f
+            setTextColor(0xFF71806B.toInt())
+            gravity = Gravity.CENTER
+            setPadding(dp(20), dp(24), dp(20), dp(24))
+        }
+        marketList.emptyView = marketEmptyView
+        val marketContainer = FrameLayout(this)
+        marketContainer.addView(marketList, FrameLayout.LayoutParams(-1, -1))
+        marketContainer.addView(marketEmptyView, FrameLayout.LayoutParams(-1, -1))
+        page.addView(marketContainer, LinearLayout.LayoutParams(-1, 0, 1f))
         updateMarketChips()
         return page
     }
@@ -954,21 +974,10 @@ class MainActivity : Activity() {
                 return card
             }
         }
+        marketEmptyView.text = if (currentMarket() == "p2p" && marketItems.isEmpty())
+            "Cargando el catálogo del mercado..."
+        else "No hay objetos en esta categoría con ese filtro."
         marketList.adapter = adapter
-        if (filtered.isEmpty()) {
-            // El estado vacío se presenta como una fila sencilla, sin inflar el catálogo.
-            marketList.emptyView = TextView(this).apply {
-                text = if (currentMarket() == "p2p" && marketItems.isEmpty())
-                    "El catálogo detallado todavía no está disponible. Actualiza los precios para descargarlo."
-                else "No hay objetos en esta categoría con ese filtro."
-                textSize = 13f
-                setTextColor(0xFF71806B.toInt())
-                gravity = Gravity.CENTER
-                setPadding(dp(20), dp(24), dp(20), dp(24))
-            }.also { (marketList.parent as? android.view.ViewGroup)?.addView(it) }
-        } else {
-            marketList.emptyView = null
-        }
     }
 
     private fun buildFarmPage(): View {
