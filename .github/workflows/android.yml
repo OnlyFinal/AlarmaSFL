@@ -2,6 +2,9 @@ name: Build Alarma SFL APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/calculation-audit-test
 
 jobs:
   build:
