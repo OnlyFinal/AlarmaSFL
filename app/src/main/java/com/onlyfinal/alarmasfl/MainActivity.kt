@@ -501,6 +501,17 @@ class MainActivity : Activity() {
         })
         refreshCropGrowthSummary()
 
+        root.addView(heading("8B. ANIMALES · COMIDA Y RENTABILIDAD"))
+        root.addView(label(
+            AnimalProfitability.comparisonReport(),
+            12f,
+            0xFF334638.toInt()
+        ))
+        root.addView(Button(this).apply {
+            text = "EVALUAR MEJOR COMIDA"
+            setOnClickListener { AnimalProfitability.showBestFoodDialog(this@MainActivity) }
+        })
+
         root.addView(heading("9. DEPURACIÓN DE CÁLCULOS · VERSIÓN DE PRUEBA"))
         calculationAuditStatus = label("Preparando registro de cálculos...", 11f, 0xFF71806B.toInt())
         root.addView(calculationAuditStatus)
@@ -516,7 +527,7 @@ class MainActivity : Activity() {
 
         root.addView(heading("10. OTRAS HERRAMIENTAS · COMING SOON"))
         val comingSoonItems = listOf(
-            "ANIMALES Y ABEJAS" to "Coming soon · Gallinas, vacas, ovejas, cerdos, abejas, alimentos, ciclos y rentabilidad.",
+            "ANIMALES Y ABEJAS" to "Parcial en prueba · Gallina y comparador de comida integrados; faltan las filas Excel de vacas, ovejas, cerdos y abejas.",
             "COCINA Y COMIDA" to "Coming soon · Recetas, raciones, tiempos, XP, costes P2P y efectos de skills, ropa y boosts.",
             "PESCA" to "Coming soon · Cañas, cebos, probabilidades, coste de captura, valor P2P y experiencia.",
             "PRODUCCIÓN AVANZADA" to "Coming soon · Frutas, invernadero, Crop Machine, flores y producción diaria real.",
