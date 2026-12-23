@@ -8,7 +8,7 @@ object ProductionProfitability {
     data class Crop(val name:String,val season:String,val seconds:Int)
     data class Fruit(val name:String)
     data class Greenhouse(val name:String,val seconds:Int?)
-    data class Material(val name:String,val seconds:Int?,val multiplier:Double?,val nodes:Int?,val tool:String,val coins:Int,val recipe:String)
+    data class Material(val name:String,val seconds:Int?,val multiplier:Double?,val nodes:Int?,val tool:String,val coins:Int,val recipe:String,val stock:Int,val restock:Int,val recipeInputs:List<Pair<String,Double>>)
 
     val crops = listOf(
         Crop("Potato","B",300),Crop("Pumpkin","B",1800),Crop("Rhubarb","B",600),Crop("Sunflower","B",60),Crop("Zucchini","B",1800),
@@ -20,13 +20,13 @@ object ProductionProfitability {
     val fruits = listOf("Tomato","Lemon","Blueberry","Orange","Apple","Banana","Celestine","Lunara","Duskberry")
     val greenhouse = listOf(Greenhouse("Grape",null),Greenhouse("Rice",115200),Greenhouse("Olive",158400))
     val materials = listOf(
-        Material("Wood",7200,1.2,19,"Axe",20,"Ninguno"),
-        Material("Stone",14400,2.2,17,"Pickaxe",20,"3 Wood"),
-        Material("Iron",28800,0.5,10,"Stone Pickaxe",20,"3 Wood + 5 Stone"),
-        Material("Gold",86400,1.0,6,"Iron Pickaxe",80,"3 Wood + 5 Iron"),
-        Material("Crimstone",86400,1.0,2,"Gold Pickaxe",100,"3 Wood + 3 Gold"),
-        Material("Sunstone",null,null,null,"Gold Pickaxe",100,"3 Wood + 3 Gold"),
-        Material("Oil",null,null,null,"Oil Drill",100,"20 Wood + 9 Iron + 10 Leather")
+        Material("Wood",7200,1.2,19,"Axe",20,"Ninguno",200,50,emptyList()),
+        Material("Stone",14400,2.2,17,"Pickaxe",20,"3 Wood",60,15,listOf("Wood" to 3.0)),
+        Material("Iron",28800,0.5,10,"Stone Pickaxe",20,"3 Wood + 5 Stone",20,5,listOf("Wood" to 3.0,"Stone" to 5.0)),
+        Material("Gold",86400,1.0,6,"Iron Pickaxe",80,"3 Wood + 5 Iron",5,1,listOf("Wood" to 3.0,"Iron" to 5.0)),
+        Material("Crimstone",86400,1.0,2,"Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
+        Material("Sunstone",null,null,null,"Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
+        Material("Oil",null,null,null,"Oil Drill",100,"20 Wood + 9 Iron + 10 Leather",5,0,listOf("Wood" to 20.0,"Iron" to 9.0,"Leather" to 10.0))
     )
 
     private fun fmt(v:Double)=String.format(java.util.Locale.US,"%.6f",v).trimEnd('0').trimEnd('.')
@@ -66,9 +66,19 @@ object ProductionProfitability {
                     .append(" = ").append(fmt(amount)).append(" unidades/24h\n")
                 append("  P2P/unidad = ").append(price?.let(::fmt) ?: "sin dato").append(" FLOWER · neto = ")
                     .append(net?.let(::fmt) ?: "pendiente").append('\n')
-                append("  Venta neta/24h = ").append(net?.let { fmt(it*amount)+" FLOWER" } ?: "PENDIENTE").append('\n')
-                append("  Herramienta: ").append(m.tool).append(" · ").append(m.coins).append(" Coins/uso · receta: ").append(m.recipe)
-                    .append(" · coste de receta y Coins se mantienen separados.\n")
+                val toolUses=cycles*m.nodes
+                val recipeCostParts=m.recipeInputs.mapNotNull { (resource,qty) -> marketPrice(context,resource)?.let { qty*it } }
+                val recipeCost=if(m.recipeInputs.isEmpty()) 0.0 else if(recipeCostParts.size==m.recipeInputs.size) recipeCostParts.sum() else null
+                val totalRecipeCost=recipeCost?.times(toolUses)
+                val flowerProfit=net?.times(amount)?.minus(totalRecipeCost ?: 0.0)
+                append("  Venta neta/24h = ").append(net?.let { fmt(it*amount)+" FLOWER" } ?: "PENDIENTE").append('\\n')
+                append("  Usos de herramienta = ").append(toolUses).append(" · stock tienda = ").append(m.stock)
+                    .append(" · reposición diaria = +").append(m.restock).append('\\n')
+                append("  Coins por uso = ").append(m.coins).append(" · Coins/24h = ").append(m.coins.toLong()*toolUses).append('\\n')
+                append("  Receta/uso = ").append(m.recipe).append(" · coste receta/uso = ").append(recipeCost?.let(::fmt) ?: if(m.recipeInputs.isEmpty()) "0" else "faltan precios")
+                    .append(" FLOWER · coste receta/24h = ").append(totalRecipeCost?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\\n")
+                append("  Resultado tras receta (Coins aparte) = ").append(flowerProfit?.let(::fmt) ?: "PENDIENTE").append(" FLOWER/24h\\n")
+                if(toolUses>m.stock+m.restock) append("  AVISO: usos requeridos superan stock + reposición diaria registrados.\\n")
             }
         }
         append("\nFÓRMULAS\nCultivos: ciclos completos × unidades/cosecha × precio neto − ciclos × coste de semilla.\n")
