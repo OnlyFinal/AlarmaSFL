@@ -713,6 +713,9 @@ class MainActivity : Activity() {
         groups.values.forEach { it.orientation = LinearLayout.VERTICAL; it.setPadding(dp(16), dp(14), dp(16), dp(24)) }
         var activeGroup = "Inicio"
         val originalChildren = (0 until toolsRoot.childCount).map { toolsRoot.getChildAt(it) }
+        // Detach the existing views before moving them into their new section containers.
+        // A View cannot be attached to two parents at the same time.
+        toolsRoot.removeAllViews()
         originalChildren.forEach { child ->
             if (child is TextView) {
                 val heading = child.text?.toString().orEmpty()
@@ -730,7 +733,6 @@ class MainActivity : Activity() {
             }
             groups[activeGroup]?.addView(child)
         }
-        toolsRoot.removeAllViews()
 
         fun pageHeader(title: String, subtitle: String): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
