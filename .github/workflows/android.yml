@@ -3,6 +3,8 @@ name: Build Alarma SFL APK
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: "0 12 * * 1"
@@ -15,11 +17,14 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
+      - name: Sincronizar IDs oficiales de Sunflower Land
+        run: python3 tools/sync_sfl_catalog.py
+
       - name: Recuperar firma estable de desarrollo
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
-          path: ~/.android/debug.keystore
-          key: alarmasfl-debug-signing-v1
+          path: ${{ runner.temp }}/alarmasfl-debug.keystore
+          key: alarmasfl-debug-signing-v3
 
       - name: Configurar Java
         uses: actions/setup-java@v4
@@ -56,9 +61,20 @@ jobs:
       - name: Preparar firma estable si aún no existe
         run: |
           mkdir -p ~/.android
-          if [ ! -f ~/.android/debug.keystore ]; then
+          if [ -f "${{ runner.temp }}/alarmasfl-debug.keystore" ]; then
+            cp "${{ runner.temp }}/alarmasfl-debug.keystore" ~/.android/debug.keystore
+          else
             keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=AlarmaSFL Development,O=OnlyFinal,C=CU"
+            cp ~/.android/debug.keystore "${{ runner.temp }}/alarmasfl-debug.keystore"
           fi
+
+      # Se guarda en una ruta absoluta de runner.temp; "~" no se expande
+      # de forma fiable dentro de actions/cache.
+      - name: Guardar firma estable
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/alarmasfl-debug.keystore
+          key: alarmasfl-debug-signing-v3
 
       - name: Compilar APK
         run: gradle assembleDebug --stacktrace

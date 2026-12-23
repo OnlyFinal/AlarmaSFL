@@ -32,6 +32,20 @@ class MainActivity : Activity() {
     private lateinit var errorLabel: TextView
     private var crops: List<String> = listOf("Pepper", "Blueberry")
     private var updatingMarket = false
+    private lateinit var marketList: ListView
+    private lateinit var marketSearch: EditText
+    private lateinit var farmIdInput: EditText
+    private lateinit var farmStatusLabel: TextView
+    private lateinit var farmSummaryLabel: TextView
+    private lateinit var homeFarmSummary: TextView
+    private lateinit var homeFarmIdInput: EditText
+    private lateinit var homeFarmAssets: LinearLayout
+    private lateinit var farmAssets: LinearLayout
+    private lateinit var homeBumpkinImage: ImageView
+    private lateinit var farmBumpkinImage: ImageView
+    private val marketCategoryButtons = mutableMapOf<String, Button>()
+    private var selectedMarketCategory = "Todos"
+    private var switchTab: ((Int) -> Unit)? = null
     private val cropIconData: org.json.JSONObject by lazy {
         try { org.json.JSONObject(assets.open("crop_icons.json").bufferedReader().use { it.readText() }) }
         catch (_: Exception) { org.json.JSONObject() }
@@ -50,6 +64,11 @@ class MainActivity : Activity() {
             "blueberries" to "blueberry",
             "darkblueberries" to "darkblueberry",
             "redpepper" to "pepper",
+            "buffroot" to "ruffroot",
+            "greenbeetle" to "beetlegreen",
+            "bluebeetle" to "beetleblue",
+            "pinkbeetle" to "beetlepink",
+            "amberbeetle" to "beetleamber",
             "capsulebait" to "baitcapsule",
             "umbrellabait" to "baitumbrella",
             "crimsonbaitfish" to "baitcrimson",
@@ -281,6 +300,7 @@ class MainActivity : Activity() {
                 saveMarket()
                 loadCrops()
                 refreshAlarmList()
+                refreshMarketItems()
             }
         }
 
@@ -313,17 +333,895 @@ class MainActivity : Activity() {
         applyControlStyle(root)
         window.statusBarColor = 0xFF294B32.toInt()
         window.navigationBarColor = 0xFF294B32.toInt()
-        setContentView(ScrollView(this).apply {
-            setBackgroundColor(0xFFF1E8D2.toInt())
-            isFillViewport = true
-            addView(root)
-        })
+        buildNavigationShell(root)
         loadCrops()
         loadWidgetSettings()
         refreshAlarmList()
         refreshSelectedPrice()
         SflWork.schedule(this)
         SflWork.refreshNow(this)
+    }
+
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun buildNavigationShell(toolsRoot: LinearLayout) {
+        val rootShell = FrameLayout(this).apply {
+            setBackgroundColor(0xFF171321.toInt())
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFFF1E8D2.toInt())
+        }
+
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(4), dp(14), dp(4))
+            setBackgroundColor(0xFF1B1728.toInt())
+            elevation = dp(3).toFloat()
+        }
+        val menuButton = TextView(this).apply {
+            text = "☰"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(0xFFFFD987.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF33253A.toInt())
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), 0xFF9B7548.toInt())
+            }
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Abrir menú de navegación"
+        }
+        toolbar.addView(menuButton, LinearLayout.LayoutParams(dp(44), dp(42)).apply {
+            rightMargin = dp(12)
+        })
+
+        val sectionTitle = TextView(this).apply {
+            text = "INICIO"
+            textSize = 15f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFFFE7B0.toInt())
+            letterSpacing = 0.12f
+        }
+        toolbar.addView(sectionTitle, LinearLayout.LayoutParams(0, -2, 1f))
+        toolbar.addView(TextView(this).apply {
+            text = "🌻"
+            textSize = 21f
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(34), dp(42)))
+
+        val pageHost = FrameLayout(this)
+        val toolsPage = ScrollView(this).apply {
+            setBackgroundColor(0xFFF1E8D2.toInt())
+            isFillViewport = true
+            addView(toolsRoot)
+        }
+
+        val homePage = buildHomePage()
+        val marketPage = buildMarketPage()
+        val farmPage = buildFarmPage()
+        val pages = listOf(homePage, marketPage, farmPage, toolsPage)
+        pages.forEach { page ->
+            page.visibility = View.GONE
+            pageHost.addView(page, FrameLayout.LayoutParams(-1, -1))
+        }
+
+        content.addView(toolbar, LinearLayout.LayoutParams(-1, dp(54)))
+        content.addView(pageHost, LinearLayout.LayoutParams(-1, 0, 1f))
+        rootShell.addView(content, FrameLayout.LayoutParams(-1, -1))
+
+        // Menú lateral: ocupa el borde izquierdo y se abre desde el botón superior.
+        val drawerOverlay = FrameLayout(this).apply {
+            visibility = View.GONE
+            isClickable = true
+        }
+        val scrim = View(this).apply {
+            setBackgroundColor(0x990A0810.toInt())
+            setOnClickListener { drawerOverlay.visibility = View.GONE }
+        }
+        drawerOverlay.addView(scrim, FrameLayout.LayoutParams(-1, -1))
+
+        val drawer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(18), dp(12), dp(18))
+            setBackgroundColor(0xFF1B1728.toInt())
+            elevation = dp(12).toFloat()
+            // Consume clicks inside the drawer instead of closing it through the scrim.
+            setOnClickListener { }
+        }
+        drawer.addView(TextView(this).apply {
+            text = "🌻  ALARMA SFL"
+            textSize = 20f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFFFD987.toInt())
+            letterSpacing = 0.08f
+            setPadding(dp(5), dp(8), dp(5), dp(3))
+        })
+        drawer.addView(TextView(this).apply {
+            text = "SUNFLOWER LAND"
+            textSize = 10f
+            setTextColor(0xFFB9A17A.toInt())
+            letterSpacing = 0.18f
+            setPadding(dp(7), 0, dp(5), dp(22))
+        })
+        val divider = View(this).apply { setBackgroundColor(0xFF8D6A43.toInt()) }
+        drawer.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
+            bottomMargin = dp(14)
+        })
+
+        val navTitles = listOf("Inicio", "Mercado", "Granja", "Herramientas")
+        val navMarks = listOf("⌂", "▤", "♧", "⚙")
+        val navButtons = navTitles.mapIndexed { index, title ->
+            val button = TextView(this).apply {
+                text = navMarks[index] + "     " + title
+                textSize = 15f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFFFE9BD.toInt())
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), 0, dp(10), 0)
+                isClickable = true
+                isFocusable = true
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF302337.toInt())
+                    cornerRadius = dp(7).toFloat()
+                    setStroke(dp(1), 0xFF5B493F.toInt())
+                }
+            }
+            drawer.addView(button, LinearLayout.LayoutParams(-1, dp(50)).apply {
+                bottomMargin = dp(8)
+            })
+            button.setOnClickListener { switchTab?.invoke(index) }
+            button
+        }
+        drawer.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
+        drawer.addView(TextView(this).apply {
+            text = "Menú de navegación"
+            textSize = 10f
+            setTextColor(0xFF95836C.toInt())
+            setPadding(dp(7), dp(8), dp(7), 0)
+        })
+
+        drawerOverlay.addView(drawer, FrameLayout.LayoutParams(dp(286), -1, Gravity.START))
+        rootShell.addView(drawerOverlay, FrameLayout.LayoutParams(-1, -1))
+
+        switchTab = { index ->
+            pages.forEachIndexed { pageIndex, page ->
+                page.visibility = if (pageIndex == index) View.VISIBLE else View.GONE
+            }
+            sectionTitle.text = navTitles.getOrElse(index) { "INICIO" }.uppercase(java.util.Locale.ROOT)
+            navButtons.forEachIndexed { buttonIndex, button ->
+                val selected = buttonIndex == index
+                button.background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(if (selected) 0xFF63432F.toInt() else 0xFF302337.toInt())
+                    cornerRadius = dp(7).toFloat()
+                    setStroke(dp(1), if (selected) 0xFFD5A85F.toInt() else 0xFF5B493F.toInt())
+                }
+                button.setTextColor(if (selected) 0xFFFFD987.toInt() else 0xFFFFE9BD.toInt())
+            }
+            drawerOverlay.visibility = View.GONE
+            if (index == 1) refreshMarketItems()
+            if (index == 2) refreshFarmSummary()
+        }
+
+        menuButton.setOnClickListener {
+            drawerOverlay.visibility = if (drawerOverlay.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }
+
+        window.statusBarColor = 0xFF171321.toInt()
+        window.navigationBarColor = 0xFF171321.toInt()
+        setContentView(rootShell)
+        switchTab?.invoke(0)
+        refreshMarketItems()
+        refreshFarmSummary()
+    }
+
+    private fun screenLabel(text: String, size: Float = 14f, color: Int = 0xFF334638.toInt(), bold: Boolean = false): TextView =
+        TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(0, dp(6), 0, dp(5))
+        }
+
+    private fun screenCard(): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(0xFFFFFCF4.toInt())
+            cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), 0xFFD1C5A9.toInt())
+        }
+
+    private fun buildHomePage(): View {
+        val scroll = ScrollView(this).apply { setBackgroundColor(0xFFF1E8D2.toInt()) }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(28))
+        }
+        body.addView(screenLabel("🌻  ALARMA SFL", 27f, 0xFF294B32.toInt(), true))
+        body.addView(screenLabel("Tu mercado y tu granja, organizados en un solo lugar.", 13f, 0xFF71806B.toInt()))
+        val farmCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(12), dp(15), dp(14))
+            background = screenCard()
+        }
+        farmCard.addView(screenLabel("TU GRANJA", 12f, 0xFF71806B.toInt(), true))
+        homeBumpkinImage = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Tu Bumpkin de Sunflower Land"
+            visibility = View.GONE
+            setBackgroundColor(0xFF292238.toInt())
+        }
+        farmCard.addView(homeBumpkinImage, LinearLayout.LayoutParams(dp(96), dp(96)).apply {
+            bottomMargin = dp(8)
+        })
+        homeFarmSummary = screenLabel("Conecta tu Farm ID para personalizar la aplicación.", 16f, 0xFF294B32.toInt(), true)
+        farmCard.addView(homeFarmSummary)
+        homeFarmIdInput = EditText(this).apply {
+            hint = "Introduce tu Farm ID"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+            textSize = 15f
+            setTextColor(0xFF263B2D.toInt())
+            setHintTextColor(0xFF8B927E.toInt())
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = screenCard()
+            setText(prefs.getString("farm_id", "") ?: "")
+        }
+        farmCard.addView(homeFarmIdInput, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        farmCard.addView(Button(this).apply {
+            text = "CONECTAR MI GRANJA"
+            isAllCaps = false
+            setOnClickListener {
+                val id = homeFarmIdInput.text.toString().trim()
+                if (!id.matches(Regex("[0-9]{1,24}"))) {
+                    Toast.makeText(this@MainActivity, "Introduce un Farm ID numérico válido.", Toast.LENGTH_LONG).show()
+                } else connectFarm(id)
+            }
+        })
+        body.addView(farmCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+
+        homeFarmAssets = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(12), dp(15), dp(14))
+            background = screenCard()
+            visibility = View.GONE
+        }
+        body.addView(homeFarmAssets, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(14)
+        })
+
+        val updateCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+            background = screenCard()
+        }
+        updateCard.addView(screenLabel("ESTADO DEL MERCADO", 12f, 0xFF71806B.toInt(), true))
+        updateCard.addView(screenLabel("Plaza P2P y Sequence siguen disponibles. Las alarmas y el widget continúan actualizándose en segundo plano.", 13f))
+        updateCard.addView(Button(this).apply {
+            text = "ABRIR MERCADO"
+            isAllCaps = false
+            setOnClickListener { switchTab?.invoke(1) }
+        })
+        body.addView(updateCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
+
+        val toolsCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+            background = screenCard()
+        }
+        toolsCard.addView(screenLabel("HERRAMIENTAS", 12f, 0xFF71806B.toInt(), true))
+        toolsCard.addView(screenLabel("Configura las alarmas, el widget y calcula el precio mínimo de reventa.", 13f))
+        toolsCard.addView(Button(this).apply {
+            text = "ABRIR HERRAMIENTAS"
+            isAllCaps = false
+            setOnClickListener { switchTab?.invoke(3) }
+        })
+        body.addView(toolsCard)
+        body.addView(screenLabel("Sin cuenta adicional. El Farm ID se guarda en este dispositivo y se puede cambiar o borrar.", 11f, 0xFF71806B.toInt()))
+        scroll.addView(body)
+        return scroll
+    }
+
+    private fun buildMarketPage(): View {
+        // ListView fuera de ScrollView: recicla las filas y solo mantiene en memoria
+        // las tarjetas visibles, evitando construir todo el catálogo simultáneamente.
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xFFF1E8D2.toInt())
+            setPadding(dp(16), dp(12), dp(16), 0)
+        }
+        page.addView(screenLabel("MERCADO", 24f, 0xFF294B32.toInt(), true))
+        page.addView(screenLabel("Explora los objetos por categoría.", 12f, 0xFF71806B.toInt()))
+        marketSearch = EditText(this).apply {
+            hint = "Buscar objeto..."
+            setSingleLine(true)
+            textSize = 15f
+            setTextColor(0xFF263B2D.toInt())
+            setHintTextColor(0xFF8B927E.toInt())
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = screenCard()
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { refreshMarketItems() }
+                override fun afterTextChanged(s: android.text.Editable?) {}
+            })
+        }
+        page.addView(marketSearch, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(6); bottomMargin = dp(8)
+        })
+
+        val categoryScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val categoryRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        marketCategoryButtons.clear()
+        MarketplaceCatalog.categories.forEach { category ->
+            val chip = Button(this).apply {
+                text = category
+                textSize = 11f
+                isAllCaps = false
+                setPadding(dp(10), dp(5), dp(10), dp(5))
+                setOnClickListener {
+                    selectedMarketCategory = category
+                    updateMarketChips()
+                    refreshMarketItems()
+                }
+            }
+            marketCategoryButtons[category] = chip
+            categoryRow.addView(chip, LinearLayout.LayoutParams(-2, dp(42)).apply {
+                rightMargin = dp(6)
+            })
+        }
+        categoryScroll.addView(categoryRow)
+        page.addView(categoryScroll, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) })
+
+        marketList = ListView(this).apply {
+            divider = android.graphics.drawable.ColorDrawable(0x00000000)
+            dividerHeight = dp(7)
+            cacheColorHint = 0x00000000
+            setBackgroundColor(0xFFF1E8D2.toInt())
+            clipToPadding = false
+            setPadding(0, dp(2), 0, dp(12))
+            onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
+                val item = adapter?.getItem(position) as? MarketplaceItem ?: return@OnItemClickListener
+                val message = buildString {
+                    append("Categoría: ").append(item.category.title).append("\\n")
+                    append("Clave: ").append(item.key).append("\\n")
+                    item.referencePrice?.let { append(fmt(it)).append(" FLOWERS$") }
+                }
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle(item.name).setMessage(message).setPositiveButton("Cerrar", null).show()
+            }
+        }
+        page.addView(marketList, LinearLayout.LayoutParams(-1, 0, 1f))
+        updateMarketChips()
+        return page
+    }
+
+    private fun updateMarketChips() {
+        if (marketCategoryButtons.isEmpty()) return
+        marketCategoryButtons.forEach { (name, button) ->
+            val selected = name == selectedMarketCategory
+            button.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(if (selected) 0xFF47764A.toInt() else 0xFFFFFCF4.toInt())
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), if (selected) 0xFF315B38.toInt() else 0xFFD1C5A9.toInt())
+            }
+            button.setTextColor(if (selected) 0xFFFFF8E9.toInt() else 0xFF334638.toInt())
+        }
+    }
+
+    private fun refreshMarketItems() {
+        if (!::marketList.isInitialized) return
+        val marketSource = currentMarket()
+        val tradeResources = MarketplaceCatalog.tradeResourceNames(this)
+        val marketItems = if (marketSource == "p2p") {
+            val remoteCatalog = MarketplaceCatalog.read(
+                prefs.getString("marketplace_catalog", "[]") ?: "[]",
+                tradeResources
+            )
+            // The local official registry fills in every known collectible/NFT
+            // while the Worker catalogue is incomplete or temporarily unavailable.
+            val localCatalog = MarketplaceCatalog.fromOfficialResources(this) +
+                MarketplaceCatalog.fromOfficialInventory(this)
+            val verifiedPrices = prefs.getString("p2p_reference_metric", "") == "latest sale in FLOWER"
+            val merged = linkedMapOf<String, MarketplaceItem>()
+            for (item in localCatalog) {
+                val cachedPrice = if (verifiedPrices) {
+                    prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
+                } else null
+                merged[item.key] = item.copy(referencePrice = cachedPrice)
+            }
+            // Remote rows are authoritative and replace their local fallback by ID.
+            for (item in remoteCatalog) merged[item.key] = item
+            merged.values.sortedWith(
+                compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(java.util.Locale.ROOT) })
+            )
+        } else {
+            MarketplaceCatalog.fromLegacyPrices(
+                crops.associateWith { name ->
+                    prefs.getString(SflData.priceKey(marketSource, name), null)?.toDoubleOrNull() ?: Double.NaN
+                }.filterValues { it.isFinite() }
+            )
+        }
+
+        val query = marketSearch.text.toString().trim().lowercase(java.util.Locale.ROOT)
+        val filtered = marketItems.filter { item ->
+            (selectedMarketCategory == "Todos" || item.category.title == selectedMarketCategory) &&
+                (query.isBlank() || item.name.lowercase(java.util.Locale.ROOT).contains(query))
+        }
+
+        val adapter = object : ArrayAdapter<MarketplaceItem>(this, 0, filtered) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val item = getItem(position) ?: return convertView ?: View(this@MainActivity)
+                val card: LinearLayout
+                val icon: ImageView
+                val details: LinearLayout
+                val title: TextView
+                val metrics: TextView
+                val meta: TextView
+                if (convertView == null) {
+                    card = LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(12), dp(9), dp(12), dp(9))
+                        background = screenCard()
+                        minimumHeight = dp(88)
+                    }
+                    icon = ImageView(this@MainActivity).apply {
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        contentDescription = item.name
+                    }
+                    card.addView(icon, LinearLayout.LayoutParams(dp(42), dp(42)))
+                    details = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
+                    title = screenLabel("", 14f, 0xFF294B32.toInt(), true)
+                    metrics = screenLabel("", 11f, 0xFF71806B.toInt())
+                    meta = screenLabel("", 9f, 0xFF8B927E.toInt())
+                    meta.visibility = View.GONE
+                    details.addView(title); details.addView(metrics)
+                    card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+                    card.tag = arrayOf(icon, title, metrics, meta)
+                } else {
+                    card = convertView as LinearLayout
+                    val views = card.tag as Array<*>
+                    icon = views[0] as ImageView
+                    title = views[1] as TextView
+                    metrics = views[2] as TextView
+                    meta = views[3] as TextView
+                }
+                val fallbackIcon = cropIcon(item.name)
+                OfficialSflAssets.loadImage(
+                    this@MainActivity,
+                    OfficialSflAssets.marketplaceImageUrl(this@MainActivity, item),
+                    icon,
+                    fallbackIcon,
+                    72
+                )
+                title.text = item.name
+                metrics.text = item.referencePrice?.let { fmt(it) + " FLOWERS$" } ?: "Precio no disponible"
+                meta.text = item.category.title + "  ·  " + item.key
+                return card
+            }
+        }
+        marketList.adapter = adapter
+        if (filtered.isEmpty()) {
+            // El estado vacío se presenta como una fila sencilla, sin inflar el catálogo.
+            marketList.emptyView = TextView(this).apply {
+                text = if (currentMarket() == "p2p" && marketItems.isEmpty())
+                    "El catálogo detallado todavía no está disponible. Actualiza los precios para descargarlo."
+                else "No hay objetos en esta categoría con ese filtro."
+                textSize = 13f
+                setTextColor(0xFF71806B.toInt())
+                gravity = Gravity.CENTER
+                setPadding(dp(20), dp(24), dp(20), dp(24))
+            }.also { (marketList.parent as? android.view.ViewGroup)?.addView(it) }
+        } else {
+            marketList.emptyView = null
+        }
+    }
+
+    private fun buildFarmPage(): View {
+        val scroll = ScrollView(this).apply { setBackgroundColor(0xFFF1E8D2.toInt()) }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(28))
+        }
+        body.addView(screenLabel("TU GRANJA", 24f, 0xFF294B32.toInt(), true))
+        body.addView(screenLabel("Introduce el Farm ID que aparece en tu perfil de Sunflower Land. No necesitas introducir tu API key aquí.", 12f, 0xFF71806B.toInt()))
+        farmBumpkinImage = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Bumpkin de la granja conectada"
+            visibility = View.GONE
+            setBackgroundColor(0xFF292238.toInt())
+        }
+        body.addView(farmBumpkinImage, LinearLayout.LayoutParams(dp(120), dp(120)).apply {
+            bottomMargin = dp(10)
+        })
+        farmIdInput = EditText(this).apply {
+            hint = "Ej. 12345"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+            textSize = 17f
+            setTextColor(0xFF263B2D.toInt())
+            setHintTextColor(0xFF8B927E.toInt())
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = screenCard()
+            setText(prefs.getString("farm_id", "") ?: "")
+        }
+        body.addView(farmIdInput, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+        farmStatusLabel = screenLabel("Sin granja conectada.", 13f, 0xFF71806B.toInt())
+        body.addView(farmStatusLabel)
+        farmSummaryLabel = screenLabel("La conexión usa el Worker de Alarma SFL. La clave de Community API permanece protegida en Cloudflare.", 13f)
+        body.addView(farmSummaryLabel)
+        body.addView(Button(this).apply {
+            text = "GUARDAR Y CONECTAR"
+            isAllCaps = false
+            setOnClickListener {
+                val id = farmIdInput.text.toString().trim()
+                if (!id.matches(Regex("[0-9]{1,24}"))) {
+                    Toast.makeText(this@MainActivity, "Introduce un Farm ID numérico válido.", Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                connectFarm(id)
+            }
+        })
+        body.addView(Button(this).apply {
+            text = "DESCONECTAR GRANJA"
+            isAllCaps = false
+            setOnClickListener {
+                prefs.edit().remove("farm_id").remove("farm_profile_json").remove("farm_profile_updated").apply()
+                farmIdInput.setText("")
+                if (::homeFarmIdInput.isInitialized) homeFarmIdInput.setText("")
+                refreshFarmSummary()
+                Toast.makeText(this@MainActivity, "Farm ID eliminado de este dispositivo.", Toast.LENGTH_SHORT).show()
+            }
+        })
+        farmAssets = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(12), dp(15), dp(14))
+            background = screenCard()
+            visibility = View.GONE
+        }
+        body.addView(farmAssets, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(12)
+        })
+        scroll.addView(body)
+        return scroll
+    }
+
+    private fun connectFarm(farmId: String) {
+        if (::farmStatusLabel.isInitialized) farmStatusLabel.text = "Consultando tu granja..."
+        if (::farmSummaryLabel.isInitialized) farmSummaryLabel.text = "Estamos recuperando tus objetos, inventario y perfil."
+        if (::homeFarmSummary.isInitialized) homeFarmSummary.text = "Conectando con la granja #" + farmId + "..."
+
+        Thread {
+            try {
+                val response = requestFarmProfile(farmId)
+                prefs.edit()
+                    .putString("farm_id", farmId)
+                    .putString("farm_profile_json", response.toString())
+                    .putLong("farm_profile_updated", System.currentTimeMillis())
+                    .apply()
+
+                runOnUiThread {
+                    if (::farmStatusLabel.isInitialized) farmStatusLabel.text = "Granja conectada correctamente."
+                    if (::farmSummaryLabel.isInitialized) farmSummaryLabel.text = describeFarm(response, farmId)
+                    if (::homeFarmSummary.isInitialized) {
+                        val farm = farmState(response)
+                        val username = farm.optString("username").takeIf { it.isNotBlank() }
+                        homeFarmSummary.text = (username?.let { "¡Bienvenido, $it!" } ?: "¡Tu granja está conectada!") +
+                            "\nFarm ID #" + farmId
+                    }
+                    showBumpkinAvatar(response, farmId)
+                    if (::homeFarmAssets.isInitialized) renderFarmAssets(response, homeFarmAssets, farmId)
+                    if (::farmAssets.isInitialized) renderFarmAssets(response, farmAssets, farmId)
+                    if (::homeFarmIdInput.isInitialized) homeFarmIdInput.setText(farmId)
+                    if (::farmIdInput.isInitialized) farmIdInput.setText(farmId)
+                    Toast.makeText(this, "Granja cargada correctamente.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (error: Exception) {
+                val message = friendlyFarmError(error)
+                runOnUiThread {
+                    if (::farmStatusLabel.isInitialized) farmStatusLabel.text = "No se pudo conectar la granja."
+                    if (::farmSummaryLabel.isInitialized) farmSummaryLabel.text = message
+                    if (::homeFarmSummary.isInitialized) homeFarmSummary.text = message
+                }
+            }
+        }.start()
+    }
+
+    private fun requestFarmProfile(farmId: String): org.json.JSONObject {
+        var lastError: Exception? = null
+        for (attempt in 0..1) {
+            var connection: java.net.HttpURLConnection? = null
+            try {
+                val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/farm/" + farmId
+                connection = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 18000
+                    readTimeout = 30000
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Connection", "close")
+                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.3")
+                }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val responseText = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                if (code !in 200..299) {
+                    val errorText = try {
+                        org.json.JSONObject(responseText).optString("error")
+                    } catch (_: Exception) { "" }
+                    throw IllegalStateException(errorText.ifBlank { "La API respondió HTTP " + code })
+                }
+                return org.json.JSONObject(responseText)
+            } catch (error: java.io.IOException) {
+                lastError = error
+                if (attempt == 1) throw error
+                Thread.sleep(1200)
+            } finally {
+                connection?.disconnect()
+            }
+        }
+        throw lastError ?: IllegalStateException("No se pudo recuperar la granja.")
+    }
+
+    private fun friendlyFarmError(error: Exception): String {
+        val message = error.message ?: "Error desconocido"
+        val lower = message.lowercase(java.util.Locale.ROOT)
+        return when {
+            lower.contains("connection reset") || lower.contains("connection refused") ||
+                lower.contains("failed to connect") ->
+                "La conexión se interrumpió antes de recibir los datos. Tu Farm ID no se ha borrado; prueba otra vez cuando la conexión esté estable."
+            lower.contains("timeout") ->
+                "El servidor tardó demasiado en responder. Tu Farm ID no se ha borrado; vuelve a intentarlo."
+            lower.contains("429") || lower.contains("too many") ->
+                "Sunflower Land está limitando las consultas por el momento. Espera un poco y vuelve a intentarlo."
+            lower.contains("404") || lower.contains("not found") ->
+                "No se encontró esa granja. Comprueba que el Farm ID esté escrito correctamente."
+            else -> message
+        }
+    }
+
+    private fun showBumpkinAvatar(response: org.json.JSONObject, farmId: String) {
+        val imageUrl = OfficialSflAssets.bumpkinImageUrl(this, response)
+        if (::homeBumpkinImage.isInitialized) {
+            homeBumpkinImage.visibility = if (imageUrl == null) View.GONE else View.VISIBLE
+            OfficialSflAssets.loadImage(this, imageUrl, homeBumpkinImage, null, 128)
+        }
+        if (::farmBumpkinImage.isInitialized) {
+            farmBumpkinImage.visibility = if (imageUrl == null) View.GONE else View.VISIBLE
+            OfficialSflAssets.loadImage(this, imageUrl, farmBumpkinImage, null, 160)
+        }
+    }
+
+    private fun describeFarm(response: org.json.JSONObject, farmId: String): String {
+        val data = response.optJSONObject("data") ?: response
+        val farm = data.optJSONObject("farm") ?: data
+        val nftId = data.opt("nft_id")?.toString()?.takeIf { it.isNotBlank() && it != "null" }
+        val username = farm.optString("username").takeIf { it.isNotBlank() }
+        val coins = farm.opt("coins")?.toString()?.toDoubleOrNull()
+        val balance = farm.opt("balance")?.toString()?.toDoubleOrNull()
+        return buildString {
+            append(username?.let { "Granja de $it" } ?: "Perfil público de Sunflower Land")
+            append("\nFarm ID: #").append(farmId)
+            if (nftId != null) append("\nNFT vinculado: #").append(nftId)
+            if (coins != null) append("\nCoins: ").append(formatFarmNumber(coins))
+            if (balance != null) append("\nFLOWER: ").append(formatFarmNumber(balance))
+            append("\nInventario, vestuario y objetos cargados desde el perfil público.")
+        }
+    }
+
+    private fun refreshFarmSummary() {
+        if (!::farmStatusLabel.isInitialized) return
+        val farmId = prefs.getString("farm_id", "") ?: ""
+        val raw = prefs.getString("farm_profile_json", null)
+        if (farmId.isBlank()) {
+            farmStatusLabel.text = "Sin granja conectada."
+            farmSummaryLabel.text = "Introduce tu Farm ID para consultar el perfil público de tu granja."
+            if (::homeFarmSummary.isInitialized) homeFarmSummary.text = "Conecta tu Farm ID para personalizar la aplicación."
+            if (::homeBumpkinImage.isInitialized) {
+                homeBumpkinImage.setImageDrawable(null)
+                homeBumpkinImage.visibility = View.GONE
+            }
+            if (::farmBumpkinImage.isInitialized) {
+                farmBumpkinImage.setImageDrawable(null)
+                farmBumpkinImage.visibility = View.GONE
+            }
+            if (::homeFarmAssets.isInitialized) {
+                homeFarmAssets.removeAllViews()
+                homeFarmAssets.visibility = View.GONE
+            }
+            if (::farmAssets.isInitialized) {
+                farmAssets.removeAllViews()
+                farmAssets.visibility = View.GONE
+            }
+        } else if (!raw.isNullOrBlank()) {
+            farmStatusLabel.text = "Granja conectada · #" + farmId
+            val response = try { org.json.JSONObject(raw) } catch (_: Exception) { org.json.JSONObject() }
+            farmSummaryLabel.text = describeFarm(response, farmId)
+            showBumpkinAvatar(response, farmId)
+            if (::homeFarmSummary.isInitialized) {
+                val farm = farmState(response)
+                val username = farm.optString("username").takeIf { it.isNotBlank() }
+                homeFarmSummary.text = (username?.let { "¡Bienvenido, $it!" } ?: "¡Tu granja está conectada!") +
+                    "\nFarm ID #" + farmId
+            }
+            if (::homeFarmAssets.isInitialized) renderFarmAssets(response, homeFarmAssets, farmId)
+            if (::farmAssets.isInitialized) renderFarmAssets(response, farmAssets, farmId)
+        } else {
+            farmStatusLabel.text = "Farm ID guardado · #" + farmId
+            farmSummaryLabel.text = "Aún no se ha recuperado el perfil. Pulsa GUARDAR Y CONECTAR."
+            if (::homeFarmSummary.isInitialized) homeFarmSummary.text = "Farm ID configurado · #" + farmId
+        }
+        if (::farmIdInput.isInitialized && farmIdInput.text.isNullOrBlank() && farmId.isNotBlank()) {
+            farmIdInput.setText(farmId)
+        }
+        if (::homeFarmIdInput.isInitialized && homeFarmIdInput.text.isNullOrBlank() && farmId.isNotBlank()) {
+            homeFarmIdInput.setText(farmId)
+        }
+    }
+
+    private fun farmState(response: org.json.JSONObject): org.json.JSONObject {
+        val data = response.optJSONObject("data") ?: response
+        return data.optJSONObject("farm") ?: data
+    }
+
+    private fun farmNumber(value: Any?): Double? {
+        return when (value) {
+            is Number -> value.toDouble().takeIf { it.isFinite() }
+            is String -> value.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+            is org.json.JSONObject -> {
+                val keys = listOf("value", "amount", "quantity", "count", "balance", "level")
+                keys.firstNotNullOfOrNull { key ->
+                    if (value.has(key)) farmNumber(value.opt(key)) else null
+                }
+            }
+            else -> null
+        }
+    }
+
+    private fun formatFarmNumber(value: Double): String {
+        return if (kotlin.math.abs(value - kotlin.math.round(value)) < 0.000001) {
+            value.toLong().toString()
+        } else {
+            "%.3f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
+        }
+    }
+
+    private fun farmMapLines(map: org.json.JSONObject?): String {
+        if (map == null || map.length() == 0) return ""
+        val lines = mutableListOf<String>()
+        val keys = map.keys().asSequence().toList().sortedBy { it.lowercase(java.util.Locale.ROOT) }
+        for (key in keys) {
+            val value = map.opt(key)
+            val amount = farmNumber(value)
+            val line = when {
+                amount != null -> "$key  ×  " + formatFarmNumber(amount)
+                value is org.json.JSONArray -> "$key  ×  " + value.length()
+                value is org.json.JSONObject -> {
+                    val detail = listOf("name", "type", "item", "crop", "level")
+                        .firstNotNullOfOrNull { field ->
+                            value.opt(field)?.toString()?.takeIf { it.isNotBlank() && it != "null" }
+                        }
+                    if (detail != null && detail != key) "$key  ·  $detail" else "$key  ·  1 registrado"
+                }
+                value == null || value == org.json.JSONObject.NULL -> null
+                else -> "$key  ·  $value"
+            }
+            if (!line.isNullOrBlank()) lines += line
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun farmObjectCount(value: Any?): Int {
+        return when (value) {
+            is org.json.JSONObject -> value.length()
+            is org.json.JSONArray -> value.length()
+            else -> 0
+        }
+    }
+
+    private fun addFarmSection(container: LinearLayout, title: String, details: String) {
+        if (details.isBlank()) return
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(7), dp(10), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFFF8E9.toInt())
+                cornerRadius = dp(10).toFloat()
+            }
+        }
+        section.addView(screenLabel(title, 13f, 0xFF355B3E.toInt(), true))
+        section.addView(TextView(this).apply {
+            text = details
+            textSize = 12f
+            setTextColor(0xFF334638.toInt())
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setTextIsSelectable(true)
+        })
+        container.addView(section, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(7)
+        })
+    }
+
+    private fun renderFarmAssets(response: org.json.JSONObject, container: LinearLayout, farmId: String) {
+        val farm = farmState(response)
+        container.removeAllViews()
+        container.visibility = View.VISIBLE
+        container.addView(screenLabel("TU GRANJA · #" + farmId, 15f, 0xFF294B32.toInt(), true))
+
+        val stats = mutableListOf<String>()
+        farm.optString("username").takeIf { it.isNotBlank() }?.let { stats += "Jugador: $it" }
+        farmNumber(farm.opt("coins"))?.let { stats += "Coins: " + formatFarmNumber(it) }
+        farmNumber(farm.opt("balance"))?.let { stats += "FLOWER: " + formatFarmNumber(it) }
+        val bumpkin = farm.optJSONObject("bumpkin")
+        farmNumber(bumpkin?.opt("level"))?.let { stats += "Nivel Bumpkin: " + formatFarmNumber(it) }
+        val island = farm.optJSONObject("island")
+        island?.optString("type")?.takeIf { it.isNotBlank() }?.let { stats += "Terreno: $it" }
+        if (stats.isNotEmpty()) addFarmSection(container, "RESUMEN", stats.joinToString("\n"))
+
+        addFarmSection(container, "MOCHILA Y RECURSOS", farmMapLines(farm.optJSONObject("inventory")))
+        addFarmSection(container, "VESTUARIO", farmMapLines(farm.optJSONObject("wardrobe")))
+        addFarmSection(container, "ALMACÉN", farmMapLines(farm.optJSONObject("stock")))
+
+        val home = farm.optJSONObject("home")
+        addFarmSection(container, "COLECCIONABLES COLOCADOS", farmMapLines(home?.optJSONObject("collectibles")))
+        addFarmSection(container, "COLECCIONABLES DE LA GRANJA", farmMapLines(farm.optJSONObject("collectibles")))
+
+        val pets = farm.optJSONObject("pets")
+        val petLines = listOf(
+            "Mascotas comunes" to farmMapLines(pets?.optJSONObject("common")),
+            "Mascotas NFT" to farmMapLines(pets?.optJSONObject("nfts"))
+        ).filter { it.second.isNotBlank() }.joinToString("\n\n") { it.first + "\n" + it.second }
+        addFarmSection(container, "MASCOTAS", petLines)
+        addFarmSection(container, "BUDS", farmMapLines(farm.optJSONObject("buds")))
+
+        val farmHands = farm.optJSONObject("farmHands")
+        addFarmSection(container, "TRABAJADORES", farmMapLines(farmHands?.optJSONObject("bumpkins")))
+
+        val terrainMaps = listOf(
+            "Parcelas de cultivo" to farm.optJSONObject("crops"),
+            "Árboles" to farm.optJSONObject("trees"),
+            "Piedras" to farm.optJSONObject("stones"),
+            "Oro" to farm.optJSONObject("gold"),
+            "Hierro" to farm.optJSONObject("iron"),
+            "Crimstone" to farm.optJSONObject("crimstones"),
+            "Sunstones" to farm.optJSONObject("sunstones"),
+            "Cristales de ascensión" to farm.optJSONObject("ascensionCrystals"),
+            "Frutales" to farm.optJSONObject("fruitPatches"),
+            "Invernadero" to farm.optJSONObject("greenhouse")?.optJSONObject("pots"),
+            "Colmenas" to farm.optJSONObject("beehives")?.optJSONObject("hives"),
+            "Flores" to farm.optJSONObject("flowers")?.optJSONObject("flowerBeds"),
+            "Reservas de petróleo" to farm.optJSONObject("oilReserves")
+        )
+        val terrainSummary = terrainMaps.mapNotNull { (label, map) ->
+            val count = farmObjectCount(map)
+            if (count > 0) "$label: $count" else null
+        }
+        if (terrainSummary.isNotEmpty()) {
+            addFarmSection(container, "TERRENO Y PRODUCCIÓN", terrainSummary.joinToString("\n"))
+        }
+
+        val buildings = farm.optJSONObject("buildings")
+        val buildingLines = mutableListOf<String>()
+        if (buildings != null && buildings.length() > 0) {
+            buildingLines += farmMapLines(buildings)
+        }
+        listOf("henHouse", "barn", "pigpen", "waterWell", "agingShed", "petHouse", "craftingBox")
+            .forEach { key ->
+                val value = farm.opt(key)
+                if (value is org.json.JSONObject && value.length() > 0 && buildingLines.none { it.startsWith(key) }) {
+                    buildingLines += key + "  ·  disponible"
+                }
+            }
+        addFarmSection(container, "EDIFICIOS Y ESTACIONES", buildingLines.joinToString("\n"))
+
+        if (container.childCount == 1) {
+            container.addView(screenLabel("La API devolvió el perfil, pero no reconocimos todavía sus secciones de inventario.", 12f, 0xFF71806B.toInt()))
+        }
     }
 
     private fun styledSpinnerAdapter(items: List<String>, showIcons: Boolean = true): ArrayAdapter<String> {
@@ -482,6 +1380,8 @@ class MainActivity : Activity() {
         loadCrops()
         refreshAlarmList()
         refreshSelectedPrice()
+        refreshMarketItems()
+        refreshFarmSummary()
     }
 
     private fun calcFmt(value: Double): String = if (!value.isFinite()) "--" else "%.8f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
