@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     private lateinit var farmSummaryLabel: TextView
     private lateinit var homeFarmSummary: TextView
     private lateinit var homeFarmIdInput: EditText
+    private lateinit var homeFarmAssets: LinearLayout
+    private lateinit var farmAssets: LinearLayout
     private lateinit var homeBumpkinImage: ImageView
     private lateinit var farmBumpkinImage: ImageView
     private val marketCategoryButtons = mutableMapOf<String, Button>()
@@ -582,6 +584,16 @@ class MainActivity : Activity() {
         })
         body.addView(farmCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) })
 
+        homeFarmAssets = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(12), dp(15), dp(14))
+            background = screenCard()
+            visibility = View.GONE
+        }
+        body.addView(homeFarmAssets, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(14)
+        })
+
         val updateCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(15), dp(12), dp(15), dp(12))
@@ -866,54 +878,111 @@ class MainActivity : Activity() {
                 Toast.makeText(this@MainActivity, "Farm ID eliminado de este dispositivo.", Toast.LENGTH_SHORT).show()
             }
         })
+        farmAssets = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(12), dp(15), dp(14))
+            background = screenCard()
+            visibility = View.GONE
+        }
+        body.addView(farmAssets, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(12)
+        })
         scroll.addView(body)
         return scroll
     }
 
     private fun connectFarm(farmId: String) {
-        farmStatusLabel.text = "Consultando la Community API..."
-        farmSummaryLabel.text = "El Farm ID se está validando mediante el servidor seguro."
+        if (::farmStatusLabel.isInitialized) farmStatusLabel.text = "Consultando tu granja..."
+        if (::farmSummaryLabel.isInitialized) farmSummaryLabel.text = "Estamos recuperando tus objetos, inventario y perfil."
+        if (::homeFarmSummary.isInitialized) homeFarmSummary.text = "Conectando con la granja #" + farmId + "..."
+
         Thread {
-            var connection: java.net.HttpURLConnection? = null
             try {
-                val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/farm/" + farmId
-                connection = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
-                    connectTimeout = 12000
-                    readTimeout = 20000
-                    requestMethod = "GET"
-                    setRequestProperty("Accept", "application/json")
-                }
-                val code = connection.responseCode
-                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                val responseText = stream?.bufferedReader()?.use { it.readText() } ?: ""
-                if (code !in 200..299) {
-                    val error = try { org.json.JSONObject(responseText).optString("error") } catch (_: Exception) { "HTTP " + code }
-                    throw IllegalStateException(error.ifBlank { "HTTP " + code })
-                }
-                val response = org.json.JSONObject(responseText)
+                val response = requestFarmProfile(farmId)
                 prefs.edit()
                     .putString("farm_id", farmId)
                     .putString("farm_profile_json", response.toString())
                     .putLong("farm_profile_updated", System.currentTimeMillis())
                     .apply()
+
                 runOnUiThread {
-                    farmStatusLabel.text = "Granja conectada correctamente."
-                    farmSummaryLabel.text = describeFarm(response, farmId)
+                    if (::farmStatusLabel.isInitialized) farmStatusLabel.text = "Granja conectada correctamente."
+                    if (::farmSummaryLabel.isInitialized) farmSummaryLabel.text = describeFarm(response, farmId)
+                    if (::homeFarmSummary.isInitialized) {
+                        val farm = farmState(response)
+                        val username = farm.optString("username").takeIf { it.isNotBlank() }
+                        homeFarmSummary.text = (username?.let { "¡Bienvenido, $it!" } ?: "¡Tu granja está conectada!") +
+                            "\nFarm ID #" + farmId
+                    }
                     showBumpkinAvatar(response, farmId)
-                    homeFarmSummary.text = "Granja conectada · ID #" + farmId
+                    if (::homeFarmAssets.isInitialized) renderFarmAssets(response, homeFarmAssets, farmId)
+                    if (::farmAssets.isInitialized) renderFarmAssets(response, farmAssets, farmId)
                     if (::homeFarmIdInput.isInitialized) homeFarmIdInput.setText(farmId)
                     if (::farmIdInput.isInitialized) farmIdInput.setText(farmId)
-                    Toast.makeText(this, "Farm ID guardado en este dispositivo.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "Granja cargada correctamente.", Toast.LENGTH_SHORT).show()
                 }
             } catch (error: Exception) {
+                val message = friendlyFarmError(error)
                 runOnUiThread {
-                    farmStatusLabel.text = "No se pudo conectar la granja."
-                    farmSummaryLabel.text = error.message ?: "Comprueba el Farm ID y vuelve a intentarlo."
+                    if (::farmStatusLabel.isInitialized) farmStatusLabel.text = "No se pudo conectar la granja."
+                    if (::farmSummaryLabel.isInitialized) farmSummaryLabel.text = message
+                    if (::homeFarmSummary.isInitialized) homeFarmSummary.text = message
                 }
+            }
+        }.start()
+    }
+
+    private fun requestFarmProfile(farmId: String): org.json.JSONObject {
+        var lastError: Exception? = null
+        for (attempt in 0..1) {
+            var connection: java.net.HttpURLConnection? = null
+            try {
+                val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/farm/" + farmId
+                connection = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 18000
+                    readTimeout = 30000
+                    requestMethod = "GET"
+                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty("Connection", "close")
+                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.3")
+                }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val responseText = stream?.bufferedReader()?.use { it.readText() } ?: ""
+                if (code !in 200..299) {
+                    val errorText = try {
+                        org.json.JSONObject(responseText).optString("error")
+                    } catch (_: Exception) { "" }
+                    throw IllegalStateException(errorText.ifBlank { "La API respondió HTTP " + code })
+                }
+                return org.json.JSONObject(responseText)
+            } catch (error: java.io.IOException) {
+                lastError = error
+                if (attempt == 1) throw error
+                Thread.sleep(1200)
             } finally {
                 connection?.disconnect()
             }
-        }.start()
+        }
+        throw lastError ?: IllegalStateException("No se pudo recuperar la granja.")
+    }
+
+    private fun friendlyFarmError(error: Exception): String {
+        val message = error.message ?: "Error desconocido"
+        val lower = message.lowercase(java.util.Locale.ROOT)
+        return when {
+            lower.contains("connection reset") || lower.contains("connection refused") ||
+                lower.contains("failed to connect") ->
+                "La conexión se interrumpió antes de recibir los datos. Tu Farm ID no se ha borrado; prueba otra vez cuando la conexión esté estable."
+            lower.contains("timeout") ->
+                "El servidor tardó demasiado en responder. Tu Farm ID no se ha borrado; vuelve a intentarlo."
+            lower.contains("429") || lower.contains("too many") ->
+                "Sunflower Land está limitando las consultas por el momento. Espera un poco y vuelve a intentarlo."
+            lower.contains("404") || lower.contains("not found") ->
+                "No se encontró esa granja. Comprueba que el Farm ID esté escrito correctamente."
+            else -> message
+        }
     }
 
     private fun showBumpkinAvatar(response: org.json.JSONObject, farmId: String) {
@@ -932,11 +1001,16 @@ class MainActivity : Activity() {
         val data = response.optJSONObject("data") ?: response
         val farm = data.optJSONObject("farm") ?: data
         val nftId = data.opt("nft_id")?.toString()?.takeIf { it.isNotBlank() && it != "null" }
+        val username = farm.optString("username").takeIf { it.isNotBlank() }
+        val coins = farm.opt("coins")?.toString()?.toDoubleOrNull()
+        val balance = farm.opt("balance")?.toString()?.toDoubleOrNull()
         return buildString {
-            append("Perfil público recuperado desde Sunflower Land.\n")
-            append("Farm ID: #").append(farmId)
+            append(username?.let { "Granja de $it" } ?: "Perfil público de Sunflower Land")
+            append("\nFarm ID: #").append(farmId)
             if (nftId != null) append("\nNFT vinculado: #").append(nftId)
-            append("\nDatos recibidos correctamente; el identificador queda guardado solo en este dispositivo.")
+            if (coins != null) append("\nCoins: ").append(formatFarmNumber(coins))
+            if (balance != null) append("\nFLOWER: ").append(formatFarmNumber(balance))
+            append("\nInventario, vestuario y objetos cargados desde el perfil público.")
         }
     }
 
@@ -956,12 +1030,27 @@ class MainActivity : Activity() {
                 farmBumpkinImage.setImageDrawable(null)
                 farmBumpkinImage.visibility = View.GONE
             }
+            if (::homeFarmAssets.isInitialized) {
+                homeFarmAssets.removeAllViews()
+                homeFarmAssets.visibility = View.GONE
+            }
+            if (::farmAssets.isInitialized) {
+                farmAssets.removeAllViews()
+                farmAssets.visibility = View.GONE
+            }
         } else if (!raw.isNullOrBlank()) {
             farmStatusLabel.text = "Granja conectada · #" + farmId
             val response = try { org.json.JSONObject(raw) } catch (_: Exception) { org.json.JSONObject() }
             farmSummaryLabel.text = describeFarm(response, farmId)
             showBumpkinAvatar(response, farmId)
-            if (::homeFarmSummary.isInitialized) homeFarmSummary.text = "Granja conectada · ID #" + farmId
+            if (::homeFarmSummary.isInitialized) {
+                val farm = farmState(response)
+                val username = farm.optString("username").takeIf { it.isNotBlank() }
+                homeFarmSummary.text = (username?.let { "¡Bienvenido, $it!" } ?: "¡Tu granja está conectada!") +
+                    "\nFarm ID #" + farmId
+            }
+            if (::homeFarmAssets.isInitialized) renderFarmAssets(response, homeFarmAssets, farmId)
+            if (::farmAssets.isInitialized) renderFarmAssets(response, farmAssets, farmId)
         } else {
             farmStatusLabel.text = "Farm ID guardado · #" + farmId
             farmSummaryLabel.text = "Aún no se ha recuperado el perfil. Pulsa GUARDAR Y CONECTAR."
@@ -972,6 +1061,166 @@ class MainActivity : Activity() {
         }
         if (::homeFarmIdInput.isInitialized && homeFarmIdInput.text.isNullOrBlank() && farmId.isNotBlank()) {
             homeFarmIdInput.setText(farmId)
+        }
+    }
+
+    private fun farmState(response: org.json.JSONObject): org.json.JSONObject {
+        val data = response.optJSONObject("data") ?: response
+        return data.optJSONObject("farm") ?: data
+    }
+
+    private fun farmNumber(value: Any?): Double? {
+        return when (value) {
+            is Number -> value.toDouble().takeIf { it.isFinite() }
+            is String -> value.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it.isFinite() }
+            is org.json.JSONObject -> {
+                val keys = listOf("value", "amount", "quantity", "count", "balance", "level")
+                keys.firstNotNullOfOrNull { key ->
+                    if (value.has(key)) farmNumber(value.opt(key)) else null
+                }
+            }
+            else -> null
+        }
+    }
+
+    private fun formatFarmNumber(value: Double): String {
+        return if (kotlin.math.abs(value - kotlin.math.round(value)) < 0.000001) {
+            value.toLong().toString()
+        } else {
+            "%.3f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
+        }
+    }
+
+    private fun farmMapLines(map: org.json.JSONObject?): String {
+        if (map == null || map.length() == 0) return ""
+        val lines = mutableListOf<String>()
+        val keys = map.keys().asSequence().toList().sortedBy { it.lowercase(java.util.Locale.ROOT) }
+        for (key in keys) {
+            val value = map.opt(key)
+            val amount = farmNumber(value)
+            val line = when {
+                amount != null -> "$key  ×  " + formatFarmNumber(amount)
+                value is org.json.JSONArray -> "$key  ×  " + value.length()
+                value is org.json.JSONObject -> {
+                    val detail = listOf("name", "type", "item", "crop", "level")
+                        .firstNotNullOfOrNull { field ->
+                            value.opt(field)?.toString()?.takeIf { it.isNotBlank() && it != "null" }
+                        }
+                    if (detail != null && detail != key) "$key  ·  $detail" else "$key  ·  1 registrado"
+                }
+                value == null || value == org.json.JSONObject.NULL -> null
+                else -> "$key  ·  $value"
+            }
+            if (!line.isNullOrBlank()) lines += line
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun farmObjectCount(value: Any?): Int {
+        return when (value) {
+            is org.json.JSONObject -> value.length()
+            is org.json.JSONArray -> value.length()
+            else -> 0
+        }
+    }
+
+    private fun addFarmSection(container: LinearLayout, title: String, details: String) {
+        if (details.isBlank()) return
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(7), dp(10), dp(8))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFFF8E9.toInt())
+                cornerRadius = dp(10).toFloat()
+            }
+        }
+        section.addView(screenLabel(title, 13f, 0xFF355B3E.toInt(), true))
+        section.addView(TextView(this).apply {
+            text = details
+            textSize = 12f
+            setTextColor(0xFF334638.toInt())
+            setLineSpacing(dp(2).toFloat(), 1f)
+            setTextIsSelectable(true)
+        })
+        container.addView(section, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(7)
+        })
+    }
+
+    private fun renderFarmAssets(response: org.json.JSONObject, container: LinearLayout, farmId: String) {
+        val farm = farmState(response)
+        container.removeAllViews()
+        container.visibility = View.VISIBLE
+        container.addView(screenLabel("TU GRANJA · #" + farmId, 15f, 0xFF294B32.toInt(), true))
+
+        val stats = mutableListOf<String>()
+        farm.optString("username").takeIf { it.isNotBlank() }?.let { stats += "Jugador: $it" }
+        farmNumber(farm.opt("coins"))?.let { stats += "Coins: " + formatFarmNumber(it) }
+        farmNumber(farm.opt("balance"))?.let { stats += "FLOWER: " + formatFarmNumber(it) }
+        val bumpkin = farm.optJSONObject("bumpkin")
+        farmNumber(bumpkin?.opt("level"))?.let { stats += "Nivel Bumpkin: " + formatFarmNumber(it) }
+        val island = farm.optJSONObject("island")
+        island?.optString("type")?.takeIf { it.isNotBlank() }?.let { stats += "Terreno: $it" }
+        if (stats.isNotEmpty()) addFarmSection(container, "RESUMEN", stats.joinToString("\n"))
+
+        addFarmSection(container, "MOCHILA Y RECURSOS", farmMapLines(farm.optJSONObject("inventory")))
+        addFarmSection(container, "VESTUARIO", farmMapLines(farm.optJSONObject("wardrobe")))
+        addFarmSection(container, "ALMACÉN", farmMapLines(farm.optJSONObject("stock")))
+
+        val home = farm.optJSONObject("home")
+        addFarmSection(container, "COLECCIONABLES COLOCADOS", farmMapLines(home?.optJSONObject("collectibles")))
+        addFarmSection(container, "COLECCIONABLES DE LA GRANJA", farmMapLines(farm.optJSONObject("collectibles")))
+
+        val pets = farm.optJSONObject("pets")
+        val petLines = listOf(
+            "Mascotas comunes" to farmMapLines(pets?.optJSONObject("common")),
+            "Mascotas NFT" to farmMapLines(pets?.optJSONObject("nfts"))
+        ).filter { it.second.isNotBlank() }.joinToString("\n\n") { it.first + "\n" + it.second }
+        addFarmSection(container, "MASCOTAS", petLines)
+        addFarmSection(container, "BUDS", farmMapLines(farm.optJSONObject("buds")))
+
+        val farmHands = farm.optJSONObject("farmHands")
+        addFarmSection(container, "TRABAJADORES", farmMapLines(farmHands?.optJSONObject("bumpkins")))
+
+        val terrainMaps = listOf(
+            "Parcelas de cultivo" to farm.optJSONObject("crops"),
+            "Árboles" to farm.optJSONObject("trees"),
+            "Piedras" to farm.optJSONObject("stones"),
+            "Oro" to farm.optJSONObject("gold"),
+            "Hierro" to farm.optJSONObject("iron"),
+            "Crimstone" to farm.optJSONObject("crimstones"),
+            "Sunstones" to farm.optJSONObject("sunstones"),
+            "Cristales de ascensión" to farm.optJSONObject("ascensionCrystals"),
+            "Frutales" to farm.optJSONObject("fruitPatches"),
+            "Invernadero" to farm.optJSONObject("greenhouse")?.optJSONObject("pots"),
+            "Colmenas" to farm.optJSONObject("beehives")?.optJSONObject("hives"),
+            "Flores" to farm.optJSONObject("flowers")?.optJSONObject("flowerBeds"),
+            "Reservas de petróleo" to farm.optJSONObject("oilReserves")
+        )
+        val terrainSummary = terrainMaps.mapNotNull { (label, map) ->
+            val count = farmObjectCount(map)
+            if (count > 0) "$label: $count" else null
+        }
+        if (terrainSummary.isNotEmpty()) {
+            addFarmSection(container, "TERRENO Y PRODUCCIÓN", terrainSummary.joinToString("\n"))
+        }
+
+        val buildings = farm.optJSONObject("buildings")
+        val buildingLines = mutableListOf<String>()
+        if (buildings != null && buildings.length() > 0) {
+            buildingLines += farmMapLines(buildings)
+        }
+        listOf("henHouse", "barn", "pigpen", "waterWell", "agingShed", "petHouse", "craftingBox")
+            .forEach { key ->
+                val value = farm.opt(key)
+                if (value is org.json.JSONObject && value.length() > 0 && buildingLines.none { it.startsWith(key) }) {
+                    buildingLines += key + "  ·  disponible"
+                }
+            }
+        addFarmSection(container, "EDIFICIOS Y ESTACIONES", buildingLines.joinToString("\n"))
+
+        if (container.childCount == 1) {
+            container.addView(screenLabel("La API devolvió el perfil, pero no reconocimos todavía sus secciones de inventario.", 12f, 0xFF71806B.toInt()))
         }
     }
 

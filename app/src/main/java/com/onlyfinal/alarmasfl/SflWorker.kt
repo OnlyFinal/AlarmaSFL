@@ -29,7 +29,9 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                     ?: throw IllegalStateException("No se encontró el mercado ${source.uppercase()}")
                 linkedMapOf<String, Double>().also { collectPrices(market, it) }
             }
-            if (prices.isEmpty()) throw IllegalStateException("La API no devolvió precios reconocibles para ${source.uppercase()}")
+            if (prices.isEmpty() && source != "p2p") {
+                throw IllegalStateException("La API no devolvió precios reconocibles para ${source.uppercase()}")
+            }
 
             val now = System.currentTimeMillis()
             val editor = prefs.edit()
@@ -82,11 +84,13 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
         try {
             val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/prices/current"
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 12000
-                readTimeout = 15000
+                connectTimeout = 18000
+                readTimeout = 30000
                 requestMethod = "GET"
                 setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "AlarmaSFL-Android/1.0")
+                setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.3")
+                setRequestProperty("Connection", "close")
+                setRequestProperty("Cache-Control", "no-cache")
             }
             val code = connection.responseCode
             if (code !in 200..299) throw IllegalStateException("API Plaza respondió HTTP $code")
@@ -94,8 +98,9 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             if (response.optString("market") != "p2p") throw IllegalStateException("La API devolvió un mercado distinto de Plaza")
             val referenceMetric = response.optString("reference_metric", "")
             prefs.edit().putString("p2p_reference_metric", referenceMetric).apply()
-            if (referenceMetric != "latest sale in FLOWER") {
-                throw IllegalStateException("El Worker todavía no publica la métrica de precios corregida; se bloquean los valores antiguos.")
+            if (referenceMetric != "latest fulfilled sale per unit in FLOWER" &&
+                referenceMetric != "latest sale in FLOWER") {
+                throw IllegalStateException("El Worker publica una métrica de precios no reconocida; se bloquean valores incompatibles.")
             }
             val sourcePrices = response.optJSONObject("prices")
                 ?: throw IllegalStateException("La API Plaza no contiene precios")
@@ -114,7 +119,8 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                 val price = sourcePrices.optDouble(crop, Double.NaN)
                 if (crop.isNotBlank() && price.isFinite() && price >= 0.0) prices[crop] = price
             }
-            if (prices.isEmpty()) throw IllegalStateException("La API Plaza devolvió una lista de precios vacía")
+            // El catálogo puede llegar antes que la primera venta del escaneo incremental.
+            // En ese caso se conserva el catálogo y se espera a que haya precios verificados.
             return prices
         } finally {
             connection?.disconnect()
