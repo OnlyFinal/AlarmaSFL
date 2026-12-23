@@ -30,7 +30,6 @@ data class MarketplaceItem(
 
 object MarketplaceCatalog {
     val categories = listOf(
-        "Todos",
         MarketCategory.CROP.title,
         MarketCategory.FRUIT.title,
         MarketCategory.GREENHOUSE.title,
@@ -40,6 +39,24 @@ object MarketplaceCatalog {
         MarketCategory.NFT.title,
         MarketCategory.UNCLASSIFIED.title
     )
+
+    @Volatile private var cachedOfficialCatalog: JSONObject? = null
+    @Volatile private var cachedUtilityKeys: Set<String>? = null
+    @Volatile private var cachedResources: Set<String>? = null
+
+    private fun officialCatalog(context: android.content.Context): JSONObject {
+        cachedOfficialCatalog?.let { return it }
+        synchronized(this) {
+            cachedOfficialCatalog?.let { return it }
+            val loaded = try {
+                JSONObject(context.assets.open("sfl_official_catalog.json").bufferedReader().use { it.readText() })
+            } catch (_: Exception) {
+                JSONObject()
+            }
+            cachedOfficialCatalog = loaded
+            return loaded
+        }
+    }
 
     private fun normalizeName(value: String): String = Normalizer.normalize(
         value.lowercase(Locale.ROOT), Normalizer.Form.NFD
@@ -91,71 +108,108 @@ object MarketplaceCatalog {
     }
 
     fun tradeResourceNames(context: android.content.Context): Set<String> {
-        val root = try {
-            JSONObject(context.assets.open("sfl_official_catalog.json").bufferedReader().use { it.readText() })
-        } catch (_: Exception) {
-            JSONObject()
-        }
-        val names = root.optJSONArray("tradeResources") ?: JSONArray()
-        return buildSet {
+        cachedResources?.let { return it }
+        val names = officialCatalog(context).optJSONArray("tradeResources") ?: JSONArray()
+        val result = buildSet {
             for (index in 0 until names.length()) {
                 val name = names.optString(index).trim()
                 if (name.isNotBlank()) add(normalizeName(name))
             }
         }
+        cachedResources = result
+        return result
+    }
+
+    private fun utilityItemKeys(context: android.content.Context): Set<String> {
+        cachedUtilityKeys?.let { return it }
+        val root = try {
+            JSONObject(context.assets.open("sfl_marketplace_utility_ids.json").bufferedReader().use { it.readText() })
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        val result = mutableSetOf<String>()
+        val collectibles = root.optJSONArray("collectibleIds") ?: JSONArray()
+        val wearables = root.optJSONArray("wearableIds") ?: JSONArray()
+        for (i in 0 until collectibles.length()) {
+            val id = collectibles.optInt(i, -1)
+            if (id > 0) result += "collectibles-$id"
+        }
+        for (i in 0 until wearables.length()) {
+            val id = wearables.optInt(i, -1)
+            if (id > 0) result += "wearables-$id"
+        }
+        cachedUtilityKeys = result
+        return result
     }
 
     // Sunflower Land's API uses the technical "collectibles" collection for both
     // Resources and collectible NFTs. The official TRADE_LIMITS registry separates
     // additional resources; only the 71 user-confirmed names receive subcategories.
-    fun classify(
+    private fun classify(
         collection: String,
+        itemId: String,
         name: String,
-        tradeResources: Set<String> = emptySet()
-    ): MarketCategory {
+        tradeResources: Set<String>,
+        utilityKeys: Set<String>
+    ): MarketCategory? {
         val source = collection.trim().lowercase(Locale.ROOT)
+        val normalized = normalizeName(name)
         val resourceCategory = resourceCategoryForName(name)
+        val isTradeResource = normalized in tradeResources
         return when {
             source == "resources" -> resourceCategory ?: MarketCategory.UNCLASSIFIED
             source == "collectibles" && resourceCategory != null -> resourceCategory
-            source == "collectibles" && normalizeName(name) in tradeResources -> MarketCategory.UNCLASSIFIED
-            source.isNotBlank() -> MarketCategory.NFT
-            else -> MarketCategory.UNCLASSIFIED
+            source == "collectibles" && isTradeResource -> MarketCategory.UNCLASSIFIED
+            source == "collectibles" && "collectibles-$itemId" in utilityKeys -> MarketCategory.NFT
+            source == "wearables" && "wearables-$itemId" in utilityKeys -> MarketCategory.NFT
+            else -> null
         }
     }
 
-    fun read(json: String, tradeResources: Set<String> = emptySet()): List<MarketplaceItem> {
+    fun read(
+        context: android.content.Context,
+        json: String,
+        tradeResources: Set<String> = tradeResourceNames(context)
+    ): List<MarketplaceItem> {
+        val utilityKeys = utilityItemKeys(context)
         val array = try { JSONArray(json) } catch (_: Exception) { JSONArray() }
-        val result = mutableListOf<MarketplaceItem>()
+        val result = linkedMapOf<String, MarketplaceItem>()
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
-            val key = item.optString("key").trim()
-            val name = item.optString("name").trim().ifBlank { key }
-            val collection = item.optString("collection").trim()
-            result += MarketplaceItem(
-                key = key.ifBlank { name },
+            val originalKey = item.optString("key").trim()
+            val name = item.optString("name").trim().ifBlank { originalKey }
+            val sourceCollection = item.optString("collection").trim().lowercase(Locale.ROOT)
+            val itemId = originalKey.substringAfterLast('-').takeIf { it.matches(Regex("[0-9]+")) }
+                ?: item.optString("itemId").takeIf { it.matches(Regex("[0-9]+")) }
+                ?: continue
+
+            val category = classify(sourceCollection, itemId, name, tradeResources, utilityKeys) ?: continue
+            val isResource = sourceCollection == "resources" ||
+                (sourceCollection == "collectibles" &&
+                    (resourceCategoryForName(name) != null || normalizeName(name) in tradeResources))
+            val collection = if (isResource) "resources" else sourceCollection
+            val key = if (isResource) "resources-$itemId" else "$sourceCollection-$itemId"
+
+            result[key] = MarketplaceItem(
+                key = key,
                 name = name,
                 collection = collection,
                 floor = item.numberOrNull("floor"),
                 bestOffer = item.numberOrNull("bestOffer"),
                 latest = item.numberOrNull("latest"),
-                referencePrice = item.numberOrNull("referencePrice"),
-                category = classify(collection, name, tradeResources),
+                referencePrice = item.numberOrNull("referencePrice") ?: item.numberOrNull("floor"),
+                category = category,
                 imageUrl = (item.optString("imageUrl").ifBlank { item.optString("image") }).trim()
                     .takeIf { it.startsWith("https://") || it.startsWith("http://") }
             )
         }
-        return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
+        return result.values.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
     }
 
     // Offline fallback built from the official ID manifest packaged in the APK.
     // The 71 names/categories remain the user's confirmed classification.
     fun fromOfficialResources(context: android.content.Context): List<MarketplaceItem> {
-        val root = try {
-            JSONObject(context.assets.open("sfl_official_catalog.json").bufferedReader().use { it.readText() })
-        } catch (_: Exception) {
-            JSONObject()
-        }
+        val root = officialCatalog(context)
         val resources = root.optJSONObject("resourceCategories") ?: JSONObject()
         val inventory = root.optJSONObject("inventory") ?: JSONObject()
         val result = mutableListOf<MarketplaceItem>()
@@ -204,45 +258,6 @@ object MarketplaceCatalog {
             )
         }
         return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
-    }
-
-    // Complete offline fallback from the official inventory ID registry.
-    // Items outside the official trade-resource set are shown as collectibles/NFTs,
-    // even when the Worker has not yet delivered its detailed marketplace catalogue.
-    fun fromOfficialInventory(context: android.content.Context): List<MarketplaceItem> {
-        val root = try {
-            JSONObject(context.assets.open("sfl_official_catalog.json").bufferedReader().use { it.readText() })
-        } catch (_: Exception) {
-            JSONObject()
-        }
-        val inventory = root.optJSONObject("inventory") ?: JSONObject()
-        val excluded = mutableSetOf<String>()
-        val tradeNames = root.optJSONArray("tradeResources") ?: JSONArray()
-        for (index in 0 until tradeNames.length()) {
-            tradeNames.optString(index).trim().takeIf { it.isNotBlank() }?.let { excluded += normalizeName(it) }
-        }
-        val resources = root.optJSONObject("resourceCategories") ?: JSONObject()
-        val resourceKeys = resources.keys()
-        while (resourceKeys.hasNext()) excluded += normalizeName(resourceKeys.next())
-
-        val result = mutableListOf<MarketplaceItem>()
-        val keys = inventory.keys()
-        while (keys.hasNext()) {
-            val name = keys.next().trim()
-            val id = inventory.optInt(name, -1)
-            if (name.isBlank() || id <= 0 || normalizeName(name) in excluded) continue
-            result += MarketplaceItem(
-                key = "collectibles-$id",
-                name = name,
-                collection = "collectibles",
-                floor = null,
-                bestOffer = null,
-                latest = null,
-                referencePrice = null,
-                category = MarketCategory.NFT
-            )
-        }
-        return result.sortedBy { it.name.lowercase(Locale.ROOT) }
     }
 
     // Legacy price-map fallback: in Plaza, every name outside Resources is an NFT
