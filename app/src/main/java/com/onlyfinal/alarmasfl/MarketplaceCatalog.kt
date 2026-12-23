@@ -44,6 +44,7 @@ object MarketplaceCatalog {
     @Volatile private var cachedOfficialCatalog: JSONObject? = null
     @Volatile private var cachedNftKeys: Set<String>? = null
     @Volatile private var cachedSeasonalKeys: Set<String>? = null
+    @Volatile private var cachedNotForSaleKeys: Set<String>? = null
     @Volatile private var cachedNftManifest: JSONObject? = null
     @Volatile private var cachedResources: Set<String>? = null
     @Volatile private var cachedResourceItems: List<MarketplaceItem>? = null
@@ -177,6 +178,24 @@ object MarketplaceCatalog {
         return result
     }
 
+    private fun notForSaleItemKeys(context: android.content.Context): Set<String> {
+        cachedNotForSaleKeys?.let { return it }
+        val root = nftManifest(context)
+        val result = mutableSetOf<String>()
+        val collectibles = root.optJSONArray("notForSaleCollectibleIds") ?: JSONArray()
+        val wearables = root.optJSONArray("notForSaleWearableIds") ?: JSONArray()
+        for (i in 0 until collectibles.length()) {
+            val id = collectibles.optInt(i, -1)
+            if (id > 0) result += "collectibles-$id"
+        }
+        for (i in 0 until wearables.length()) {
+            val id = wearables.optInt(i, -1)
+            if (id > 0) result += "wearables-$id"
+        }
+        cachedNotForSaleKeys = result
+        return result
+    }
+
     // Sunflower Land's API uses the technical "collectibles" collection for both
     // Resources and collectible NFTs. The official TRADE_LIMITS registry separates
     // additional resources; only the 71 user-confirmed names receive subcategories.
@@ -216,6 +235,7 @@ object MarketplaceCatalog {
         }
         val nftKeys = nftItemKeys(context)
         val seasonalKeys = seasonalItemKeys(context)
+        val notForSaleKeys = notForSaleItemKeys(context)
         val array = try { JSONArray(json) } catch (_: Exception) { JSONArray() }
         val result = linkedMapOf<String, MarketplaceItem>()
         for (index in 0 until array.length()) {
@@ -233,6 +253,8 @@ object MarketplaceCatalog {
                     (resourceCategoryForName(name) != null || normalizeName(name) in tradeResources))
             val collection = if (isResource) "resources" else sourceCollection
             val key = if (isResource) "resources-$itemId" else "$sourceCollection-$itemId"
+            // Keep confirmed NFTs in the identity manifest, but omit items the user marked as non-saleable.
+            if (key in notForSaleKeys) continue
 
             result[key] = MarketplaceItem(
                 key = key,
