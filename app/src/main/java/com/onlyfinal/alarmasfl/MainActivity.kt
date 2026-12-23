@@ -784,7 +784,8 @@ class MainActivity : Activity() {
             // while the Worker catalogue is incomplete or temporarily unavailable.
             val localCatalog = MarketplaceCatalog.fromOfficialResources(this) +
                 MarketplaceCatalog.fromOfficialInventory(this)
-            val verifiedPrices = prefs.getString("p2p_reference_metric", "") == "latest sale in FLOWER"
+            val verifiedMetric = prefs.getString("p2p_reference_metric", "") ?: ""
+            val verifiedPrices = verifiedMetric == "latest fulfilled sale per unit in FLOWER" || verifiedMetric == "latest sale in FLOWER"
             val merged = linkedMapOf<String, MarketplaceItem>()
             for (item in localCatalog) {
                 val cachedPrice = if (verifiedPrices) {
