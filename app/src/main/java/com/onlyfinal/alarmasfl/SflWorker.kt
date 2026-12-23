@@ -80,6 +80,13 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
     }
 
     private fun getPlazaPrices(prefs: android.content.SharedPreferences): Map<String, Double> {
+        try {
+            syncWatchlist(prefs)
+            prefs.edit().remove("watchlist_sync_error").apply()
+        } catch (error: Exception) {
+            prefs.edit().putString("watchlist_sync_error", error.message ?: "No se pudo sincronizar el seguimiento").apply()
+        }
+
         var connection: HttpURLConnection? = null
         try {
             val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/prices/current"
@@ -122,6 +129,60 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             // El catálogo puede llegar antes que la primera venta del escaneo incremental.
             // En ese caso se conserva el catálogo y se espera a que haya precios verificados.
             return prices
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+
+    private fun syncWatchlist(prefs: android.content.SharedPreferences) {
+        val clientId = prefs.getString("marketplace_watchlist_client_id", null)
+            ?: java.util.UUID.randomUUID().toString().also {
+                prefs.edit().putString("marketplace_watchlist_client_id", it).apply()
+            }
+        val selected = prefs.getStringSet("marketplace_watchlist", emptySet()) ?: emptySet()
+        val items = JSONArray()
+
+        for (key in selected.sorted()) {
+            val separator = key.lastIndexOf('-')
+            if (separator <= 0 || separator >= key.length - 1) continue
+            val rawCollection = key.substring(0, separator).lowercase(java.util.Locale.ROOT)
+            val collection = if (rawCollection == "resources") "collectibles" else rawCollection
+            val itemId = key.substring(separator + 1)
+            if (collection !in setOf("collectibles", "wearables", "buds", "pets") ||
+                !itemId.matches(Regex("[0-9]{1,12}"))) continue
+
+            val normalizedKey = "$collection-$itemId"
+            items.put(JSONObject()
+                .put("key", normalizedKey)
+                .put("collection", collection)
+                .put("id", itemId))
+        }
+
+        val payload = JSONObject()
+            .put("client_id", clientId)
+            .put("items", items)
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL("https://alarmasfl.finalshadovv.workers.dev/v1/watchlist")
+                .openConnection() as HttpURLConnection).apply {
+                connectTimeout = 10000
+                readTimeout = 12000
+                requestMethod = "PUT"
+                doOutput = true
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                setRequestProperty("User-Agent", "AlarmaSFL-Android/1.5.4")
+                setRequestProperty("Connection", "close")
+            }
+            connection.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(payload.toString()) }
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val responseText = stream?.bufferedReader()?.use { it.readText() } ?: ""
+            if (code !in 200..299) {
+                val detail = try { JSONObject(responseText).optString("error") } catch (_: Exception) { "" }
+                throw IllegalStateException(detail.ifBlank { "No se pudo sincronizar el seguimiento (HTTP $code)" })
+            }
         } finally {
             connection?.disconnect()
         }
