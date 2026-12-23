@@ -2,7 +2,7 @@ import { ITEM_NAMES } from "./itemNames";
 
 export interface Env {
   DB: D1Database;
-  PRICE_CACHE: KVNamespace;
+  PRICE_CACHE?: KVNamespace;
   SFL_COMMUNITY_API_KEY?: string;
 }
 
@@ -386,6 +386,7 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
 const PRICE_CACHE_TTL_SECONDS = 60 * 60 * 24;
 
 async function publishMarketplaceCache(env: Env): Promise<void> {
+  if (!env.PRICE_CACHE) return;
   const row = await env.DB.prepare(
     "SELECT captured_at, report_date, volume, trade_count, flower_price_usd, items_json FROM marketplace_state WHERE id=1"
   ).first<{
@@ -549,7 +550,7 @@ function buildFloorPriceMap(items: MarketplaceItem[]): Record<string, number> {
 }
 
 async function getCurrentPrices(env: Env): Promise<Response> {
-  const cached = await env.PRICE_CACHE.get("prices:current");
+  const cached = await env.PRICE_CACHE?.get("prices:current");
   if (cached) return new Response(cached, { headers: {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "public, max-age=30",
@@ -583,7 +584,7 @@ async function getCurrentPrices(env: Env): Promise<Response> {
     reference_metric: "floor in FLOWER",
     prices: JSON.parse(row.prices_json) as Record<string, number>,
   };
-  await env.PRICE_CACHE.put("prices:current", JSON.stringify(response), { expirationTtl: PRICE_CACHE_TTL_SECONDS });
+  await env.PRICE_CACHE?.put("prices:current", JSON.stringify(response), { expirationTtl: PRICE_CACHE_TTL_SECONDS });
   return json(response);
 }
 
