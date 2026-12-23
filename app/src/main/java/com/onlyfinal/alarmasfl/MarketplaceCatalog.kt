@@ -43,6 +43,10 @@ object MarketplaceCatalog {
     @Volatile private var cachedOfficialCatalog: JSONObject? = null
     @Volatile private var cachedUtilityKeys: Set<String>? = null
     @Volatile private var cachedResources: Set<String>? = null
+    @Volatile private var cachedResourceItems: List<MarketplaceItem>? = null
+    @Volatile private var cachedRemoteJson: String? = null
+    @Volatile private var cachedRemoteTradeResources: Set<String>? = null
+    @Volatile private var cachedRemoteItems: List<MarketplaceItem>? = null
 
     private fun officialCatalog(context: android.content.Context): JSONObject {
         cachedOfficialCatalog?.let { return it }
@@ -171,6 +175,14 @@ object MarketplaceCatalog {
         json: String,
         tradeResources: Set<String> = tradeResourceNames(context)
     ): List<MarketplaceItem> {
+        if (json == cachedRemoteJson && tradeResources == cachedRemoteTradeResources) {
+            cachedRemoteItems?.let { return it }
+        }
+        synchronized(this) {
+            if (json == cachedRemoteJson && tradeResources == cachedRemoteTradeResources) {
+                cachedRemoteItems?.let { return it }
+            }
+        }
         val utilityKeys = utilityItemKeys(context)
         val array = try { JSONArray(json) } catch (_: Exception) { JSONArray() }
         val result = linkedMapOf<String, MarketplaceItem>()
@@ -203,12 +215,17 @@ object MarketplaceCatalog {
                     .takeIf { it.startsWith("https://") || it.startsWith("http://") }
             )
         }
-        return result.values.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
+        val sorted = result.values.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
+        cachedRemoteJson = json
+        cachedRemoteTradeResources = tradeResources
+        cachedRemoteItems = sorted
+        return sorted
     }
 
     // Offline fallback built from the official ID manifest packaged in the APK.
     // The 71 names/categories remain the user's confirmed classification.
     fun fromOfficialResources(context: android.content.Context): List<MarketplaceItem> {
+        cachedResourceItems?.let { return it }
         val root = officialCatalog(context)
         val resources = root.optJSONObject("resourceCategories") ?: JSONObject()
         val inventory = root.optJSONObject("inventory") ?: JSONObject()
@@ -257,7 +274,9 @@ object MarketplaceCatalog {
                 category = MarketCategory.UNCLASSIFIED
             )
         }
-        return result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
+        val sorted = result.sortedWith(compareBy<MarketplaceItem>({ it.category.ordinal }, { it.name.lowercase(Locale.ROOT) }))
+        cachedResourceItems = sorted
+        return sorted
     }
 
     // Legacy price-map fallback: in Plaza, every name outside Resources is an NFT
