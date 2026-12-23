@@ -156,8 +156,8 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
   const nameParts = itemNameForKey(itemKey, item);
   const floor = firstNumber([market, item], ["floor"]);
   const bestOffer = firstNumber([market, item], ["bestOffer", "best_offer"]);
-  // Marketplace Activity does not provide verified per-item sale history.
-  // Tradeable is the source for latest/referencePrice.
+  // Marketplace Activity already supplies the current market floor in FLOWER.
+  // Keep completed sales as a separate enrichment from Tradeable.
   const latest: NullableNumber = null;
   const low = firstNumber([stats, item], ["low"]);
   const high = firstNumber([stats, item], ["high"]);
@@ -166,11 +166,9 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
   const quantity = firstNumber([stats, item], ["quantity"]);
   const listingCount = firstNumber([market, item], ["listingCount", "listing_count"]);
   const offerCount = firstNumber([market, item], ["offerCount", "offer_count"]);
-  // Marketplace Activity is a daily trading report, not the live listings endpoint.
-  // Use its last completed sale as the displayed FLOWER price. Do not fall back
-  // to the report's floor/best-offer statistics: those are not verified live
-  // per-unit listing prices and caused values such as Pepper 800 to be shown.
-  const referencePrice = latest;
+  // The live alarm/list price is the marketplace floor. The latest completed
+  // sale is kept separately and never replaces the current floor.
+  const referencePrice = floor;
   const rawImage = getCaseInsensitive(market, "image") ?? getCaseInsensitive(item, "image");
   const imageUrl = typeof rawImage === "string" ? rawImage.trim() || null : null;
 
@@ -350,7 +348,6 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
       if (sale && sale.fulfilledAt > (item.latestSaleAt ?? 0)) {
         item.latest = sale.price;
         item.latestSaleAt = sale.fulfilledAt;
-        item.referencePrice = sale.price;
         changed = true;
       }
       if (priorityBatchKeys.has(item.key)) lastPriorityItemKey = item.key;
@@ -490,11 +487,37 @@ async function getCurrentPrices(env: Env): Promise<Response> {
   return json({
     market: "p2p",
     updated_at: row.captured_at,
-    reference_metric: "latest fulfilled sale per unit in FLOWER",
+    reference_metric: "floor in FLOWER",
     prices,
-    // Detailed catalogue is included for the Android category browser. Existing
-    // consumers can continue reading the same prices map without modification.
-    items,
+  });
+}
+
+function marketplaceCatalogVersion(items: MarketplaceItem[]): string {
+  const structural = items
+    .map((item) => [item.key, item.name, item.collection, item.itemId, item.imageUrl ?? ""].join("\\t"))
+    .sort()
+    .join("\\n");
+  let hash = 2166136261;
+  for (let index = 0; index < structural.length; index += 1) {
+    hash ^= structural.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return items.length.toString() + "-" + (hash >>> 0).toString(16);
+}
+
+async function getMarketplaceVersion(env: Env): Promise<Response> {
+  const row = await env.DB.prepare(
+    "SELECT captured_at, items_json, last_error FROM marketplace_state WHERE id=1"
+  ).first<{ captured_at: number; items_json: string; last_error: string | null }>();
+  if (!row || row.captured_at <= 0) {
+    return json({ error: row?.last_error || "Aún no hay catálogo de Marketplace Activity" }, 503);
+  }
+  const items = JSON.parse(row.items_json) as MarketplaceItem[];
+  return json({
+    market: "p2p",
+    catalog_version: marketplaceCatalogVersion(items),
+    item_count: items.length,
+    captured_at: row.captured_at,
   });
 }
 
@@ -519,6 +542,7 @@ async function getMarketplaceCurrent(env: Env): Promise<Response> {
     volume: row.volume,
     trade_count: row.trade_count,
     flower_price_usd: row.flower_price_usd,
+    catalog_version: marketplaceCatalogVersion(JSON.parse(row.items_json) as MarketplaceItem[]),
     items: JSON.parse(row.items_json) as MarketplaceItem[],
   });
 }
@@ -739,6 +763,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
   if (url.pathname === "/v1/prices/current") return getCurrentPrices(env);
   if (url.pathname === "/v1/prices/history") return getPriceHistory(env, url);
+  if (url.pathname === "/v1/marketplace/version") return getMarketplaceVersion(env);
   if (url.pathname === "/v1/marketplace/current") return getMarketplaceCurrent(env);
   if (url.pathname === "/v1/marketplace/history") return getMarketplaceHistory(env, url);
   const farmMatch = url.pathname.match(/^\/v1\/farm\/([0-9]{1,24})$/);
