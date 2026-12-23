@@ -232,7 +232,9 @@ class MainActivity : Activity() {
         })
 
         root.addView(heading("6. CALCULADORA DE RENTABILIDAD"))
-        root.addView(label("Calcula si comprar y revender un cultivo deja ganancias. Se descuenta la comisión de venta del 12,5%.", 11f, 0xFF71806B.toInt()))
+        root.addView(label("Calcula comprar y revender usando la comisión real de la isla y el VIP de tu granja vinculada.", 11f, 0xFF71806B.toInt()))
+        val commissionInfo = label("Comisión: esperando los datos de tu granja.", 11f, 0xFF71806B.toInt())
+        root.addView(commissionInfo)
         val investmentInput = priceInput("Ej. 6.3")
         addField("INVERSIÓN TOTAL", investmentInput)
         val buyUnitInput = priceInput("Ej. 0.0063")
@@ -249,24 +251,38 @@ class MainActivity : Activity() {
             val investment = investmentInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
             val buyUnit = buyUnitInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
             val sellUnit = sellUnitInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
-            if (investment == null || buyUnit == null || investment <= 0.0 || buyUnit <= 0.0) {
-                calculatorResult.text = "Introduce una inversión y un precio de compra válidos."
+            val fee = currentFarmSaleFee()
+            if (fee == null) {
+                commissionInfo.text = "Comisión no disponible: conecta una granja con isla identificada."
+                calculatorResult.text = "Falta la isla o el perfil de la granja para calcular la comisión correcta."
                 minimumSellResult.text = "Precio mínimo de venta: --"
             } else {
-                val quantity = investment / buyUnit
-                val minimumSell = buyUnit / 0.875
-                minimumSellResult.text = "Precio mínimo para no perder: " + calcFmt(minimumSell)
-                if (sellUnit == null || sellUnit <= 0.0) {
-                    calculatorResult.text = "Cantidad comprable: " + calcFmt(quantity) + " unidades."
+                val netFactor = 1.0 - fee.rate
+                val islandName = fee.island.replaceFirstChar { it.uppercase() }
+                commissionInfo.text = "Comisión P2P: " +
+                    "%.2f".format(java.util.Locale.US, fee.rate * 100.0) +
+                    "% · Isla: " + islandName +
+                    " · VIP: " + if (fee.vipActive) "activo" else "inactivo" +
+                    " · Trading Shrine: " + if (fee.tradingShrineActive) "activo" else "inactivo"
+                if (investment == null || buyUnit == null || investment <= 0.0 || buyUnit <= 0.0) {
+                    calculatorResult.text = "Introduce una inversión y un precio de compra válidos."
+                    minimumSellResult.text = "Precio mínimo de venta: --"
                 } else {
-                    val netRevenue = quantity * sellUnit * 0.875
-                    val profit = netRevenue - investment
-                    val roi = profit / investment * 100.0
-                    calculatorResult.text = "Cantidad: " + calcFmt(quantity) +
-                        "\nVenta neta: " + calcFmt(netRevenue) +
-                        "\nResultado: " + (if (profit >= 0) "+" else "") + calcFmt(profit) +
-                        "\nRentabilidad: " + "%.2f".format(java.util.Locale.US, roi) + "%"
-                    calculatorResult.setTextColor(if (profit >= 0) 0xFF2F713F.toInt() else 0xFFB33A32.toInt())
+                    val quantity = investment / buyUnit
+                    val minimumSell = buyUnit / netFactor
+                    minimumSellResult.text = "Precio mínimo para no perder: " + calcFmt(minimumSell)
+                    if (sellUnit == null || sellUnit <= 0.0) {
+                        calculatorResult.text = "Cantidad comprable: " + calcFmt(quantity) + " unidades."
+                    } else {
+                        val netRevenue = quantity * sellUnit * netFactor
+                        val profit = netRevenue - investment
+                        val roi = profit / investment * 100.0
+                        calculatorResult.text = "Cantidad: " + calcFmt(quantity) +
+                            "\nVenta neta: " + calcFmt(netRevenue) +
+                            "\nResultado: " + (if (profit >= 0) "+" else "") + calcFmt(profit) +
+                            "\nRentabilidad: " + "%.2f".format(java.util.Locale.US, roi) + "%"
+                        calculatorResult.setTextColor(if (profit >= 0) 0xFF2F713F.toInt() else 0xFFB33A32.toInt())
+                    }
                 }
             }
         }
@@ -1605,6 +1621,8 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         addFarmSection(container, "ALMACÉN", farmMapLines(farm.optJSONObject("stock")))
         val home = farm.optJSONObject("home")
         addFarmSection(container, "COLECCIONABLES COLOCADOS", farmMapLines(home?.optJSONObject("collectibles")))
+        val interiorCollectibles = farm.optJSONObject("interior")?.optJSONObject("ground")?.optJSONObject("collectibles")
+        addFarmSection(container, "COLECCIONABLES DEL INTERIOR", farmMapLines(interiorCollectibles))
         addFarmSection(container, "COLECCIONABLES", farmMapLines(farm.optJSONObject("collectibles")))
         val pets = farm.optJSONObject("pets")
         val petLines = listOf(
@@ -1639,6 +1657,91 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         if (terrainSummary.isNotEmpty()) {
             addFarmSection(container, "TERRENO Y PRODUCCIÓN", terrainSummary.joinToString("\n"))
         }
+
+        fun summarisePlacements(map: org.json.JSONObject?, nestedKey: String): String {
+            if (map == null || map.length() == 0) return "Sin registros en la respuesta."
+            val grouped = linkedMapOf<String, MutableList<org.json.JSONObject>>()
+            val keys = map.keys()
+            while (keys.hasNext()) {
+                val entry = map.optJSONObject(keys.next()) ?: continue
+                val nested = entry.optJSONObject(nestedKey) ?: continue
+                val name = nested.optString("name").takeIf { it.isNotBlank() } ?: continue
+                grouped.getOrPut(name) { mutableListOf() }.add(nested)
+            }
+            if (grouped.isEmpty()) return "No hay elementos plantados registrados."
+            return grouped.toSortedMap().entries.joinToString("\n") { (name, entries) ->
+                val durations = entries.mapNotNull { farmNumber(it.opt("baseDurationMs")) }.distinct()
+                val durationText = if (durations.size == 1) {
+                    " · duración registrada: " + formatDurationMs(durations.first())
+                } else if (durations.size > 1) {
+                    " · duraciones registradas: " + durations.joinToString(", ") { formatDurationMs(it) }
+                } else ""
+                val harvests = entries.mapNotNull { farmNumber(it.opt("harvestsLeft")) }.sum()
+                val harvestText = if (entries.any { it.has("harvestsLeft") }) {
+                    " · cosechas restantes: " + formatFarmNumber(harvests)
+                } else ""
+                "$name × ${entries.size}$durationText$harvestText"
+            }
+        }
+
+        addFarmSection(container, "CULTIVOS PLANTADOS", summarisePlacements(farm.optJSONObject("crops"), "crop"))
+        addFarmSection(container, "FRUTALES PLANTADOS", summarisePlacements(farm.optJSONObject("fruitPatches"), "fruit"))
+
+        val greenhouse = farm.optJSONObject("greenhouse")
+        val greenhouseLines = mutableListOf<String>()
+        farmNumber(greenhouse?.opt("oil"))?.let { greenhouseLines += "Aceite: " + formatFarmNumber(it) }
+        val greenhousePots = greenhouse?.optJSONObject("pots")
+        greenhouseLines += "Macetas: " + (greenhousePots?.length() ?: 0)
+        if (greenhousePots != null && greenhousePots.length() > 0) {
+            greenhouseLines += farmMapLines(greenhousePots)
+        }
+        addFarmSection(container, "INVERNADERO", greenhouseLines.joinToString("\n"))
+
+        val flowerBeds = farm.optJSONObject("flowers")?.optJSONObject("flowerBeds")
+        addFarmSection(container, "FLORES PLANTADAS", summarisePlacements(flowerBeds, "flower"))
+
+        val hives = farm.optJSONObject("beehives")
+        val hiveLines = mutableListOf<String>()
+        if (hives == null || hives.length() == 0) {
+            hiveLines += "Sin colmenas registradas."
+        } else {
+            val hiveKeys = hives.keys()
+            while (hiveKeys.hasNext()) {
+                val hiveId = hiveKeys.next()
+                val hive = hives.optJSONObject(hiveId) ?: continue
+                val produced = farmNumber(hive.optJSONObject("honey")?.opt("produced"))
+                hiveLines += "Colmena #$hiveId · miel registrada: " +
+                    (produced?.let { formatFarmNumber(it) } ?: "dato faltante") +
+                    " · flores conectadas: " + (hive.optJSONArray("flowers")?.length() ?: 0)
+            }
+        }
+        addFarmSection(container, "COLMENAS Y MIEL", hiveLines.joinToString("\n"))
+
+        val nodeLines = mutableListOf<String>()
+        listOf(
+            "Árboles" to "trees",
+            "Piedra" to "stones",
+            "Hierro" to "iron",
+            "Oro" to "gold",
+            "Crimstone" to "crimstones",
+            "Sunstones" to "sunstones",
+            "Petróleo" to "oilReserves"
+        ).forEach { (label, key) ->
+            val nodes = farm.optJSONObject(key)
+            if (nodes == null) {
+                nodeLines += "$label: dato no incluido."
+            } else {
+                var active = 0
+                val nodeKeys = nodes.keys()
+                while (nodeKeys.hasNext()) {
+                    val node = nodes.optJSONObject(nodeKeys.next()) ?: continue
+                    val removed = node.opt("removedAt")
+                    if (removed == null || removed == org.json.JSONObject.NULL) active++
+                }
+                nodeLines += "$label: $active activos / ${nodes.length()} registros"
+            }
+        }
+        addFarmSection(container, "NODOS DE RECURSOS", nodeLines.joinToString("\n"))
 
         val buildings = farm.optJSONObject("buildings")
         val buildingLines = mutableListOf<String>()
@@ -1683,6 +1786,9 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                         animal.optString("state").takeIf { it.isNotBlank() }?.let { details += "Estado: $it" }
                         farmNumber(animal.opt("experience"))?.let {
                             details += "XP: " + formatFarmNumber(it)
+                        }
+                        farmNumber(animal.opt("baseDurationMs"))?.takeIf { it > 0.0 }?.let {
+                            details += "Ciclo con bonificaciones: " + formatDurationMs(it) + " (base del juego: 24 h)"
                         }
                         animal.optJSONObject("feedBuff")?.optString("name")
                             ?.takeIf { it.isNotBlank() }?.let { details += "Alimento especial: $it" }
@@ -1869,6 +1975,69 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
 
         refreshMarketItems()
         refreshFarmSummary()
+    }
+
+    private data class FarmSaleFee(
+        val rate: Double,
+        val island: String,
+        val vipActive: Boolean,
+        val tradingShrineActive: Boolean
+    )
+
+    private fun hasActiveTradingShrine(farm: org.json.JSONObject, now: Long): Boolean {
+        val interior = farm.optJSONObject("interior")
+        val surfaces = listOf(
+            farm.optJSONObject("collectibles"),
+            farm.optJSONObject("home")?.optJSONObject("collectibles"),
+            interior?.optJSONObject("ground")?.optJSONObject("collectibles"),
+            interior?.optJSONObject("level_one")?.optJSONObject("collectibles")
+        )
+        val durationMs = 30L * 24L * 60L * 60L * 1000L
+        for (surface in surfaces) {
+            val placements = surface?.optJSONArray("Trading Shrine") ?: continue
+            for (i in 0 until placements.length()) {
+                val placement = placements.optJSONObject(i) ?: continue
+                val createdAt = farmNumber(placement.opt("createdAt"))?.toLong() ?: continue
+                val extension = farmNumber(placement.opt("extendedMs"))?.toLong() ?: 0L
+                if (createdAt + durationMs + extension > now) return true
+            }
+        }
+        return false
+    }
+
+    private fun currentFarmSaleFee(): FarmSaleFee? {
+        val raw = prefs.getString("farm_profile_json", null) ?: return null
+        val response = try { org.json.JSONObject(raw) } catch (_: Exception) { return null }
+        val farm = farmState(response)
+        val island = farm.optJSONObject("island")?.optString("type")
+            ?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotBlank() } ?: return null
+        val baseRate = when (island) {
+            "basic" -> 1.0
+            "spring" -> 0.55
+            "desert" -> 0.25
+            "volcano", "swamp", "spooky", "crystal", "galaxy", "marble" -> 0.15
+            else -> return null
+        }
+        val now = System.currentTimeMillis()
+        val vipExpiry = farmNumber(farm.optJSONObject("vip")?.opt("expiresAt"))?.toLong() ?: 0L
+        val vipActive = vipExpiry > now
+        val tradingShrine = hasActiveTradingShrine(farm, now)
+        var rate = if (vipActive) baseRate * 0.5 else baseRate
+        if (tradingShrine) rate -= 0.025
+        return FarmSaleFee(rate.coerceAtLeast(0.0), island, vipActive, tradingShrine)
+    }
+
+    private fun formatDurationMs(durationMs: Double): String {
+        if (!durationMs.isFinite() || durationMs <= 0.0) return "—"
+        val totalMinutes = (durationMs / 60_000.0).toLong()
+        val days = totalMinutes / 1440
+        val hours = (totalMinutes % 1440) / 60
+        val minutes = totalMinutes % 60
+        return buildString {
+            if (days > 0) append(days).append(" d ")
+            if (hours > 0 || days > 0) append(hours).append(" h ")
+            append(minutes).append(" min")
+        }.trim()
     }
 
     private fun calcFmt(value: Double): String = if (!value.isFinite()) "--" else "%.8f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
