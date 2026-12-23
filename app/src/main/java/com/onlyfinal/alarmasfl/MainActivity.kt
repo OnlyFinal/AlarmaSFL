@@ -711,7 +711,8 @@ class MainActivity : Activity() {
         }
 
         val homePage = buildHomePage()
-        val marketPage = scrollPage(groups["Configuración de mercado"]!!, "Mercado", "Configura la fuente de precios y tu widget.")
+        val marketPage = buildMarketPage()
+        val widgetPage = scrollPage(groups["Configuración de mercado"]!!, "Widget y mercado", "Configura la fuente de precios y el objeto que aparece en tu widget.")
         val farmPage = buildFarmPage()
         val alarmPage = scrollPage(groups["Alarmas"]!!, "Alarmas", "Crea alertas y administra tus objetivos de compra y venta.")
         val calculatorPage = scrollPage(groups["Calculadoras"]!!, "Calculadoras", "Herramientas para estimar inversiones, comisiones y beneficios.")
@@ -720,7 +721,7 @@ class MainActivity : Activity() {
         val animalPage = scrollPage(groups["Animales"]!!, "Animales", "Alimentación y comparación de rentabilidad.")
         val debugPage = scrollPage(groups["Depuración"]!!, "Depuración de cálculos", "Registro técnico de entradas, fórmulas, pasos y resultados.")
         val morePage = scrollPage(groups["Más módulos"]!!, "Más módulos", "Secciones que se irán incorporando progresivamente.")
-        val pages = listOf(homePage, marketPage, farmPage, alarmPage, cropPage, animalPage, materialPage, calculatorPage, debugPage, morePage)
+        val pages = listOf(homePage, marketPage, farmPage, alarmPage, cropPage, animalPage, materialPage, calculatorPage, debugPage, morePage, widgetPage)
         pages.forEach { it.visibility = View.GONE }
         val pageHost = FrameLayout(this)
         pages.forEach { pageHost.addView(it, FrameLayout.LayoutParams(-1, -1)) }
@@ -756,7 +757,7 @@ class MainActivity : Activity() {
             Triple("Inicio", "⌂", 0), Triple("Mercado", "▤", 1), Triple("Granja", "♧", 2),
             Triple("Alarmas", "◷", 3), Triple("Cultivos", "♣", 4), Triple("Animales", "🐾", 5),
             Triple("Materiales", "◇", 6), Triple("Calculadoras", "％", 7),
-            Triple("Depuración", "⌕", 8), Triple("Más módulos", "＋", 9)
+            Triple("Depuración", "⌕", 8), Triple("Más módulos", "＋", 9), Triple("Widget", "▣", 10)
         )
         val navButtons = nav.map { (title, mark, index) ->
             val button = TextView(this).apply {
@@ -795,7 +796,7 @@ class MainActivity : Activity() {
                 button.setTextColor(if (selected) 0xFFFFD987.toInt() else 0xFFFFE9BD.toInt())
             }
             drawerOverlay.visibility = View.GONE
-            if (index == 1) {
+            if (index == 1 || index == 10) {
                 refreshMarketItems()
                 refreshMarketplaceCatalogIfNeeded()
                 val now = System.currentTimeMillis()
