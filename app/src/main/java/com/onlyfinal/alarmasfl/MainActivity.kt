@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.Activity
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.content.Context
 import android.text.InputType
 import android.view.Gravity
@@ -43,6 +45,9 @@ class MainActivity : Activity() {
     private lateinit var farmBumpkinImage: ImageView
     private val marketCategoryButtons = mutableMapOf<String, Button>()
     private var selectedMarketCategory = MarketCategory.CROP.title
+    private var selectedSectionIndex = 0
+    private val marketSearchHandler = Handler(Looper.getMainLooper())
+    private var pendingMarketSearch: Runnable? = null
     @Volatile private var marketCatalogLoading = false
     private var marketCatalogLastCheckAt = 0L
     private var marketPriceRefreshRequestedAt = 0L
@@ -122,10 +127,16 @@ class MainActivity : Activity() {
     )
 
     private companion object {
+        private const val STATE_SELECTED_SECTION = "alarmasfl_selected_section"
+        private const val PREF_SELECTED_SECTION = "selected_section"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        selectedSectionIndex = (
+            savedInstanceState?.getInt(STATE_SELECTED_SECTION)
+                ?: prefs.getInt(PREF_SELECTED_SECTION, 0)
+            ).coerceIn(0, 10)
         try {
         if (Build.VERSION.SDK_INT >= 33) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
@@ -816,10 +827,13 @@ class MainActivity : Activity() {
         menuButton.setOnClickListener { drawerOverlay.visibility = if (drawerOverlay.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
 
         switchTab = { index ->
-            pages.forEachIndexed { pageIndex, page -> page.visibility = if (pageIndex == index) View.VISIBLE else View.GONE }
-            sectionTitle.text = nav.getOrNull(index)?.first?.uppercase(java.util.Locale.ROOT) ?: "INICIO"
+            selectedSectionIndex = index.coerceIn(0, pages.lastIndex)
+            prefs.edit().putInt(PREF_SELECTED_SECTION, selectedSectionIndex).apply()
+            val activeIndex = selectedSectionIndex
+            pages.forEachIndexed { pageIndex, page -> page.visibility = if (pageIndex == activeIndex) View.VISIBLE else View.GONE }
+            sectionTitle.text = nav.getOrNull(activeIndex)?.first?.uppercase(java.util.Locale.ROOT) ?: "INICIO"
             navButtons.forEachIndexed { buttonIndex, button ->
-                val selected = buttonIndex == index
+                val selected = buttonIndex == activeIndex
                 button.background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(if (selected) 0xFF65472F.toInt() else 0xFF30283A.toInt())
                     cornerRadius = dp(10).toFloat()
@@ -828,7 +842,7 @@ class MainActivity : Activity() {
                 button.setTextColor(if (selected) 0xFFFFD987.toInt() else 0xFFFFE9BD.toInt())
             }
             drawerOverlay.visibility = View.GONE
-            if (index == 1 || index == 10) {
+            if (activeIndex == 1 || activeIndex == 10) {
                 refreshMarketItems()
                 refreshMarketplaceCatalogIfNeeded()
                 val now = System.currentTimeMillis()
@@ -839,17 +853,22 @@ class MainActivity : Activity() {
                     SflWork.refreshNow(this)
                 }
             }
-            if (index == 3) refreshAlarmList()
-            if (index == 4) refreshCropGrowthSummary()
-            if (index == 5) renderAnimalProgressionTable()
-            if (index == 6) refreshMaterialProfitSummary()
-            if (index == 8) updateCalculationAuditStatus()
+            if (activeIndex == 3) refreshAlarmList()
+            if (activeIndex == 4) refreshCropGrowthSummary()
+            if (activeIndex == 5) renderAnimalProgressionTable()
+            if (activeIndex == 6) refreshMaterialProfitSummary()
+            if (activeIndex == 8) updateCalculationAuditStatus()
         }
-        switchTab?.invoke(0)
+        switchTab?.invoke(selectedSectionIndex)
         applyReadableTheme(rootShell)
         setContentView(rootShell)
     }
 
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt(STATE_SELECTED_SECTION, selectedSectionIndex)
+        super.onSaveInstanceState(outState)
+    }
 
     private fun styleReportPanel(view: TextView, highlight: Boolean = false) {
         view.setPadding(dp(14), dp(13), dp(14), dp(13))
@@ -1509,7 +1528,11 @@ class MainActivity : Activity() {
             background = screenCard()
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { refreshMarketItems() }
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    pendingMarketSearch?.let { marketSearchHandler.removeCallbacks(it) }
+                    pendingMarketSearch = Runnable { refreshMarketItems() }
+                    marketSearchHandler.postDelayed(pendingMarketSearch!!, 180L)
+                }
                 override fun afterTextChanged(s: android.text.Editable?) {}
             })
         }
@@ -1544,7 +1567,7 @@ class MainActivity : Activity() {
             divider = android.graphics.drawable.ColorDrawable(0x00000000)
             dividerHeight = dp(7)
             cacheColorHint = 0x00000000
-            setBackgroundColor(0xFFF1E8D2.toInt())
+            setBackgroundColor(0xFF2D211D.toInt())
             clipToPadding = false
             setPadding(0, dp(2), 0, dp(12))
             onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
@@ -1578,7 +1601,7 @@ class MainActivity : Activity() {
             setPadding(dp(20), dp(24), dp(20), dp(24))
         }
         marketList.emptyView = marketEmptyView
-        val marketContainer = FrameLayout(this)
+        val marketContainer = FrameLayout(this).apply { setBackgroundColor(0xFF2D211D.toInt()) }
         marketContainer.addView(marketList, FrameLayout.LayoutParams(-1, -1))
         marketContainer.addView(marketEmptyView, FrameLayout.LayoutParams(-1, -1))
         val refreshFab = TextView(this).apply {
@@ -2830,7 +2853,12 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                         toolUses.toDouble(), recipeCostPerDay,
                         if (includeCoinCosts) material.coins.toDouble() * toolUses else null,
                         material.stock.toDouble(), gain
-                    )
+                    ),
+                    imageUrls = mapOf(
+                        0 to (findMaterialMarketItem(material.name)?.let {
+                            OfficialSflAssets.marketplaceImageUrl(this, it)
+                        } ?: OfficialSflAssets.resourceImageUrl(material.name).orEmpty())
+                    ).filterValues { it.isNotBlank() }
                 )
             }
         }
