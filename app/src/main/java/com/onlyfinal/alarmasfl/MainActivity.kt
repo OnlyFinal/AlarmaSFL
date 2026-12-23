@@ -110,15 +110,17 @@ class MainActivity : Activity() {
         val multiplier: Double,
         val nodes: Int,
         val p2pCost: Double,
-        val stock: Int
+        val stock: Int,
+        val toolName: String,
+        val toolCoinCost: Int
     )
 
     private val materialProfitReferences = listOf(
-        MaterialProfitReference("Madera", "Wood", 0.0107, 7200, 1.2, 19, 0.0, 250),
-        MaterialProfitReference("Piedra", "Stone", 0.0207, 14400, 2.2, 17, 0.0321, 130),
-        MaterialProfitReference("Hierro", "Iron", 0.0701, 28800, 0.5, 10, 0.1035, 40),
-        MaterialProfitReference("Oro", "Gold", 0.3, 86400, 1.0, 6, 0.3505, 12),
-        MaterialProfitReference("Crimstone", "Crimstone", 0.696, 86400, 1.0, 2, 0.9, 7)
+        MaterialProfitReference("Madera", "Wood", 0.0107, 7200, 1.2, 19, 0.0, 250, "Axe", 20),
+        MaterialProfitReference("Piedra", "Stone", 0.0207, 14400, 2.2, 17, 0.0321, 130, "Pickaxe", 20),
+        MaterialProfitReference("Hierro", "Iron", 0.0701, 28800, 2.2, 17, 0.1035, 40, "Stone Pickaxe", 20),
+        MaterialProfitReference("Oro", "Gold", 0.3, 86400, 1.0, 6, 0.3505, 12, "Iron Pickaxe", 80),
+        MaterialProfitReference("Crimstone", "Crimstone", 0.696, 86400, 1.0, 2, 0.9, 7, "Gold Pickaxe", 100)
     )
 
     private companion object {
@@ -312,9 +314,27 @@ class MainActivity : Activity() {
 
         root.addView(heading("7. BASE DE RENTABILIDAD DE MATERIALES"))
         root.addView(label(
-            "La comisión del 12,5 % se aplica siempre. Para el resultado con inversión se mantendrán separados el coste de comprar los insumos en P2P y el coste de recolectarlos. Sin inversión: los materiales solo requieren tiempo; no se descuentan esos costes, pero sí la comisión.",
+            "La comisión del 12,5 % se aplica siempre. Con inversión se descontarán por separado los recursos de la herramienta valorados a P2P y las Coins que cuesta recolectar. Sin inversión: solo cuenta el tiempo; no se descuentan esos costes, pero sí la comisión.",
             11f, 0xFF71806B.toInt()
         ))
+        val includeMaterialP2pCosts = CheckBox(this).apply {
+            text = "Incluir coste P2P de los recursos de las herramientas"
+            isChecked = prefs.getBoolean("material_include_p2p_costs", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("material_include_p2p_costs", checked).apply()
+                refreshMaterialProfitSummary()
+            }
+        }
+        val includeMaterialCoinCosts = CheckBox(this).apply {
+            text = "Incluir Coins de las herramientas"
+            isChecked = prefs.getBoolean("material_include_tool_coins", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("material_include_tool_coins", checked).apply()
+                refreshMaterialProfitSummary()
+            }
+        }
+        root.addView(includeMaterialP2pCosts)
+        root.addView(includeMaterialCoinCosts)
         materialProfitSummary = label("", 12f, 0xFF334638.toInt())
         root.addView(materialProfitSummary)
         refreshMaterialProfitSummary()
@@ -1921,8 +1941,17 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                 append(" · Multiplicador: x").append(calcFmt(reference.multiplier))
                 append(" · Nodos: ").append(reference.nodes)
                 append(" · Stock: ").append(reference.stock)
-                append("\nCoste de compra P2P de referencia: ").append(calcFmt(reference.p2pCost))
-                append("\nCoste de recolección: partida independiente")
+                if (prefs.getBoolean("material_include_p2p_costs", true)) {
+                    append("\nCoste de recursos de herramienta (P2P): ").append(calcFmt(reference.p2pCost))
+                } else {
+                    append("\nCoste de recursos de herramienta (P2P): excluido")
+                }
+                if (prefs.getBoolean("material_include_tool_coins", true)) {
+                    append("\nHerramienta: ").append(reference.toolName)
+                    append(" · coste de recolección: ").append(reference.toolCoinCost).append(" Coins")
+                } else {
+                    append("\nCoste en Coins de ").append(reference.toolName).append(": excluido")
+                }
             }
         }
     }
