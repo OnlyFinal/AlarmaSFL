@@ -138,7 +138,10 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
     private fun syncWatchlist(prefs: android.content.SharedPreferences) {
         val selected = prefs.getStringSet("marketplace_watchlist", emptySet()) ?: emptySet()
         val signature = selected.sorted().joinToString("|")
-        if (prefs.getString("marketplace_watchlist_synced_signature", null) == signature) return
+        val lastSyncAt = prefs.getLong("marketplace_watchlist_synced_at", 0L)
+        val signatureUnchanged = prefs.getString("marketplace_watchlist_synced_signature", null) == signature
+        // Refresh the server-side 30-day expiry weekly, not on every alarm poll.
+        if (signatureUnchanged && System.currentTimeMillis() - lastSyncAt < 7L * 24L * 60L * 60L * 1000L) return
 
         val clientId = prefs.getString("marketplace_watchlist_client_id", null)
             ?: java.util.UUID.randomUUID().toString().also {
@@ -186,7 +189,10 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                 val detail = try { JSONObject(responseText).optString("error") } catch (_: Exception) { "" }
                 throw IllegalStateException(detail.ifBlank { "No se pudo sincronizar el seguimiento (HTTP $code)" })
             }
-            prefs.edit().putString("marketplace_watchlist_synced_signature", signature).apply()
+            prefs.edit()
+                .putString("marketplace_watchlist_synced_signature", signature)
+                .putLong("marketplace_watchlist_synced_at", System.currentTimeMillis())
+                .apply()
         } finally {
             connection?.disconnect()
         }
