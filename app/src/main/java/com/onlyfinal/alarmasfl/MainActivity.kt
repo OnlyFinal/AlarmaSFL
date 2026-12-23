@@ -34,6 +34,7 @@ class MainActivity : Activity() {
     private var updatingMarket = false
     private lateinit var marketList: ListView
     private lateinit var marketSearch: EditText
+    private lateinit var marketWatchSummary: TextView
     private lateinit var farmIdInput: EditText
     private lateinit var farmStatusLabel: TextView
     private lateinit var farmSummaryLabel: TextView
@@ -626,6 +627,47 @@ class MainActivity : Activity() {
         return scroll
     }
 
+
+    private fun watchedMarketKeys(): MutableSet<String> {
+        return prefs.getStringSet("marketplace_watchlist", emptySet())?.toMutableSet() ?: mutableSetOf()
+    }
+
+    private fun updateMarketWatchSummary() {
+        if (!::marketWatchSummary.isInitialized) return
+        marketWatchSummary.text = "Seguimiento prioritario: ${watchedMarketKeys().size}/30 objetos"
+    }
+
+    private fun toggleMarketWatch(item: MarketplaceItem) {
+        val collection = item.collection.lowercase(java.util.Locale.ROOT)
+        val watchable = collection in setOf("collectibles", "wearables", "buds", "pets", "resources")
+        if (!watchable) {
+            Toast.makeText(this, "Este objeto no se puede consultar en el mercado.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val keys = watchedMarketKeys()
+        val added = if (keys.contains(item.key)) {
+            keys.remove(item.key)
+            false
+        } else {
+            if (keys.size >= 30) {
+                Toast.makeText(this, "Puedes seguir como máximo 30 objetos.", Toast.LENGTH_LONG).show()
+                return
+            }
+            keys.add(item.key)
+            true
+        }
+        prefs.edit().putStringSet("marketplace_watchlist", HashSet(keys)).apply()
+        updateMarketWatchSummary()
+        refreshMarketItems()
+        SflWork.refreshNow(this)
+        Toast.makeText(
+            this,
+            if (added) "Añadido al seguimiento prioritario." else "Quitado del seguimiento.",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
     private fun buildMarketPage(): View {
         // ListView fuera de ScrollView: recicla las filas y solo mantiene en memoria
         // las tarjetas visibles, evitando construir todo el catálogo simultáneamente.
@@ -635,7 +677,10 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(12), dp(16), 0)
         }
         page.addView(screenLabel("MERCADO", 24f, 0xFF294B32.toInt(), true))
-        page.addView(screenLabel("Explora los objetos por categoría.", 12f, 0xFF71806B.toInt()))
+        page.addView(screenLabel("Explora los objetos por categoría. Toca uno para añadirlo al seguimiento prioritario.", 12f, 0xFF71806B.toInt()))
+        marketWatchSummary = screenLabel("", 11f, 0xFF47764A.toInt(), true)
+        updateMarketWatchSummary()
+        page.addView(marketWatchSummary)
         marketSearch = EditText(this).apply {
             hint = "Buscar objeto..."
             setSingleLine(true)
@@ -686,13 +731,26 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(12))
             onItemClickListener = AdapterView.OnItemClickListener { _, _, position, _ ->
                 val item = adapter?.getItem(position) as? MarketplaceItem ?: return@OnItemClickListener
+                val tracked = watchedMarketKeys().contains(item.key)
                 val message = buildString {
                     append("Categoría: ").append(item.category.title).append("\\n")
                     append("Clave: ").append(item.key).append("\\n")
-                    item.referencePrice?.let { append(fmt(it)).append(" FLOWERS$") }
+                    append("Precio: ").append(item.referencePrice?.let { fmt(it) + " FLOWERS$" } ?: "Todavía sin ventas verificadas")
+                    append("\\n\\n")
+                    append(if (tracked) "Este objeto está en tu seguimiento prioritario." else "Puedes añadirlo al seguimiento para que el servidor consulte sus ventas antes que el resto del catálogo.")
                 }
-                android.app.AlertDialog.Builder(this@MainActivity)
-                    .setTitle(item.name).setMessage(message).setPositiveButton("Cerrar", null).show()
+                val collection = item.collection.lowercase(java.util.Locale.ROOT)
+                val canTrack = collection in setOf("collectibles", "wearables", "buds", "pets", "resources")
+                val dialog = android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle(item.name)
+                    .setMessage(message)
+                    .setNegativeButton("Cerrar", null)
+                if (canTrack) {
+                    dialog.setPositiveButton(if (tracked) "Quitar seguimiento" else "Añadir a seguimiento") { _, _ ->
+                        toggleMarketWatch(item)
+                    }
+                }
+                dialog.show()
             }
         }
         page.addView(marketList, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -752,6 +810,7 @@ class MainActivity : Activity() {
             (selectedMarketCategory == "Todos" || item.category.title == selectedMarketCategory) &&
                 (query.isBlank() || item.name.lowercase(java.util.Locale.ROOT).contains(query))
         }
+        val watchedKeys = watchedMarketKeys()
 
         val adapter = object : ArrayAdapter<MarketplaceItem>(this, 0, filtered) {
             override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
@@ -799,8 +858,10 @@ class MainActivity : Activity() {
                     fallbackIcon,
                     72
                 )
-                title.text = item.name
-                metrics.text = item.referencePrice?.let { fmt(it) + " FLOWERS$" } ?: "Precio no disponible"
+                val tracked = watchedKeys.contains(item.key)
+                title.text = (if (tracked) "★ " else "") + item.name
+                val priceText = item.referencePrice?.let { fmt(it) + " FLOWERS$" } ?: "Precio no disponible"
+                metrics.text = if (tracked) "★ Seguimiento prioritario  ·  " + priceText else priceText
                 meta.text = item.category.title + "  ·  " + item.key
                 return card
             }
