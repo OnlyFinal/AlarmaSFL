@@ -2463,6 +2463,161 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         }.trim()
     }
 
+    private fun saveCalculationAudit(
+        module: String,
+        title: String,
+        status: String,
+        inputs: List<String>,
+        steps: List<String>,
+        result: String,
+        warnings: List<String> = emptyList()
+    ) {
+        if (!prefs.getBoolean("calculation_audit_mode", true)) return
+        CalculationAuditStore.add(
+            context = this,
+            module = module,
+            title = title,
+            status = status,
+            inputs = inputs,
+            steps = steps,
+            result = result,
+            warnings = warnings
+        )
+        updateCalculationAuditStatus()
+    }
+
+    private fun saveMaterialAuditSnapshot() {
+        if (!prefs.getBoolean("calculation_audit_mode", true)) {
+            Toast.makeText(this, "Activa el modo de revisión para guardar la auditoría.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!::materialProfitSummary.isInitialized) return
+        val details = materialProfitSummary.text.toString()
+        val warnings = details.lines().filter {
+            val line = it.lowercase(java.util.Locale.ROOT)
+            line.contains("pendiente") || line.contains("no disponible") ||
+                line.contains("no calculable") || line.contains("falta")
+        }.distinct().toMutableList()
+        warnings += "La cantidad exacta obtenida por uso de herramienta continúa pendiente de validar; no se inventa una producción."
+        saveCalculationAudit(
+            module = "Materiales y herramientas",
+            title = "Auditoría de referencias y costes",
+            status = if (warnings.isEmpty()) "OK" else "INCOMPLETO",
+            inputs = listOf(
+                "Coste P2P de recetas: " + if (prefs.getBoolean("material_include_p2p_costs", true)) "incluido" else "excluido",
+                "Coins de herramientas: " + if (prefs.getBoolean("material_include_tool_coins", true)) "incluidas por separado" else "excluidas",
+                "Comisión de la granja: " + (currentFarmSaleFee()?.let { calcFmt(it.rate * 100.0) + "%" } ?: "no disponible")
+            ),
+            steps = details.lines().filter { it.isNotBlank() },
+            result = "Se guardó la información disponible. No se calcula beneficio por uso/hora/24 h mientras falte validar la cantidad obtenida por uso de cada herramienta.",
+            warnings = warnings
+        )
+        Toast.makeText(this, "Auditoría de materiales guardada.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun saveCropAuditSnapshot() {
+        if (!prefs.getBoolean("calculation_audit_mode", true)) {
+            Toast.makeText(this, "Activa el modo de revisión para guardar la auditoría.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (!::cropGrowthSummary.isInitialized) return
+        val details = cropGrowthSummary.text.toString()
+        val warnings = details.lines().filter {
+            val line = it.lowercase(java.util.Locale.ROOT)
+            line.contains("pendiente") || line.contains("no disponible") ||
+                line.contains("falta") || line.contains("no se sustituye")
+        }.distinct().toMutableList()
+        warnings += "Faltan unidades producidas por parcela/cosecha y coste de siembra para calcular el beneficio real."
+        saveCalculationAudit(
+            module = "Cultivos",
+            title = "Auditoría de ciclos de 24 horas",
+            status = if (warnings.isEmpty()) "OK" else "INCOMPLETO",
+            inputs = listOf(
+                "Ventana de simulación: 24 horas",
+                "Regla: cosechar y replantar inmediatamente al completar cada ciclo",
+                "Comisión de la granja: " + (currentFarmSaleFee()?.let { calcFmt(it.rate * 100.0) + "%" } ?: "no disponible")
+            ),
+            steps = details.lines().filter { it.isNotBlank() },
+            result = "Se guardaron tiempos y ciclos completos de 24 h. El beneficio todavía no se calcula cuando faltan unidades por cosecha o coste de siembra.",
+            warnings = warnings
+        )
+        Toast.makeText(this, "Auditoría de cultivos guardada.", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun updateCalculationAuditStatus() {
+        if (!::calculationAuditStatus.isInitialized) return
+        val records = CalculationAuditStore.entries(this)
+        val enabled = prefs.getBoolean("calculation_audit_mode", true)
+        calculationAuditStatus.text = buildString {
+            append(if (enabled) "Modo de revisión activado" else "Modo de revisión desactivado")
+            append(" · ").append(records.size).append(" registros guardados.")
+            records.firstOrNull()?.let {
+                append("\nÚltimo: ").append(it.module).append(" · ").append(it.title)
+            }
+            append("\nEl historial conserva entradas, fórmulas, sustituciones, resultados y datos faltantes.")
+        }
+    }
+
+    private fun showCalculationAuditHistory() {
+        val entries = CalculationAuditStore.entries(this)
+        if (entries.isEmpty()) {
+            Toast.makeText(
+                this,
+                "Todavía no hay cálculos guardados. Usa los botones de auditoría de materiales/cultivos o VER CÁLCULO EXACTO.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        val labels = entries.map { entry ->
+            val date = java.text.DateFormat.getDateTimeInstance(
+                java.text.DateFormat.SHORT,
+                java.text.DateFormat.SHORT
+            ).format(java.util.Date(entry.createdAt))
+            date + " · " + entry.module + " · " + entry.title + " · " + entry.status
+        }.toTypedArray()
+
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Historial de depuración")
+            .setItems(labels) { _, which ->
+                val entry = entries[which]
+                val details = CalculationAuditStore.format(entry)
+                val body = ScrollView(this).apply {
+                    addView(TextView(this@MainActivity).apply {
+                        text = details
+                        textSize = 13f
+                        setTextColor(0xFF263B2D.toInt())
+                        setPadding(24, 18, 24, 18)
+                        setTextIsSelectable(true)
+                    })
+                }
+                android.app.AlertDialog.Builder(this)
+                    .setTitle(entry.module + " · " + entry.title)
+                    .setView(body)
+                    .setNeutralButton("Copiar") { _, _ ->
+                        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Auditoría AlarmaSFL", details))
+                        Toast.makeText(this, "Desglose copiado.", Toast.LENGTH_SHORT).show()
+                    }
+                    .setPositiveButton("Cerrar", null)
+                    .show()
+            }
+            .setNegativeButton("Cerrar", null)
+            .show()
+    }
+
+    private fun confirmClearCalculationAuditHistory() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Borrar historial de depuración")
+            .setMessage("Se eliminarán los registros locales de fórmulas y resultados. Esto no modifica alarmas, precios ni historial de mercado.")
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Borrar") { _, _ ->
+                CalculationAuditStore.clear(this)
+                updateCalculationAuditStatus()
+                Toast.makeText(this, "Historial de depuración borrado.", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
     private fun calcFmt(value: Double): String = if (!value.isFinite()) "--" else "%.8f".format(java.util.Locale.US, value).trimEnd('0').trimEnd('.')
 
     private fun fmt(value: Double): String = when {
