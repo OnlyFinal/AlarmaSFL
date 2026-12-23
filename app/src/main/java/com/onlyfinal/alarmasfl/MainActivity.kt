@@ -1989,7 +1989,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                     append("\nCoste en Coins de ").append(reference.toolName).append(": excluido")
                 }
             }
-        } + "\\n\\nHERRAMIENTAS Y STOCK\\n" + toolReferences.joinToString("\\n") { tool ->
+        } + "\n\nHERRAMIENTAS Y STOCK\n" + toolReferences.joinToString("\n") { tool ->
             buildString {
                 append(tool.name).append(": ").append(tool.coinCost).append(" Coins")
                 append(" · Materiales: ").append(tool.extraMaterials)
