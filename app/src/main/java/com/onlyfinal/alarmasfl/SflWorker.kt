@@ -114,8 +114,8 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             if (response.optString("market") != "p2p") throw IllegalStateException("La API devolvió un mercado distinto de Plaza")
             val referenceMetric = response.optString("reference_metric", "")
             prefs.edit().putString("p2p_reference_metric", referenceMetric).apply()
-            if (referenceMetric != "floor in FLOWER") {
-                throw IllegalStateException("El servidor no publicó el precio floor de FLOWER.")
+            if (referenceMetric != "latest completed sale in FLOWER") {
+                throw IllegalStateException("El servidor no publicó la última venta completada verificada.")
             }
             val sourcePrices = response.optJSONObject("prices")
                 ?: throw IllegalStateException("La API Plaza no contiene precios")
