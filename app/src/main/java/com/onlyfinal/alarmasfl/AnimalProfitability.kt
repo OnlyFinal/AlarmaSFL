@@ -10,7 +10,9 @@ object AnimalProfitability {
         val name: String,
         val purchaseCoins: Int,
         val unlockLevel: Int,
-        val home: String
+        val home: String,
+        val ration: Int,
+        val sleepHours: Int = 24
     )
 
     data class FeedOption(
@@ -23,10 +25,10 @@ object AnimalProfitability {
     )
 
     val animals = listOf(
-        AnimalInfo("Gallina", 50, 6, "Hen House"),
-        AnimalInfo("Vaca", 100, 14, "Cow Shed"),
-        AnimalInfo("Oveja", 120, 18, "Sheep Farm"),
-        AnimalInfo("Cerdo", 100, 30, "Pig Pen")
+        AnimalInfo("Gallina", 50, 6, "Hen House", 1),
+        AnimalInfo("Vaca", 100, 14, "Cow Shed", 5),
+        AnimalInfo("Oveja", 120, 18, "Sheep Farm", 3),
+        AnimalInfo("Cerdo", 100, 30, "Pigpen", 1)
     )
 
     // Valores transcritos del bloque de Gallina del Excel del usuario.
@@ -55,6 +57,23 @@ object AnimalProfitability {
 
     // Ciclo base de sueño/producción animal confirmado: 24 horas.
     const val BASE_ANIMAL_SLEEP_HOURS = 24
+
+
+    data class PigFeedXp(
+        val food: String,
+        val level0to2: Int,
+        val level3to5: Int,
+        val level6to9: Int,
+        val level10to15: Int
+    )
+
+    // Tabla de XP del cerdo recuperada de primeras crypto.txt.
+    val pigFeedXp = listOf(
+        PigFeedXp("Basic Slop", 60, 10, 10, 10),
+        PigFeedXp("Hearty Slop", 10, 60, 20, 20),
+        PigFeedXp("Rich Slop", 20, 20, 60, 30),
+        PigFeedXp("Gourmet Slop", 30, 30, 30, 80)
+    )
 
     // Costes unitarios P2P de ingredientes recogidos en el Excel.
     val ingredientPrices = linkedMapOf(
