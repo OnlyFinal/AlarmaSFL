@@ -294,6 +294,7 @@ class MainActivity : Activity() {
         investmentInput.addTextChangedListener(calculatorWatcher)
         buyUnitInput.addTextChangedListener(calculatorWatcher)
         sellUnitInput.addTextChangedListener(calculatorWatcher)
+        calculate()
 
         root.addView(heading("4. ALARMAS CONFIGURADAS"))
         alarmList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1625,12 +1626,28 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         addFarmSection(container, "COLECCIONABLES DEL INTERIOR", farmMapLines(interiorCollectibles))
         addFarmSection(container, "COLECCIONABLES", farmMapLines(farm.optJSONObject("collectibles")))
         val pets = farm.optJSONObject("pets")
-        val petLines = listOf(
-            "Mascotas comunes" to farmMapLines(pets?.optJSONObject("common")),
-            "Mascotas NFT" to farmMapLines(pets?.optJSONObject("nfts"))
-        ).filter { it.second.isNotBlank() }.joinToString("\n\n") { it.first + "\n" + it.second }
-        addFarmSection(container, "MASCOTAS", petLines)
-        addFarmSection(container, "BUDS", farmMapLines(farm.optJSONObject("buds")))
+        val petLines = mutableListOf<String>()
+        if (pets == null) {
+            petLines += "Datos de mascotas no incluidos en la respuesta."
+        } else {
+            val commonPets = pets.optJSONObject("common")
+            val nftPets = pets.optJSONObject("nfts")
+            petLines += if (commonPets == null) "Mascotas comunes: dato no incluido."
+                else if (commonPets.length() == 0) "Mascotas comunes: ninguna registrada."
+                else "Mascotas comunes:\n" + farmMapLines(commonPets)
+            petLines += if (nftPets == null) "Mascotas NFT: dato no incluido."
+                else if (nftPets.length() == 0) "Mascotas NFT: ninguna registrada."
+                else "Mascotas NFT:\n" + farmMapLines(nftPets)
+        }
+        addFarmSection(container, "MASCOTAS", petLines.joinToString("\n"))
+        val buds = farm.optJSONObject("buds")
+        addFarmSection(
+            container,
+            "BUDS",
+            if (buds == null) "Dato no incluido en la respuesta."
+            else if (buds.length() == 0) "No hay Buds registrados."
+            else farmMapLines(buds)
+        )
 
         val farmHands = farm.optJSONObject("farmHands")
         addFarmSection(container, "TRABAJADORES", farmMapLines(farmHands?.optJSONObject("bumpkins")))
