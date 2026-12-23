@@ -1072,12 +1072,11 @@ class MainActivity : Activity() {
     }
 
     private fun marketPriceFor(item: MarketplaceItem): Double? {
-        val metric = prefs.getString("p2p_reference_metric", "") ?: ""
-        if (metric == "floor in FLOWER") {
-            return prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
-                ?: prefs.getString(SflData.priceKey("p2p", item.key), null)?.toDoubleOrNull()
-        }
-        return item.floor ?: item.referencePrice
+        // Calculator and alert prices must be based on verified completed sales.
+        // Never fall back to order-book floor or best offer.
+        val stored = prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
+            ?: prefs.getString(SflData.priceKey("p2p", item.key), null)?.toDoubleOrNull()
+        return stored?.takeIf { it > 0.0 } ?: item.latest?.takeIf { it > 0.0 }
     }
 
     /**
