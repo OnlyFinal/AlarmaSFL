@@ -639,23 +639,80 @@ async function getFarm(env: Env, farmId: string): Promise<Response> {
   return json({ farm_id: farmId, source: "Sunflower Land Community API", data: payload });
 }
 
+
+async function saveWatchlist(request: Request, env: Env): Promise<Response> {
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return json({ error: "El cuerpo de la lista de seguimiento no es JSON válido" }, 400);
+  }
+
+  const body = asRecord(payload);
+  const clientId = getCaseInsensitive(body, "client_id");
+  const rawItems = getCaseInsensitive(body, "items");
+  if (typeof clientId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId)) {
+    return json({ error: "Identificador de instalación no válido" }, 400);
+  }
+  if (!Array.isArray(rawItems)) return json({ error: "La lista items es obligatoria" }, 400);
+  if (rawItems.length > WATCHLIST_MAX_ITEMS) {
+    return json({ error: "Puedes seguir como máximo " + WATCHLIST_MAX_ITEMS + " objetos" }, 400);
+  }
+
+  const uniqueItems = new Map<string, { collection: string; itemId: string }>();
+  for (const rawItem of rawItems) {
+    const item = asRecord(rawItem);
+    const collection = getCaseInsensitive(item, "collection");
+    const itemId = getCaseInsensitive(item, "id");
+    const key = getCaseInsensitive(item, "key");
+    if (typeof collection !== "string" || typeof itemId !== "string" ||
+        typeof key !== "string" || !TRADEABLE_COLLECTIONS.has(collection.toLowerCase()) ||
+        !/^[0-9]{1,12}$/.test(itemId) || key !== collection + "-" + itemId) {
+      return json({ error: "Uno de los objetos de seguimiento no tiene una colección o ID válido" }, 400);
+    }
+    uniqueItems.set(key, { collection: collection.toLowerCase(), itemId });
+  }
+
+  const updatedAt = Math.floor(Date.now() / 1000);
+  const statements = [
+    env.DB.prepare("DELETE FROM marketplace_watchlist WHERE client_id=?").bind(clientId),
+    ...Array.from(uniqueItems.entries()).map(([key, item]) =>
+      env.DB.prepare(
+        "INSERT INTO marketplace_watchlist (client_id, item_key, collection, item_id, updated_at) " +
+        "VALUES (?, ?, ?, ?, ?)"
+      ).bind(clientId, key, item.collection, item.itemId, updatedAt)
+    ),
+  ];
+  await env.DB.batch(statements);
+  return json({ ok: true, tracked_items: uniqueItems.size, priority_scan: true });
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: {
     "access-control-allow-origin": "*",
-    "access-control-allow-methods": "GET, OPTIONS",
+    "access-control-allow-methods": "GET, PUT, OPTIONS",
     "access-control-allow-headers": "Content-Type",
   }});
-  if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
 
   const url = new URL(request.url);
+  if (request.method === "PUT" && url.pathname === "/v1/watchlist") {
+    return saveWatchlist(request, env);
+  }
+  if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
   if (url.pathname === "/v1/health") {
-    const [old, latest, scan] = await Promise.all([
+    const [old, latest, scan, priorityScan, watchlist] = await Promise.all([
       env.DB.prepare("SELECT COUNT(*) AS points, MAX(captured_at) AS last_capture FROM price_history WHERE market='p2p'")
         .first<{ points: number; last_capture: number | null }>(),
       env.DB.prepare("SELECT captured_at, report_date, last_attempt_at, last_error FROM marketplace_state WHERE id=1")
         .first<{ captured_at: number; report_date: string | null; last_attempt_at: number | null; last_error: string | null }>(),
       env.DB.prepare("SELECT last_item_key, last_scan_at, last_error FROM tradeable_scan_state WHERE id=1")
         .first<{ last_item_key: string | null; last_scan_at: number | null; last_error: string | null }>(),
+      env.DB.prepare("SELECT last_item_key, last_scan_at, last_error FROM tradeable_priority_scan_state WHERE id=1")
+        .first<{ last_item_key: string | null; last_scan_at: number | null; last_error: string | null }>(),
+      env.DB.prepare("SELECT COUNT(DISTINCT item_key) AS tracked_items FROM marketplace_watchlist WHERE updated_at >= ?")
+        .bind(Math.floor(Date.now() / 1000) - WATCHLIST_ACTIVE_SECONDS)
+        .first<{ tracked_items: number }>(),
     ]);
     return json({
       ok: true,
@@ -667,6 +724,10 @@ async function route(request: Request, env: Env): Promise<Response> {
       tradeable_last_item_key: scan?.last_item_key ?? null,
       tradeable_last_scan: scan?.last_scan_at ?? null,
       tradeable_last_error: scan?.last_error ?? null,
+      tracked_items: watchlist?.tracked_items ?? 0,
+      priority_last_item_key: priorityScan?.last_item_key ?? null,
+      priority_last_scan: priorityScan?.last_scan_at ?? null,
+      priority_last_error: priorityScan?.last_error ?? null,
       history_interval_minutes: 15,
       retention_days: 365,
       last_capture: latest?.captured_at ?? old?.last_capture ?? null,
