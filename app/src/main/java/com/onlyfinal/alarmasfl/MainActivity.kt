@@ -615,158 +615,182 @@ class MainActivity : Activity() {
         (value * resources.displayMetrics.density).toInt()
 
     private fun buildNavigationShell(toolsRoot: LinearLayout) {
-        val rootShell = FrameLayout(this).apply {
-            setBackgroundColor(0xFF171321.toInt())
-        }
+        val rootShell = FrameLayout(this).apply { setBackgroundColor(0xFFF1E8D2.toInt()) }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFFF1E8D2.toInt())
         }
-
         val toolbar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(4), dp(14), dp(4))
-            setBackgroundColor(0xFF1B1728.toInt())
-            elevation = dp(3).toFloat()
+            setPadding(dp(12), dp(5), dp(14), dp(5))
+            setBackgroundColor(0xFF211B2A.toInt())
+            elevation = dp(4).toFloat()
         }
         val menuButton = TextView(this).apply {
             text = "☰"
-            textSize = 25f
+            textSize = 23f
             gravity = Gravity.CENTER
             setTextColor(0xFFFFD987.toInt())
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF33253A.toInt())
-                cornerRadius = dp(8).toFloat()
-                setStroke(dp(1), 0xFF9B7548.toInt())
+                setColor(0xFF382B3D.toInt()); cornerRadius = dp(11).toFloat()
+                setStroke(dp(1), 0xFF8E704D.toInt())
             }
             isClickable = true
             isFocusable = true
-            contentDescription = "Abrir menú de navegación"
+            contentDescription = "Abrir menú lateral"
         }
-        toolbar.addView(menuButton, LinearLayout.LayoutParams(dp(44), dp(42)).apply {
-            rightMargin = dp(12)
-        })
-
+        toolbar.addView(menuButton, LinearLayout.LayoutParams(dp(44), dp(42)).apply { rightMargin = dp(12) })
         val sectionTitle = TextView(this).apply {
-            text = "INICIO"
-            textSize = 15f
+            text = "INICIO"; textSize = 16f
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(0xFFFFE7B0.toInt())
-            letterSpacing = 0.12f
+            setTextColor(0xFFFFE7B0.toInt()); letterSpacing = 0.08f
         }
         toolbar.addView(sectionTitle, LinearLayout.LayoutParams(0, -2, 1f))
         toolbar.addView(TextView(this).apply {
-            text = "🌻"
-            textSize = 21f
-            gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(dp(34), dp(42)))
+            text = "🌻"; textSize = 22f; gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(36), dp(42)))
 
-        val pageHost = FrameLayout(this)
-        val toolsPage = ScrollView(this).apply {
-            setBackgroundColor(0xFFF1E8D2.toInt())
-            isFillViewport = true
-            addView(toolsRoot)
+        val groups = linkedMapOf(
+            "Inicio" to LinearLayout(this),
+            "Configuración de mercado" to LinearLayout(this),
+            "Alarmas" to LinearLayout(this),
+            "Calculadoras" to LinearLayout(this),
+            "Materiales" to LinearLayout(this),
+            "Cultivos" to LinearLayout(this),
+            "Animales" to LinearLayout(this),
+            "Depuración" to LinearLayout(this),
+            "Más módulos" to LinearLayout(this)
+        )
+        groups.values.forEach { it.orientation = LinearLayout.VERTICAL; it.setPadding(dp(16), dp(14), dp(16), dp(24)) }
+        var activeGroup = "Inicio"
+        val originalChildren = (0 until toolsRoot.childCount).map { toolsRoot.getChildAt(it) }
+        originalChildren.forEach { child ->
+            if (child is TextView) {
+                val heading = child.text?.toString().orEmpty()
+                activeGroup = when {
+                    heading.startsWith("1. MERCADO") || heading.startsWith("2. CONFIGURA") -> "Configuración de mercado"
+                    heading.startsWith("3. CONFIGURA") || heading.startsWith("4. ALARMAS") -> "Alarmas"
+                    heading.startsWith("6. CALCULADORA") -> "Calculadoras"
+                    heading.startsWith("7. MATERIALES") -> "Materiales"
+                    heading.startsWith("8. CULTIVOS") -> "Cultivos"
+                    heading.startsWith("8B. ANIMALES") -> "Animales"
+                    heading.startsWith("9. DEPURACIÓN") -> "Depuración"
+                    heading.startsWith("10. OTRAS") -> "Más módulos"
+                    else -> activeGroup
+                }
+            }
+            groups[activeGroup]?.addView(child)
+        }
+        toolsRoot.removeAllViews()
+
+        fun pageHeader(title: String, subtitle: String): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(13), dp(15), dp(13))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF355B3E.toInt()); cornerRadius = dp(16).toFloat()
+            }
+            addView(TextView(this@MainActivity).apply {
+                text = title; textSize = 21f; setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFFFF5DF.toInt())
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = subtitle; textSize = 12f; setTextColor(0xFFD9E2C9.toInt())
+                setPadding(0, dp(4), 0, 0)
+            })
+        }
+        fun scrollPage(body: LinearLayout, title: String, subtitle: String): ScrollView {
+            val page = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(12), dp(12), dp(18))
+                setBackgroundColor(0xFFF1E8D2.toInt())
+            }
+            page.addView(pageHeader(title, subtitle), LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+            page.addView(body, LinearLayout.LayoutParams(-1, -2))
+            return ScrollView(this).apply { isFillViewport = true; addView(page) }
         }
 
         val homePage = buildHomePage()
-        val marketPage = buildMarketPage()
+        val marketPage = scrollPage(groups["Configuración de mercado"]!!, "Mercado", "Configura la fuente de precios y tu widget.")
         val farmPage = buildFarmPage()
-        val pages = listOf(homePage, marketPage, farmPage, toolsPage)
-        pages.forEach { page ->
-            page.visibility = View.GONE
-            pageHost.addView(page, FrameLayout.LayoutParams(-1, -1))
-        }
-
+        val alarmPage = scrollPage(groups["Alarmas"]!!, "Alarmas", "Crea alertas y administra tus objetivos de compra y venta.")
+        val calculatorPage = scrollPage(groups["Calculadoras"]!!, "Calculadoras", "Herramientas para estimar inversiones, comisiones y beneficios.")
+        val materialPage = scrollPage(groups["Materiales"]!!, "Materiales", "Costes, herramientas y rentabilidad de recursos.")
+        val cropPage = scrollPage(groups["Cultivos"]!!, "Cultivos", "Tiempos de crecimiento y análisis de producción.")
+        val animalPage = scrollPage(groups["Animales"]!!, "Animales", "Alimentación y comparación de rentabilidad.")
+        val debugPage = scrollPage(groups["Depuración"]!!, "Depuración de cálculos", "Registro técnico de entradas, fórmulas, pasos y resultados.")
+        val morePage = scrollPage(groups["Más módulos"]!!, "Más módulos", "Secciones que se irán incorporando progresivamente.")
+        val pages = listOf(homePage, marketPage, farmPage, alarmPage, cropPage, animalPage, materialPage, calculatorPage, debugPage, morePage)
+        pages.forEach { it.visibility = View.GONE }
+        val pageHost = FrameLayout(this)
+        pages.forEach { pageHost.addView(it, FrameLayout.LayoutParams(-1, -1)) }
         content.addView(toolbar, LinearLayout.LayoutParams(-1, dp(54)))
         content.addView(pageHost, LinearLayout.LayoutParams(-1, 0, 1f))
         rootShell.addView(content, FrameLayout.LayoutParams(-1, -1))
 
-        // Menú lateral: ocupa el borde izquierdo y se abre desde el botón superior.
-        val drawerOverlay = FrameLayout(this).apply {
-            visibility = View.GONE
-            isClickable = true
-        }
-        val scrim = View(this).apply {
+        val drawerOverlay = FrameLayout(this).apply { visibility = View.GONE; isClickable = true }
+        drawerOverlay.addView(View(this).apply {
             setBackgroundColor(0x990A0810.toInt())
             setOnClickListener { drawerOverlay.visibility = View.GONE }
-        }
-        drawerOverlay.addView(scrim, FrameLayout.LayoutParams(-1, -1))
-
+        }, FrameLayout.LayoutParams(-1, -1))
         val drawer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(18), dp(12), dp(18))
-            setBackgroundColor(0xFF1B1728.toInt())
-            elevation = dp(12).toFloat()
-            // Consume clicks inside the drawer instead of closing it through the scrim.
+            setPadding(dp(14), dp(18), dp(12), dp(16))
+            setBackgroundColor(0xFF211B2A.toInt())
+            elevation = dp(14).toFloat()
             setOnClickListener { }
         }
         drawer.addView(TextView(this).apply {
-            text = "🌻  ALARMA SFL"
-            textSize = 20f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setTextColor(0xFFFFD987.toInt())
-            letterSpacing = 0.08f
+            text = "🌻  ALARMA SFL"; textSize = 20f
+            setTypeface(null, android.graphics.Typeface.BOLD); setTextColor(0xFFFFD987.toInt())
             setPadding(dp(5), dp(8), dp(5), dp(3))
         })
         drawer.addView(TextView(this).apply {
-            text = "SUNFLOWER LAND"
-            textSize = 10f
-            setTextColor(0xFFB9A17A.toInt())
-            letterSpacing = 0.18f
-            setPadding(dp(7), 0, dp(5), dp(22))
+            text = "SUNFLOWER LAND"; textSize = 10f; letterSpacing = 0.18f
+            setTextColor(0xFFB9A17A.toInt()); setPadding(dp(7), 0, dp(5), dp(18))
         })
-        val divider = View(this).apply { setBackgroundColor(0xFF8D6A43.toInt()) }
-        drawer.addView(divider, LinearLayout.LayoutParams(-1, dp(1)).apply {
-            bottomMargin = dp(14)
-        })
+        drawer.addView(View(this).apply { setBackgroundColor(0xFF806344.toInt()) },
+            LinearLayout.LayoutParams(-1, dp(1)).apply { bottomMargin = dp(12) })
 
-        val navTitles = listOf("Inicio", "Mercado", "Granja", "Herramientas")
-        val navMarks = listOf("⌂", "▤", "♧", "⚙")
-        val navButtons = navTitles.mapIndexed { index, title ->
+        val nav = listOf(
+            Triple("Inicio", "⌂", 0), Triple("Mercado", "▤", 1), Triple("Granja", "♧", 2),
+            Triple("Alarmas", "◷", 3), Triple("Cultivos", "♣", 4), Triple("Animales", "🐾", 5),
+            Triple("Materiales", "◇", 6), Triple("Calculadoras", "％", 7),
+            Triple("Depuración", "⌕", 8), Triple("Más módulos", "＋", 9)
+        )
+        val navButtons = nav.map { (title, mark, index) ->
             val button = TextView(this).apply {
-                text = navMarks[index] + "     " + title
-                textSize = 15f
+                text = "$mark     $title"; textSize = 14f
                 setTypeface(null, android.graphics.Typeface.BOLD)
-                setTextColor(0xFFFFE9BD.toInt())
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(14), 0, dp(10), 0)
-                isClickable = true
-                isFocusable = true
+                setTextColor(0xFFFFE9BD.toInt()); gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(14), 0, dp(10), 0); isClickable = true; isFocusable = true
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(0xFF302337.toInt())
-                    cornerRadius = dp(7).toFloat()
-                    setStroke(dp(1), 0xFF5B493F.toInt())
+                    setColor(0xFF30283A.toInt()); cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), 0xFF51443F.toInt())
                 }
             }
-            drawer.addView(button, LinearLayout.LayoutParams(-1, dp(50)).apply {
-                bottomMargin = dp(8)
-            })
+            drawer.addView(button, LinearLayout.LayoutParams(-1, dp(46)).apply { bottomMargin = dp(6) })
             button.setOnClickListener { switchTab?.invoke(index) }
             button
         }
         drawer.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
         drawer.addView(TextView(this).apply {
-            text = "Menú de navegación"
-            textSize = 10f
-            setTextColor(0xFF95836C.toInt())
+            text = "Navegación"; textSize = 10f; setTextColor(0xFF95836C.toInt())
             setPadding(dp(7), dp(8), dp(7), 0)
         })
-
         drawerOverlay.addView(drawer, FrameLayout.LayoutParams(dp(286), -1, Gravity.START))
         rootShell.addView(drawerOverlay, FrameLayout.LayoutParams(-1, -1))
+        menuButton.setOnClickListener { drawerOverlay.visibility = if (drawerOverlay.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
 
         switchTab = { index ->
-            pages.forEachIndexed { pageIndex, page ->
-                page.visibility = if (pageIndex == index) View.VISIBLE else View.GONE
-            }
-            sectionTitle.text = navTitles.getOrElse(index) { "INICIO" }.uppercase(java.util.Locale.ROOT)
+            pages.forEachIndexed { pageIndex, page -> page.visibility = if (pageIndex == index) View.VISIBLE else View.GONE }
+            sectionTitle.text = nav.getOrNull(index)?.first?.uppercase(java.util.Locale.ROOT) ?: "INICIO"
             navButtons.forEachIndexed { buttonIndex, button ->
                 val selected = buttonIndex == index
                 button.background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(if (selected) 0xFF63432F.toInt() else 0xFF302337.toInt())
-                    cornerRadius = dp(7).toFloat()
-                    setStroke(dp(1), if (selected) 0xFFD5A85F.toInt() else 0xFF5B493F.toInt())
+                    setColor(if (selected) 0xFF65472F.toInt() else 0xFF30283A.toInt())
+                    cornerRadius = dp(10).toFloat()
+                    setStroke(dp(1), if (selected) 0xFFD5A85F.toInt() else 0xFF51443F.toInt())
                 }
                 button.setTextColor(if (selected) 0xFFFFD987.toInt() else 0xFFFFE9BD.toInt())
             }
@@ -776,26 +800,19 @@ class MainActivity : Activity() {
                 refreshMarketplaceCatalogIfNeeded()
                 val now = System.currentTimeMillis()
                 val lastPrices = prefs.getLong("updated", 0L)
-                if (currentMarket() == "p2p" &&
-                    now - marketPriceRefreshRequestedAt >= 5 * 60 * 1000L &&
-                    now - lastPrices >= 3 * 60 * 1000L) {
+                if (currentMarket() == "p2p" && now - marketPriceRefreshRequestedAt >= 5 * 60 * 1000L &&
+                    now - lastPrices >= 5 * 60 * 1000L) {
                     marketPriceRefreshRequestedAt = now
                     SflWork.refreshNow(this)
                 }
             }
-            if (index == 2) refreshFarmSummary()
+            if (index == 3) refreshAlarmList()
+            if (index == 4) refreshCropGrowthSummary()
+            if (index == 6) refreshMaterialProfitSummary()
+            if (index == 8) updateCalculationAuditStatus()
         }
-
-        menuButton.setOnClickListener {
-            drawerOverlay.visibility = if (drawerOverlay.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-        }
-
-        window.statusBarColor = 0xFF171321.toInt()
-        window.navigationBarColor = 0xFF171321.toInt()
-        setContentView(rootShell)
         switchTab?.invoke(0)
-        refreshMarketItems()
-        refreshFarmSummary()
+        setContentView(rootShell)
     }
 
     private fun screenLabel(text: String, size: Float = 14f, color: Int = 0xFF334638.toInt(), bold: Boolean = false): TextView =
