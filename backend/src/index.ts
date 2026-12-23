@@ -445,8 +445,19 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
   const minute = new Date(capturedAt * 1000).getUTCMinutes();
   const historySaved = minute % 15 >= 10;
   if (historySaved) {
-    const statements = report.items
-      .filter((item) => item.referencePrice !== null)
+    // Detailed time-series history is only useful for items explicitly watched
+    // by the user. Keep the two default widget crops for backward compatibility.
+    // Writing every catalogue item every 15 minutes exhausted the D1 free quota.
+    const activeWatchlist = await env.DB.prepare(
+      "SELECT DISTINCT item_key FROM marketplace_watchlist WHERE updated_at >= ?"
+    ).bind(capturedAt - WATCHLIST_ACTIVE_SECONDS)
+      .all<{ item_key: string }>();
+    const historyKeys = new Set((activeWatchlist.results || []).map((item) => item.item_key));
+    const historyItems = report.items.filter((item) =>
+      item.referencePrice !== null &&
+      (historyKeys.has(item.key) || item.name.toLowerCase() === "pepper" || item.name.toLowerCase() === "blueberry")
+    );
+    const statements = historyItems
       .map((item) => env.DB.prepare(
         "INSERT INTO marketplace_history (item_key, item_name, sample_bucket, captured_at, floor, latest, best_offer, low, high, volume, trades, quantity, listing_count, offer_count, reference_price) " +
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) " +
