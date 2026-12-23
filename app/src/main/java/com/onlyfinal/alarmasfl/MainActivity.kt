@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var errorLabel: TextView
     private var crops: List<String> = listOf("Pepper", "Blueberry")
     private var updatingMarket = false
+    private var marketRenderedUpdatedAt = 0L
     private lateinit var marketList: ListView
     private lateinit var marketEmptyView: TextView
     private lateinit var marketSearch: EditText
@@ -1950,6 +1951,7 @@ class MainActivity : Activity() {
             "No hay objetos en esta categoría con ese filtro. Los NFT se cargan desde el catálogo local."
         else "No hay objetos en esta categoría con ese filtro."
         marketList.adapter = adapter
+        marketRenderedUpdatedAt = prefs.getLong("updated", 0L)
         if (selectedSectionIndex == 6) refreshMaterialProfitSummary()
         if (selectedSectionIndex == 4) refreshCropGrowthSummary()
     }
@@ -3174,8 +3176,11 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         loadCrops()
         refreshAlarmList()
 
-        if (selectedSectionIndex == 1 || selectedSectionIndex == 10) refreshMarketItems()
-        refreshFarmSummary()
+        if (selectedSectionIndex == 1 || selectedSectionIndex == 10) {
+            val latestUpdate = prefs.getLong("updated", 0L)
+            if (latestUpdate > marketRenderedUpdatedAt) refreshMarketItems()
+        }
+        if (selectedSectionIndex == 0 || selectedSectionIndex == 2) refreshFarmSummary()
         if (selectedSectionIndex == 6) refreshMaterialProfitSummary()
         if (selectedSectionIndex == 4) refreshCropGrowthSummary()
         if (selectedSectionIndex == 5) renderAnimalProgressionTable()
