@@ -81,16 +81,19 @@ object OfficialSflAssets {
         return "https://sunflower-land.com/game-assets/crops/$slug/crop.png"
     }
 
-    /** Official resource sprites for wood, stone and mined resources. */
-    fun resourceImageUrl(name: String): String? = when (normalize(name)) {
-        "wood", "madera" -> "https://sunflower-land.com/game-assets/resources/wood.png"
-        "stone", "piedra" -> "https://sunflower-land.com/game-assets/resources/stone_small.png"
-        "iron", "hierro" -> "https://sunflower-land.com/game-assets/resources/iron_small.png"
-        "gold", "oro" -> "https://sunflower-land.com/game-assets/resources/gold_small.png"
-        "crimstone" -> "https://sunflower-land.com/game-assets/resources/rare_mine.png"
-        "sunstone" -> "https://sunflower-land.com/game-assets/resources/diamond.png"
-        "oil", "petroleo" -> "https://sunflower-land.com/game-assets/resources/oil.png"
-        else -> null
+    /** Official ERC-1155 resource icons from the game's bundled catalogue IDs. */
+    fun resourceImageUrl(name: String): String? {
+        val id = when (normalize(name)) {
+            "wood", "madera" -> 601
+            "stone", "piedra" -> 602
+            "iron", "hierro" -> 603
+            "gold", "oro" -> 604
+            "crimstone" -> 636
+            "sunstone" -> 638
+            "oil", "petroleo" -> 639
+            else -> return null
+        }
+        return "https://sunflower-land.com/play/erc1155/images/$id.webp"
     }
 
     /** Official animal artwork. Preserve the full image bounds when displaying it. */
