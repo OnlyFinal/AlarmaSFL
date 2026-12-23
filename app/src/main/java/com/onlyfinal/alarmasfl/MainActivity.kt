@@ -311,6 +311,65 @@ class MainActivity : Activity() {
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
         root.addView(minimumSellResult)
+        root.addView(Button(this).apply {
+            text = "VER CÁLCULO EXACTO"
+            setOnClickListener {
+                val investment = investmentInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
+                val buyUnit = buyUnitInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
+                val sellUnit = sellUnitInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
+                val fee = currentFarmSaleFee()
+                val details = StringBuilder()
+                details.append("MODO DE REVISIÓN · COMPRA Y REVENTA\n\n")
+                if (fee == null) {
+                    details.append("No se puede sustituir la comisión porque todavía no hay una granja cargada con isla identificada.\n\n")
+                    details.append("Fórmula de comisión: tasa base de la isla; si hay VIP se multiplica por 0.5; si el Trading Shrine está activo se restan 0.025 (2.5 puntos porcentuales).")
+                } else {
+                    details.append(commissionAuditDetails(fee)).append("\n\n")
+                    details.append("Factor neto = 1 − comisión = ")
+                        .append("1 − ").append(calcFmt(fee.rate)).append(" = ")
+                        .append(calcFmt(1.0 - fee.rate)).append("\n\n")
+                }
+                if (investment == null || buyUnit == null || investment <= 0.0 || buyUnit <= 0.0) {
+                    details.append("Faltan datos válidos para sustituir la fórmula.\n")
+                    details.append("Introduce inversión total y precio de compra por unidad.")
+                } else if (fee != null) {
+                    val netFactor = 1.0 - fee.rate
+                    val quantity = investment / buyUnit
+                    val minimumSell = buyUnit / netFactor
+                    details.append("1) Cantidad comprada = inversión ÷ precio de compra\n")
+                    details.append(calcFmt(investment)).append(" ÷ ").append(calcFmt(buyUnit))
+                        .append(" = ").append(calcFmt(quantity)).append(" unidades\n\n")
+                    details.append("2) Precio mínimo de venta = precio de compra ÷ (1 − comisión)\n")
+                    details.append(calcFmt(buyUnit)).append(" ÷ ").append(calcFmt(netFactor))
+                        .append(" = ").append(calcFmt(minimumSell)).append(" FLOWER/unidad\n\n")
+                    if (sellUnit == null || sellUnit <= 0.0) {
+                        details.append("No se introdujo precio de venta. Por eso solo se calcula la cantidad comprable y el precio mínimo para no perder.")
+                    } else {
+                        val grossRevenue = quantity * sellUnit
+                        val netRevenue = grossRevenue * netFactor
+                        val profit = netRevenue - investment
+                        val roi = profit / investment * 100.0
+                        details.append("3) Venta bruta = cantidad × precio de venta\n")
+                        details.append(calcFmt(quantity)).append(" × ").append(calcFmt(sellUnit))
+                            .append(" = ").append(calcFmt(grossRevenue)).append(" FLOWER\n\n")
+                        details.append("4) Venta neta = venta bruta × (1 − comisión)\n")
+                        details.append(calcFmt(grossRevenue)).append(" × ").append(calcFmt(netFactor))
+                            .append(" = ").append(calcFmt(netRevenue)).append(" FLOWER\n\n")
+                        details.append("5) Ganancia = venta neta − inversión\n")
+                        details.append(calcFmt(netRevenue)).append(" − ").append(calcFmt(investment))
+                            .append(" = ").append(calcFmt(profit)).append(" FLOWER\n\n")
+                        details.append("6) ROI = ganancia ÷ inversión × 100\n")
+                        details.append(calcFmt(profit)).append(" ÷ ").append(calcFmt(investment))
+                            .append(" × 100 = ").append("%.4f".format(java.util.Locale.US, roi)).append("%")
+                    }
+                }
+                android.app.AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Desglose matemático")
+                    .setMessage(details.toString())
+                    .setPositiveButton("Cerrar", null)
+                    .show()
+            }
+        })
         val calculate = {
             val investment = investmentInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
             val buyUnit = buyUnitInput.text.toString().trim().replace(',', '.').toDoubleOrNull()
@@ -359,11 +418,21 @@ class MainActivity : Activity() {
         sellUnitInput.addTextChangedListener(calculatorWatcher)
         calculate()
 
-        root.addView(heading("7. BASE DE RENTABILIDAD DE MATERIALES"))
+        root.addView(heading("7. MATERIALES · BASE DE RENTABILIDAD"))
         root.addView(label(
-            "La comisión se calcula según la isla, el VIP y los beneficios activos de la granja cargada. Se aplica a todas las ventas de esa granja. Con inversión se descuentan por separado los recursos de las herramientas valorados a P2P y las Coins de recolección; sin inversión solo cuenta el tiempo, pero sí se aplica la comisión.",
+            "Esta sección reúne precios, tiempos y costes de las herramientas. El cálculo final de ganancias se activará cuando estén validadas las cantidades exactas que entrega cada uso. La comisión P2P sí se calcula con la granja cargada.",
             11f, 0xFF71806B.toInt()
         ))
+        val auditModeToggle = CheckBox(this).apply {
+            text = "MODO DE REVISIÓN: mostrar fórmulas y pasos matemáticos"
+            isChecked = prefs.getBoolean("calculation_audit_mode", true)
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean("calculation_audit_mode", checked).apply()
+                refreshMaterialProfitSummary()
+                refreshCropGrowthSummary()
+            }
+        }
+        root.addView(auditModeToggle)
         val includeMaterialP2pCosts = CheckBox(this).apply {
             text = "Incluir coste P2P de los recursos de las herramientas"
             isChecked = prefs.getBoolean("material_include_p2p_costs", true)
@@ -391,6 +460,33 @@ class MainActivity : Activity() {
         cropGrowthSummary = label("", 12f, 0xFF334638.toInt())
         root.addView(cropGrowthSummary)
         refreshCropGrowthSummary()
+
+        root.addView(heading("9. OTRAS HERRAMIENTAS · COMING SOON"))
+        val comingSoonItems = listOf(
+            "ANIMALES Y PRODUCCIÓN" to "Coming soon · Gallinas y otros animales, alimentos, ciclos, huevos, plumas y rentabilidad.",
+            "ARTESANÍA Y RECETAS" to "Coming soon · Coste P2P de ingredientes, cantidades producidas y margen real de fabricación.",
+            "RENTABILIDAD DE NFT" to "Coming soon · Coste de adquisición, precio P2P de venta, comisión y resultado por objeto.",
+            "BONIFICACIONES Y OPTIMIZACIÓN" to "Coming soon · Comparación de VIP, buffs, edificios, santuarios y efectos sobre la producción."
+        )
+        comingSoonItems.forEach { (title, description) ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(13, 10, 13, 10)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFFE8DDC5.toInt())
+                    cornerRadius = 12f
+                    setStroke(1, 0xFFC9B997.toInt())
+                }
+            }
+            card.addView(label(title, 13f, 0xFF334638.toInt()).apply {
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, 2, 0, 3)
+            })
+            card.addView(label(description, 11f, 0xFF71806B.toInt()).apply {
+                setPadding(0, 0, 0, 2)
+            })
+            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+        }
 
         root.addView(heading("4. ALARMAS CONFIGURADAS"))
         alarmList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -1988,6 +2084,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         if (!::materialProfitSummary.isInitialized) return
         val includeP2pCosts = prefs.getBoolean("material_include_p2p_costs", true)
         val includeCoinCosts = prefs.getBoolean("material_include_tool_coins", true)
+        val auditMode = prefs.getBoolean("calculation_audit_mode", true)
         val fee = currentFarmSaleFee()
         fun p2pPrice(name: String): Double? = findMaterialMarketItem(name)?.let { marketPriceFor(it) }
         fun recipeCost(toolName: String): Pair<Double?, String> {
@@ -2024,6 +2121,26 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                 append("\nCoins por herramienta: ")
                 append(if (includeCoinCosts) "${ref.toolCoinCost} Coins" else "excluido")
                 append("\n1 herramienta = 1 uso. El coste de receta se calcula con precios P2P actuales; las Coins se muestran aparte.")
+                if (auditMode) {
+                    append("\n\n[MODO DE REVISIÓN · ").append(ref.name.uppercase(java.util.Locale.ROOT)).append("]")
+                    append("\nPrecio P2P usado: ").append(currentPrice?.let { calcFmt(it) + " FLOWER" } ?: "sin dato en API")
+                    if (fee != null) {
+                        append("\n").append(commissionAuditDetails(fee))
+                        if (currentPrice != null) {
+                            append("\nPrecio neto = precio P2P × (1 − comisión)")
+                            append("\n").append(calcFmt(currentPrice)).append(" × (1 − ")
+                                .append(calcFmt(fee.rate)).append(") = ").append(calcFmt(currentPrice * (1.0 - fee.rate))).append(" FLOWER/unidad")
+                        }
+                    } else {
+                        append("\nComisión: pendiente; falta cargar una granja con isla identificada.")
+                    }
+                    append("\nCoste de receta = suma de (cantidad de cada material × precio P2P actual).")
+                    append("\nDesglose de receta: ").append(recipeDescription)
+                    append("\nTotal de receta por herramienta: ").append(recipeTotal?.let { calcFmt(it) + " FLOWER" } ?: "no calculable: falta algún precio P2P")
+                    append("\nCoste de herramienta: ").append(ref.toolCoinCost).append(" Coins; se mantiene separado de FLOWER y no se convierte.")
+                    append("\nLos checks solo muestran u ocultan estos costes; aún no alteran una ganancia final.")
+                    append("\nRentabilidad por uso/hora/24 h: PENDIENTE. Falta confirmar la cantidad exacta recolectada por cada uso para no inventar producción.")
+                }
             }
         } + "\n\nHERRAMIENTAS Y STOCK\n" + toolReferences.joinToString("\n") { tool ->
             "${tool.name}: ${tool.coinCost} Coins · Materiales: ${tool.extraMaterials} · Stock: ${tool.stock} · Reposición diaria: ${if (tool.dailyRestock > 0) "+${tool.dailyRestock}" else "ninguna"} · Recolecta: ${tool.gathers} · 1 uso"
@@ -2033,16 +2150,40 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
     private fun refreshCropGrowthSummary() {
         if (!::cropGrowthSummary.isInitialized) return
         val fee = currentFarmSaleFee()
+        val auditMode = prefs.getBoolean("calculation_audit_mode", true)
         cropGrowthSummary.text = cropGrowthReferences.joinToString("\n") { crop ->
             val price = findMaterialMarketItem(crop.name)?.let { marketPriceFor(it) }
             val net = if (price != null && fee != null) price * (1.0 - fee.rate) else null
+            val secondsPerDay = 24.0 * 60.0 * 60.0
+            val harvestEquivalent = secondsPerDay / crop.timeSeconds.toDouble()
+            val completeHarvests = kotlin.math.floor(harvestEquivalent).toInt()
             buildString {
                 append(crop.tier).append(" · ").append(crop.name).append(" — ").append(formatDurationMs(crop.timeSeconds * 1000.0))
                 append(" · ").append(crop.availability)
                 if (price != null) append(" · P2P ").append(calcFmt(price))
                 if (net != null) append(" · neto ").append(calcFmt(net))
+                if (auditMode) {
+                    append("\n[MODO DE REVISIÓN]")
+                    append("\nCosechas completas en una ventana inicial de 24 h = floor(86 400 ÷ tiempo de crecimiento)")
+                    append("\nfloor(86 400 ÷ ").append(crop.timeSeconds).append(") = ").append(completeHarvests)
+                    append("\nRitmo medio de ciclo continuo = 86 400 ÷ ").append(crop.timeSeconds)
+                        .append(" = ").append(calcFmt(harvestEquivalent)).append(" cosechas equivalentes/24 h")
+                    if (price != null) {
+                        append("\nPrecio neto unitario = precio P2P × (1 − comisión)")
+                        if (fee != null) {
+                            append("\n").append(calcFmt(price)).append(" × (1 − ").append(calcFmt(fee.rate))
+                                .append(") = ").append(calcFmt(net ?: 0.0)).append(" FLOWER")
+                        } else {
+                            append("\nNo se sustituye la comisión: falta cargar una granja.")
+                        }
+                    } else {
+                        append("\nPrecio P2P: no disponible en el catálogo/API actual.")
+                    }
+                    append("\nFórmula objetivo de beneficio/24 h = (cosechas equivalentes × unidades por cosecha × precio neto) − (cosechas equivalentes × coste de siembra por cosecha).")
+                    append("\nBeneficio final: PENDIENTE. No se inventa la cantidad cosechada por parcela ni el coste de siembra si la API/catálogo no los aporta.")
+                }
             }
-        } + "\n\nLos precios P2P se actualizan desde la API. El neto aplica la comisión de la granja; el beneficio total requiere cantidad cosechada y coste de adquisición por cultivo."
+        } + "\n\nLos precios P2P vienen de la API/catálogo. El neto aplica la comisión de la granja. En revisión se muestran tanto las cosechas completas de la primera ventana de 24 h como el promedio matemático de un ciclo continuo.
     }
 
     private fun findMaterialMarketItem(name: String): MarketplaceItem? {
@@ -2173,6 +2314,30 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         val vipActive: Boolean,
         val tradingShrineActive: Boolean
     )
+
+    private fun commissionAuditDetails(fee: FarmSaleFee): String {
+        val baseRate = when (fee.island.lowercase(java.util.Locale.ROOT)) {
+            "basic" -> 1.0
+            "spring" -> 0.55
+            "desert" -> 0.25
+            "volcano", "swamp", "spooky", "crystal", "galaxy", "marble" -> 0.15
+            else -> fee.rate
+        }
+        val afterVip = if (fee.vipActive) baseRate * 0.5 else baseRate
+        val shrineReduction = if (fee.tradingShrineActive) 0.025 else 0.0
+        val calculated = (afterVip - shrineReduction).coerceAtLeast(0.0)
+        return buildString {
+            append("CÁLCULO DE COMISIÓN P2P\n")
+            append("Isla: ").append(fee.island).append("\n")
+            append("1) Tasa base de la isla = ").append(calcFmt(baseRate * 100.0)).append("%\n")
+            append("2) VIP: ").append(if (fee.vipActive) "activo → tasa base × 0.5 = \${calcFmt(afterVip * 100.0)}%" else "inactivo → se conserva \${calcFmt(afterVip * 100.0)}%").append("\n")
+            append("3) Trading Shrine: ").append(if (fee.tradingShrineActive) "activo → restar 2.5 puntos porcentuales" else "inactivo → restar 0").append("\n")
+            append("Comisión final = max(0, tasa tras VIP − reducción Shrine)\n")
+            append(calcFmt(afterVip * 100.0)).append("% − ").append(calcFmt(shrineReduction * 100.0))
+                .append("% = ").append(calcFmt(calculated * 100.0)).append("%")
+            append("\nComisión utilizada por el programa: ").append(calcFmt(fee.rate * 100.0)).append("%")
+        }
+    }
 
     private fun hasActiveTradingShrine(farm: org.json.JSONObject, now: Long): Boolean {
         val interior = farm.optJSONObject("interior")
