@@ -1002,8 +1002,7 @@ class MainActivity : Activity() {
                 val message = buildString {
                     append("Categoría: ").append(item.category.title).append("\\n")
                     append("Clave: ").append(item.key).append("\\n")
-                    append("Floor: ").append(marketPriceFor(item)?.let { fmt(it) + " FLOWER" } ?: "No disponible")
-                    item.latest?.let { append("\\nÚltima venta: ").append(fmt(it)).append(" FLOWER") }
+                    append("Última venta completada verificada: ").append(marketPriceFor(item)?.let { fmt(it) + " FLOWER" } ?: "No disponible")
                     append("\\n\\n")
                     append(if (tracked) "Este objeto está en tu seguimiento prioritario." else "Puedes añadirlo al seguimiento prioritario.")
                 }
@@ -1073,9 +1072,13 @@ class MainActivity : Activity() {
 
     private fun marketPriceFor(item: MarketplaceItem): Double? {
         // Calculator and alert prices must be based on verified completed sales.
-        // Never fall back to order-book floor or best offer.
-        val stored = prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
-            ?: prefs.getString(SflData.priceKey("p2p", item.key), null)?.toDoubleOrNull()
+        // Ignore preferences written by older floor-based versions.
+        val latestMetricActive = prefs.getString("p2p_reference_metric", "") ==
+            "latest completed sale in FLOWER"
+        val stored = if (latestMetricActive) {
+            prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
+                ?: prefs.getString(SflData.priceKey("p2p", item.key), null)?.toDoubleOrNull()
+        } else null
         return stored?.takeIf { it > 0.0 } ?: item.latest?.takeIf { it > 0.0 }
     }
 
@@ -1243,7 +1246,7 @@ class MainActivity : Activity() {
                 )
                 val tracked = watchedKeys.contains(item.key)
                 title.text = (if (tracked) "★ " else "") + item.name
-                val priceText = marketPriceFor(item)?.let { "Floor: " + fmt(it) + " FLOWER" } ?: "Precio no disponible"
+                val priceText = marketPriceFor(item)?.let { "Última venta: " + fmt(it) + " FLOWER" } ?: "Última venta no disponible"
                 metrics.text = if (tracked) "★ Seguimiento prioritario  ·  " + priceText else priceText
                 meta.text = item.category.title + (if (item.isSeasonal) "  ·  Cave Dwellers" else "") + "  ·  " + item.key
                 return card
