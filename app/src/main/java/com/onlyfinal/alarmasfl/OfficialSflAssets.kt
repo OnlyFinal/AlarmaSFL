@@ -48,7 +48,7 @@ object OfficialSflAssets {
     // Keep only two or three network decodes active at once on low-memory phones.
     private val imageExecutor = ThreadPoolExecutor(
         2, 3, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(32),
-        ThreadPoolExecutor.DiscardOldestPolicy()
+        ThreadPoolExecutor.AbortPolicy()
     )
 
     // Small decoded-image cache keeps scrolling and page changes from decoding the
@@ -381,7 +381,11 @@ object OfficialSflAssets {
                 }
             }
         } catch (_: java.util.concurrent.RejectedExecutionException) {
-            pendingImageTargets.remove(imageUrl)
+            pendingImageTargets.remove(imageUrl)?.forEach { reference ->
+                reference.get()?.let { imageView ->
+                    if (imageView.tag == imageUrl) imageView.tag = null
+                }
+            }
             // The queue is bounded; a later bind can retry the request.
         }
     }
