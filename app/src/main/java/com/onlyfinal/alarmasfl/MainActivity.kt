@@ -6,10 +6,6 @@ import android.os.Build
 import android.os.Bundle
 import android.content.Context
 import android.text.InputType
-import android.graphics.BitmapFactory
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
-import android.util.Base64
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -53,54 +49,15 @@ class MainActivity : Activity() {
     private var switchTab: ((Int) -> Unit)? = null
     private lateinit var animalProfitabilityContainer: LinearLayout
     private var selectedAnimalIndex = 0
-    private lateinit var cropCardsContainer: LinearLayout
-    private val cropIconData: org.json.JSONObject by lazy {
-        try { org.json.JSONObject(assets.open("crop_icons.json").bufferedReader().use { it.readText() }) }
-        catch (_: Exception) { org.json.JSONObject() }
-    }
-    private val cropIconCache = mutableMapOf<String, Drawable?>()
-
-    private fun cropIcon(name: String): Drawable? {
-        val key = java.text.Normalizer.normalize(
-            name.lowercase(java.util.Locale.ROOT),
-            java.text.Normalizer.Form.NFD
-        ).replace(Regex("\\p{M}+"), "").replace(Regex("[^a-z0-9]"), "")
-        if (cropIconCache.containsKey(key)) return cropIconCache[key]
-        val aliases = mapOf(
-            "beet" to "beetroot",
-            "sunflowerseed" to "sunflower",
-            "blueberries" to "blueberry",
-            "darkblueberries" to "darkblueberry",
-            "redpepper" to "pepper",
-            "buffroot" to "ruffroot",
-            "greenbeetle" to "beetlegreen",
-            "bluebeetle" to "beetleblue",
-            "pinkbeetle" to "beetlepink",
-            "amberbeetle" to "beetleamber",
-            "capsulebait" to "baitcapsule",
-            "umbrellabait" to "baitumbrella",
-            "crimsonbaitfish" to "baitcrimson",
-            "sunflorianemblem" to "sunflorianemblem",
-            "bumpkinemblem" to "bumpkinemblem"
-        )
-        val assetKey = aliases[key] ?: key
-        val encoded = cropIconData.optString(assetKey)
-        if (encoded.isBlank()) {
-            cropIconCache[key] = null
-            return null
-        }
-        val drawable = try {
-            val bytes = Base64.decode(encoded, Base64.DEFAULT)
-            val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            BitmapDrawable(resources, bitmap).apply {
-                val size = (30 * resources.displayMetrics.density).toInt()
-                setBounds(0, 0, size, size)
-                paint.isFilterBitmap = false
-            }
-        } catch (_: Exception) { null }
-        cropIconCache[key] = drawable
-        return drawable
-    }
+    private lateinit var cropTableContainer: LinearLayout
+    private lateinit var materialTableContainer: LinearLayout
+    private data class SortableTableRow(val cells: List<String>, val sortValues: List<Double?>)
+    private var materialTableSortColumn = 8
+    private var materialTableDescending = true
+    private var cropTableSortColumn = 5
+    private var cropTableDescending = true
+    private var animalTableSortColumn = 11
+    private var animalTableDescending = true
 
     private val periodLabels = listOf("1 hora", "6 horas", "24 horas", "7 días")
     private val periodKeys = listOf("1h", "6h", "24h", "7d")
@@ -488,8 +445,21 @@ class MainActivity : Activity() {
         }
         root.addView(includeMaterialP2pCosts)
         root.addView(includeMaterialCoinCosts)
-        materialProfitSummary = label("", 12f, 0xFF334638.toInt()).apply { styleReportPanel(this) }
+        materialProfitSummary = label("", 12f, 0xFF334638.toInt()).apply {
+            styleReportPanel(this)
+            visibility = View.GONE
+        }
         root.addView(materialProfitSummary)
+        materialTableContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(materialTableContainer)
+        root.addView(Button(this).apply {
+            text = "VER DESGLOSE MATEMÁTICO DE MATERIALES"
+            setOnClickListener {
+                val expanded = materialProfitSummary.visibility != View.VISIBLE
+                materialProfitSummary.visibility = if (expanded) View.VISIBLE else View.GONE
+                text = if (expanded) "OCULTAR DESGLOSE DE MATERIALES" else "VER DESGLOSE MATEMÁTICO DE MATERIALES"
+            }
+        })
         root.addView(Button(this).apply {
             text = "REGISTRAR AUDITORÍA DE MATERIALES"
             setOnClickListener { saveMaterialAuditSnapshot() }
@@ -497,9 +467,9 @@ class MainActivity : Activity() {
         refreshMaterialProfitSummary()
 
         root.addView(heading("8. CULTIVOS Y TIEMPOS BASE"))
-        root.addView(label("Comparación por cultivo con tiempos y datos P2P disponibles. La ganancia total se mantiene pendiente cuando faltan costes o unidades validadas.", 13f, 0xFF71806B.toInt()))
-        cropCardsContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(cropCardsContainer)
+        root.addView(label("Toca cualquier encabezado para ordenar. La ganancia de 24 h solo aparece cuando hay rendimiento por parcela y coste de semilla validados.", 13f, 0xFF71806B.toInt()))
+        cropTableContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(cropTableContainer)
         cropGrowthSummary = label("", 12f, 0xFF334638.toInt()).apply {
             styleReportPanel(this)
             visibility = View.GONE
@@ -522,7 +492,7 @@ class MainActivity : Activity() {
         root.addView(heading("8B. ANIMALES · COMIDA Y RENTABILIDAD"))
         animalProfitabilityContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(animalProfitabilityContainer)
-        renderAnimalProfitabilityCards()
+        renderAnimalProgressionTable()
         root.addView(Button(this).apply {
             text = "VER REFERENCIA COMPLETA Y DESGLOSE"
             setOnClickListener { AnimalProfitability.showBestFoodDialog(this@MainActivity) }
