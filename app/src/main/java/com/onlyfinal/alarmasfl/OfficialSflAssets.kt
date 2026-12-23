@@ -59,6 +59,30 @@ object OfficialSflAssets {
         .replace("’", "")
         .replace(Regex("[^a-z0-9]"), "")
 
+    /** Official, uncropped game artwork for crop icons. */
+    fun cropImageUrl(name: String): String? {
+        val slug = when (normalize(name)) {
+            "crystalleaf" -> "crystal-leaf"
+            "darkblueberry" -> "dark-blueberry"
+            "redpepper" -> "red-pepper"
+            else -> normalize(name)
+        }.takeIf { it.isNotBlank() } ?: return null
+        return "https://sunflower-land.com/game-assets/crops/$slug/crop.png"
+    }
+
+    /** Official animal artwork. Preserve the full image bounds when displaying it. */
+    fun animalImageUrl(name: String): String? = when (normalize(name)) {
+        "chicken", "hen", "gallina" ->
+            "https://sunflower-land.com/game-assets/resources/animals/chicken.png"
+        "cow", "vaca" ->
+            "https://sunflower-land.com/game-assets/resources/animals/cow.png"
+        "sheep", "oveja" ->
+            "https://sunflower-land.com/game-assets/resources/animals/sheep.png"
+        "pig", "cerdo" ->
+            "https://sunflower-land.com/game-assets/animals/pigs/idle.webp"
+        else -> null
+    }
+
     private fun catalog(context: Context): JSONObject {
         cachedCatalog?.let { return it }
         synchronized(this) {
