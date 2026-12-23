@@ -264,7 +264,7 @@ object MarketplaceCatalog {
                 floor = item.numberOrNull("floor"),
                 bestOffer = item.numberOrNull("bestOffer"),
                 latest = item.numberOrNull("latest"),
-                referencePrice = item.numberOrNull("referencePrice") ?: item.numberOrNull("floor"),
+                referencePrice = item.numberOrNull("referencePrice") ?: item.numberOrNull("latest"),
                 category = category,
                 imageUrl = (item.optString("imageUrl").ifBlank { item.optString("image") }).trim()
                     .takeIf { it.startsWith("https://") || it.startsWith("http://") },
