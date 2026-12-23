@@ -37,12 +37,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Verify Worker; tolerate the D1 free-tier daily lock until reset
+      - name: Verify Worker; tolerate the D1 free-tier daily row quota until reset
         run: |
           health="$(curl --silent --show-error --max-time 15 -w '\nHTTP_STATUS:%{http_code}' https://alarmasfl.finalshadovv.workers.dev/v1/health || true)"
           printf '%s\n' "$health"
           if echo "$health" | grep -q "exceeded D1's free tier daily row"; then
-            echo "::notice::D1's free daily write quota is exhausted. Worker deployed; endpoint checks resume after 00:00 UTC."
+            echo "::notice::D1's free daily row read/write quota is exhausted. Worker deployed; endpoint checks resume after 00:00 UTC."
             exit 0
           fi
           health_body="${health%HTTP_STATUS:*}"
@@ -51,7 +51,7 @@ jobs:
           current="$(curl --silent --show-error --max-time 20 -w '\nHTTP_STATUS:%{http_code}' https://alarmasfl.finalshadovv.workers.dev/v1/prices/current || true)"
           printf '%s\n' "$current"
           if echo "$current" | grep -q "exceeded D1's free tier daily row"; then
-            echo "::notice::D1's free daily write quota is exhausted. Price checks resume after 00:00 UTC."
+            echo "::notice::D1's free daily row read/write quota is exhausted. Price checks resume after 00:00 UTC."
             exit 0
           fi
           current_body="${current%HTTP_STATUS:*}"
