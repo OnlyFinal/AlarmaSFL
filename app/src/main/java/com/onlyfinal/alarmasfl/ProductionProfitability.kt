@@ -79,7 +79,9 @@ object ProductionProfitability {
     }
 
     private fun marketPrice(context:Context,name:String):Double? {
-        val candidates=MarketplaceCatalog.fromOfficialResources(context)+MarketplaceCatalog.read(context)
+        val prefs=context.getSharedPreferences(SflData.PREFS,Context.MODE_PRIVATE)
+        val remote=MarketplaceCatalog.read(context,prefs.getString("marketplace_catalog","[]") ?: "[]",MarketplaceCatalog.tradeResourceNames(context))
+        val candidates=MarketplaceCatalog.fromOfficialResources(context)+remote
         val aliases=if(name=="Wood") listOf("Wood","Madera") else listOf(name)
         return candidates.firstOrNull { item -> aliases.any { item.name.equals(it,true) } }?.latest?.takeIf { it>0.0 }
     }
