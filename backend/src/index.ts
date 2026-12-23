@@ -59,6 +59,42 @@ function json(data: unknown, status = 200, cacheControl = "no-store"): Response 
   });
 }
 
+async function withEdgeCache(
+  request: Request,
+  ttlSeconds: number,
+  load: () => Promise<Response>
+): Promise<Response> {
+  const cacheKey = new Request(new URL(request.url).toString(), { method: "GET" });
+  let edgeCache: Cache | null = null;
+
+  try {
+    edgeCache = caches.default;
+    const cached = await edgeCache.match(cacheKey);
+    if (cached) return cached;
+  } catch {
+    // Cache API errors must not make the public API unavailable.
+    edgeCache = null;
+  }
+
+  const response = await load();
+  if (!edgeCache || response.status !== 200) return response;
+
+  try {
+    const headers = new Headers(response.headers);
+    headers.set("Cache-Control", "public, max-age=" + ttlSeconds);
+    headers.set("CDN-Cache-Control", "max-age=" + ttlSeconds);
+    const cacheable = new Response(response.clone().body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+    await edgeCache.put(cacheKey, cacheable);
+  } catch {
+    // A cache write failure should not affect the live response.
+  }
+  return response;
+}
+
 function asRecord(value: unknown): JsonRecord | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as JsonRecord)
@@ -781,6 +817,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
   if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
   if (url.pathname === "/v1/health") {
+    return withEdgeCache(request, 60, async () => {
     const [old, latest, scan, priorityScan, watchlist] = await Promise.all([
       env.DB.prepare("SELECT COUNT(*) AS points, MAX(captured_at) AS last_capture FROM price_history WHERE market='p2p'")
         .first<{ points: number; last_capture: number | null }>(),
@@ -816,14 +853,15 @@ async function route(request: Request, env: Env): Promise<Response> {
       last_error: latest?.last_error ?? null,
       points: old?.points ?? 0,
     });
+    });
   }
-  if (url.pathname === "/v1/prices/current") return getCurrentPrices(env);
-  if (url.pathname === "/v1/prices/history") return getPriceHistory(env, url);
-  if (url.pathname === "/v1/marketplace/version") return getMarketplaceVersion(env);
-  if (url.pathname === "/v1/marketplace/current") return getMarketplaceCurrent(env);
-  if (url.pathname === "/v1/marketplace/history") return getMarketplaceHistory(env, url);
+  if (url.pathname === "/v1/prices/current") return withEdgeCache(request, 300, () => getCurrentPrices(env));
+  if (url.pathname === "/v1/prices/history") return withEdgeCache(request, 900, () => getPriceHistory(env, url));
+  if (url.pathname === "/v1/marketplace/version") return withEdgeCache(request, 300, () => getMarketplaceVersion(env));
+  if (url.pathname === "/v1/marketplace/current") return withEdgeCache(request, 300, () => getMarketplaceCurrent(env));
+  if (url.pathname === "/v1/marketplace/history") return withEdgeCache(request, 900, () => getMarketplaceHistory(env, url));
   const farmMatch = url.pathname.match(/^\/v1\/farm\/([0-9]{1,24})$/);
-  if (farmMatch) return getFarm(env, farmMatch[1]);
+  if (farmMatch) return withEdgeCache(request, 21600, () => getFarm(env, farmMatch[1]));
   return json({ error: "Not found" }, 404);
 }
 
