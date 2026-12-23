@@ -1634,8 +1634,30 @@ class MainActivity : Activity() {
             setBackgroundColor(0xFFF1E8D2.toInt())
             setPadding(dp(16), dp(12), dp(16), 0)
         }
-        page.addView(screenLabel("MERCADO", 24f, 0xFF294B32.toInt(), true))
-        page.addView(screenLabel("Explora los objetos por categoría. Toca uno para añadirlo al seguimiento prioritario.", 12f, 0xFF71806B.toInt()))
+        val marketHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF355B3E.toInt())
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), 0xFFB78D50.toInt())
+            }
+            addView(TextView(this@MainActivity).apply {
+                text = "MERCADO"
+                textSize = 21f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(0xFFFFF5DF.toInt())
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "Explora los objetos por categoría. Toca uno para añadirlo al seguimiento prioritario."
+                textSize = 12f
+                setTextColor(0xFFD9E2C9.toInt())
+                setPadding(0, dp(4), 0, 0)
+            })
+        }
+        page.addView(marketHeader, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(9)
+        })
         marketWatchSummary = screenLabel("", 11f, 0xFF47764A.toInt(), true)
         updateMarketWatchSummary()
         page.addView(marketWatchSummary)
