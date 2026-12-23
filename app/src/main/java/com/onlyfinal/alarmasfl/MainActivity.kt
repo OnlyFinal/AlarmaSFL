@@ -259,8 +259,8 @@ class MainActivity : Activity() {
         })
 
         root.addView(heading("6. CALCULADORA DE COMPRA Y REVENTA"))
-        root.addView(label("La comisión de venta P2P es universal: 12,5 % para todos los productos.", 11f, 0xFF71806B.toInt()))
-        val commissionInfo = label("Comisión P2P universal: 12,5 %", 11f, 0xFF71806B.toInt())
+        root.addView(label("La comisión depende de la isla y del VIP de la granja cargada; también se considera el Trading Shrine si está activo.", 11f, 0xFF71806B.toInt()))
+        val commissionInfo = label("Carga una granja para conocer su comisión P2P.", 11f, 0xFF71806B.toInt())
         root.addView(commissionInfo)
         val investmentInput = priceInput("Ej. 6.3")
         addField("INVERSIÓN TOTAL", investmentInput)
