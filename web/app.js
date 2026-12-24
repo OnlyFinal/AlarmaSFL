@@ -175,3 +175,246 @@ if(a==='scenarioCalc'){let base=num($('#baseProfit').value),mult=num($('#boostMu
 document.addEventListener('click',e=>{let b=e.target.closest('[data-action]');if(b)actions(b.dataset.action);let go=e.target.closest('[data-page]');if(go){state.page=go.dataset.page;render()}let tab=e.target.closest('[data-tab]');if(tab)renderWorkshop(tab.dataset.tab)});
 async function init(){$('#status').textContent='Fuentes directas configuradas · Community API / sfl.world';await loadMarket();let id=localStorage.sfl_farm_id;if(id){state.page='inicio';render();$('#farmId').value=id;connectFarm();}render();}
 init();
+
+/* ===== Catálogo completo de secciones y segunda capa funcional ===== */
+const EXTRA_GROUPS=[
+ {title:'TU GRANJA',items:[
+  ['resumen','Resumen','Valor de granja, actividad y accesos rápidos',true],
+  ['guia','Guía BETA','Progreso y próximos objetivos',true],
+  ['mapa','Mapa','Capas y distribución de la isla',true],
+  ['mis-animales','Animales y mascotas','Alimentación, XP y producción',true],
+  ['entregas','Entregas','Pedidos de tu granja y coste de oportunidad',true],
+  ['excavacion','Excavación','Solver de pistas del desierto y la cueva',true],
+  ['capitulo','Capítulo','Tickets y progreso',true],
+  ['produccion','Producción','Cosechas y rentabilidad continua en 24 h',true],
+  ['aging','Aging Shed','Cebos, fermentación y especias',true],
+  ['facciones','Facciones','Marks, rango y tienda de Eldric',true],
+  ['inventario','Inventario','Valoración P2P y cambios de inventario',true],
+  ['simulador','Simulador','Skills, NFTs, ropa y mejoras',true],
+  ['skills','Skills','Planificador de habilidades',true]
+ ]},
+ {title:'EL JUEGO',items:[
+  ['eventos','Eventos','Eventos y bonificaciones activas',false],['animales','Animales','Comida, coste y producción',false],
+  ['cocina','Cocina','Recetas, tiempo, XP y costes',false],['cofres','Cofres','Probabilidades y valor esperado',false],
+  ['coleccionables','Coleccionables','NFTs, boosts y precios P2P',false],['conversor','Conversor de monedas','Conversión de unidades',false],
+  ['crafteo','Crafteo','Recetas e ingredientes por casilla',false],['edificios','Edificios','Costes, requisitos y mejoras',false],
+  ['npc','Entregas de NPCs','Pedidos y recompensas',false],['estadisticas','Estadísticas','Catálogo y cantidades',false],
+  ['expansiones','Expansiones','Requisitos y costes de tierra',false],['flores','Flores','Semillas, temporadas y cruces',false],
+  ['mascotas','Mascotas','Comida, energía y XP',false],['mercado','Mercado','Precios P2P e historial',false],
+  ['pumpkin','Misiones de Pumpkin Pete','Pedidos y progreso',false],['bumpkin','Nivel Bumpkin','XP, niveles y skills',false],
+  ['nodos','Nodos de recursos','Herramientas, stock y rendimiento',false],['novedades','Novedades','Cambios del juego',false],
+  ['pesca','Pesca','Peces, cebos, temporadas y boosts',false],['subastas','Subastas','Calendario y seguimiento',false],
+  ['tiendas','Tiendas','Stock y reposición',false],['videos','Vídeos','Guías y tutoriales',false]
+ ]},
+ {title:'HERRAMIENTAS ALARMASFL',items:[
+  ['alarmas','Alarmas','Límites de compra y venta',false],['calculadoras','Calculadoras','Compra, reventa y recetas',false],['depuracion','Auditoría','Entradas, fórmulas y resultados',false]
+ ]}
+];
+const EXTRA_PAGE_INFO=Object.fromEntries(EXTRA_GROUPS.flatMap(g=>g.items).map(p=>[p[0],p]));
+const EXTRA_DATA_KEY='sfl_reference_sections_v1';
+const EXTRA_SECTIONS=getLocalExtra(EXTRA_DATA_KEY,{});
+function getLocalExtra(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
+function setLocalExtra(){localStorage.setItem(EXTRA_DATA_KEY,JSON.stringify(EXTRA_SECTIONS))}
+function extraEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function extraStyles(){
+ if(document.getElementById('sfl-extra-style'))return;
+ const css=[
+ '.side{overflow-y:auto}.nav{display:block}.nav-group{margin:10px 0}.nav-group summary{padding:8px 10px;color:var(--gold);font-size:10px;font-weight:800;letter-spacing:.1em;cursor:pointer;list-style:none}.nav-group summary::-webkit-details-marker{display:none}.nav-group button{display:block;width:100%;text-align:left;padding:8px 10px;font-size:13px}.nav-group button.active{background:#2d4431;color:#fff;border-left:3px solid var(--green)}',
+ '.nav-search{width:100%;margin:4px 0 10px}.main{max-width:1600px}.top{position:sticky;top:0;z-index:5;padding:10px 0;background:var(--bg)}.page-intro{color:var(--muted);max-width:950px;margin:0 0 16px}.grid.auto{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}',
+ '.field{display:inline-flex;flex-direction:column;gap:5px;margin:4px 8px 4px 0;color:var(--muted);font-size:12px}.field input,.field select{min-width:150px}.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.page-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.status-chip{display:inline-block;border:1px solid var(--line);border-radius:18px;padding:3px 9px;font-size:11px;color:var(--muted)}',
+ '.board{display:grid;gap:5px;max-width:560px;margin:12px 0}.board button{min-width:0;min-height:44px;padding:4px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--text)}.board [data-state=crab]{background:#604938}.board [data-state=sand]{background:#6b603e}.board [data-state=treasure]{background:#8a7139}.board [data-state=dug]{background:#254b34}',
+ '.pending{border-left:2px solid var(--gold);padding-left:10px;color:var(--muted)}.muted.small{font-size:11px}.nav-group[hidden]{display:none}@media(max-width:900px){.side{max-height:45vh;position:relative}.nav-group{display:inline-block;vertical-align:top;width:49%}.top{position:static}.two-col{grid-template-columns:1fr}}@media(max-width:480px){.nav-group{width:100%}.field{width:100%}.field input,.field select{width:100%}}'
+ ].join('');
+ const st=document.createElement('style');st.id='sfl-extra-style';st.textContent=css;document.head.appendChild(st);
+}
+function extraNav(){
+ const nav=document.getElementById('nav');if(!nav)return;
+ nav.innerHTML='<input class="nav-search" id="extraNavSearch" placeholder="Buscar sección…">';
+ EXTRA_GROUPS.forEach((g,i)=>{
+  const d=document.createElement('details');d.className='nav-group';d.open=i<2;
+  d.innerHTML='<summary>'+g.title+'</summary>'+g.items.map(p=>'<button type="button" data-page="'+p[0]+'">'+p[1]+'</button>').join('');
+  nav.appendChild(d);
+ });
+ const search=document.getElementById('extraNavSearch');
+ search.addEventListener('input',()=>{
+  const q=search.value.trim().toLowerCase();
+  document.querySelectorAll('.nav-group').forEach(g=>{
+   let count=0;g.querySelectorAll('button[data-page]').forEach(b=>{
+    const p=EXTRA_PAGE_INFO[b.dataset.page],show=!q||(p[1]+' '+p[2]).toLowerCase().includes(q);b.hidden=!show;if(show)count++;
+   });g.hidden=count===0;if(q&&count)g.open=true;
+  });
+ });
+}
+function extraCard(title,body,meta=''){return '<article class="card">'+(meta?'<div class="metric-label">'+meta+'</div>':'')+'<h2>'+title+'</h2>'+body+'</article>'}
+function extraField(label,id,placeholder='',value=''){return '<label class="field">'+label+'<input id="'+id+'" placeholder="'+placeholder+'" value="'+extraEscape(value)+'"></label>'}
+function extraBtn(label,action,cls='action'){return '<button type="button" class="'+cls+'" data-extra-action="'+action+'">'+label+'</button>'}
+function extraTable(headers,rows){return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+headers.length+'" class="muted">Sin datos.</td></tr>')+'</tbody></table></div>'}
+function extraIntro(id){const p=EXTRA_PAGE_INFO[id];return '<p class="page-intro">'+extraEscape(p?p[2]:'Herramienta Sunflower Land')+'. Los datos no confirmados aparecen como pendientes; no se sustituyen por valores NPC.</p>'}
+function extraGeneric(id){
+ const descriptions={
+ eventos:'Calendario, modificadores y eventos temporales del juego. Añade anuncios confirmados y consulta su vigencia.',
+ cocina:'Recetas por edificio, cantidades, tiempos, XP y coste completo de ingredientes. Los boosts se aplican por separado.',
+ cofres:'Calcula coste esperado y retorno con probabilidades verificadas de cada recompensa.',
+ coleccionables:'Compara precio de compra P2P, boost diario y tiempo de recuperación.',
+ conversor:'Conversor de cantidades. No se mezcla la conversión de monedas con precios de venta NPC.',
+ crafteo:'Guarda la receta, la cantidad de cada ingrediente y su posición cuando la forma importa.',
+ edificios:'Requisitos, coste de construcción y mejoras de cada edificio.',
+ npc:'Registra los pedidos de NPC; valora el coste de oportunidad usando P2P, nunca el precio de venta NPC.',
+ estadisticas:'Explora conteos del catálogo importado, agrupados por tipo y categoría.',
+ expansiones:'Planifica requisitos por expansión y separa FLOWER, Coins y materiales.',
+ flores:'Guarda semillas, estación, duración y reglas de cruce.',
+ mascotas:'Registra comida, energía, XP y boosts de cada mascota.',
+ pumpkin:'Registra misiones, objetos requeridos y estado de progreso.',
+ bumpkin:'Calcula progreso con XP actual y XP diaria; tablas de XP por nivel pendientes de importar.',
+ novedades:'Bitácora manual de cambios de juego y enlaces a anuncios oficiales.',
+ pesca:'Registra especies, temporada, cebo, boosts, XP y coste de intentos.',
+ subastas:'Calendario local y recordatorios de subastas.',
+ tiendas:'Stock actual y reposición por día para herramientas y materiales.',
+ videos:'Guarda enlaces de tutoriales y su tema.'
+ };
+ const rows=EXTRA_SECTIONS[id]||[];
+ return extraCard(EXTRA_PAGE_INFO[id]?.[1]||'Módulo', '<p>'+extraEscape(descriptions[id]||'Registros y herramienta de referencia del juego.')+'</p>'+
+ '<div class="toolbar">'+extraField('Elemento','entryName','Nombre del objeto')+extraField('Dato / detalle','entryValue','Cantidad, receta, efecto o nota')+extraBtn('Guardar registro','entryAdd')+
+ '<input id="entrySearch" placeholder="Filtrar registros…"></div>'+
+ '<p class="muted small">Los datos capturados aquí son locales y manuales. No se consideran valores oficiales ni entran en cálculos P2P hasta verificarlos.</p>'+
+ '<div id="entryRows">'+extraTable(['Elemento','Dato / detalle',''],rows.map((x,i)=>[extraEscape(x.name),extraEscape(x.value),'<button class="pill" data-entry-delete="'+i+'">Eliminar</button>']))+'</div>'+
+ '<div class="page-actions">'+extraBtn('Exportar JSON','entryExport','pill')+extraBtn('Importar JSON','entryImport','pill')+'<input id="entryFile" type="file" accept="application/json,.json" hidden></div>');
+}
+function extraDigging(){
+ const rows=Number(state.digRows)||5,cols=Number(state.digCols)||5,board=state.digBoard||Array(rows*cols).fill('unknown');
+ const mark={unknown:'?',crab:'🦀',sand:'🟨',treasure:'💎',dug:'·'};
+ return extraCard('Solver de excavación','<p>Regla confirmada: una casilla de cangrejo tiene al menos un tesoro entre sus cuatro vecinas ortogonales; una casilla de arena no tiene ningún tesoro entre esas cuatro. Las diagonales no cuentan.</p>'+
+ extraField('Filas','digRows','5',rows)+extraField('Columnas','digCols','5',cols)+
+ '<label class="field">Marcar como<select id="digTool"><option value="crab">Cangrejo</option><option value="sand">Arena</option><option value="treasure">Tesoro hallado</option><option value="dug">Cavada vacía</option><option value="unknown">Desconocida</option></select></label>'+
+ extraBtn('Crear tablero','digResize','pill')+'<div class="board" id="extraDigBoard" style="grid-template-columns:repeat('+cols+',minmax(0,1fr))">'+Array(rows*cols).fill(0).map((_,i)=>'<button type="button" data-dig="'+i+'" data-state="'+(board[i]||'unknown')+'">'+mark[board[i]||'unknown']+'</button>').join('')+'</div>'+
+ '<div class="page-actions">'+extraBtn('Analizar pistas','digSolve')+extraBtn('Limpiar','digClear','pill')+'</div><div id="digResult"></div>');
+}
+function extraContent(id){
+ switch(id){
+ case'resumen':
+  return '<div class="grid auto">'+[['Estado de granja',state.farm?'Conectada':'Sin conectar'],['Objetos de mercado',state.items.length],['Alarmas activas',state.alarms.filter(x=>x.enabled).length],['Auditorías',state.audit.length]].map(x=>'<div class="card"><div class="metric-label">'+x[0]+'</div><div class="metric">'+x[1]+'</div></div>').join('')+'</div>'+
+  extraCard('Conectar granja','<p>Solo lectura. No se conecta ninguna wallet.</p>'+extraField('Farm ID','farmId','ID de granja',localStorage.getItem('sfl_farm_id')||'')+extraField('Community API key','communityKey','sfl.…',sessionStorage.getItem('sfl_community_key')||'')+extraField('Comisión P2P (%)','feePercent','Manual, solo si la conoces',state.fee==null?'':fmt(state.fee*100))+extraBtn('Conectar granja','farm')+' <span id="farmMessage" class="muted"></span>')+
+  extraCard('Accesos rápidos',['mercado','produccion','mis-animales','nodos','excavacion','simulador'].map(k=>extraBtn(EXTRA_PAGE_INFO[k][1],'go:'+k,'pill')).join(' '));
+ case'mapa':
+  const f=state.farm?.farm||state.farm;
+  return extraCard('Mapa de la isla',f?'<p>Isla: '+extraEscape(f.island?.type||'sin dato')+' · Estación: '+extraEscape(f.season?.name||f.season||'sin dato')+'</p><div class="note">No se dibujan objetos con coordenadas inventadas. Campos recibidos: '+Object.keys(f).map(extraEscape).join(', ')+'</div>':'Conecta la granja para consultar sus datos. La distribución solo se dibujará si la API aporta posiciones fiables.');
+ case'guia':
+  return extraCard('Tu progreso','<p>Introduce tus objetivos y conserva una lista de tareas. Los requisitos automáticos se activarán al disponer de tablas verificadas.</p>'+extraField('Nivel Bumpkin','guideLevel','Nivel')+extraField('Isla actual','guideIsland','Isla')+extraField('Próxima expansión','guideExpansion','Meta')+extraField('Objetivo principal','guideGoal','Objetivo')+extraBtn('Guardar progreso','saveGuide')+'<div id="guideChecklist"></div>');
+ case'mis-animales':case'animales':
+  return extraCard(id==='mis-animales'?'Animales de tu granja':'Animales · alimentación, coste y producción','<p>Comida reconocida: Kernel Blend, Hay, NutriBarley, Mixed Grain, Slops y escarabajos. Se conservan los datos de progresión aportados; XP y coste se distribuyen por nivel solo como aproximación dentro de cada tramo.</p><label class="field">Comparar<select id="animalFeedMode"><option value="favorite">Comida favorita</option><option value="profitable">Comida más rentable</option></select></label><div id="animalRows"></div>');
+ case'produccion':
+  return extraCard('Cultivos · 24 horas continuas','<p>Replantación inmediata al cosechar. Los ciclos cuentan solo cosechas completas en 86 400 segundos. No se calcula beneficio sin rendimiento por cosecha y coste de semilla.</p><div class="toolbar"><select id="cropGroup"><option value="">Todos los grupos</option><option>B</option><option>M</option><option>A</option></select><select id="cropSort"><option value="name">Nombre</option><option value="time">Tiempo</option><option value="cycles">Ciclos/24h</option></select><input id="cropSearch" placeholder="Buscar cultivo…"></div><div id="cropRows"></div>');
+ case'nodos':
+  return extraCard('Nodos y herramientas','<p>Separa valor bruto P2P de coste de receta. El coste de herramienta no se resta por unidad: falta confirmar usos/durabilidad por herramienta.</p><div id="materialRows"></div>');
+ case'mercado':
+  return extraCard('Mercado','<div class="toolbar"><select id="marketSource"><option value="p2p">Plaza P2P</option><option value="seq">Sequence</option></select><input id="marketSearch" placeholder="Buscar objeto…"><select id="marketCat"><option value="">Todas las categorías</option><option>Recurso</option><option>Coleccionable</option><option>Wearable</option><option>Otro</option></select><button class="action" id="marketRefresh">Actualizar</button></div><p id="marketMeta" class="muted"></p><div id="marketRows"></div>');
+ case'inventario':
+  return extraCard('Inventario de la granja','<p>Valoración con P2P únicamente. Sin precio disponible, el valor queda pendiente.</p>'+extraBtn('Guardar foto de inventario','snapshot')+'<div id="farmDetails"></div><div id="inventoryCompare"></div>');
+ case'excavacion':return extraDigging();
+ case'entregas':case'npc':
+  return extraCard(id==='entregas'?'Entregas de tu granja':'Pedidos de NPCs','<p>Introduce cantidades y recompensa del pedido. El coste de oportunidad se calcula con cotización P2P si está cargada; no se usan precios NPC como precios de mercado.</p>'+extraField('NPC / pedido','deliveryName','Nombre')+extraField('Objeto','deliveryItem','Nombre exacto')+extraField('Cantidad','deliveryQty','0')+extraField('Recompensa indicada','deliveryReward','Texto del juego')+extraBtn('Evaluar pedido','deliveryCalc')+'<div id="deliveryResult"></div>');
+ case'capitulo':
+  return extraCard('Seguimiento del capítulo',extraField('Tickets actuales','chapterNow','0')+extraField('Tickets por día','chapterDaily','0')+extraField('Días restantes','chapterDays','0')+extraField('Objetivo','chapterGoal','0')+extraBtn('Proyectar','chapterCalc')+'<div id="chapterResult"></div>');
+ case'aging':
+  return extraCard('Aging Shed',extraField('Producto','agingProduct','Cebo / pickle / fertilizante')+extraField('Unidades','agingQty','0')+extraField('Coste fabricación FLOWER','agingCost','0')+extraField('Precio P2P/unidad','agingPrice','0')+extraBtn('Calcular lote','agingCalc')+'<div id="agingResult"></div>');
+ case'facciones':
+  return extraCard('Facciones · marks',extraField('Facción','factionName','Nombre')+extraField('Marks actuales','marksNow','0')+extraField('Marks/día','marksDay','0')+extraField('Objetivo','marksGoal','0')+extraField('Días','marksDays','7')+extraBtn('Calcular progreso','factionCalc')+'<div id="factionResult"></div>');
+ case'simulador':case'skills':
+  return extraCard(id==='skills'?'Planificador de skills':'Simulador de mejoras',extraField('FLOWER base/día','simBase','0')+extraField('Multiplicador total confirmado','simMultiplier','1')+extraField('Coste de mejora FLOWER','simCost','0')+extraBtn('Calcular ROI','simCalc')+'<div id="simResult"></div>');
+ case'alarmas':
+  return extraCard('Alarmas de compra y venta','<div class="toolbar"><select id="alarmMarket"><option value="p2p">Plaza P2P</option><option value="seq">Sequence</option></select>'+extraField('Objeto','alarmItem','Pepper')+extraField('Comprar por debajo','buyPrice','FLOWER')+extraField('Vender por encima','sellPrice','FLOWER')+extraBtn('Guardar alarma(s)','addAlarm')+'</div><div id="alarmRows"></div>');
+ case'depuracion':
+  return extraCard('Auditoría de cálculos','<p>Entradas, fórmulas, valores intermedios, resultados y advertencias.</p>'+extraBtn('Borrar historial','clearAudit','pill')+'<div id="auditRows"></div>');
+ case'calculadoras':
+  return extraCard('Compra y reventa',extraField('Inversión FLOWER','invest','0')+extraField('Compra/unidad','buyUnit','0')+extraField('Venta/unidad','sellUnit','0')+extraField('Comisión (%)','calcFee','0')+extraBtn('Calcular','flipCalc')+'<div id="calcResult"></div>')+
+   extraCard('Coste y venta de receta',extraField('Producto','recipeProduct','Nombre')+extraField('Unidades','recipeUnits','0')+extraField('Coste total','recipeCost','FLOWER')+extraBtn('Calcular receta','recipeCalc')+'<div id="recipeResult"></div>');
+ default:return extraGeneric(id);
+ }
+}
+function render(){
+ extraStyles();extraNav();
+ if(state.page==='inicio')state.page='resumen';
+ const main=document.querySelector('.main');
+ document.querySelectorAll('.main > .section').forEach(n=>n.remove());
+ const host=document.createElement('section');host.id='activePage';host.className='section active';
+ host.innerHTML=extraIntro(state.page)+extraContent(state.page);
+ main.insertBefore(host,main.querySelector('footer'));
+ document.getElementById('title').textContent=EXTRA_PAGE_INFO[state.page]?.[1]||'AlarmaSFL';
+ document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===state.page));
+ document.getElementById('status').textContent=state.farm?'Granja conectada · solo lectura':'Herramientas de referencia · sin granja conectada';
+ bind();
+}
+function bind(){
+ if(state.page==='produccion'){renderCrops();$('#cropGroup').onchange=renderCrops;$('#cropSort').onchange=renderCrops;$('#cropSearch').oninput=renderCrops;}
+ if(state.page==='nodos')renderMaterials();
+ if(state.page==='mis-animales'||state.page==='animales'){renderAnimals();$('#animalFeedMode').value=state.animalFeedMode||'favorite';$('#animalFeedMode').onchange=e=>{state.animalFeedMode=e.target.value;render();};}
+ if(state.page==='mercado'){state.market=$('#marketSource').value;$('#marketSource').onchange=e=>{state.market=e.target.value;loadMarket();};$('#marketSearch').oninput=renderMarketRows;$('#marketCat').onchange=renderMarketRows;$('#marketRefresh').onclick=loadMarket;loadMarket();}
+ if(state.page==='inventario'&&state.farm)renderFarmDetails();
+ if(state.page==='alarmas')renderAlarms();
+ if(state.page==='depuracion')renderAudit();
+ if(state.page==='guia'){const tasks=getLocalExtra('sfl_guide_tasks',[]);$('#guideChecklist').innerHTML=(tasks.length?tasks:['Revisar entregas','Comprobar cultivos','Revisar animales','Revisar nodos','Revisar capítulo']).map((x,i)=>'<label style="display:block;padding:6px"><input type="checkbox" data-task="'+i+'" '+(x.done?'checked':'')+'> '+extraEscape(x.name||x)+'</label>').join('');}
+}
+function renderMaterials(){
+ const costOfRecipe=m=>{if(!m[6].length)return 0;const parts=m[6].map(([name,q])=>{const p=price(name);return p===null?null:p*q;});return parts.some(x=>x===null)?null:parts.reduce((a,b)=>a+b,0);};
+ const rows=materials.map(m=>{
+  const [name,sec,yieldPerNode,nodes,tool,coins,recipe,stock,restock]=m;
+  const cycles=Math.floor(86400/sec),qty=yieldPerNode!==null&&nodes!==null?cycles*yieldPerNode*nodes:null,p=price(name),gross=p!==null&&qty!==null?p*qty:null,cost=costOfRecipe(m);
+  return [esc(name),fmt(sec/3600)+' h',cycles,qty===null?'Pendiente':fmt(qty),money(p),money(gross),money(cost),recipe.length?recipe.map(x=>x[1]+' '+x[0]).join(' + '):'Sin receta',esc(tool)+' · '+coins+' Coins',stock+' · +'+restock+'/día'];
+ });
+ $('#materialRows').innerHTML=table(['Material','Tiempo','Ciclos/24h','Producción/24h','P2P/unidad','Valor bruto/24h','Coste receta declarado','Ingredientes','Herramienta / Coins','Stock / reposición'],rows);
+}
+function renderCrops(){
+ const q=($('#cropSearch')?.value||'').toLowerCase(),g=$('#cropGroup')?.value||'',sort=$('#cropSort')?.value||'name';
+ const list=crops.filter(c=>(!q||c[0].toLowerCase().includes(q))&&(!g||c[1]===g));
+ list.sort((a,b)=>sort==='time'?a[2]-b[2]:sort==='cycles'?Math.floor(86400/b[2])-Math.floor(86400/a[2]):a[0].localeCompare(b[0]));
+ $('#cropRows').innerHTML=table(['Cultivo','Grupo','Tiempo','Cosechas completas/24h','Tiempo sobrante','P2P/unidad','Beneficio/24h','Auditoría'],list.map(c=>{
+  const cycles=Math.floor(86400/c[2]),p=price(c[0]);
+  return [esc(c[0]),c[1],c[2]+' s',cycles,(86400% c[2])+' s',money(p),'Pendiente','<button class="pill" data-crop="'+esc(c[0])+'">Ver pasos</button>'];
+ }));
+}
+function extraAudit(module,title,inputs,steps,result,warnings=[]){const rec={at:new Date().toISOString(),module,title,inputs,steps,result,warnings,status:warnings.length?'INCOMPLETO':'OK'};state.audit.unshift(rec);state.audit=state.audit.slice(0,250);localStorage.sfl_audit=JSON.stringify(state.audit);renderAudit();}
+function extraDigSolve(){
+ const r=Number($('#digRows').value),c=Number($('#digCols').value),board=state.digBoard||[];
+ if(!(r>0&&c>0&&r*c<=100))return 'Dimensiones incorrectas.';
+ const adj=i=>{const y=Math.floor(i/c),x=i%c,a=[];if(y)a.push(i-c);if(y<r-1)a.push(i+c);if(x)a.push(i-1);if(x<c-1)a.push(i+1);return a;};
+ const forbidden=new Set(),crabs=[],treasures=new Set(),conflicts=[];
+ for(let i=0;i<r*c;i++){if(board[i]==='sand')adj(i).forEach(j=>forbidden.add(j));if(board[i]==='crab')crabs.push(i);if(board[i]==='treasure')treasures.add(i);}
+ const candidates=new Set();
+ crabs.forEach(i=>{const ns=adj(i);if(ns.some(j=>treasures.has(j)))return;const allowed=ns.filter(j=>!forbidden.has(j)&&board[j]!=='dug'&&board[j]!=='sand');if(!allowed.length)conflicts.push('La pista cangrejo '+(i+1)+' no tiene vecino posible.');allowed.forEach(j=>candidates.add(j));});
+ const out=[...candidates].filter(i=>!treasures.has(i)).map(i=>i+1);
+ extraAudit('Excavación','Solver '+r+'×'+c,['Cangrejos: '+crabs.map(i=>i+1).join(', '),'Arena: '+board.map((v,i)=>v==='sand'?i+1:null).filter(Boolean).join(', '),'Tesoros: '+[...treasures].map(i=>i+1).join(', ')],['Una pista de arena prohíbe tesoros en sus cuatro vecinas ortogonales.','Una pista de cangrejo exige al menos un tesoro en sus cuatro vecinas ortogonales.','Se listan candidatas locales, sin asignar probabilidades no demostradas.'],'Candidatas posibles: '+out.join(', '),conflicts);
+ return '<p><b>Casillas candidatas:</b> '+(out.join(', ')||'Ninguna')+'</p><p><b>Casillas excluidas por arena:</b> '+([...forbidden].map(i=>i+1).join(', ')||'Ninguna')+'</p>'+(conflicts.length?'<p class="pending">'+conflicts.join('<br>')+'</p>':'')+'<p class="muted">Esto es una reducción lógica local, no una probabilidad exacta ni una búsqueda global de todas las configuraciones.</p>';
+}
+function extraActions(a){
+ if(a.startsWith('go:')){state.page=a.slice(3);render();return;}
+ if(a==='farm')connectFarm();
+ if(a==='refresh')loadMarket();
+ if(a==='digResize'){const r=Number($('#digRows').value),c=Number($('#digCols').value);if(!(r>0&&c>0&&r*c<=100)){alert('Máximo 100 casillas.');return;}state.digRows=r;state.digCols=c;state.digBoard=Array(r*c).fill('unknown');render();return;}
+ if(a==='digSolve'){$('#digResult').innerHTML=extraDigSolve();}
+ if(a==='digClear'){state.digBoard=Array((Number($('#digRows').value)||5)*(Number($('#digCols').value)||5)).fill('unknown');render();return;}
+ if(a==='entryAdd'){const name=$('#entryName').value.trim(),value=$('#entryValue').value.trim();if(!name)return;(EXTRA_SECTIONS[state.page]??=[]).push({name,value});setLocalExtra();render();}
+ if(a==='entryExport'){const blob=new Blob([JSON.stringify(EXTRA_SECTIONS[state.page]||[],null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alarmaSFL-'+state.page+'.json';a.click();URL.revokeObjectURL(url);}
+ if(a==='entryImport')$('#entryFile').click();
+ if(a==='saveGuide'){setLocalExtra();$('#guideChecklist').insertAdjacentHTML('afterbegin','<p class="muted">Datos guardados localmente.</p>');}
+ if(a==='deliveryCalc'){const item=$('#deliveryItem').value,qty=num($('#deliveryQty').value),p=price(item),cost=p!==null&&qty!==null?p*qty:null;const out='Coste de oportunidad P2P: '+money(cost)+' · Recompensa indicada: '+esc($('#deliveryReward').value);$('#deliveryResult').textContent=out;extraAudit('Entregas',$('#deliveryName').value,[item,qty,p],['Coste de oportunidad = cantidad × precio P2P/unidad = '+fmt(cost)],out,p===null?['Falta precio P2P.']:[]);}
+ if(a==='chapterCalc'||a==='factionCalc'){const ids=a==='chapterCalc'?['chapterNow','chapterDaily','chapterDays','chapterGoal']:['marksNow','marksDay','marksDays','marksGoal'];const [now,daily,days,goal]=ids.map(id=>num($('#'+id).value)||0),projected=now+daily*days;const out='Proyección: '+fmt(projected)+' · Faltan: '+fmt(Math.max(0,goal-projected));$('#'+(a==='chapterCalc'?'chapterResult':'factionResult')).textContent=out;extraAudit(a==='chapterCalc'?'Capítulo':'Facciones','Proyección',[now,daily,days,goal],['Actual + ritmo diario × días = '+fmt(projected)],out);}
+ if(a==='agingCalc'){const q=num($('#agingQty').value),cost=num($('#agingCost').value),p=num($('#agingPrice').value),gross=q!==null&&p!==null?q*p:null,net=gross!==null&&cost!==null?gross-cost:null;const out='Venta bruta P2P: '+money(gross)+' · Coste fabricación: '+money(cost)+' · Diferencia: '+money(net);$('#agingResult').textContent=out;extraAudit('Aging Shed','Lote',[q,cost,p],['Venta bruta = unidades × precio P2P','Diferencia = venta bruta − coste fabricación'],out,[p===null?'Falta precio P2P.':'',cost===null?'Falta coste.':''].filter(Boolean));}
+ if(a==='simCalc'){const base=num($('#simBase').value),mult=num($('#simMultiplier').value),cost=num($('#simCost').value)||0,after=base!==null&&mult!==null?base*mult:null,delta=after!==null&&base!==null?after-base:null,pay=delta>0?cost/delta:null;const out='Producción ajustada: '+money(after)+' · Incremento/día: '+money(delta)+' · Recuperación: '+(pay===null?'No calculable':fmt(pay)+' días');$('#simResult').textContent=out;extraAudit('Simulador','ROI',[base,mult,cost],['Producción ajustada = base × multiplicador','Incremento = ajustada − base','Recuperación = coste / incremento'],out);}
+ if(a==='flipCalc'){const invest=num($('#invest').value),buy=num($('#buyUnit').value),sell=num($('#sellUnit').value),fee=num($('#calcFee').value);if(!(invest>0&&buy>0&&fee!==null&&fee>=0&&fee<100)){alert('Revisa inversión, compra y comisión.');return;}const qty=invest/buy,min=buy/(1-fee/100),net=sell!==null?sell*qty*(1-fee/100):null,profit=net!==null?net-invest:null;const out='Cantidad: '+fmt(qty)+' · Precio mínimo: '+fmt(min)+' · Venta neta: '+money(net)+' · Beneficio: '+money(profit);$('#calcResult').textContent=out;extraAudit('Calculadoras','Compra/reventa',[invest,buy,sell,fee],['Unidades = inversión / precio compra','Precio mínimo = compra / (1 − fee)','Venta neta = unidades × venta × (1 − fee)','Beneficio = venta neta − inversión'],out);}
+ if(a==='recipeCalc'){const product=$('#recipeProduct').value,units=num($('#recipeUnits').value),cost=num($('#recipeCost').value),p=price(product),gross=units!==null&&p!==null?units*p:null,profit=gross!==null&&cost!==null?gross-cost:null;const out='Venta P2P bruta: '+money(gross)+' · Coste receta: '+money(cost)+' · Diferencia: '+money(profit);$('#recipeResult').textContent=out;extraAudit('Crafteo','Receta '+product,[units,cost,p],['Venta bruta = unidades × P2P','Diferencia = venta bruta − coste'],out,[p===null?'Falta precio P2P.':'',cost===null?'Falta coste de ingredientes.':''].filter(Boolean));}
+ if(a==='addAlarm'){const item=$('#alarmItem').value.trim(),market=$('#alarmMarket').value,buy=num($('#buyPrice').value),sell=num($('#sellPrice').value);if(!item||(!(buy>0)&&!(sell>0))){alert('Indica objeto y un límite.');return;}[['buy',buy],['sell',sell]].forEach(([kind,target])=>{if(target>0)state.alarms.push({id:crypto.randomUUID(),item,market,kind,target,enabled:true});});localStorage.sfl_alarms=JSON.stringify(state.alarms);renderAlarms();}
+ if(a==='snapshot'){let f=state.farm?.farm||state.farm;if(!f)return;let inv=f.inventory||{};state.snapshot=Object.fromEntries(Object.entries(inv).map(([n,v])=>[n,Number(typeof v==='object'?(v.amount??v.quantity??v.value):v)||0]));localStorage.sfl_snapshot=JSON.stringify(state.snapshot);alert('Captura guardada.');}
+ if(a==='clearAudit'){if(confirm('¿Borrar el historial de auditoría?')){state.audit=[];localStorage.sfl_audit='[]';renderAudit();}}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-extra-action]');if(b){extraActions(b.dataset.extraAction);return;}
+ const del=e.target.closest('[data-entry-delete]');if(del){const arr=EXTRA_SECTIONS[state.page]||[];arr.splice(Number(del.dataset.entryDelete),1);EXTRA_SECTIONS[state.page]=arr;setLocalExtra();render();}
+ const dig=e.target.closest('[data-dig]');if(dig){const n=Number(dig.dataset.dig),tool=$('#digTool').value;state.digBoard=state.digBoard||Array(25).fill('unknown');state.digBoard[n]=tool;dig.dataset.state=tool;dig.textContent=({unknown:'?',crab:'🦀',sand:'🟨',treasure:'💎',dug:'·'})[tool];}
+ const crop=e.target.closest('[data-crop]');if(crop){const c=crops.find(x=>x[0]===crop.dataset.crop),cycles=Math.floor(86400/c[2]),p=price(c[0]);audit('Producción',c[0],['Tiempo '+c[2]+' s','Ventana 86400 s','P2P/unidad '+p],['Cosechas completas = floor(86400 / tiempo) = '+cycles,'Unidades/día = cosechas × rendimiento por cosecha','Beneficio = ingresos P2P − coste semillas'],'Cosechas '+cycles+' · beneficio pendiente',['Faltan unidades/cosecha y coste de semilla.']);alert('Auditoría guardada; el beneficio queda pendiente por falta de rendimiento y coste verificados.');}
+});
+document.addEventListener('change',e=>{
+ if(e.target.id==='entryFile'&&e.target.files?.[0]){const rd=new FileReader();rd.onload=()=>{try{const data=JSON.parse(rd.result);if(!Array.isArray(data))throw new Error('Se esperaba un array JSON.');EXTRA_SECTIONS[state.page]=data;setLocalExtra();render();}catch(err){alert('No se pudo importar: '+err.message);}};rd.readAsText(e.target.files[0]);}
+});
+/* Sustituye la navegación parcial anterior y arranca con la estructura nueva. */
+state.page=state.page==='inicio'?'resumen':state.page;
+render();
