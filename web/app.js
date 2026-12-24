@@ -511,23 +511,24 @@ function productionPage(){
 }
 function recipePage(kind){
  const title=kind==="cooking"?"Cocina":"Crafteo";
- const desc=kind==="cooking"?"Tiempo, XP, raciones y coste completo de cada receta. Puedes aplicar el coste P2P real de cada ingrediente.":"Recetas de fabricación: cantidades de ingredientes, forma/posición cuando importe y precio P2P de salida.";
- return card(title,desc+'<div class="toolbar">'+field("Receta / objeto","recipeName","Nombre") +field("Unidades de salida","recipeOutput","1","1","number")+field("Tiempo (minutos)","recipeTime","0","0","number")+field("XP","recipeXP","0","0","number")+field("Precio P2P por unidad","recipeSalePrice","Auto si aparece en el mercado")+'</div>'+
+ const desc=kind==="cooking"?"Tiempo, XP, raciones y coste completo de cada receta. Separa coste de compra de coste de oportunidad.":"Recetas de fabricación: ingredientes, cantidades, forma y posición cuando importe.";
+ return card(title,desc+'<div class="toolbar">'+field("Receta / objeto","recipeName","Nombre")+field("Unidades de salida","recipeOutput","1","1","number")+field("Tiempo (minutos)","recipeTime","0","0","number")+field("XP","recipeXP","0","0","number")+field("Precio P2P por unidad","recipeSalePrice","Auto si aparece en el mercado")+'</div>'+
  '<label class="field" style="width:100%">Ingredientes y cantidades (una línea por ingrediente)<textarea id="recipeIngredients" placeholder="Pumpkin,130&#10;Wheat,10&#10;Egg,30"></textarea></label>'+
- '<p class="help">Formato: nombre del objeto, cantidad. El coste se calcula con las ventas P2P verificadas; ingredientes sin cotización permanecen sin valorar.</p>'+
+ (kind==="crafting"?'<label class="field" style="width:100%">Distribución / forma de crafteo<textarea id="recipeLayout" placeholder="Describe la posición exacta de cada ingrediente en la cuadrícula."></textarea></label>':'')+
+ '<p class="help">Coste de compra = floor P2P. Coste de oportunidad = última venta completada. La herramienta mostrará ambos por separado; ingredientes sin cotización quedan pendientes.</p>'+
  actionButton("Calcular receta","recipe-calc","btn btn-primary")+'<div id="recipeResult"></div>'+
  actionButton("Guardar receta","recipe-save","btn btn-soft")+'<div id="recipeSaved"></div>');
 }
 function resourceNodesPage(){
  const rows=RESOURCE_MATERIALS.map(item=>{
   const cycles=CORE.cyclesPerDay(item.seconds),qty=item.yield!==null&&item.nodes!==null?cycles*item.yield*item.nodes:null;
-  const prices=item.recipe.map(([name])=>marketPrice(name));
-  const recipeCost=item.recipe.length===0?0:prices.every(price=>price!==null)?item.recipe.reduce((sum,[name,count])=>sum+count*marketPrice(name),0):null;
+  const prices=item.recipe.map(([name])=>marketBuyPrice(name));
+  const recipeCost=item.recipe.length===0?0:prices.every(price=>price!==null)?item.recipe.reduce((sum,[name,count])=>sum+count*marketBuyPrice(name),0):null;
   const p=marketPrice(item.name),gross=qty!==null&&p!==null?qty*p:null;
   return [item.name,item.seconds?fmt(item.seconds/3600)+" h":"Pendiente",fmt(cycles),qty===null?"Pendiente":fmt(qty),flower(p),flower(gross),flower(recipeCost),item.recipe.length?item.recipe.map(x=>x[1]+" "+x[0]).join(" + "):"Sin receta",item.tool+" · "+item.coins+" Coins",item.stock+" · +"+item.restock+"/día"];
  });
- return card("Nodos, herramientas y costes","<p>El coste de receta solo aparece cuando hay precios P2P para todos los ingredientes. El valor bruto se calcula por 24 h. La ganancia neta queda pendiente hasta confirmar usos/durabilidad de cada herramienta: no se resta una receta de herramienta por cada unidad minada.</p>"+
- table(["Recurso","Tiempo","Ciclos/24h","Unidades/24h","P2P/unidad","Valor bruto/24h","Coste receta herramienta","Receta","Herramienta","Stock / reposición"],rows)+
+ return card("Nodos, herramientas y costes","<p>La receta de herramienta se valora al floor P2P (coste de comprar ingredientes). El valor bruto de materiales usa la última venta completada. La ganancia neta queda pendiente hasta confirmar usos/durabilidad de cada herramienta: no se resta una receta por cada unidad minada.</p>"+
+ table(["Recurso","Tiempo","Ciclos/24h","Unidades/24h","Última venta P2P/unidad","Valor bruto/24h","Coste de compra receta","Receta","Herramienta","Stock / reposición"],rows)+
  note("El stock indicado es stock de herramientas de tienda, no unidades de material. Para rentabilidad por stock hacen falta los usos reales de cada herramienta.")+
  actionButton("Auditar toda la tabla","audit-nodes","btn btn-primary"));
 }
@@ -689,7 +690,7 @@ function marketTableRows(items){
 function auditNodeTable(){
  const entries=RESOURCE_MATERIALS.map(item=>{
   const cycles=CORE.cyclesPerDay(item.seconds),quantity=item.yield!==null&&item.nodes!==null?cycles*item.yield*item.nodes:null;
-  const costParts=item.recipe.map(([name,count])=>({name,count,price:marketPrice(name)}));
+  const costParts=item.recipe.map(([name,count])=>({name,count,price:marketBuyPrice(name)}));
   const recipeCost=item.recipe.length===0?0:costParts.every(x=>x.price!==null)?costParts.reduce((sum,x)=>sum+x.price*x.count,0):null;
   const p=marketPrice(item.name),gross=quantity!==null&&p!==null?quantity*p:null;
   const details={
@@ -1007,13 +1008,13 @@ function pageActions(action){
  if(action==="expansion-calc"||action==="building-calc"){
   const isExpansion=action==="expansion-calc",lines=safeIngredientLines(text(isExpansion?"expansionMaterials":"buildingMaterials"));
   const inv=farmInventory(),result=lines.map(item=>{
-   const required=item.quantity,owned=inventoryAmount(inv[item.name]),missing=required!==null?Math.max(0,required-owned):null,p=marketPrice(item.name);
+   const required=item.quantity,owned=inventoryAmount(inv[item.name]),missing=required!==null?Math.max(0,required-owned):null,p=marketBuyPrice(item.name);
    return {name:item.name,required,owned,missing,price:p,cost:missing!==null&&p!==null?missing*p:null};
   });
   const complete=result.every(x=>x.cost!==null),total=complete?result.reduce((sum,x)=>sum+x.cost,0):null;
   const host=$("#"+(isExpansion?"expansionResult":"buildingResult"));
   host.innerHTML=table(["Material","Requerido","En inventario","Falta","P2P/unidad","Coste compra"],result.map(x=>[esc(x.name),fmt(x.required),fmt(x.owned),fmt(x.missing),flower(x.price),flower(x.cost)]))+note("Coste de compra P2P de materiales faltantes: "+flower(total),complete?"green":"");
-  addAudit(isExpansion?"Expansiones":"Edificios",text(isExpansion?"expansionName":"buildingName"),result.map(x=>x.name+": req "+x.required+"; tengo "+x.owned+"; falta "+x.missing+"; P2P "+x.price),["Faltante = máximo(0, requerido − inventario)","Coste = faltante × última venta P2P"],"Coste total de compra "+flower(total),result.filter(x=>x.cost===null).map(x=>"Falta precio P2P o cantidad para "+x.name));
+  addAudit(isExpansion?"Expansiones":"Edificios",text(isExpansion?"expansionName":"buildingName"),result.map(x=>x.name+": req "+x.required+"; tengo "+x.owned+"; falta "+x.missing+"; P2P "+x.price),["Faltante = máximo(0, requerido − inventario)","Coste de compra = faltante × floor P2P"],"Coste total de compra "+flower(total),result.filter(x=>x.cost===null).map(x=>"Falta precio P2P o cantidad para "+x.name));
  }
  if(action==="flower-calc"){
   const report=CORE.crop24h({growthSeconds:value("flowerTime"),unitsPerHarvest:value("flowerUnits"),seedCostPerCycle:value("flowerSeedCost"),pricePerUnit:value("flowerPrice"),feeRate:currentFee()});
@@ -1044,7 +1045,7 @@ function pageActions(action){
   addAudit("Tiendas",text("shopName"),[stock,restock,demand,days],["Stock final = máximo(0, stock + (reposición − demanda) × días)"],fmt(projected));
  }
  if(action==="recipe-save"){
-  const saved=parseStored("sfl_recipe_book",[]),entry={page:state.page,name:text("recipeName"),units:value("recipeOutput"),minutes:value("recipeTime"),xp:value("recipeXP"),salePrice:value("recipeSalePrice"),ingredients:text("recipeIngredients"),savedAt:Date.now()};
+  const saved=parseStored("sfl_recipe_book",[]),entry={page:state.page,name:text("recipeName"),units:value("recipeOutput"),minutes:value("recipeTime"),xp:value("recipeXP"),salePrice:value("recipeSalePrice"),ingredients:text("recipeIngredients"),layout:text("recipeLayout"),savedAt:Date.now()};
   if(!entry.name||!entry.ingredients.trim()){showToast("Añade nombre e ingredientes antes de guardar.");return;}
   saved.unshift(entry);store("sfl_recipe_book",saved.slice(0,150));renderRecipeSaved();showToast("Receta guardada.");
  }
