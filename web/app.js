@@ -212,7 +212,7 @@ async function loadSequencePrices(){
   const payload=await response.json(),raw=payload.data||payload.prices||payload.items||payload;
   const items=Array.isArray(raw)?raw:Object.entries(raw).map(([name,value])=>typeof value==="object"?{name,...value}:{name,latest:value});
   state.sequenceItems=items.map(item=>({name:String(item.name||item.item||item.symbol||item.key||"").trim(),key:String(item.key||item.name||item.item||""),category:item.category||"Sequence",latest:number(item.latest??item.last??item.price??item.value??item.floor),floor:number(item.floor??item.price??item.value)})).filter(item=>item.name);
-  renderMarketFiltered();setStatus("Sequence cargado · "+state.sequenceItems.length+" objetos","ok");
+  if($("#marketTable"))renderMarketFiltered();setStatus("Sequence cargado · "+state.sequenceItems.length+" objetos","ok");
  }catch(error){if(host)host.innerHTML=tag("Sequence no disponible","warn")+" "+esc(error.message);showToast("Sequence no está disponible desde este navegador.");}
 }
 async function connectFarm(idOverride){
@@ -585,10 +585,10 @@ function fishingPage(){
  note("La guía completa distingue tipos de pez, temporadas, capturas garantizadas, Fish Market, crustáceos, mapas y boosts. Esta calculadora no asigna probabilidades a esas categorías por su cuenta."));
 }
 function flowersPage(){
- return card("Flores, semillas y cruces","<p>Registra semillas, estación, duración, flor obtenida y cruces. El ciclo se puede filtrar por temporada; las combinaciones no se inventan si no están en el catálogo verificado.</p>"+
- '<div class="grid grid-auto">'+field("Semilla","flowerSeed","Nombre")+selectField("Estación","flowerSeason",[["all","Todas"],["spring","Primavera"],["summer","Verano"],["autumn","Otoño"],["winter","Invierno"]])+field("Tiempo de crecimiento (s)","flowerTime","0")+field("Coste P2P semilla","flowerSeedCost","0")+field("Precio P2P flor","flowerPrice","0")+'</div>'+
+ return card("Flores, semillas y cruces","<p>Registra semillas, estación, duración, flores obtenidas y coste de replantación por ciclo.</p>"+
+ '<div class="grid grid-auto">'+field("Semilla","flowerSeed","Nombre")+selectField("Estación","flowerSeason",[["all","Todas"],["spring","Primavera"],["summer","Verano"],["autumn","Otoño"],["winter","Invierno"]])+field("Tiempo de crecimiento (s)","flowerTime","0")+field("Unidades por cosecha","flowerUnits","1","1")+field("Coste P2P semilla/ciclo","flowerSeedCost","0")+field("Precio P2P flor","flowerPrice","0")+'</div>'+
  actionButton("Calcular ciclo de semilla","flower-calc","btn btn-primary")+'<div id="flowerResult"></div>'+
- note("La referencia actual lista 7 semillas y 53 flores. La tabla completa de cruces y regalos NPC todavía requiere importación del catálogo verificado."));
+ note("La referencia incluye 7 semillas y 53 flores. Los cálculos no asignan rendimientos no confirmados."));
 }
 function marketPage(){
  return card("Mercado P2P y Sequence","<p>Las fuentes permanecen separadas: P2P usa ventas completadas del Worker; Sequence usa su propia cotización y no sustituye el precio P2P de las calculadoras.</p>"+
@@ -685,9 +685,12 @@ function renderFarmDetails(){const host=$("#farmDetails");if(!host)return;const 
 function renderAlarms(){
  const host=$("#alarmRows");if(!host)return;
  host.innerHTML=state.alarms.map((alarm,index)=>{
-  const market=getMarketItem(alarm.item),p=marketPrice(alarm.item),triggered=p!==null&&(alarm.kind==="buy"?p<=alarm.target:p>=alarm.target);
-  return '<div class="list-row"><div class="two-line"><b>'+esc(alarm.item)+'</b><span class="muted small">'+(alarm.kind==="buy"?"Comprar si ≤ ":"Vender si ≥ ")+fmt(alarm.target)+' FLOWER · actual '+flower(p)+'</span></div><div>'+tag(triggered?"Límite alcanzado":"Activa",triggered?"good":"")+' <button class="btn btn-sm btn-danger" data-alarm-delete="'+index+'">Eliminar</button></div></div>';
+  const p=alarm.market==="sequence"?sequencePrice(alarm.item):marketPrice(alarm.item);
+  const triggered=p!==null&&(alarm.kind==="buy"?p<=alarm.target:p>=alarm.target);
+  return '<div class="list-row"><div class="two-line"><b>'+esc(alarm.item)+'</b><span class="muted small">'+(alarm.kind==="buy"?"Comprar si ≤ ":"Vender si ≥ ")+fmt(alarm.target)+' · '+esc(alarm.market.toUpperCase())+' · actual '+flower(p)+'</span></div><div>'+tag(triggered?"Límite alcanzado":p===null?"Sin cotización":"Activa",triggered?"good":p===null?"warn":"")+' <button class="btn btn-sm btn-danger" data-alarm-delete="'+index+'">Eliminar</button></div></div>';
  }).join("")||'<p class="muted">No hay alarmas guardadas.</p>';
+ if($("#alarmMarket"))$("#alarmMarket").onchange=()=>{if($("#alarmMarket").value==="sequence")loadSequencePrices().then(renderAlarms);else renderAlarms();};
+ if(state.alarms.some(item=>item.market==="sequence")&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
 }
 function bindPage(){
  if(state.page==="production")bindProduction();
@@ -699,7 +702,12 @@ function bindPage(){
  if(state.page==="guide")renderChecklist();
  if(state.page==="factions")renderFactionItems();
  if(state.page==="chapter")renderChapterItems();
- if(state.page==="animals"&&$("#animalMode")){$("#animalMode").value=state.animalMode;$("#animalMode").onchange=()=>{state.animalMode=$("#animalMode").value;localStorage.setItem("sfl_animal_mode",state.animalMode);render();};}
+ if(state.page==="cooking"||state.page==="crafting")renderRecipeSaved();
+ if(state.page==="simulator")renderBoostNotes();
+ if(state.page==="animals"&&$("#animalMode")){
+  $("#animalMode").value=state.animalMode;
+  $("#animalMode").onchange=()=>{state.animalMode=$("#animalMode").value;localStorage.setItem("sfl_animal_mode",state.animalMode);render();};
+ }
  if(state.page==="events"||state.page==="news")loadAnnouncements(false);
 }
 function bindProduction(){
@@ -986,6 +994,29 @@ function pageActions(action){
   $("#shopResult").innerHTML=note("Stock proyectado: "+fmt(projected));
   addAudit("Tiendas",text("shopName"),[stock,restock,demand,days],["Stock final = máximo(0, stock + (reposición − demanda) × días)"],fmt(projected));
  }
+ if(action==="recipe-save"){
+  const saved=parseStored("sfl_recipe_book",[]),entry={page:state.page,name:text("recipeName"),units:value("recipeOutput"),minutes:value("recipeTime"),xp:value("recipeXP"),salePrice:value("recipeSalePrice"),ingredients:text("recipeIngredients"),savedAt:Date.now()};
+  if(!entry.name||!entry.ingredients.trim()){showToast("Añade nombre e ingredientes antes de guardar.");return;}
+  saved.unshift(entry);store("sfl_recipe_book",saved.slice(0,150));renderRecipeSaved();showToast("Receta guardada.");
+ }
+ if(action==="calc-buy-sell"){
+  const feeInput=value("calcFee"),feePercent=feeInput===null?(currentFee()===null?null:currentFee()*100):feeInput;
+  const result=CORE.buySell({investment:value("calcInvestment"),buyPrice:value("calcBuy"),sellPrice:value("calcSell"),feePercent});
+  $("#calcResult").innerHTML=note(result.status==="complete"?"Unidades: "+fmt(result.units)+" · Precio mínimo: "+flower(result.breakEvenPrice)+" · Venta neta: "+flower(result.saleNet)+" · Beneficio: "+flower(result.profit)+" · ROI: "+fmt(result.roi)+"%":esc(result.reason),"red");
+  addAudit("Calculadoras","Compra y reventa",[value("calcInvestment"),value("calcBuy"),value("calcSell"),feePercent],["Unidades = inversión / precio de compra","Precio de equilibrio = compra / (1 − comisión)","Venta neta = unidades × venta × (1 − comisión)","Beneficio = venta neta − inversión"],result.status==="complete"?"Beneficio "+flower(result.profit)+"; ROI "+fmt(result.roi)+"%":result.reason,result.status==="complete"?[]:["Se requiere comisión de venta conocida."]);
+ }
+ if(action==="calc-recipe"){
+  const name=text("calcRecipeName"),units=value("calcRecipeUnits"),cost=value("calcRecipeCost"),price=value("calcRecipePrice")??marketPrice(name),fee=currentFee();
+  const result=CORE.recipeProfit({units,price,cost,feeRate:fee});
+  $("#recipeCalcResult").innerHTML=note("Venta bruta: "+flower(result.gross)+" · Venta neta: "+flower(result.saleNet)+" · Coste: "+flower(cost)+" · Beneficio: "+flower(result.profit));
+  addAudit("Calculadoras","Coste receta "+name,[units,price,cost,fee],["Venta bruta = unidades × última venta P2P","Venta neta = venta bruta × (1 − comisión)","Beneficio = venta neta − coste"],flower(result.profit),[...(fee===null?["Falta comisión conocida."]:[]),...(price===null?["Falta última venta P2P."]:[])]);
+ }
+ if(action==="save-fee"){
+  const fee=value("manualFee");
+  if(fee===null){state.feeRate=null;localStorage.removeItem("sfl_manual_fee");showToast("Se usará la comisión automática si el perfil aporta isla y VIP.");}
+  else if(fee<0||fee>=100){showToast("La comisión debe ser 0 o mayor y menor que 100%.");return;}
+  else{state.feeRate=fee/100;localStorage.setItem("sfl_manual_fee",String(fee));showToast("Comisión manual guardada.");}
+ }
  if(action==="simulator-calc")return;
  if(action==="save-guide")return;
  if(action==="audit-nodes")renderAuditNodeReport();
@@ -1018,7 +1049,13 @@ function pageActions(action){
  }
  if(action==="alarm-recheck"){renderAlarms();}
 }
+function renderRecipeSaved(){
+ const host=$("#recipeSaved");if(!host)return;
+ const rows=parseStored("sfl_recipe_book",[]).filter(item=>item.page===state.page);
+ host.innerHTML=rows.map(item=>'<div class="list-row"><div><b>'+esc(item.name)+'</b><div class="muted small">'+esc(item.ingredients)+'</div></div><span>'+fmt(item.units)+' unidades</span></div>').join("")||'<p class="help">No hay recetas guardadas para esta sección.</p>';
+}
 function renderBoostNotes(){const host=$("#boostSaved");if(!host)return;const rows=parseStored("sfl_boost_notes",[]);host.innerHTML=rows.map(x=>'<div class="list-row">'+esc(x.name)+' · '+esc(x.effect)+'</div>').join("")||'<p class="help">No hay mejoras registradas.</p>';}
+
 function renderAllDynamic(){
  if(state.page==="factions")renderFactionItems();
  if(state.page==="chapter")renderChapterItems();
