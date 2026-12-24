@@ -136,7 +136,14 @@ const state={
  page:readLocal("sfl_web_page","overview"),
  farmId:readLocal("sfl_farm_id",""),
  farm:parseStored("sfl_farm_data",null),
- marketItems:cachedMarketItems,sequenceItems:[],marketMeta:savedMarketCache?.meta||null,marketLoadedAt:number(savedMarketCache?.savedAt),marketLoading:false,marketSource:"p2p",
+ marketItems:cachedMarketItems,sequenceItems:[],marketMeta:savedMarketCache?.meta||null,marketLoadedAt:number(savedMarketCache?.savedAt),marketLoading:false,
+ marketSource:readLocal("sfl_market_source","p2p"),
+ priceFeed:parseStored("sfl_market_price_feed_cache",null),
+ priceFeedUpdatedAt:number(readLocal("sfl_market_price_feed_updated",0))||0,
+ priceWidgetItems:parseStored("sfl_price_widget_items",["Pepper","Blueberry"]),
+ priceWidgetPeriod:readLocal("sfl_price_widget_period","24h"),
+ sequencePriceHistory:parseStored("sfl_sequence_price_history",{}),
+ marketLastRefreshAt:0,
  catalog:null,feeRate:number(readLocal("sfl_manual_fee"))===null?null:number(readLocal("sfl_manual_fee"))/100,
  feeMode:readLocal("sfl_fee_mode","manual"),
  clientId:readLocal("sfl_web_client_id",""),
@@ -170,7 +177,7 @@ function tag(text,type=""){return '<span class="tag '+type+'">'+text+'</span>';}
 function timestamp(value){if(value===null||value===undefined||value==="")return "Sin fecha";const numeric=number(value),date=numeric!==null?new Date(numeric*(Math.abs(numeric)<1e12?1000:1)):new Date(value);return Number.isNaN(date.getTime())?"Fecha desconocida":date.toLocaleString("es-ES");}
 function showToast(message){const toast=$("#toast");toast.textContent=message;toast.classList.remove("hidden");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.classList.add("hidden"),2800);}
 function saveLocal(){
- store("sfl_web_alarms",state.alarms);store("sfl_web_audit",state.audit);
+ store("sfl_web_alarms",state.alarms);store("sfl_web_audit",state.audit);store("sfl_sequence_price_history",state.sequencePriceHistory);store("sfl_price_widget_items",state.priceWidgetItems);writeLocal("sfl_price_widget_period",state.priceWidgetPeriod);writeLocal("sfl_market_source",state.marketSource);
  store("sfl_watch",[...state.watch]);store("sfl_reference_tables",state.references);
  store("sfl_inventory_snapshots",state.snapshots);
 }
@@ -1113,9 +1120,20 @@ function bindFlowers(){
  ["flowerGiftFlower","flowerGiftNPC"].forEach(id=>{const element=$("#"+id);if(element)element.addEventListener("change",renderFlowerGiftResult);});
 }
 function marketPage(){
- return card("Mercado P2P y Sequence","<p>El precio de referencia P2P usa el floor de los listings para recursos comerciables y la última venta completada para los demás objetos. Floor, mejor oferta y venta completada permanecen separados. Sequence se muestra en una pestaña independiente y nunca sustituye las cotizaciones P2P.</p>"+
- '<div class="toolbar">'+selectField("Fuente","marketSource",[["p2p","Plaza P2P"],["sequence","Sequence"]],state.marketSource)+'<input id="marketSearch" class="control" style="max-width:260px" placeholder="Buscar objeto…">'+selectField("Grupo","marketGroup",[["","Todos"],["resource","Recursos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"],["other","Otros"]])+selectField("Ordenar","marketSort",[["name","Nombre"],["latest","Última venta / cotización"],["floor","Floor"],["volume","Volumen"]])+actionButton("Actualizar","refresh-market","btn btn-soft")+'</div>'+
- '<div class="statline" id="marketMetaLine"></div><div id="marketTable">'+marketTableRows(state.marketItems)+'</div><div id="marketHistory"></div>');
+ return card("Precios del widget · mercado de la app","<p>Equivalente web del widget Android: dos objetos vigilados, período de gráfica, variación, mínimo, máximo y líneas de objetivos. Plaza P2P y Sequence se mantienen separados.</p>"+
+ '<div class="toolbar">'+
+ selectField("Mercado","marketSource",[["p2p","Plaza (P2P)"],["sequence","Sequence"]],state.marketSource)+
+ selectField("Espacio 1","priceWidgetItem1",priceWidgetOptionRows(),state.priceWidgetItems[0]||"Pepper")+
+ selectField("Espacio 2","priceWidgetItem2",priceWidgetOptionRows(),state.priceWidgetItems[1]||"Blueberry")+
+ selectField("Período","priceWidgetPeriod",[["1h","1 hora"],["6h","6 horas"],["24h","24 horas"],["7d","7 días"]],state.priceWidgetPeriod)+
+ '</div><div class="page-actions">'+actionButton("Guardar configuración","save-market-widget","btn btn-primary")+' '+actionButton("Actualizar precios ahora","refresh-market","btn btn-soft")+'</div>'+
+ '<div id="priceWidgetStatus" class="statline"></div><div id="priceWidgetRows" class="grid grid-auto"></div>')+
+ card("Mercado P2P y Sequence","<p>El precio de referencia P2P usa el floor de los listings para recursos comerciables y la última venta completada para los demás objetos. Floor, mejor oferta y venta completada permanecen separados. Sequence se muestra en una pestaña independiente y nunca sustituye las cotizaciones P2P.</p>"+
+ '<div class="toolbar"><input id="marketSearch" class="control" style="max-width:260px" placeholder="Buscar objeto…">'+selectField("Grupo","marketGroup",[["","Todos"],["resource","Recursos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"],["other","Otros"]])+selectField("Ordenar","marketSort",[["name","Nombre"],["latest","Última venta / cotización"],["floor","Floor"],["volume","Volumen"]])+'</div>'+
+ '<div class="statline" id="marketMetaLine"></div><div id="marketTable">'+marketTableRows(state.marketItems)+'</div><div id="marketHistory"></div>')+
+ card("Calculadora de rentabilidad · app Android","<p>Replica la calculadora original de la app: inversión, precio de compra, precio de venta, comisión fija del 12,5%, mínimo para no perder, resultado neto y ROI.</p>"+
+ '<div class="grid grid-auto">'+field("Inversión total (FLOWER)","appTradeInvestment","Ej. 6.3")+field("Precio de compra por unidad","appTradeBuy","Ej. 0.0063")+field("Precio de venta por unidad","appTradeSell","Ej. 0.0069")+'</div>'+
+ actionButton("Calcular rentabilidad","market-profit-calc","btn btn-primary")+'<div id="appTradeResult"></div>');
 }
 function newsPage(){return card("Novedades de Sunflower Land","<p>Utiliza anuncios de Discord publicados por el equipo del juego. La fuente debe devolver el dato y la fecha; no se crean noticias manuales como si fueran oficiales.</p>"+actionButton("Actualizar novedades","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
 function petsPage(){
@@ -1163,9 +1181,13 @@ function referencesPage(id){
 }
 function referenceRows(id,rows){return table(["Elemento","Dato / detalle",""],rows.map((item,index)=>[esc(item.name),esc(item.value),'<button class="btn btn-sm btn-danger" data-ref-delete="'+index+'">Eliminar</button>']));}
 function alertsPage(){
- return card("Alarmas de compra y venta","<p>Las alarmas guardadas se comparan con la última venta P2P verificada. El floor y la mejor oferta se muestran por separado y no disparan una alarma de precio de referencia.</p>"+
- '<div class="toolbar">'+selectField("Mercado","alarmMarket",[["p2p","Plaza P2P"],["sequence","Sequence"]])+field("Objeto","alarmItem","Nombre exacto")+field("Comprar si precio ≤","alarmBuy","FLOWER")+field("Vender si precio ≥","alarmSell","FLOWER")+'</div>'+
- actionButton("Guardar alarma(s)","alarm-add","btn btn-primary")+'<div id="alarmRows"></div>');
+ return card("Alarmas de compra y venta","<p>Igual que en la app: cada límite es independiente, puedes activarlo o pausarlo, y se rearma cuando el precio vuelve a salir del objetivo. Las alarmas usan el precio actual del mercado seleccionado, no el floor cuando se trata de la cotización de referencia.</p>"+
+ '<div class="toolbar">'+selectField("Mercado","alarmMarket",[["p2p","Plaza (P2P)"],["sequence","Sequence"]],state.marketSource)+
+ selectField("Objeto","alarmItem",priceWidgetOptionRows(),state.priceWidgetItems[0]||"Pepper")+
+ field("Comprar si precio ≤","alarmBuy","FLOWER")+field("Vender si precio ≥","alarmSell","FLOWER")+'</div>'+
+ '<div class="page-actions">'+actionButton("Guardar alarma(s)","alarm-add","btn btn-primary")+' '+actionButton("Activar notificaciones","market-notifications","btn btn-soft")+'</div>'+
+ '<div id="alarmRows"></div>'+
+ note("En web, las alertas se comprueban mientras AlarmaSFL está abierto y conectado. Para avisar con la pestaña cerrada haría falta un servicio de notificaciones push del servidor; el navegador no ejecuta el chequeo periódico como WorkManager en Android."));
 }
 function calculatorsPage(){
  return card("Compra, venta y punto de equilibrio","<div class=\"grid grid-auto\">"+field("Objeto (si es un recurso)","calcItem","Nombre exacto")+field("Inversión FLOWER","calcInvestment","0")+field("Precio compra / unidad","calcBuy","0")+field("Precio venta / unidad","calcSell","0")+field("Override de impuesto (%)","calcFee","Vacío = automático",state.feeRate===null?"":fmt(state.feeRate*100))+'</div>'+
