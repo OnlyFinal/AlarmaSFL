@@ -1,5 +1,5 @@
 import { ITEM_NAMES } from "./itemNames";
-import { lowestTradeableListing } from "./pricing";
+import { isFreshVerifiedResourceFloor, lowestTradeableListing } from "./pricing";
 // Current resource references are unit-price floors; legacy aggregate snapshots are normalized on read.
 
 export interface Env {
@@ -71,12 +71,12 @@ function canonicalizeStoredMarketplaceItems(source: MarketplaceItem[]): Marketpl
     }
     const name = ITEM_NAMES[itemId] || raw.name;
     const updatedAt = numberValue(raw.floorUpdatedAt);
-    const freshVerifiedFloor = raw.floorCalculationVersion === RESOURCE_FLOOR_CALCULATION_VERSION &&
-      raw.floorVerified === true &&
-      updatedAt !== null &&
-      now - updatedAt <= RESOURCE_FLOOR_MAX_AGE_SECONDS &&
-      numberValue(raw.floor) !== null &&
-      !(name.toLowerCase() === "pepper" && Number(raw.floor) > 1);
+    const freshVerifiedFloor = isFreshVerifiedResourceFloor(
+      raw,
+      now,
+      RESOURCE_FLOOR_MAX_AGE_SECONDS,
+      name.toLowerCase() === "pepper"
+    );
     const candidate: MarketplaceItem = {
       ...raw,
       key: "resources-" + itemId,
