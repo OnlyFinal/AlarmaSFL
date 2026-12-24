@@ -202,15 +202,24 @@ function hasVipAccess(farm,now=Date.now()){
  return activeExpiry||activeTrial||lifetimeBanner;
 }
 function resourceTaxRate(){
- const farm=farmObject(),island=String(farm?.island?.type||"").toLowerCase();
- const base={basic:1,spring:.55,desert:.25,volcano:.15,swamp:.15,spooky:.15,crystal:.15,galaxy:.15,marble:.15}[island];
- if(base===undefined)return null;
- const vipAdjusted=hasVipAccess(farm)?base*0.5:base;
- return Math.max(0,vipAdjusted-(hasActiveTradingShrine(farm)?0.025:0));
+ const farm=farmObject();
+ return CORE.marketplaceTax({
+  resource:true,
+  island:farm?.island?.type,
+  vip:hasVipAccess(farm),
+  tradingShrine:hasActiveTradingShrine(farm),
+  override:state.feeRate
+ });
 }
 function currentFee(name){
- if(state.feeRate!==null&&state.feeRate>=0&&state.feeRate<1)return state.feeRate;
- return name&&isResourceItem(name)?resourceTaxRate():0.10;
+ const farm=farmObject();
+ return CORE.marketplaceTax({
+  resource:!!name&&isResourceItem(name),
+  island:farm?.island?.type,
+  vip:hasVipAccess(farm),
+  tradingShrine:hasActiveTradingShrine(farm),
+  override:state.feeRate
+ });
 }
 function priceStatus(item){
  if(isResourceItem(item?.name,item))return number(item?.floor)>0?"Floor P2P activo":"Sin listing P2P";
