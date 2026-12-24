@@ -371,7 +371,7 @@ function render(){
  $("#pageIntro").textContent=meta.description+". Las herramientas generales funcionan sin conectar la granja; al conectar el perfil se añaden tus cantidades, boosts y progreso.";
  $("#pageRoot").innerHTML=pageContent(state.page);
  $$("#navigation [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===state.page));
- const activeNav=$("#navigation [data-page]").find(button=>button.dataset.page===state.page);
+ const activeNav=$$("#navigation [data-page]").find(button=>button.dataset.page===state.page);
  const activeGroup=activeNav?.closest(".nav-group");if(activeGroup)activeGroup.open=true;
  writeLocal("sfl_web_page",state.page);
  bindPage();
@@ -1375,7 +1375,7 @@ function renderBootError(error){
 function openPage(id){
  if(!PAGE_META[id])return;
  state.page=id;render();
- const active=$("#navigation [data-page]").find(button=>button.dataset.page===id);
+ const active=$$("#navigation [data-page]").find(button=>button.dataset.page===id);
  const group=active?.closest(".nav-group");if(group)group.open=true;
  if(active&&typeof active.scrollIntoView==="function")active.scrollIntoView({block:"nearest"});
 }
