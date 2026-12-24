@@ -866,7 +866,7 @@ function renderAuditNodeReport(){
     "; usos requeridos desconocidos.");
   if(details.recipeCost===null)warnings.push(item.name+": faltan precios P2P de los ingredientes: "+costParts.filter(x=>x.price===null).map(x=>x.name).join(", "));
   if(details.quantity===null)warnings.push(item.name+": falta rendimiento validado por nodo.");
- }
+ });
  warnings.push("El stock de tienda es stock de herramientas y no se interpreta como unidades de material.");
  warnings.push("No se calcula beneficio neto sin durabilidad/usos por herramienta. No se resta la receta por unidad minada.");
  addAudit("Nodos","Auditoría de recursos",inputs,steps,"Se calcularon producción y valor bruto cuando hay datos. Ganancia neta pendiente.",warnings);
