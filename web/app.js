@@ -295,16 +295,22 @@ async function loadMarket(){
  try{
   const [market,prices]=await Promise.all([api("/v1/marketplace/current"),api("/v1/prices/current").catch(()=>null)]);
   if(!Array.isArray(market.items))throw new Error("El Worker no devolvió el catálogo de mercado esperado.");
-  state.marketItems=market.items.map(item=>({...item}));state.marketMeta=market;state.marketLoadedAt=Date.now();
-  if(prices?.prices){const byKey=prices.prices;state.marketItems=state.marketItems.map(item=>({...item,latest:item.latest??byKey[item.name]??byKey[item.key]??null}));}
+  state.marketItems=market.items.map(item=>({...item}));state.marketMeta=market;state.marketLoadedAt=Date.now();state.marketLastRefreshAt=Date.now();
+  if(prices?.prices){
+   state.priceFeed=prices;state.priceFeedUpdatedAt=Date.now();
+   writeLocal("sfl_market_price_feed_cache",JSON.stringify(prices));writeLocal("sfl_market_price_feed_updated",state.priceFeedUpdatedAt);
+   const byKey=prices.prices;
+   state.marketItems=state.marketItems.map(item=>({...item,latest:item.latest??byKey[item.name]??byKey[item.key]??null}));
+  }
   saveMarketCache();
   setStatus("P2P actualizado · "+state.marketItems.length+" objetos","ok");
-  renderIfCurrent(["overview","market","inventory","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops"]);
+  checkMarketAlarms("p2p");
+  renderIfCurrent(["overview","market","inventory","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops","alerts"]);
  }catch(error){
   if(state.marketItems.length){
    const savedAt=state.marketMeta?.captured_at??state.marketLoadedAt;
    setStatus("P2P guardado · "+state.marketItems.length+" objetos · "+timestamp(savedAt),"warn");
-   renderIfCurrent(["overview","market","inventory","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops"]);
+   renderIfCurrent(["overview","market","inventory","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops","alerts"]);
    showToast("No se pudo conectar al servidor. Se conservan los últimos datos P2P guardados localmente.");
   }else{
    setStatus("Mercado no disponible · sin copia local","warn");
@@ -314,15 +320,75 @@ async function loadMarket(){
  }finally{state.marketLoading=false;}
 }
 async function loadSequencePrices(){
- const host=$("#marketMetaLine");if(host)host.innerHTML=tag("Consultando Sequence…","warn");
+ const host=$("#marketMetaLine");if(host&&state.page==="market")host.innerHTML=tag("Consultando Sequence…","warn");
  try{
   const response=await fetch("https://sfl.world/api/v1/prices",{cache:"no-store"});
   if(!response.ok)throw new Error("Sequence HTTP "+response.status);
-  const payload=await response.json(),raw=payload.data||payload.prices||payload.items||payload;
-  const items=Array.isArray(raw)?raw:Object.entries(raw).map(([name,value])=>typeof value==="object"?{name,...value}:{name,latest:value});
-  state.sequenceItems=items.map(item=>({name:String(item.name||item.item||item.symbol||item.key||"").trim(),key:String(item.key||item.name||item.item||""),category:item.category||"Sequence",latest:number(item.latest??item.last??item.price??item.value),floor:number(item.floor??item.listingPrice??item.price??item.value)})).filter(item=>item.name);
-  if($("#marketTable"))renderMarketFiltered();setStatus("Sequence cargado · "+state.sequenceItems.length+" objetos","ok");
- }catch(error){if(host)host.innerHTML=tag("Sequence no disponible","warn")+" "+esc(error.message);showToast("Sequence no está disponible desde este navegador.");}
+  const payload=await response.json();
+  state.sequenceItems=sequenceItemsFromPayload(payload);
+  if(!state.sequenceItems.length)throw new Error("La API no devolvió cotizaciones Sequence reconocibles.");
+  state.marketLastRefreshAt=Date.now();
+  recordSequencePriceSnapshots();
+  ensurePriceWidgetDefaults();syncPriceWidgetControls();
+  if($("#marketTable"))renderMarketFiltered();
+  checkMarketAlarms("sequence");
+  if($("#priceWidgetRows"))renderPriceWidget();
+  if($("#alarmRows"))renderAlarms();
+  setStatus("Sequence cargado · "+state.sequenceItems.length+" objetos","ok");
+ }catch(error){
+  if(host&&state.page==="market")host.innerHTML=tag("Sequence no disponible","warn")+" "+esc(error.message);
+  showToast("Sequence no está disponible: "+error.message);
+  console.warn("No se pudo actualizar Sequence:",error);
+ }
+}
+function refreshSelectedMarket(){
+ return state.marketSource==="sequence"?loadSequencePrices():loadMarket();
+}
+let marketRefreshTimer=null;
+function startMarketAutoRefresh(){
+ if(marketRefreshTimer!==null)return;
+ marketRefreshTimer=window.setInterval(()=>{
+  if(!navigator.onLine||document.visibilityState==="hidden")return;
+  refreshSelectedMarket();
+ },15*60*1000);
+ document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"&&navigator.onLine&&Date.now()-(state.marketLastRefreshAt||0)>=15*60*1000)refreshSelectedMarket();
+ });
+}
+function sequenceHistoryPoints(name,range){
+ const cutoff=Date.now()-rangeDurationMs(range);
+ const key=Object.keys(state.sequencePriceHistory||{}).find(value=>value.toLowerCase()===String(name).toLowerCase())||name;
+ return (state.sequencePriceHistory[key]||[]).filter(point=>Number(point.t)>=cutoff&&Number.isFinite(Number(point.p)));
+}
+function checkMarketAlarms(market){
+ let changed=false;
+ state.alarms.forEach(alarm=>{
+  if((alarm.market||"p2p")!==market||alarm.enabled===false)return;
+  const price=currentMarketPrice(market,alarm.item);if(price===null)return;
+  const reached=alarm.kind==="buy"?price<=Number(alarm.target):price>=Number(alarm.target);
+  if(reached&&alarm.armed!==false){
+   alarm.armed=false;alarm.lastTriggeredAt=Date.now();changed=true;
+   notifyMarketAlarm(alarm,price);
+  }else if(!reached&&alarm.armed===false){
+   alarm.armed=true;changed=true;
+  }
+ });
+ if(changed){saveLocal();if($("#alarmRows"))renderAlarms();}
+}
+function notifyMarketAlarm(alarm,price){
+ const title=(alarm.kind==="buy"?"Comprar ":"Vender ")+alarm.item;
+ const body="Precio actual: "+fmt(price)+" FLOWER · Objetivo: "+fmt(alarm.target);
+ if("Notification" in window&&Notification.permission==="granted"){
+  try{new Notification(title,{body,tag:"alarmasfl-"+alarm.id});return;}catch(error){console.warn("No se pudo mostrar notificación:",error);}
+ }
+ if(document.visibilityState==="visible")showToast(title+" · "+body);
+}
+async function requestMarketNotifications(){
+ if(!("Notification" in window)){showToast("Este navegador no admite notificaciones.");return;}
+ try{
+  const permission=await Notification.requestPermission();
+  showToast(permission==="granted"?"Notificaciones activadas.":"No se concedió permiso para notificaciones.");
+ }catch(error){showToast("No se pudieron activar las notificaciones: "+error.message);}
 }
 async function connectFarm(idOverride){
  const id=String(idOverride??$("#farmId")?.value??state.farmId).trim();
