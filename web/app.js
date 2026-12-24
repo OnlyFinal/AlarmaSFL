@@ -17,12 +17,27 @@ const fmt = value => value === null || value === undefined || !Number.isFinite(N
   ? "—" : Number(value).toLocaleString("es-ES",{maximumFractionDigits:6});
 const flower = value => value === null || value === undefined || !Number.isFinite(Number(value))
   ? "Pendiente" : fmt(value)+" FLOWER";
-const number = value => CORE.number(value);
-const parseStored = (key,fallback) => {
-  try { const result=JSON.parse(localStorage.getItem(key)); return result ?? fallback; }
-  catch { return fallback; }
+const number = value => CORE?.number
+ ? CORE.number(value)
+ : value===null||value===undefined||String(value).trim()===""?null
+ : Number.isFinite(Number(String(value).trim().replace(",",".")))?Number(String(value).trim().replace(",",".")):null;
+const readLocal = (key,fallback=null) => {
+ try { const value=localStorage.getItem(key);return value===null?fallback:value; }
+ catch { return fallback; }
 };
-const store = (key,value) => localStorage.setItem(key,JSON.stringify(value));
+const writeLocal = (key,value) => {
+ try { localStorage.setItem(key,String(value));return true; }
+ catch(error) { console.warn("No se pudo guardar en almacenamiento local:",error);return false; }
+};
+const removeLocal = key => {
+ try { localStorage.removeItem(key);return true; }
+ catch(error) { console.warn("No se pudo borrar del almacenamiento local:",error);return false; }
+};
+const parseStored = (key,fallback) => {
+ try { const result=JSON.parse(readLocal(key)); return result ?? fallback; }
+ catch { return fallback; }
+};
+const store = (key,value) => writeLocal(key,JSON.stringify(value));
 const debounce = (fn,delay=180) => { let timer; return (...args)=>{ clearTimeout(timer); timer=setTimeout(()=>fn(...args),delay); }; };
 
 const NAV_GROUPS = [
@@ -115,24 +130,24 @@ const PIG_FEED_DATA=[
 const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed",...PIG_FEED_DATA.map(x=>x.name),...BEETLES.map(x=>x.name)];
 
 const state={
- page:localStorage.getItem("sfl_web_page")||"overview",
- farmId:localStorage.getItem("sfl_farm_id")||"",
+ page:readLocal("sfl_web_page","overview"),
+ farmId:readLocal("sfl_farm_id",""),
  farm:parseStored("sfl_farm_data",null),
  marketItems:[],sequenceItems:[],marketMeta:null,marketLoadedAt:null,marketLoading:false,marketSource:"p2p",
- catalog:null,feeRate:number(localStorage.getItem("sfl_manual_fee"))===null?null:number(localStorage.getItem("sfl_manual_fee"))/100,
- feeMode:localStorage.getItem("sfl_fee_mode")||"manual",
- clientId:localStorage.getItem("sfl_web_client_id")||"",
+ catalog:null,feeRate:number(readLocal("sfl_manual_fee"))===null?null:number(readLocal("sfl_manual_fee"))/100,
+ feeMode:readLocal("sfl_fee_mode","manual"),
+ clientId:readLocal("sfl_web_client_id",""),
  watch:new Set(parseStored("sfl_watch",[])),
  alarms:parseStored("sfl_web_alarms",[]),
  audit:parseStored("sfl_web_audit",[]),
  snapshots:parseStored("sfl_inventory_snapshots",[]),
  references:parseStored("sfl_reference_tables",{}),
- animalMode:localStorage.getItem("sfl_animal_mode")||"favorite",
+ animalMode:readLocal("sfl_animal_mode","favorite"),
  currentHistory:null,
  isOnline:navigator.onLine
 };
 if (state.page === "inicio" || !PAGE_META[state.page]) state.page = "overview";
-if(!state.clientId){state.clientId=crypto.randomUUID();localStorage.setItem("sfl_web_client_id",state.clientId);}
+if(!state.clientId){state.clientId=crypto.randomUUID();writeLocal("sfl_web_client_id",state.clientId);}
 
 function pageLink(id,label,cls="btn"){return '<button type="button" class="'+cls+'" data-page="'+id+'">'+label+'</button>';}
 function actionButton(label,action,cls="btn"){return '<button type="button" class="'+cls+'" data-action="'+action+'">'+label+'</button>';}
@@ -290,7 +305,7 @@ async function connectFarm(idOverride){
   const data=response.data??response;
   if(!data||typeof data!=="object")throw new Error("La API devolvió una granja vacía.");
   state.farm=response;state.farmId=id;
-  localStorage.setItem("sfl_farm_id",id);store("sfl_farm_data",response);
+  writeLocal("sfl_farm_id",id);store("sfl_farm_data",response);
   setStatus("Granja conectada · #"+id,"ok");
   addAudit("Granja","Conexión de perfil",["Farm ID: "+id,"Fuente: "+(response.source||"Community API")],
     ["GET /v1/farm/{id}","Respuesta recibida desde el Worker; la clave de Community API permanece en el servidor."],
@@ -332,7 +347,7 @@ function render(){
  $("#pageIntro").textContent=meta.description+". Las herramientas generales funcionan sin conectar la granja; al conectar el perfil se añaden tus cantidades, boosts y progreso.";
  $("#pageRoot").innerHTML=pageContent(state.page);
  $$("#navigation [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===state.page));
- localStorage.setItem("sfl_web_page",state.page);
+ writeLocal("sfl_web_page",state.page);
  bindPage();
 }
 function renderIfCurrent(ids){if(ids.includes(state.page))render();}
@@ -849,7 +864,7 @@ function bindPage(){
  if(state.page==="simulator")renderBoostNotes();
  if(state.page==="animals"&&$("#animalMode")){
   $("#animalMode").value=state.animalMode;
-  $("#animalMode").onchange=()=>{state.animalMode=$("#animalMode").value;localStorage.setItem("sfl_animal_mode",state.animalMode);render();};
+  $("#animalMode").onchange=()=>{state.animalMode=$("#animalMode").value;writeLocal("sfl_animal_mode",state.animalMode);render();};
  }
  if(state.page==="events"||state.page==="news")loadAnnouncements(false);
  if(state.page==="auctions")loadAuctions();
@@ -1236,9 +1251,9 @@ function pageActions(action){
  }
  if(action==="save-fee"){
   const fee=value("manualFee");
-  if(fee===null){state.feeRate=null;localStorage.removeItem("sfl_manual_fee");showToast("Se usará la comisión automática si el perfil aporta isla y VIP.");}
+  if(fee===null){state.feeRate=null;removeLocal("sfl_manual_fee");showToast("Se usará la comisión automática si el perfil aporta isla y VIP.");}
   else if(fee<0||fee>=100){showToast("La comisión debe ser 0 o mayor y menor que 100%.");return;}
-  else{state.feeRate=fee/100;localStorage.setItem("sfl_manual_fee",String(fee));showToast("Comisión manual guardada.");}
+  else{state.feeRate=fee/100;writeLocal("sfl_manual_fee",String(fee));showToast("Comisión manual guardada.");}
  }
  if(action==="simulator-calc")return;
  if(action==="save-guide")return;
@@ -1297,7 +1312,7 @@ document.addEventListener("click",event=>{
  const refRemove=event.target.closest("[data-ref-delete]");if(refRemove){(state.references[state.page]||[]).splice(Number(refRemove.dataset.refDelete),1);saveLocal();renderReferenceIfCurrent();return;}
 });
 document.addEventListener("change",event=>{
- if(event.target.id==="animalMode"){state.animalMode=event.target.value;localStorage.setItem("sfl_animal_mode",state.animalMode);render();}
+ if(event.target.id==="animalMode"){state.animalMode=event.target.value;writeLocal("sfl_animal_mode",state.animalMode);render();}
  if(event.target.dataset.guideTask!==undefined){const defaults=[{name:"Revisar los pedidos y entregas de hoy",done:false},{name:"Recoger las cosechas que estén listas",done:false},{name:"Comprobar animales y alimentación",done:false},{name:"Revisar nodos y herramientas disponibles",done:false},{name:"Revisar capítulo, facción y subastas",done:false}];const index=Number(event.target.dataset.guideTask),tasks=parseStored("sfl_guide_tasks",defaults);if(tasks[index])tasks[index].done=event.target.checked;store("sfl_guide_tasks",tasks);}
  if(event.target.id==="referenceFile"&&event.target.files?.[0]){
   const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data))throw new Error("El archivo debe ser una lista JSON.");state.references[state.page]=data;saveLocal();renderReferenceIfCurrent();showToast("Datos importados.");}catch(error){showToast("JSON inválido: "+error.message);}};reader.readAsText(event.target.files[0]);
@@ -1380,15 +1395,35 @@ function renderPageLoaded(){
 }
 function renderFarmDetails(){const host=$("#farmDetails");if(host)host.innerHTML=table(["Objeto","Cantidad","Última venta P2P","Floor"],Object.entries(farmInventory()).map(([name,v])=>[esc(name),fmt(inventoryAmount(v)),flower(marketPrice(name)),flower(marketFloor(name))]));}
 
+function renderBootError(error){
+ const message=String(error?.message||error||"Error inesperado");
+ console.error("AlarmaSFL no pudo iniciar:",error);
+ const nav=$("#navigation");if(nav)nav.innerHTML="";
+ const title=$("#pageTitle");if(title)title.textContent="No se pudo iniciar AlarmaSFL";
+ const intro=$("#pageIntro");if(intro)intro.textContent="La aplicación encontró un error al arrancar. El detalle se muestra abajo para poder corregirlo.";
+ const root=$("#pageRoot");
+ if(root)root.innerHTML='<section class="card"><h2>Error de inicio</h2><p>La interfaz no pudo cargarse correctamente.</p><pre class="error-detail"></pre><button class="btn btn-primary" type="button" onclick="location.reload()">Volver a intentar</button></section>';
+ const detail=$(".error-detail");if(detail)detail.textContent=message;
+ const status=$("#statusText");if(status)status.textContent="Error de inicio";
+ const dot=$("#statusDot");if(dot)dot.className="status-dot warn";
+}
 async function init(){
- navRender();$("#navSearch").addEventListener("input",navFilter);
- $("#refreshButton").addEventListener("click",()=>{loadMarket();if(state.farmId)connectFarm(state.farmId);});
- window.addEventListener("online",()=>{state.isOnline=true;loadMarket();});
- window.addEventListener("offline",()=>{state.isOnline=false;setStatus("Sin conexión","warn");});
- render();
- setStatus("Cargando catálogo y mercado…","warn");
- await loadCatalog();
- await loadMarket();
- if(state.farmId&&state.farm)await connectFarm(state.farmId);
+ try{
+  if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
+  navRender();
+  const search=$("#navSearch");
+  if(search)search.addEventListener("input",navFilter);
+  const refresh=$("#refreshButton");
+  if(refresh)refresh.addEventListener("click",()=>{loadMarket();if(state.farmId)connectFarm(state.farmId);});
+  window.addEventListener("online",()=>{state.isOnline=true;loadMarket();});
+  window.addEventListener("offline",()=>{state.isOnline=false;setStatus("Sin conexión","warn");});
+  render();
+  setStatus("Cargando catálogo y mercado…","warn");
+  await loadCatalog();
+  await loadMarket();
+  if(state.farmId&&state.farm)await connectFarm(state.farmId);
+ }catch(error){
+  renderBootError(error);
+ }
 }
 init();
