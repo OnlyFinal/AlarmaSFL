@@ -1549,7 +1549,7 @@ function priceWidgetChart(points,targets=[]){
   targetLines+'<polyline class="chart-line" points="'+polyline+'"/>'+
   '<text x="'+pad+'" y="'+(pad-6)+'">'+fmt(max)+'</text><text x="'+pad+'" y="'+(height-5)+'">'+fmt(min)+'</text></svg>';
 }
-async function renderPriceLookup(){
+function renderPriceLookup(){
  const host=$("#priceLookupValue");if(!host)return;
  const name=$("#priceLookupItem")?.value||"";
  const price=currentMarketPrice(state.marketSource,name);
@@ -1557,7 +1557,7 @@ async function renderPriceLookup(){
   ? '<div class="metric-card"><div class="metric-label">'+esc(state.marketSource==="p2p"?"PLAZA (P2P)":"SEQUENCE")+'</div><div class="metric-value">'+flower(price)+'</div><div class="metric-note">'+(price===null?"Sin precio verificado para este objeto":("Cotización actual de "+esc(name)))+'</div></div>'
   : '<p class="help">Selecciona un objeto.</p>';
 }
-function renderPriceWidget(){
+async function renderPriceWidget(){
  const host=$("#priceWidgetRows");if(!host)return;
  const market=state.marketSource,range=$("#priceWidgetPeriod")?.value||state.priceWidgetPeriod||"24h";
  const names=[$("#priceWidgetItem1")?.value||state.priceWidgetItems[0],$("#priceWidgetItem2")?.value||state.priceWidgetItems[1]].filter(Boolean);
