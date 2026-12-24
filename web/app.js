@@ -334,6 +334,7 @@ async function loadSequencePrices(){
   if($("#marketTable"))renderMarketFiltered();
   checkMarketAlarms("sequence");
   if($("#priceWidgetRows"))renderPriceWidget();
+  if($("#priceLookupValue"))renderPriceLookup();
   if($("#alarmRows"))renderAlarms();
   setStatus("Sequence cargado · "+state.sequenceItems.length+" objetos","ok");
  }catch(error){
@@ -1195,6 +1196,8 @@ function marketPage(){
  selectField("Período","priceWidgetPeriod",[["1h","1 hora"],["6h","6 horas"],["24h","24 horas"],["7d","7 días"]],state.priceWidgetPeriod)+
  '</div><div class="page-actions">'+actionButton("Guardar configuración","save-market-widget","btn btn-primary")+' '+actionButton("Actualizar precios ahora","refresh-market","btn btn-soft")+'</div>'+
  '<div id="priceWidgetStatus" class="statline"></div><div id="priceWidgetRows" class="grid grid-auto"></div>')+
+ card("Consultar precio actual","<p>Consulta la cotización actual de un objeto en el mercado seleccionado, separada del floor y de las ofertas de listado.</p>"+
+ '<div class="toolbar">'+selectField("Objeto","priceLookupItem",priceWidgetOptionRows(state.marketSource),state.priceWidgetItems[0]||"Pepper")+'</div><div id="priceLookupValue" class="statline"></div>')+
  card("Mercado P2P y Sequence","<p>El precio de referencia P2P usa el floor de los listings para recursos comerciables y la última venta completada para los demás objetos. Floor, mejor oferta y venta completada permanecen separados. Sequence se muestra en una pestaña independiente y nunca sustituye las cotizaciones P2P.</p>"+
  '<div class="toolbar"><input id="marketSearch" class="control" style="max-width:260px" placeholder="Buscar objeto…">'+selectField("Grupo","marketGroup",[["","Todos"],["resource","Recursos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"],["other","Otros"]])+selectField("Ordenar","marketSort",[["name","Nombre"],["latest","Última venta / cotización"],["floor","Floor"],["volume","Volumen"]])+'</div>'+
  '<div class="statline" id="marketMetaLine"></div><div id="marketTable">'+marketTableRows(state.marketItems)+'</div><div id="marketHistory"></div>')+
@@ -1473,8 +1476,8 @@ function bindMarket(){
   source.onchange=()=>{
    state.marketSource=source.value==="sequence"?"sequence":"p2p";
    writeLocal("sfl_market_source",state.marketSource);
-   ensurePriceWidgetDefaults();syncPriceWidgetControls();
-   renderMarketFiltered();renderPriceWidget();
+   ensurePriceWidgetDefaults();syncPriceWidgetControls();syncAlarmItemOptions(state.marketSource);
+   renderMarketFiltered();renderPriceWidget();renderPriceLookup();
    if(state.marketSource==="sequence")loadSequencePrices();else loadMarket();
   };
  }
@@ -1482,10 +1485,17 @@ function bindMarket(){
  $("#marketGroup").onchange=renderMarketFiltered;
  $("#marketSort").onchange=renderMarketFiltered;
  syncPriceWidgetControls();
+ syncAlarmItemOptions(state.marketSource);
+ const lookup=$("#priceLookupItem");
+ if(lookup){
+  const rows=priceWidgetOptionRows(state.marketSource),wanted=state.priceWidgetItems[0]||rows[0]?.[0]||"";
+  lookup.innerHTML=rows.map(([value,label])=>'<option value="'+esc(value)+'" '+(value.toLowerCase()===wanted.toLowerCase()?"selected":"")+'>'+esc(label)+'</option>').join("");
+  lookup.onchange=renderPriceLookup;
+ }
  ["priceWidgetItem1","priceWidgetItem2","priceWidgetPeriod"].forEach(id=>{
   const control=$("#"+id);if(control)control.onchange=()=>renderPriceWidget();
  });
- renderMarketFiltered();renderPriceWidget();
+ renderMarketFiltered();renderPriceWidget();renderPriceLookup();
  if(state.marketSource==="sequence"&&!state.sequenceItems.length)loadSequencePrices();
 }
 function syncPriceWidgetControls(){
@@ -1536,7 +1546,15 @@ function priceWidgetChart(points,targets=[]){
   targetLines+'<polyline class="chart-line" points="'+polyline+'"/>'+
   '<text x="'+pad+'" y="'+(pad-6)+'">'+fmt(max)+'</text><text x="'+pad+'" y="'+(height-5)+'">'+fmt(min)+'</text></svg>';
 }
-async function renderPriceWidget(){
+async function renderPriceLookup(){
+ const host=$("#priceLookupValue");if(!host)return;
+ const name=$("#priceLookupItem")?.value||"";
+ const price=currentMarketPrice(state.marketSource,name);
+ host.innerHTML=name
+  ? '<div class="metric-card"><div class="metric-label">'+esc(state.marketSource==="p2p"?"PLAZA (P2P)":"SEQUENCE")+'</div><div class="metric-value">'+flower(price)+'</div><div class="metric-note">'+(price===null?"Sin precio verificado para este objeto":("Cotización actual de "+esc(name)))+'</div></div>'
+  : '<p class="help">Selecciona un objeto.</p>';
+}
+function renderPriceWidget(){
  const host=$("#priceWidgetRows");if(!host)return;
  const market=state.marketSource,range=$("#priceWidgetPeriod")?.value||state.priceWidgetPeriod||"24h";
  const names=[$("#priceWidgetItem1")?.value||state.priceWidgetItems[0],$("#priceWidgetItem2")?.value||state.priceWidgetItems[1]].filter(Boolean);
