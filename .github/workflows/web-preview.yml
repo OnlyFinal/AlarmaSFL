@@ -26,6 +26,7 @@ jobs:
         run: |
           node --check web/core.js
           node --check web/app.js
+          node --check web/fishing.js
 
       - name: Run calculation and app contract tests
         run: node --test web/tests/*.test.cjs
