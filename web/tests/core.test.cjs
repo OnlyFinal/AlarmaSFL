@@ -133,3 +133,19 @@ test("days to target handles an already completed goal", () => {
   assert.equal(C.estimateDays(10, 8, 2), 0);
   assert.equal(C.estimateDays(10, 20, 0), null);
 });
+
+
+test("animal production basket values all progression levels, not only level 15", () => {
+  const result = C.productBasketValue({
+    Egg: [1, 1, 2],
+    Feather: [0, 1, 1]
+  }, { Egg: 0.02, Feather: 0.01 });
+  assert.deepEqual(result.quantities, { Egg: 4, Feather: 2 });
+  assert.ok(Math.abs(result.gross - 0.10) < 1e-12);
+  assert.deepEqual(result.missing, []);
+});
+test("animal production basket stays incomplete when any product has no sale", () => {
+  const result = C.productBasketValue({ Egg: [1, 2], Feather: [1] }, { Egg: 0.02, Feather: null });
+  assert.equal(result.gross, null);
+  assert.deepEqual(result.missing, ["Feather"]);
+});
