@@ -265,3 +265,15 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
   assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js"/);
 });
+
+
+test("navigation uses array selection rather than calling find on a DOM element", () => {
+  assert.match(app, /const activeNav=\$\$\("#navigation \\[data-page\\]"\)\.find\(/);
+  assert.match(app, /const active=\$\$\("#navigation \\[data-page\\]"\)\.find\(/);
+  assert.doesNotMatch(app, /\$\("#navigation \\[data-page\\]"\)\.find\(/);
+});
+
+test("offline shell cache version changes when the application is fixed", () => {
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v2"/);
+});
