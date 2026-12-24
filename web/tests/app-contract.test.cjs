@@ -700,3 +700,42 @@ test("resource P2P floors use verified unit price from Tradeable listings", () =
   const cheapest = { sfl: 800, quantity: 100000 };
   assert.equal(cheapest.sfl / cheapest.quantity, 0.008);
 });
+
+
+test("duplicate resources are collapsed by official inventory ID", () => {
+  assert.match(app, /function resourceIdentityKey\(item\)/);
+  assert.match(app, /function dedupeResourceItems\(items\)/);
+  assert.match(app, /dedupeResourceItems\(state\.marketSource==="sequence"\?state\.sequenceItems:state\.marketItems\)/);
+  assert.match(app, /const list=dedupeResourceItems\(items\|\|\[\]\)/);
+  assert.match(worker, /const uniqueItems = new Map<string, MarketplaceItem>\(\)/);
+  assert.match(worker, /const canonicalKey = isResourceItem \? "resources-" \+ nameParts\.itemId/);
+  assert.match(worker, /TRADEABLE_COLLECTIONS = new Set\(\["resources"/);
+});
+
+test("resource FLOWER reference prices use fresh per-unit floors, not old sales", () => {
+  assert.match(worker, /function currentReferencePrice\(item: MarketplaceItem/);
+  assert.match(worker, /item\.collection === "resources"/);
+  assert.match(worker, /item\.floorVerified === true/);
+  assert.match(worker, /resource floor per unit \/ latest completed sale in FLOWER/);
+  assert.match(worker, /const currentColumn = isResource \? "floor" : "latest"/);
+  assert.match(app, /FLOWER_REFERENCE_METRIC/);
+  assert.match(app, /resourceFloorIsFresh\(item\)/);
+});
+
+test("Pepper quotes parsed as thousands of FLOWER are excluded", () => {
+  assert.match(worker, /item\.name\.toLowerCase\(\) === "pepper" && listingFloorRaw !== null && listingFloorRaw > 1/);
+  assert.match(app, /key!=="pepper"\|\|price<=1/);
+  assert.match(app, /priceWarning:!valid/);
+  const start = app.indexOf("function isPlausibleSequenceQuote(");
+  const end = app.indexOf("\nfunction sequencePrice(", start);
+  const context = {};
+  vm.runInNewContext(app.slice(start,end)+"\nthis.check=isPlausibleSequenceQuote;",context);
+  assert.equal(context.check("Pepper",2000),false);
+  assert.equal(context.check("Pepper",0.008),true);
+});
+
+test("resource sprites use compact dimensions in web tables", () => {
+  const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.match(css, /\.market-item-icon\{[^}]*width:20px;height:20px/);
+  assert.match(css, /\.flower-token-icon\{width:12px;height:12px/);
+});

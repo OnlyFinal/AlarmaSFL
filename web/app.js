@@ -15,6 +15,7 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
 }[char]));
 const fmt = value => value === null || value === undefined || !Number.isFinite(Number(value))
   ? "—" : Number(value).toLocaleString("es-ES",{maximumFractionDigits:6});
+const FLOWER_REFERENCE_METRIC = "resource floor per unit / latest completed sale in FLOWER";
 const FLOWER_ICON_SRC = "./assets/flower-token.webp";
 const flowerText = value => value === null || value === undefined || !Number.isFinite(Number(value))
   ? "Pendiente" : fmt(value)+" FLOWER";
@@ -165,6 +166,7 @@ const state={
  communityLoading:{},communityLastAttempt:{},
  isOnline:navigator.onLine
 };
+if(state.priceFeed?.reference_metric!==FLOWER_REFERENCE_METRIC)state.priceFeed=null;
 if (state.page === "inicio" || !PAGE_META[state.page]) state.page = "overview";
 if(!state.clientId){state.clientId=crypto.randomUUID();writeLocal("sfl_web_client_id",state.clientId);}
 
@@ -200,7 +202,8 @@ function getMarketItem(nameOrKey){
  const byKey=state.marketItems.find(item=>String(item.key||"").toLowerCase()===query);
  if(byKey)return byKey;
  const matches=state.marketItems.filter(item=>String(item.name||"").toLowerCase()===query);
- return matches.length===1?matches[0]:null;
+ if(matches.length===1)return matches[0];
+ return matches.length>1&&matches.every(isResourceItem)?dedupeResourceItems(matches)[0]||null:null;
 }
 const RESOURCE_CATEGORY_LABELS={Cultivo:"Cultivos",Fruta:"Frutas",Invernadero:"Invernadero",Animal:"Productos animales",Material:"Materiales",Otro:"Otros recursos"};
 const RESOURCE_CATEGORY_ORDER=["Cultivo","Fruta","Invernadero","Animal","Material","Otro"];
@@ -209,7 +212,11 @@ function isResourceItem(nameOrItem,itemOverride=null){
  const item=typeof nameOrItem==="object"&&nameOrItem?nameOrItem:itemOverride||null;
  const name=typeof nameOrItem==="string"?nameOrItem:String(item?.name||"");
  const key=name.trim().toLowerCase();
- return (state.catalog?.tradeResources||[]).some(value=>String(value).trim().toLowerCase()===key);
+ const tradeResource=(state.catalog?.tradeResources||[]).some(value=>String(value).trim().toLowerCase()===key);
+ const categoryEntry=Object.entries(state.catalog?.resourceCategories||{}).find(([candidate,meta])=>
+  candidate.trim().toLowerCase()===key||String(meta?.officialName||"").trim().toLowerCase()===key
+ );
+ return tradeResource||!!categoryEntry;
 }
 function resourceCategoryForItem(itemOrName){
  const name=typeof itemOrName==="string"?itemOrName:String(itemOrName?.name||"");
@@ -248,6 +255,31 @@ function marketItemImageUrl(item){
   collection==="collectibles"?templates.erc1155:"";
  return template&&id?template.replace("{id}",encodeURIComponent(id)):"";
 }
+function resourceIdentityKey(item){
+ if(!isResourceItem(item))return null;
+ const name=String(item?.name||item||"").trim(),catalogId=resourceInventoryId(name);
+ const itemId=Number(item?.itemId||String(item?.key||"").split("-").pop());
+ const id=catalogId??(Number.isFinite(itemId)&&itemId>0?itemId:null);
+ return id!==null?"resource-id:"+id:"resource-name:"+name.toLowerCase().replace(/[^a-z0-9]/g,"");
+}
+function dedupeResourceItems(items){
+ const result=[],positions=new Map();
+ for(const item of items||[]){
+  const identity=resourceIdentityKey(item);
+  if(!identity){result.push(item);continue;}
+  if(!positions.has(identity)){positions.set(identity,result.length);result.push(item);continue;}
+  const index=positions.get(identity),previous=result[index];
+  const score=value=>(value.floorVerified===true?8:0)+(number(value.floor)>0?4:0)+(number(value.latest??value.referencePrice)>0?2:0)+(value.imageUrl?1:0)+(value.collection==="resources"?1:0);
+  const preferred=score(item)>score(previous)?item:previous,fallback=preferred===item?previous:item;
+  result[index]={...fallback,...preferred,
+   floor:preferred.floorVerified===true?preferred.floor:fallback.floor,
+   floorVerified:preferred.floorVerified===true||fallback.floorVerified===true,
+   floorUpdatedAt:preferred.floorUpdatedAt??fallback.floorUpdatedAt,
+   latestSaleAt:Math.max(number(preferred.latestSaleAt)||0,number(fallback.latestSaleAt)||0)||null,
+   imageUrl:preferred.imageUrl||fallback.imageUrl};
+ }
+ return result;
+}
 function marketItemCell(itemOrName){
  const item=typeof itemOrName==="string"?{name:itemOrName}:(itemOrName||{}),name=String(item.name||"");
  const url=marketItemImageUrl(item),fallback=name.trim().slice(0,1).toUpperCase()||"?";
@@ -255,15 +287,19 @@ function marketItemCell(itemOrName){
   (url?'<img src="'+esc(url)+'" alt="" loading="lazy" decoding="async" onerror="this.hidden=true">':"")+
   '</span><span class="market-item-name">'+esc(name)+'</span></span>';
 }
+function resourceFloorIsFresh(item,now=Date.now()){
+ const updated=number(item?.floorUpdatedAt);
+ return item?.floorVerified===true&&updated!==null&&updated>0&&now-updated*1000<=45*60*1000;
+}
 function marketPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
  if(!item)return null;
- const value=isResourceItem(item)?(item.floorVerified===true?number(item.floor):null):number(item.latest??item.referencePrice);
+ const value=isResourceItem(item)?(resourceFloorIsFresh(item)?number(item.floor):null):number(item.latest??item.referencePrice);
  return value!==null&&value>0?value:null;
 }
 function marketFloor(nameOrKey){
  const item=getMarketItem(nameOrKey);
- return item?(isResourceItem(item)&&item.floorVerified!==true?null:number(item.floor)):null;
+ return item?(isResourceItem(item)&&!resourceFloorIsFresh(item)?null:number(item.floor)):null;
 }
 function marketBuyPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
@@ -352,10 +388,10 @@ async function loadMarket(){
  if(state.marketLoading)return;
  state.marketLoading=true;setStatus("Actualizando P2P…","warn");
  try{
-  const [market,prices]=await Promise.all([api("/v1/marketplace/current?refresh=unit-floor-v1"),api("/v1/prices/current?refresh=unit-floor-v1").catch(()=>null)]);
+  const [market,prices]=await Promise.all([api("/v1/marketplace/current?refresh=unit-floor-v2"),api("/v1/prices/current?refresh=unit-floor-v2").catch(()=>null)]);
   if(!Array.isArray(market.items))throw new Error("El Worker no devolvió el catálogo de mercado esperado.");
   state.marketItems=market.items.map(item=>({...item}));state.marketMeta=market;state.marketLoadedAt=Date.now();state.marketLastRefreshAt=Date.now();
-  if(prices?.prices){
+  if(prices?.prices&&prices.reference_metric===FLOWER_REFERENCE_METRIC){
    state.priceFeed=prices;state.priceFeedUpdatedAt=Date.now();
    writeLocal("sfl_market_price_feed_cache",JSON.stringify(prices));writeLocal("sfl_market_price_feed_updated",state.priceFeedUpdatedAt);
    const byKey=prices.prices;
@@ -1327,11 +1363,11 @@ function calculatorsPage(){
 }
 function auditPage(){return card("Registro reproducible de cálculos","<p>Se guardan entradas, fuentes, fórmulas, valores intermedios, resultados y advertencias. Los cálculos incompletos no se convierten en resultados cero.</p>"+actionButton("Borrar historial","audit-clear","btn btn-danger")+'<div id="auditRows"></div>');}
 function marketTableRows(items){
- const list=items||[],sequence=state.marketSource==="sequence";
+ const list=dedupeResourceItems(items||[]),sequence=state.marketSource==="sequence";
  if(sequence){
   return table(["Objeto","Categoría","Cotización Sequence","Precio listado","Fuente","Seguimiento","Historial"],list.map(item=>[
-   marketItemCell(item),esc(isResourceItem(item)?categoryForItem(item):(item.category||item.collection||"Sequence")),flower(item.latest),flower(item.floor??item.price),
-   tag("Sequence / externo"),tag("No sincronizado"),
+   marketItemCell(item),esc(isResourceItem(item)?categoryForItem(item):(item.category||item.collection||"Sequence")),flower(sequencePrice(item.name)),flower(item.floor??item.price),
+   item.priceWarning?tag("Precio fuera de rango","warn"):tag("Sequence / externo"),tag("No sincronizado"),
    '<button class="btn btn-sm btn-soft" data-sequence-history="'+esc(item.name)+'">Ver gráfica</button>'
   ]));
  }
@@ -1425,7 +1461,7 @@ function bindProduction(){
  $("#cropGroup").onchange=draw;$("#cropSort").onchange=draw;$("#cropSearch").oninput=draw;
 }
 function priceWidgetOptionRows(market=state.marketSource){
- const source=market==="sequence"?state.sequenceItems:state.marketItems.filter(item=>isResourceItem(item));
+ const source=market==="sequence"?dedupeResourceItems(state.sequenceItems):dedupeResourceItems(state.marketItems.filter(item=>isResourceItem(item)));
  let names=market==="sequence"
   ? source.map(item=>item.name).filter(Boolean)
   : Object.keys(state.priceFeed?.prices||{});
@@ -1442,12 +1478,20 @@ function syncAlarmItemOptions(market){
   select.insertAdjacentHTML("beforeend",'<option value="'+esc(current)+'" selected>'+esc(current)+'</option>');
  }
 }
+function isPlausibleSequenceQuote(name,price){
+ if(price===null||!Number.isFinite(price)||price<0)return false;
+ const key=String(name||"").toLowerCase().replace(/[^a-z]/g,"");
+ return key!=="pepper"||price<=1;
+}
 function sequencePrice(nameOrKey){
  const query=String(nameOrKey||"").toLocaleLowerCase("es");
  const item=state.sequenceItems.find(entry=>String(entry.name||"").toLocaleLowerCase("es")===query||String(entry.key||"").toLocaleLowerCase("es")===query);
- return item?number(item.latest):null;
+ return item&&!item.priceWarning?number(item.latest):null;
 }
 function p2pVerifiedPrice(nameOrKey){
+ if(state.priceFeed?.reference_metric!==FLOWER_REFERENCE_METRIC)return null;
+ const item=getMarketItem(nameOrKey);
+ if(item&&isResourceItem(item))return resourceFloorIsFresh(item)?number(item.floor):null;
  const prices=state.priceFeed?.prices||{},query=String(nameOrKey||"").toLocaleLowerCase("es");
  const key=Object.keys(prices).find(name=>name.toLocaleLowerCase("es")===query);
  return key===undefined?null:number(prices[key]);
@@ -1501,14 +1545,10 @@ function sequenceItemsFromPayload(payload){
  const market=findSequenceNode(root)||root?.seq||root?.sequence||root;
  const prices={};
  collectSequencePrices(market,prices);
- return Object.entries(prices).map(([name,latest])=>({
-  name,
-  key:name,
-  category:"Sequence",
-  latest:number(latest),
-  floor:null,
-  bestOffer:null
- })).filter(item=>item.name&&item.latest!==null&&item.latest>=0);
+ return dedupeResourceItems(Object.entries(prices).map(([name,rawLatest])=>{
+  const parsed=number(rawLatest),valid=isPlausibleSequenceQuote(name,parsed);
+  return {name,key:name,category:"Sequence",latest:valid?parsed:null,priceWarning:!valid,floor:null,bestOffer:null};
+ }).filter(item=>item.name));
 }
 function recordSequencePriceSnapshots(){
  const now=Date.now(),history=state.sequencePriceHistory||{};
@@ -1581,7 +1621,7 @@ function syncPriceWidgetControls(){
 }
 function renderMarketCategoryFilters(source){
  const host=$("#marketCategoryFilters");if(!host)return;
- const resources=(source||[]).filter(item=>isResourceItem(item));
+ const resources=dedupeResourceItems((source||[]).filter(item=>isResourceItem(item)));
  const counts=Object.fromEntries(RESOURCE_CATEGORY_ORDER.map(category=>[category,resources.filter(item=>resourceCategoryForItem(item)===category).length]));
  const selected=$("#marketGroup")?.value||"";
  const buttons=[["resource","Todos los recursos",resources.length],...RESOURCE_CATEGORY_ORDER.map(category=>["resource-"+category.toLowerCase(),RESOURCE_CATEGORY_LABELS[category],counts[category]])];
@@ -1591,7 +1631,7 @@ function renderMarketCategoryFilters(source){
 }
 function renderMarketFiltered(){
  const q=$("#marketSearch").value.trim().toLowerCase(),group=$("#marketGroup").value,sort=$("#marketSort").value;
- const source=state.marketSource==="sequence"?state.sequenceItems:state.marketItems;
+ const source=dedupeResourceItems(state.marketSource==="sequence"?state.sequenceItems:state.marketItems);
  const items=source.filter(item=>{
   const type=String(item.collection||item.category||"").toLowerCase(),resource=isResourceItem(item);
   let belongs=group==="";
@@ -2287,7 +2327,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261224-market-7").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261224-market-8").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);

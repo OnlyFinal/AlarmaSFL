@@ -345,11 +345,11 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 @media(max-width:620px){.market-category-chip{font-size:11px;padding:6px 9px}.market-widget-chart{height:220px}}
 
 .flower-currency{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:middle;font-variant-numeric:tabular-nums}
-.flower-token-icon{width:16px;height:16px;object-fit:contain;display:inline-block;flex:0 0 16px;vertical-align:middle}
+.flower-token-icon{width:12px;height:12px;object-fit:contain;display:inline-block;flex:0 0 12px;vertical-align:middle}
 .currency-code{white-space:nowrap}
-.market-item-cell{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}
-.market-item-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;border-radius:8px;background:rgba(140,120,80,.10);border:1px solid var(--line);overflow:hidden}
-.market-item-icon img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;z-index:1}
-.market-item-fallback{font-size:12px;font-weight:800;color:var(--muted);line-height:1}
+.market-item-cell{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.market-item-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;flex:0 0 20px;border-radius:5px;background:rgba(140,120,80,.10);border:1px solid var(--line);overflow:hidden}
+.market-item-icon img{position:absolute;inset:1px;width:calc(100% - 2px);height:calc(100% - 2px);object-fit:contain;z-index:1}
+.market-item-fallback{font-size:9px;font-weight:800;color:var(--muted);line-height:1}
 .market-item-name{min-width:0}
-@media(max-width:620px){.market-item-icon{width:26px;height:26px;flex-basis:26px}.flower-token-icon{width:15px;height:15px;flex-basis:15px}}
+@media(max-width:620px){.market-item-icon{width:18px;height:18px;flex-basis:18px}.flower-token-icon{width:12px;height:12px;flex-basis:12px}}
