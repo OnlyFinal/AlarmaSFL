@@ -98,7 +98,7 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
 
         var connection: HttpURLConnection? = null
         try {
-            val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/prices/current"
+            val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/prices/current?refresh=unit-floor-v1"
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 18000
                 readTimeout = 30000

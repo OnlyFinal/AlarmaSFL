@@ -261,7 +261,7 @@ object MarketplaceCatalog {
                 key = key,
                 name = name,
                 collection = collection,
-                floor = item.numberOrNull("floor"),
+                floor = item.numberOrNull("floor")?.takeIf { !isResource || item.optBoolean("floorVerified", false) },
                 bestOffer = item.numberOrNull("bestOffer"),
                 latest = item.numberOrNull("latest"),
                 referencePrice = item.numberOrNull("referencePrice") ?: item.numberOrNull("latest"),

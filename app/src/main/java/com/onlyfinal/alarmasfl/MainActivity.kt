@@ -1081,6 +1081,10 @@ class MainActivity : Activity() {
             val text = row.cells.getOrElse(column) { "—" }
             val imageUrl = row.imageUrls[column]
             val backgroundColor = if (rowIndex % 2 == 0) 0xFF49362D.toInt() else 0xFF403027.toInt()
+            val currencyIcon = if (text.contains("FLOWER", ignoreCase = true)) {
+                getDrawable(R.drawable.flower_token)?.mutate()
+            } else null
+            currencyIcon?.setBounds(0, 0, dp(16), dp(16))
             if (!imageUrl.isNullOrBlank()) {
                 val cell = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -1105,6 +1109,8 @@ class MainActivity : Activity() {
                     maxLines = 3
                     setLineSpacing(dp(2).toFloat(), 1.05f)
                     setTypeface(null, if (column == 0) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                    setCompoundDrawablePadding(if (currencyIcon != null) dp(5) else 0)
+                    setCompoundDrawables(currencyIcon, null, null, null)
                 }, LinearLayout.LayoutParams(0, -1, 1f))
                 return cell
             }
@@ -1121,6 +1127,8 @@ class MainActivity : Activity() {
                 maxLines = 4
                 setLineSpacing(dp(2).toFloat(), 1.05f)
                 if (column == 0) setTypeface(null, android.graphics.Typeface.BOLD)
+                setCompoundDrawablePadding(if (currencyIcon != null) dp(5) else 0)
+                setCompoundDrawables(currencyIcon, null, null, null)
                 setBackgroundColor(backgroundColor)
             }
         }
@@ -1848,7 +1856,7 @@ class MainActivity : Activity() {
                 }
 
                 val versionResponse = requestJson(
-                    "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/version",
+                    "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/version?refresh=unit-floor-v1",
                     10000
                 )
                 if (versionResponse.optString("market") != "p2p") {
@@ -1861,7 +1869,7 @@ class MainActivity : Activity() {
                 val storedCatalog = prefs.getString("marketplace_catalog", "[]") ?: "[]"
                 if (force || version != storedVersion || storedCatalog == "[]") {
                     val catalogResponse = requestJson(
-                        "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/current",
+                        "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/current?refresh=unit-floor-v1",
                         20000
                     )
                     if (catalogResponse.optString("market") != "p2p") {
