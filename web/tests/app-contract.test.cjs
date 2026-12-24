@@ -10,6 +10,7 @@ const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const core = fs.readFileSync(path.join(root, "core.js"), "utf8");
 const fishing = fs.readFileSync(path.join(root, "fishing.js"), "utf8");
 const worker = fs.readFileSync(path.resolve(root, "../backend/src/index.ts"), "utf8");
+const pricing = fs.readFileSync(path.resolve(root, "../backend/src/pricing.ts"), "utf8");
 
 function navIds() {
   const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)\n\];/);
@@ -690,16 +691,19 @@ test("all tradeable resources resolve a catalog-backed official image", () => {
   assert.ok(app.includes("marketItemCell(item)"));
 });
 
-test("resource P2P floors use verified unit price from Tradeable listings", () => {
-  assert.ok(app.includes('/v1/marketplace/current?refresh=unit-floor-v2'));
-  assert.ok(app.includes('/v1/prices/current?refresh=unit-floor-v2'));
+test("resource P2P floors use the lowest verified unit price from Tradeable listings", () => {
+  assert.ok(app.includes('/v1/marketplace/current?refresh=unit-floor-v3'));
+  assert.ok(app.includes('/v1/prices/current?refresh=unit-floor-v3'));
   assert.match(worker, /const RESOURCE_ITEM_IDS = new Set\(/);
-  assert.match(worker, /PRIORITY_RESOURCE_ITEM_IDS = new Set\(\[262\]\)/);
-  assert.match(worker, /function lowestTradeableListing\(payload: unknown\): NullableNumber/);
-  assert.match(worker, /cheapestUnitPrice = sfl \/ quantity/);
-  assert.match(worker, /item\.floorVerified = true/);
+  assert.match(worker, /PRIORITY_RESOURCE_ITEM_IDS = new Set\(\[260, 261, 262, 263, 265\]\)/);
+  assert.match(worker, /floorCalculationVersion === RESOURCE_FLOOR_CALCULATION_VERSION/);
+  assert.match(worker, /TRADEABLE_REQUEST_GAP_MS = 12000/);
   assert.match(worker, /const listingFloorRaw = lowestTradeableListing\(payload\)/);
+  assert.match(pricing, /const unitPrice = sfl \/ quantity/);
+  assert.match(pricing, /unitPrice < cheapestUnitPrice/);
   assert.match(app, /resourceFloorIsFresh\(item\)\?number\(item\.floor\):null/);
+  assert.match(app, /latest:item\.latest\?\?\(isResourceItem\(item\)\?null:byKey\[item\.name\]\?\?byKey\[item\.key\]\?\?null\)/);
+  assert.ok(!app.includes('latest:item.latest??byKey[item.name]??byKey[item.key]??null'));
   const cheapest = { sfl: 800, quantity: 100000 };
   assert.equal(cheapest.sfl / cheapest.quantity, 0.008);
 });
