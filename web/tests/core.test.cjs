@@ -107,7 +107,7 @@ test("digging uses the four orthogonal neighbours, not diagonals", () => {
   board[4] = "crab";
   board[1] = "treasure"; // orthogonal neighbour
   const result = C.solveDigging(3, 3, board);
-  assert.ok(result.treasure.includes(1));
+  assert.ok(result.knownTreasure.includes(1));
   assert.equal(result.status, "ok");
 });
 
