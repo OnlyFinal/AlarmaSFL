@@ -264,7 +264,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js"/);
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-fishing-1")'));
 });
 
 
