@@ -237,3 +237,22 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
  .flower-card-grid{grid-template-columns:1fr}
  .flower-result-line{align-items:flex-start;flex-direction:column}
 }
+
+/* Fishing catalogue sprites */
+.fish-sprite {
+  display: block;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  margin: 0 auto;
+}
+.fish-sprite-missing,
+.fish-sprite-pending {
+  display: inline-block;
+  min-width: 28px;
+  color: var(--muted, #8b8b8b);
+  font-size: 12px;
+  text-align: center;
+}
