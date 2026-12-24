@@ -12,9 +12,11 @@ type MarketplaceItem = {
   key: string;
   name: string;
   collection: string;
+  tradeableCollection: string;
   itemId: string;
   floor: NullableNumber;
   floorVerified: boolean;
+  floorUpdatedAt: NullableNumber;
   bestOffer: NullableNumber;
   latest: NullableNumber;
   latestSaleAt: NullableNumber;
@@ -31,9 +33,10 @@ type MarketplaceItem = {
 
 const COMMUNITY_URL = "https://api.sunflower-land.com/community/data?type=marketplaceActivity";
 const TRADEABLE_URL = "https://api.sunflower-land.com/community/data";
-const TRADEABLE_COLLECTIONS = new Set(["collectibles", "wearables", "buds", "pets"]);
+const TRADEABLE_COLLECTIONS = new Set(["resources", "collectibles", "wearables", "buds", "pets"]);
 const RESOURCE_ITEM_IDS = new Set([201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,601,602,603,604,605,614,636,641,642,643,644,645,665,2631,2632,2633,2634,2636,2637,2638,2639,2986,2987,2988,3027,3084,3085,3086,3087,3089,3090,3091]);
-const PRIORITY_RESOURCE_ITEM_IDS = new Set([262]); // Pepper, the resource reported at 800 FLOWER.
+const PRIORITY_RESOURCE_ITEM_IDS = new Set([262]); // Pepper gets first refresh priority.
+const RESOURCE_FLOOR_MAX_AGE_SECONDS = 45 * 60;
 const TRADEABLE_BATCH_SIZE = 3;
 const TRADEABLE_PRIORITY_BATCH_SIZE = 2;
 const WATCHLIST_MAX_ITEMS = 30;
@@ -193,8 +196,13 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
     || item;
   const stats = asRecord(getCaseInsensitive(item, "stats")) || item;
   const nameParts = itemNameForKey(itemKey, item);
+  const sourceCollection = nameParts.collection.toLowerCase();
+  const isResourceItem = RESOURCE_ITEM_IDS.has(Number(nameParts.itemId)) &&
+    (sourceCollection === "resources" || sourceCollection === "collectibles");
+  const canonicalName = isResourceItem ? (ITEM_NAMES[nameParts.itemId] || nameParts.name) : nameParts.name;
+  const canonicalKey = isResourceItem ? "resources-" + nameParts.itemId : itemKey;
+  const collection = isResourceItem ? "resources" : sourceCollection;
   const reportedFloor = firstNumber([market, item], ["floor"]);
-  const isResourceItem = RESOURCE_ITEM_IDS.has(Number(nameParts.itemId));
   const floor: NullableNumber = isResourceItem ? null : reportedFloor;
   const floorVerified = !isResourceItem && floor !== null;
   const bestOffer = firstNumber([market, item], ["bestOffer", "best_offer"]);
@@ -214,12 +222,14 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
   const imageUrl = typeof rawImage === "string" ? rawImage.trim() || null : null;
 
   return {
-    key: itemKey,
-    name: nameParts.name,
-    collection: nameParts.collection,
+    key: canonicalKey,
+    name: canonicalName,
+    collection,
+    tradeableCollection: sourceCollection,
     itemId: nameParts.itemId,
     floor,
     floorVerified,
+    floorUpdatedAt: null,
     bestOffer,
     latest,
     latestSaleAt: null,
@@ -240,9 +250,35 @@ function normalizeReport(payload: unknown, capturedAt: number) {
   const itemsMap = findItemsMap(root);
   if (!itemsMap) throw new Error("Marketplace Activity no contiene el catálogo de items esperado");
 
-  const items = Object.entries(itemsMap)
+  const normalizedItems = Object.entries(itemsMap)
     .map(([key, value]) => normalizeItem(key, value))
     .filter((item): item is MarketplaceItem => item !== null);
+  const uniqueItems = new Map<string, MarketplaceItem>();
+  for (const item of normalizedItems) {
+    const previous = uniqueItems.get(item.key);
+    if (!previous) {
+      uniqueItems.set(item.key, item);
+      continue;
+    }
+    const preferCurrent =
+      (item.tradeableCollection === "resources" && previous.tradeableCollection !== "resources") ||
+      (item.floorVerified && !previous.floorVerified) ||
+      (item.latestSaleAt ?? 0) > (previous.latestSaleAt ?? 0) ||
+      (!!item.imageUrl && !previous.imageUrl);
+    const preferred = preferCurrent ? item : previous;
+    const fallback = preferCurrent ? previous : item;
+    uniqueItems.set(item.key, {
+      ...fallback,
+      ...preferred,
+      floor: preferred.floorVerified ? preferred.floor : fallback.floor,
+      floorVerified: preferred.floorVerified || fallback.floorVerified,
+      floorUpdatedAt: preferred.floorUpdatedAt ?? fallback.floorUpdatedAt,
+      latest: (preferred.latestSaleAt ?? 0) >= (fallback.latestSaleAt ?? 0) ? preferred.latest : fallback.latest,
+      latestSaleAt: Math.max(preferred.latestSaleAt ?? 0, fallback.latestSaleAt ?? 0) || null,
+      imageUrl: preferred.imageUrl ?? fallback.imageUrl,
+    });
+  }
+  const items = [...uniqueItems.values()];
   if (!items.length) throw new Error("Marketplace Activity no devolvió items reconocibles");
 
   const totals = asRecord(getCaseInsensitive(root, "totals"));
@@ -354,7 +390,9 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
   const watchedKeys = new Set((watchlistState.results || []).map((item) => item.item_key));
   const priorityCandidates = candidates.filter((item) =>
     watchedKeys.has(item.key) ||
-    (RESOURCE_ITEM_IDS.has(Number(item.itemId)) && item.floorVerified !== true)
+    (item.collection === "resources" &&
+      (item.floorVerified !== true || item.floorUpdatedAt === null ||
+       now - Number(item.floorUpdatedAt) >= RESOURCE_FLOOR_MAX_AGE_SECONDS))
   );
   const backgroundCandidates = candidates.filter((item) => !watchedKeys.has(item.key));
   const priorityCount = Math.min(TRADEABLE_PRIORITY_BATCH_SIZE, priorityCandidates.length);
@@ -384,7 +422,7 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
 
     const url = new URL(TRADEABLE_URL);
     url.searchParams.set("type", "tradeable");
-    url.searchParams.set("collection", item.collection);
+    url.searchParams.set("collection", item.tradeableCollection || item.collection);
     url.searchParams.set("id", item.itemId);
 
     try {
@@ -406,9 +444,10 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
         break;
       }
       if (response.status === 400 || response.status === 404) {
-        if (RESOURCE_ITEM_IDS.has(Number(item.itemId))) {
+        if (item.collection === "resources") {
           item.floor = null;
           item.floorVerified = true;
+          item.floorUpdatedAt = now;
           changed = true;
         }
         if (priorityBatchKeys.has(item.key)) lastPriorityItemKey = item.key;
@@ -422,11 +461,16 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
       }
 
       const payload: unknown = await response.json();
-      if (RESOURCE_ITEM_IDS.has(Number(item.itemId))) {
-        const listingFloor = lowestTradeableListing(payload);
-        if (item.floorVerified !== true || item.floor !== listingFloor) {
+      if (item.collection === "resources") {
+        const listingFloorRaw = lowestTradeableListing(payload);
+        const listingFloor = item.name.toLowerCase() === "pepper" && listingFloorRaw !== null && listingFloorRaw > 1
+          ? null
+          : listingFloorRaw;
+        if (item.floorVerified !== true || item.floor !== listingFloor ||
+            item.floorUpdatedAt === null || now - Number(item.floorUpdatedAt) >= RESOURCE_FLOOR_MAX_AGE_SECONDS) {
           item.floor = listingFloor;
           item.floorVerified = true;
+          item.floorUpdatedAt = now;
           changed = true;
         }
       }
@@ -508,11 +552,16 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
       const previous = previousByKey.get(item.key);
       const previousSaleAt = numberValue(previous?.latestSaleAt);
       const previousSalePrice = numberValue(previous?.latest);
-      if (previousSaleAt === null || previousSalePrice === null) return item;
+      const keepSale = previousSaleAt !== null && previousSalePrice !== null;
+      const keepResourceFloor = item.collection === "resources" &&
+        previous?.floorVerified === true && numberValue(previous.floorUpdatedAt) !== null;
       return {
         ...item,
-        latest: previousSalePrice,
-        latestSaleAt: previousSaleAt,
+        latest: keepSale ? previousSalePrice : item.latest,
+        latestSaleAt: keepSale ? previousSaleAt : item.latestSaleAt,
+        floor: keepResourceFloor ? previous.floor : item.floor,
+        floorVerified: keepResourceFloor ? true : item.floorVerified,
+        floorUpdatedAt: keepResourceFloor ? previous.floorUpdatedAt : item.floorUpdatedAt,
       };
     });
   }
@@ -551,10 +600,13 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
     ).bind(capturedAt - WATCHLIST_ACTIVE_SECONDS)
       .all<{ item_key: string }>();
     const historyKeys = new Set((activeWatchlist.results || []).map((item) => item.item_key));
-    const historyItems = report.items.filter((item) =>
-      item.latest !== null && item.latest > 0 &&
-      (historyKeys.has(item.key) || item.name.toLowerCase() === "pepper" || item.name.toLowerCase() === "blueberry")
-    );
+    const historyItems = report.items.filter((item) => {
+      const hasVerifiedPrice = item.collection === "resources"
+        ? item.floorVerified === true && item.floor !== null && item.floor > 0 && item.floorUpdatedAt !== null
+        : item.latest !== null && item.latest > 0;
+      return hasVerifiedPrice &&
+        (historyKeys.has(item.key) || item.name.toLowerCase() === "pepper" || item.name.toLowerCase() === "blueberry");
+    });
     const statements = historyItems
       .map((item) => env.DB.prepare(
         "INSERT INTO marketplace_history (item_key, item_name, sample_bucket, captured_at, floor, latest, best_offer, low, high, volume, trades, quantity, listing_count, offer_count, reference_price) " +
@@ -566,7 +618,8 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
       ).bind(
         item.key, item.name, Math.floor(capturedAt / 900), capturedAt,
         item.floor, item.latest, item.bestOffer, item.low, item.high, item.volume, item.trades,
-        item.quantity, item.listingCount, item.offerCount, item.latest
+        item.quantity, item.listingCount, item.offerCount,
+        item.collection === "resources" ? item.floor : item.latest
       ));
 
     // D1 batches are chunked to keep each transaction comfortably below statement limits.
@@ -587,13 +640,25 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
   return { count: report.items.length, capturedAt, historySaved };
 }
 
+function currentReferencePrice(item: MarketplaceItem, now = Math.floor(Date.now() / 1000)): NullableNumber {
+  if (item.collection === "resources") {
+    const updatedAt = numberValue(item.floorUpdatedAt);
+    const floor = item.floorVerified === true ? numberValue(item.floor) : null;
+    if (updatedAt === null || now - updatedAt > RESOURCE_FLOOR_MAX_AGE_SECONDS) return null;
+    if (item.name.toLowerCase() === "pepper" && floor !== null && floor > 1) return null;
+    return floor !== null && floor > 0 ? floor : null;
+  }
+  const latest = numberValue(item.latest);
+  return latest !== null && latest > 0 ? latest : null;
+}
+
 function buildLatestPriceMap(items: MarketplaceItem[]): Record<string, number> {
   const prices: Record<string, number> = {};
   for (const item of items) {
-    const latest = numberValue(item.latest);
-    if (latest === null || latest <= 0) continue;
+    const price = currentReferencePrice(item);
+    if (price === null) continue;
     const key = Object.prototype.hasOwnProperty.call(prices, item.name) ? item.key : item.name;
-    prices[key] = latest;
+    prices[key] = price;
   }
   return prices;
 }
@@ -604,7 +669,7 @@ async function getCurrentPrices(env: Env): Promise<Response> {
   ).first<{ captured_at: number; items_json: string }>();
 
   if (!catalogue || catalogue.captured_at <= 0) {
-    return json({ error: "Aún no hay catálogo de Marketplace Activity", reference_metric: "latest completed sale in FLOWER" }, 503);
+    return json({ error: "Aún no hay catálogo de Marketplace Activity", reference_metric: "resource floor per unit / latest completed sale in FLOWER" }, 503);
   }
 
   const items = JSON.parse(catalogue.items_json) as MarketplaceItem[];
@@ -619,7 +684,7 @@ async function getCurrentPrices(env: Env): Promise<Response> {
   return json({
     market: "p2p",
     updated_at: latestSaleAt || catalogue.captured_at,
-    reference_metric: "latest completed sale in FLOWER",
+    reference_metric: "resource floor per unit / latest completed sale in FLOWER",
     price_count: Object.keys(prices).length,
     prices,
   }, 200, "public, max-age=60, stale-while-revalidate=300, stale-if-error=3600");
@@ -695,19 +760,29 @@ async function getPriceHistory(env: Env, url: URL): Promise<Response> {
   const now = Math.floor(Date.now() / 1000);
   const cutoff = now - duration;
 
-  const [legacy, current] = await Promise.all([
-    env.DB.prepare(
-      "SELECT price, captured_at FROM price_history WHERE market='p2p' AND crop=? AND captured_at>=? ORDER BY captured_at ASC"
-    ).bind(crop, cutoff).all<{ price: number; captured_at: number }>(),
-    env.DB.prepare(
-      "SELECT latest AS price, captured_at FROM marketplace_history " +
-      "WHERE (item_name=? COLLATE NOCASE OR item_key=? COLLATE NOCASE) AND captured_at>=? ORDER BY captured_at ASC"
-    ).bind(crop, crop, cutoff).all<{ price: number; captured_at: number }>(),
-  ]);
-
+  const catalogue = await env.DB.prepare(
+    "SELECT items_json FROM marketplace_state WHERE id=1"
+  ).first<{ items_json: string }>();
+  const catalogueItems = catalogue?.items_json ? JSON.parse(catalogue.items_json) as MarketplaceItem[] : [];
+  const matchingItem = catalogueItems.find((item) =>
+    item.name.toLowerCase() === crop.toLowerCase() || item.key.toLowerCase() === crop.toLowerCase()
+  );
+  const isResource = matchingItem?.collection === "resources";
+  const currentColumn = isResource ? "floor" : "latest";
+  const current = await env.DB.prepare(
+    "SELECT " + currentColumn + " AS price, captured_at FROM marketplace_history " +
+    "WHERE (item_name=? COLLATE NOCASE OR item_key=? COLLATE NOCASE) AND captured_at>=? ORDER BY captured_at ASC"
+  ).bind(crop, crop, cutoff).all<{ price: number | null; captured_at: number }>();
   const byTime = new Map<number, number>();
-  for (const row of legacy.results) byTime.set(row.captured_at, row.price);
-  for (const row of current.results) byTime.set(row.captured_at, row.price);
+  if (!isResource) {
+    const legacy = await env.DB.prepare(
+      "SELECT price, captured_at FROM price_history WHERE market='p2p' AND crop=? AND captured_at>=? ORDER BY captured_at ASC"
+    ).bind(crop, cutoff).all<{ price: number; captured_at: number }>();
+    for (const row of legacy.results) byTime.set(row.captured_at, row.price);
+  }
+  for (const row of current.results) {
+    if (row.price !== null && row.price > 0) byTime.set(row.captured_at, row.price);
+  }
   const points = [...byTime.entries()].sort((a, b) => a[0] - b[0])
     .map(([timestamp, price]) => ({ t: timestamp * 1000, p: price }));
   return json({ market: "p2p", crop, range, points });
