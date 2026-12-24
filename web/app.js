@@ -86,7 +86,7 @@ const NAV_GROUPS = [
   ["audit","Auditoría","Trazabilidad de cada cálculo","⌕"]
  ]}
 ];
-const PAGE_META =const PAGE_META = Object.fromEntries(NAV_GROUPS.flatMap(group=>group.items.map(item=>[item[0],{title:item[1],description:item[2],icon:item[3],group:group.title,category:item[4]||null}])));
+const PAGE_META = Object.fromEntries(NAV_GROUPS.flatMap(group=>group.items.map(item=>[item[0],{title:item[1],description:item[2],icon:item[3],group:group.title,category:item[4]||null}])));
 const RESOURCE_MATERIALS = [
  {name:"Wood",seconds:7200,yield:1.2,nodes:19,tool:"Axe",coins:20,recipe:[],stock:200,restock:50},
  {name:"Stone",seconds:14400,yield:2.2,nodes:17,tool:"Pickaxe",coins:20,recipe:[["Wood",3]],stock:60,restock:15},
@@ -1322,14 +1322,6 @@ function pageActions(action){
    '<p><b>Tesoros que las pistas obligan a encontrar:</b> '+(result.treasure.map(i=>i+1).join(", ")||"Ninguno")+'</p>'+
    '<p><b>Casillas aún inciertas:</b> '+(result.uncertain.map(i=>i+1).join(", ")||"Ninguna")+'</p>'+
    '<p class="help">Las casillas seguras y los tesoros forzados son inferencias lógicas. Los tesoros ya hallados se muestran por separado y no cuentan como una nueva jugada.</p>';
-  if(result.status==="ok"){
-   $("#digBoard [data-cell]").forEach(cell=>{
-    cell.dataset.state="unknown";
-    const index=Number(cell.dataset.cell);
-    if(result.safe.includes(index))cell.dataset.state="safe";
-    else if(result.treasure.includes(index))cell.dataset.state="possible";
-   });
-  }
   addAudit("Excavación","Solver "+value("digRows")+"×"+value("digCols"),(state.digBoard||[]).map((v,i)=>v!=="unknown"?"Casilla "+(i+1)+": "+v:null).filter(Boolean),
    ["Cada cangrejo impone al menos 1 tesoro entre sus vecinas ortogonales.","Cada arena impone 0 tesoros entre sus vecinas ortogonales.","La propagación fuerza una casilla vacía solo si una restricción lo demuestra."],
    "Seguras "+result.safe.map(i=>i+1).join(", ")+"; tesoros "+result.treasure.map(i=>i+1).join(", "),
