@@ -458,13 +458,14 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
       Number(PRIORITY_RESOURCE_ITEM_IDS.has(Number(a.itemId)))
     )
     .slice(0, priorityCount);
+  const priorityBatchKeys = new Set(priorityBatch.map((item) => item.key));
   const backgroundSlots = Math.max(0, TRADEABLE_BATCH_SIZE - priorityBatch.length);
-  const backgroundBatch = rotateMarketplaceItems(backgroundCandidates, scanState?.last_item_key)
-    .slice(0, backgroundSlots);
+  const backgroundBatch = rotateMarketplaceItems(
+    backgroundCandidates.filter((item) => !priorityBatchKeys.has(item.key)),
+    scanState?.last_item_key
+  ).slice(0, backgroundSlots);
   const batch = [...priorityBatch, ...backgroundBatch];
   if (!batch.length) return;
-
-  const priorityBatchKeys = new Set(priorityBatch.map((item) => item.key));
   let lastItemKey = scanState?.last_item_key ?? null;
   let lastPriorityItemKey = priorityState?.last_item_key ?? null;
   let processed = 0;
