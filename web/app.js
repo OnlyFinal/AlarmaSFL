@@ -153,15 +153,15 @@ function getMarketItem(nameOrKey){
  return matches.length===1?matches[0]:null;
 }
 function isResourceItem(nameOrItem,itemOverride=null){
- const item=typeof nameOrItem==="object"&&nameOrItem?nameOrItem:itemOverride||getMarketItem(nameOrItem);
+ const item=typeof nameOrItem==="object"&&nameOrItem?nameOrItem:itemOverride||null;
  const name=typeof nameOrItem==="string"?name:String(item?.name||"");
- const catalog=state.catalog||{},key=name.toLowerCase();
- return (catalog.tradeResources||[]).some(value=>String(value).toLowerCase()===key);
+ const key=name.trim().toLowerCase();
+ return (state.catalog?.tradeResources||[]).some(value=>String(value).trim().toLowerCase()===key);
 }
 function marketPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
  if(!item)return null;
- const value=isResourceItem(nameOrKey,item)?number(item.floor):number(item.latest??item.referencePrice);
+ const value=isResourceItem(item)?number(item.floor):number(item.latest??item.referencePrice);
  return value!==null&&value>0?value:null;
 }
 function marketFloor(nameOrKey){const item=getMarketItem(nameOrKey);return item?number(item.floor):null;}
@@ -175,10 +175,14 @@ function hasActiveTradingShrine(farm,now=Date.now()){
   farm.interior?.level_one?.collectibles
  ].filter(Boolean);
  const expiryMs=30*24*60*60*1000;
- return locations.some(location=>(location["Trading Shrine"]||[]).some(placement=>{
-  const createdAt=number(placement?.createdAt),extendedMs=number(placement?.extendedMs)||0;
-  return createdAt!==null&&now<createdAt+expiryMs+extendedMs;
- }));
+ return locations.some(location=>{
+  const entries=location["Trading Shrine"];
+  const placements=Array.isArray(entries)?entries:entries?[entries]:[];
+  return placements.some(placement=>{
+   const createdAt=number(placement?.createdAt),extendedMs=number(placement?.extendedMs)||0;
+   return createdAt!==null&&now<createdAt+expiryMs+extendedMs;
+  });
+ });
 }
 function hasVipAccess(farm,now=Date.now()){
  const vip=farm?.vip||{};
@@ -192,9 +196,8 @@ function resourceTaxRate(){
  const farm=farmObject(),island=String(farm?.island?.type||"").toLowerCase();
  const base={basic:1,spring:.55,desert:.25,volcano:.15,swamp:.15,spooky:.15,crystal:.15,galaxy:.15,marble:.15}[island];
  if(base===undefined)return null;
- const shrine=hasActiveTradingShrine(farm);
- const vipTax=hasVipAccess(farm)?base*0.5:base;
- return Math.max(0,vipTax-(shrine ? 0.025 : 0));
+ const vipAdjusted=hasVipAccess(farm)?base*0.5:base;
+ return Math.max(0,vipAdjusted-(hasActiveTradingShrine(farm)?0.025:0));
 }
 function currentFee(name){
  if(state.feeRate!==null&&state.feeRate>=0&&state.feeRate<1)return state.feeRate;
@@ -210,7 +213,7 @@ function categoryForItem(item){
  if(isResourceItem(name,item))return "Recurso";
  return item.collection||"Sin clasificar";
 }
-function sequencePrice(name){const matches=state.sequenceItems.filter(item=>String(item.name).toLowerCase()===String(name).toLowerCase());return matches.length===1?number(matches[0].latest??matches[0].price??matches[0].floor):null;}
+
 async function api(path,options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
