@@ -199,7 +199,7 @@ function getMarketItem(nameOrKey){
 }
 function isResourceItem(nameOrItem,itemOverride=null){
  const item=typeof nameOrItem==="object"&&nameOrItem?nameOrItem:itemOverride||null;
- const name=typeof nameOrItem==="string"?name:String(item?.name||"");
+ const name=typeof nameOrItem==="string"?nameOrItem:String(item?.name||"");
  const key=name.trim().toLowerCase();
  return (state.catalog?.tradeResources||[]).some(value=>String(value).trim().toLowerCase()===key);
 }
