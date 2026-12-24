@@ -277,7 +277,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v4"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v5"/);
 });
 
 
