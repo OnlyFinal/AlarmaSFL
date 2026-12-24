@@ -1,0 +1,97 @@
+# Auditoría de funciones de Sunflower Land en AlarmaSFL
+
+**Revisión:** 23–24 de diciembre de 2026  
+**Referencia funcional:** herramientas públicas de PrimerasCripto para Sunflower Land.  
+**Alcance:** se incluyen las páginas de juego y granja, pero se excluye deliberadamente **Finanzas**. Las tres herramientas propias de AlarmaSFL se documentan aparte.
+
+## Criterio de estado
+
+- **Integrado:** existe una función conectada a datos disponibles; todavía requiere prueba real de uso para considerarse validada al 100%.
+- **Parcial:** hay una parte funcional, pero faltan datos, reglas, integraciones o casos.
+- **Manual:** el usuario introduce los datos; no equivale a una calculadora alimentada automáticamente por las reglas de SFL.
+- **Pendiente:** la página o el botón existe, pero falta implementar o verificar la función principal.
+
+La presencia de una página no se considera prueba de que su función esté completa.
+
+## Páginas de granja
+
+| Página | Cómo funciona la herramienta de referencia | Situación del código AlarmaSFL | Trabajo necesario |
+|---|---|---|---|
+| Resumen | Centraliza granja, producción, inventario, mercado, estado y accesos rápidos. | Parcial: perfil, mercado y actividad local. | Conectar módulos y mostrar estados de datos faltantes sin depender de la carga del mercado. |
+| Guía | Detecta la etapa de la granja y prioriza requisitos de la siguiente expansión, isla o reputación. | Parcial: campos de perfil y checklist local. | Motor de progreso y requisitos oficiales por isla, nivel y ruta. |
+| Mapa | Dibuja la isla con cultivos, árboles, nodos, edificios y decoraciones en sus posiciones; muestra detalles y tiempos. | Parcial: lector de colocaciones y mapa desde el perfil. | Validar formatos de ubicación, coordenadas, capas, rotación, timers y objetos nuevos. |
+| Animales y mascotas | Lee los animales reales, calcula comida, producción y rentabilidad con mejoras activas. | Parcial: referencia animal; mascotas siguen manuales. | Resolver esquema real del roster, cantidades, boosts, enfermedades, ciclos y coste por alimento. |
+| Entregas | Carga pedidos diarios; valora ingredientes y compara recompensa en FLOWER, Coins o tickets. | Manual/parcial: formulario y lectura opcional de pedidos en el perfil. | Fuente viva de pedidos; separar monedas y valorar cada ingrediente con su comisión. |
+| Excavación | Usa pistas del tablero/cueva para deducir casillas seguras y tesoros; puede calcular probabilidades cuando no hay solución determinista. | Parcial: tablero manual y propagación determinista. | Añadir análisis global/probabilístico y reglas de cueva/Myco Bin solo después de validar sus probabilidades. |
+| Capítulo | Controla tickets diarios/semanales, tareas, pedidos y artículos de Stella. | Parcial/manual: campos, objetivos y ranking Community API. | Sincronizar tareas, recompensas, fechas, tienda y pedidos de temporada. |
+| Producción | Calcula producción diaria de cultivos, árboles, invernadero, máquina, flores y nodos con skills, NFTs, wearables y buffs. | Parcial: tiempos de cultivos y ciclos 24 h; faltan rendimientos/costes. | Catálogo completo de yields, desbloqueos, boosts, cosechas y coste de replantación. |
+| Aging Shed | Desglosa recetas y costes de cebos, fermentados, pickles, fertilizantes y especias; compara producir y comprar/vender. | Manual: calcula lote con coste y precio introducidos. | Recetas, tiempos, rendimientos, ingredientes y multiplicadores verificables. |
+| Facciones | Muestra marks, rango, progreso a recompensas y tienda de Eldric. | Parcial: perfil, proyección, registro de artículos y ranking. | Tabla de rangos, objetivos, tienda y recompensas sincronizada con temporada. |
+| Inventario | Valora inventario a precio P2P y compara vender, conservar o fabricar; guarda cambios entre visitas. | Parcial: inventario de perfil, precios, impuestos, snapshots y comparador. | Mejorar cantidades compuestas, objetos no comerciables, coste de oportunidad y persistencia entre dispositivos. |
+| Simulador | Activa/desactiva skills, NFTs, wearables, coleccionables y buffs para comparar FLOWER/día y retorno por temporada. | Manual/parcial: compara multiplicadores introducidos por el usuario. | Motor por efecto, stacking, incompatibilidades, duración, temporada y retorno. |
+| Skills | Planifica puntos por árbol, desbloqueos de tiers y progreso. | Parcial: calcula presupuesto; no incluye todavía un árbol completo interactivo. | Catálogo de skills, dependencias, costes, tiers, efectos y validación por nivel/ascensión. |
+
+## Páginas del juego
+
+| Página | Cómo funciona la herramienta de referencia | Situación del código AlarmaSFL | Trabajo necesario |
+|---|---|---|---|
+| Eventos | Lista eventos vigentes, fecha de cierre, tienda, minijuegos y estrategias/builds. | Parcial: consulta anuncios de Discord; no modela mecánicas del evento. | Eventos activos con expiración, tiendas, tareas, minijuegos y efectos comprobados. No mostrar eventos expirados como actuales. |
+| Animales | Tabla de niveles 0–15, XP, comida, producción y comparación de alimentación. | Parcial: niveles 1–15, comida favorita, piensos y escarabajos. | Validar progresión/costes; completar alternativas por animal; resolver discrepancias de coste. |
+| Subastas | Calendario, lotes, fechas y resultados. | Parcial: endpoint Community API y vista conectados por código. | Validar respuesta real, paginación, zona horaria, lotes y resultados. |
+| Edificios | Costes de construcción y mejora por nivel, materiales, Coins y tiempo. | Manual: requisitos editables y coste P2P de faltantes. | Catálogo completo por edificio/nivel con requisitos oficiales. |
+| Nivel Bumpkin | XP acumulada, nivel objetivo, desbloqueos y ascensiones. | Manual/parcial: calcula XP restante y días con XP diaria introducida. | Curva oficial, desbloqueos y costes de ascensión versionados. |
+| Cofres | Probabilidades y recompensas de cofres/cajas del capítulo y otras fuentes. | Parcial: valor esperado con probabilidades introducidas a mano. | Datos de premios/probabilidades de la versión actual y coste de llaves. |
+| Conversor de monedas | Convierte FLOWER y Coins y compara opciones con tasas conocidas. | Manual: permite indicar tasa de conversión. | Verificar tasa y habilidades aplicables; no mezclar conversión con precio NPC o P2P. |
+| Coleccionables | Catálogo por categoría, temporada, boost, búsqueda, filtros de comerciabilidad y disponibilidad para retirar. | Parcial: lista P2P de collectibles, wearables, buds y pets. | Conectar assets de la granja, temporadas, boosts, withdrawal status, filtros y metadatos oficiales. |
+| Cocina | Recetas por estación, tiempos, XP, raciones y coste con mejoras activas. | Manual: guarda recetas y calcula ingredientes/coste introducidos. | Base completa por estación, desbloqueo, tiempo, XP, yield y boosts. |
+| Crafteo | Recetas con ingredientes, cantidades, forma/posición y coste P2P de entradas. | Parcial/manual: captura ingredientes, salida y layout; no hay catálogo completo. | Catálogo versionado y motor de coste de oportunidad/compra, con inputs no comerciables separados. |
+| Expansiones | Requisitos por isla, terreno, nivel, ruta y materiales. | Manual: calcula faltantes desde el inventario y floor P2P. | Tabla completa y validada de expansiones y condiciones. |
+| Pesca | Cebos/chum, especies, probabilidades, costes y valor esperado. | Manual: permite introducir intentos, probabilidad, coste y precio. | Tablas reales por cebo, zona, condiciones, probabilidades y recompensas. |
+| Flores | Semillas, temporadas, tipos de flor, cruces y combinaciones de padres. | Parcial/manual: campos de semilla, estación, tiempo y coste. | Grafo genético, disponibilidad estacional, resultados de cruce y reglas actuales. |
+| Mercado | Cotizaciones y evolución histórica del mercado P2P. | Parcial: Worker, floor, última venta, mejor oferta, Sequence e historial. | Prueba de todas las categorías, frescura, paginación, cobertura y consistencia. |
+| Novedades | Noticias y anuncios oficiales del juego. | Parcial: comparte cargador de anuncios con Eventos. | Fecha, autor, enlace fuente y deduplicación; conservar la fuente original. |
+| Entregas de NPC | Pedidos dinámicos, ingredientes y recompensas por tipo de moneda. | Manual/parcial: comparte calculadora de Entregas. | Catálogo diario real y reglas específicas por NPC/pedido. |
+| Mascotas | Alimentación, energía, XP, razas, perks y recursos obtenidos. | Manual: campos libres; sin datos de razas ni ciclos. | Catálogo de mascotas, costes/beneficios y regeneración de energía. |
+| Misiones de Pumpkin Pete | Búsqueda de respuestas y recompensas de misiones/preguntas. | Manual: registro local de preguntas y respuestas. | Base consultable/versionada de respuestas verificadas, sin fingir integración oficial. |
+| Nodos de recursos | Producción por nodo, herramientas, recetas, stock y rentabilidad. | Parcial: materiales, tiempos, producción conocida, herramientas y recetas. | Confirmar yields, durabilidad/usos y coste de herramienta por uso; no calcular beneficio neto sin ellos. |
+| Tiendas | Artículos, precios, stock y reposición. | Manual/parcial: proyección de stock y reposición introducidos. | Catálogo por tienda, inventario inicial, reposición, límites y precios actuales. |
+| Estadísticas | Conteos del catálogo por clase/colección/objeto. | Parcial: conteos del catálogo y ranking. | Separar IDs existentes, objetos comerciables, oferta circulante y assets de granja. |
+| Vídeos | Guías y tutoriales vinculados a funcionalidades concretas. | Pendiente: tabla genérica de referencias manuales. | Catálogo curado por tema, idioma, autor y fecha; no inventar enlaces. |
+
+## Herramientas propias de AlarmaSFL
+
+| Herramienta | Estado | Alcance actual |
+|---|---|---|
+| Alarmas | Parcial | Guarda límites locales P2P/Sequence. No equivale a vigilancia continua ni a notificaciones fiables con la web cerrada. |
+| Calculadoras | Parcialmente integrado | Compra/venta, punto de equilibrio y beneficio de receta. El neto queda pendiente si falta comisión o dato esencial. |
+| Auditoría | Integrado | Conserva entradas, pasos, fórmulas, resultados y advertencias; los cálculos incompletos no se convierten en cero. |
+
+## Reutilización sin duplicar lógica
+
+La implementación debe conservar una sola fuente de verdad para funciones compartidas:
+
+- **Motor común:** cálculos puros y testeables de producción, nodos, impuestos, inventario, cestas, valor esperado y excavación.
+- **Entregas:** una presentación/evaluador compartido para pedidos de granja y NPC; las fuentes de datos siguen diferenciadas.
+- **Cocina y Crafteo:** estructura compartida de receta, pero catálogos y reglas propios separados.
+- **Eventos y Novedades:** cargador de anuncios compartido; cada página puede filtrar/presentar el mismo origen.
+- **Vídeos y referencias:** tabla genérica reutilizable, que no sustituye un catálogo oficial.
+- **Mercado y cálculos:** impuestos, valoración de cesta, precio de compra y precio de venta deben seguir en un solo motor/adaptador.
+
+## Verificaciones técnicas
+
+- El workflow de Pages se separó en dos trabajos: validación/empaquetado y despliegue dependiente del primero.
+- La ejecución 51491116781 publicó correctamente el artefacto github-pages.
+- La ejecución Android 51491116790 generó AlarmaSFL-APK.
+- El Worker permite auctions, discordAnnouncements, ticketLeaderboard, marksLeaderboard y statsLeaderboard; los tipos de esos botones coinciden con la lista permitida.
+- Se detectaron discrepancias de costes de animales y falta de datos loopXP en la web; se añadieron salvaguardas y pruebas. La siguiente ejecución de CI debe confirmar esos cambios.
+
+## Orden recomendado de implementación
+
+1. Congelar contratos de API, catálogo, precios y forma del perfil; probar el arranque en navegador real.
+2. Completar módulos con datos disponibles: mercado, inventario, animales, producción y nodos.
+3. Incorporar datasets oficiales versionados: recetas, skills, edificios, expansiones, cocina, flores, pesca, mascotas y cofres.
+4. Conectar módulos de Community API: mapa, entregas, capítulo, facciones, subastas, eventos y estadísticas.
+5. Hacer pruebas de extremo a extremo por página y acción; verificar cálculos con escenarios conocidos.
+6. Solo después de cerrar brechas funcionales, rediseñar la interfaz y repetir las pruebas en móvil y escritorio.
+
+**Regla de calidad:** una función solo pasa a “integrada” cuando sus datos, fórmulas, errores, casos incompletos y comportamiento con el juego actual han sido comprobados.
