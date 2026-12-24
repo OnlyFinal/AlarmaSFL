@@ -33,6 +33,7 @@ const COMMUNITY_URL = "https://api.sunflower-land.com/community/data?type=market
 const TRADEABLE_URL = "https://api.sunflower-land.com/community/data";
 const TRADEABLE_COLLECTIONS = new Set(["collectibles", "wearables", "buds", "pets"]);
 const RESOURCE_ITEM_IDS = new Set([201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,601,602,603,604,605,614,636,641,642,643,644,645,665,2631,2632,2633,2634,2636,2637,2638,2639,2986,2987,2988,3027,3084,3085,3086,3087,3089,3090,3091]);
+const PRIORITY_RESOURCE_ITEM_IDS = new Set([262]); // Pepper, the resource reported at 800 FLOWER.
 const TRADEABLE_BATCH_SIZE = 3;
 const TRADEABLE_PRIORITY_BATCH_SIZE = 2;
 const WATCHLIST_MAX_ITEMS = 30;
@@ -358,6 +359,10 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
   const backgroundCandidates = candidates.filter((item) => !watchedKeys.has(item.key));
   const priorityCount = Math.min(TRADEABLE_PRIORITY_BATCH_SIZE, priorityCandidates.length);
   const priorityBatch = rotateMarketplaceItems(priorityCandidates, priorityState?.last_item_key)
+    .sort((a, b) =>
+      Number(PRIORITY_RESOURCE_ITEM_IDS.has(Number(b.itemId))) -
+      Number(PRIORITY_RESOURCE_ITEM_IDS.has(Number(a.itemId)))
+    )
     .slice(0, priorityCount);
   const backgroundSlots = Math.max(0, TRADEABLE_BATCH_SIZE - priorityBatch.length);
   const backgroundBatch = rotateMarketplaceItems(backgroundCandidates, scanState?.last_item_key)

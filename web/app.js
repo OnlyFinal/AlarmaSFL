@@ -352,7 +352,7 @@ async function loadMarket(){
  if(state.marketLoading)return;
  state.marketLoading=true;setStatus("Actualizando P2P…","warn");
  try{
-  const [market,prices]=await Promise.all([api("/v1/marketplace/current"),api("/v1/prices/current").catch(()=>null)]);
+  const [market,prices]=await Promise.all([api("/v1/marketplace/current?refresh=unit-floor-v1"),api("/v1/prices/current?refresh=unit-floor-v1").catch(()=>null)]);
   if(!Array.isArray(market.items))throw new Error("El Worker no devolvió el catálogo de mercado esperado.");
   state.marketItems=market.items.map(item=>({...item}));state.marketMeta=market;state.marketLoadedAt=Date.now();state.marketLastRefreshAt=Date.now();
   if(prices?.prices){

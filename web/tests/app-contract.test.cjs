@@ -688,7 +688,10 @@ test("all tradeable resources resolve a catalog-backed official image", () => {
 });
 
 test("resource P2P floors use verified unit price from Tradeable listings", () => {
+  assert.ok(app.includes('/v1/marketplace/current?refresh=unit-floor-v1'));
+  assert.ok(app.includes('/v1/prices/current?refresh=unit-floor-v1'));
   assert.match(worker, /const RESOURCE_ITEM_IDS = new Set\(/);
+  assert.match(worker, /PRIORITY_RESOURCE_ITEM_IDS = new Set\(\[262\]\)/);
   assert.match(worker, /function lowestTradeableListing\(payload: unknown\): NullableNumber/);
   assert.match(worker, /cheapestUnitPrice = sfl \/ quantity/);
   assert.match(worker, /item\.floorVerified = true/);
