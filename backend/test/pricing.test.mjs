@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import testCase from "node:test";
-import { lowestTradeableListing } from "../src/pricing.ts";
+import { isFreshVerifiedResourceFloor, lowestTradeableListing } from "../src/pricing.ts";
 
 testCase("selects the lowest unit price, not the lowest listing total", () => {
   const payload = {
@@ -44,4 +44,19 @@ testCase("ignores invalid or empty listings", () => {
   assert.equal(lowestTradeableListing(payload), 0.04);
   assert.equal(lowestTradeableListing({ data: { listings: [] } }), null);
   assert.equal(lowestTradeableListing({ data: {} }), null);
+});
+
+testCase("keeps a fresh verified empty order book distinct from an unverified floor", () => {
+  const verifiedEmpty = {
+    floor: null,
+    floorVerified: true,
+    floorUpdatedAt: 10_000,
+    floorCalculationVersion: 2,
+  };
+
+  assert.equal(isFreshVerifiedResourceFloor(verifiedEmpty, 10_030, 2_700), true);
+  assert.equal(isFreshVerifiedResourceFloor({ ...verifiedEmpty, floorCalculationVersion: 1 }, 10_030, 2_700), false);
+  assert.equal(isFreshVerifiedResourceFloor({ ...verifiedEmpty, floor: undefined }, 10_030, 2_700), false);
+  assert.equal(isFreshVerifiedResourceFloor({ ...verifiedEmpty, floor: 2 }, 10_030, 2_700, true), false);
+  assert.equal(isFreshVerifiedResourceFloor({ ...verifiedEmpty, floorUpdatedAt: 1 }, 10_030, 2_700), false);
 });
