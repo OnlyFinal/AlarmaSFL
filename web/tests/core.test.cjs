@@ -1,14 +1,135 @@
-const test=require("node:test");
-const assert=require("node:assert/strict");
-const C=require("../core.js");
-test("blank number stays missing",()=>{assert.equal(C.number(""),null);assert.equal(C.number("0,125"),0.125);assert.equal(C.number("no"),null);});
-test("continuous crop replanting uses full cycles and 24-hour horizon",()=>{const x=C.crop24h({growthSeconds:3600,unitsPerHarvest:5,seedCostPerCycle:0.02,pricePerUnit:0.01,feeRate:0});assert.equal(x.cycles,24);assert.equal(x.produced,120);assert.ok(Math.abs(x.profit-0.72)<1e-12);});
-test("crop profit is pending when units per harvest are unknown",()=>{const x=C.crop24h({growthSeconds:3600,unitsPerHarvest:null,seedCostPerCycle:0.02,pricePerUnit:0.01});assert.equal(x.cycles,24);assert.equal(x.profit,null);assert.equal(x.status,"incomplete");});
-test("node tool costs are not deducted per mined unit",()=>{const x=C.resourceNode({cyclesPerDay:12,nodes:19,yieldPerNode:1.2,pricePerUnit:0.0132,storeToolStock:200,storeRestockDaily:50,feeRate:0});assert.equal(x.produced,273.6);assert.ok(Math.abs(x.gross-3.61152)<1e-12);assert.equal(x.profit,null);assert.equal(x.storeToolsAfterRestock,250);});
-test("node profit needs explicit tool usage and cost",()=>{const x=C.resourceNode({cyclesPerDay:1,nodes:2,yieldPerNode:3,pricePerUnit:1,storeToolStock:5,storeRestockDaily:1,feeRate:0,recipeCostPerUse:0.5,toolUsesPerNode:1,coinsPerUse:2});assert.equal(x.produced,6);assert.equal(x.totalUses,2);assert.equal(x.profit,5);assert.equal(x.coinCostTotal,4);});
-test("break-even includes exchange fee",()=>{const x=C.buySell({investment:10,buyPrice:2,sellPrice:2.5,feePercent:10});assert.equal(x.units,5);assert.ok(Math.abs(x.breakEvenPrice-2.2222222222222223)<1e-12);assert.equal(x.saleNet,11.25);assert.equal(x.profit,1.25);});
-test("expected value validates probability sum",()=>{assert.equal(C.expectedValue([{value:1,probability:50},{value:3,probability:50}]).expected,2);assert.equal(C.expectedValue([{value:1,probability:70}]).status,"invalid-probability");});
-test("digging uses orthogonal neighbours only",()=>{const board=Array(9).fill("unknown");board[4]="crab";board[1]="treasure";const x=C.solveDigging(3,3,board);assert.ok(x.treasure.includes(1));assert.equal(x.status,"ok");});
-test("sand forces its four orthogonal cells empty",()=>{const board=Array(9).fill("unknown");board[4]="sand";assert.deepEqual(C.solveDigging(3,3,board).safe.sort((a,b)=>a-b),[1,3,5,7]);});
-test("crab and four sand neighbours contradict",()=>{const board=Array(9).fill("unknown");board[4]="crab";[1,3,5,7].forEach(i=>board[i]="sand");assert.equal(C.solveDigging(3,3,board).status,"contradiction");});
-test("goal already reached needs zero days",()=>{assert.equal(C.estimateDays(10,8,2),0);assert.equal(C.estimateDays(10,20,0),null);});
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const C = require("../core.js");
+
+test("blank and malformed inputs stay missing", () => {
+  assert.equal(C.number(""), null);
+  assert.equal(C.number("0,125"), 0.125);
+  assert.equal(C.number("not-a-number"), null);
+});
+
+test("continuous crop model counts full cycles and immediate replanting", () => {
+  const result = C.crop24h({
+    growthSeconds: 3600, unitsPerHarvest: 5, seedCostPerCycle: 0.02,
+    pricePerUnit: 0.01, feeRate: 0
+  });
+  assert.equal(result.cycles, 24);
+  assert.equal(result.produced, 120);
+  assert.equal(result.gross, 1.2);
+  assert.ok(Math.abs(result.profit - 0.72) < 1e-12);
+  assert.equal(result.remainingSeconds, 0);
+});
+
+test("crop profitability remains incomplete when any essential input is unknown", () => {
+  const missingYield = C.crop24h({
+    growthSeconds: 3600, unitsPerHarvest: null, seedCostPerCycle: 0.02,
+    pricePerUnit: 0.01, feeRate: 0
+  });
+  assert.equal(missingYield.cycles, 24);
+  assert.equal(missingYield.profit, null);
+  assert.equal(missingYield.status, "incomplete");
+
+  const missingFee = C.crop24h({
+    growthSeconds: 3600, unitsPerHarvest: 5, seedCostPerCycle: 0.02,
+    pricePerUnit: 0.01, feeRate: null
+  });
+  assert.equal(missingFee.gross, 1.2);
+  assert.equal(missingFee.saleNet, null);
+  assert.equal(missingFee.profit, null);
+});
+
+test("resource output and gross sale value do not deduct tool recipe per mined unit", () => {
+  const result = C.resourceNode({
+    cyclesPerDay: 12, nodes: 19, yieldPerNode: 1.2, pricePerUnit: 0.0132,
+    storeToolStock: 200, storeRestockDaily: 50, feeRate: 0,
+    recipeCostPerUse: null, toolUsesPerNode: null
+  });
+  assert.equal(result.produced, 273.6);
+  assert.ok(Math.abs(result.gross - 3.61152) < 1e-12);
+  assert.equal(result.profit, null);
+  assert.equal(result.storeToolsAfterRestock, 250);
+});
+
+test("resource profit requires explicit recipe cost and tool cost per use", () => {
+  const complete = C.resourceNode({
+    cyclesPerDay: 1, nodes: 2, yieldPerNode: 3, pricePerUnit: 1,
+    storeToolStock: 5, storeRestockDaily: 1, feeRate: 0,
+    recipeCostPerUse: 0.5, toolCostFlowerPerUse: 0,
+    toolUsesPerNode: 1, coinsPerUse: 2
+  });
+  assert.equal(complete.produced, 6);
+  assert.equal(complete.totalUses, 2);
+  assert.equal(complete.recipeTotal, 1);
+  assert.equal(complete.profit, 5);
+  assert.equal(complete.coinCostTotal, 4);
+
+  const unknownToolCost = C.resourceNode({
+    cyclesPerDay: 1, nodes: 2, yieldPerNode: 3, pricePerUnit: 1,
+    feeRate: 0, recipeCostPerUse: 0.5, toolUsesPerNode: 1
+  });
+  assert.equal(unknownToolCost.totalCost, null);
+  assert.equal(unknownToolCost.profit, null);
+});
+
+test("buy/sell break-even includes selling commission", () => {
+  const result = C.buySell({
+    investment: 10, buyPrice: 2, sellPrice: 2.5, feePercent: 10
+  });
+  assert.equal(result.units, 5);
+  assert.ok(Math.abs(result.breakEvenPrice - 2.2222222222222223) < 1e-12);
+  assert.equal(result.saleNet, 11.25);
+  assert.equal(result.profit, 1.25);
+});
+
+test("recipe profit does not assume zero fee when commission is unknown", () => {
+  const result = C.recipeProfit({ units: 10, price: 1, cost: 5, feeRate: null });
+  assert.equal(result.gross, 10);
+  assert.equal(result.saleNet, null);
+  assert.equal(result.profit, null);
+});
+
+test("inventory net value stays pending when commission is unknown", () => {
+  assert.equal(C.inventoryValue(10, 1, null), null);
+  assert.equal(C.inventoryValue(10, 1, 0.1), 9);
+});
+
+test("expected value validates probability sum", () => {
+  const valid = C.expectedValue([
+    { value: 1, probability: 50 }, { value: 3, probability: 50 }
+  ]);
+  assert.equal(valid.status, "complete");
+  assert.equal(valid.expected, 2);
+  assert.equal(C.expectedValue([{ value: 1, probability: 70 }]).status, "invalid-probability");
+});
+
+test("digging uses the four orthogonal neighbours, not diagonals", () => {
+  const board = Array(9).fill("unknown");
+  board[4] = "crab";
+  board[1] = "treasure"; // orthogonal neighbour
+  const result = C.solveDigging(3, 3, board);
+  assert.ok(result.treasure.includes(1));
+  assert.equal(result.status, "ok");
+});
+
+test("sand clue forces the four orthogonal neighbours empty", () => {
+  const board = Array(9).fill("unknown");
+  board[4] = "sand";
+  assert.deepEqual(C.solveDigging(3, 3, board).safe.sort((a, b) => a - b), [1, 3, 5, 7]);
+});
+
+test("crab and four sand neighbours create a contradiction", () => {
+  const board = Array(9).fill("unknown");
+  board[4] = "crab";
+  [1, 3, 5, 7].forEach(index => { board[index] = "sand"; });
+  assert.equal(C.solveDigging(3, 3, board).status, "contradiction");
+});
+
+test("animal stage cost is distributed only as an explicit approximation", () => {
+  assert.equal(C.animalStageCost(0.6, 3, 2), 0.2);
+  assert.equal(C.animalStageCost(0.6, 0, 1), null);
+});
+
+test("days to target handles an already completed goal", () => {
+  assert.equal(C.estimateDays(10, 8, 2), 0);
+  assert.equal(C.estimateDays(10, 20, 0), null);
+});
