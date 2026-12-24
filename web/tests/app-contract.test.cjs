@@ -7,6 +7,7 @@ const root = path.resolve(__dirname, "..");
 const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const core = fs.readFileSync(path.join(root, "core.js"), "utf8");
+const worker = fs.readFileSync(path.resolve(root, "../backend/src/index.ts"), "utf8");
 
 function navIds() {
   const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)\n\];/);
@@ -187,4 +188,22 @@ test("expected fishing revenue subtracts the fish item's individual marketplace 
 
 test("catalog arrival refreshes the statistics page", () => {
   assert.match(app, /state\.catalog=await response\.json\(\);\s*renderIfCurrent\(\["statistics"\]\)/);
+});
+
+
+test("Community API actions only request types allowed by the Worker", () => {
+  for (const type of ["auctions", "discordAnnouncements", "ticketLeaderboard", "marksLeaderboard", "statsLeaderboard"]) {
+    assert.ok(worker.includes('"'+type+'"'), "Worker allowlist missing "+type);
+  }
+  assert.match(app, /v1\/community-data\?type=auctions/);
+  assert.match(app, /v1\/community-data\?type=discordAnnouncements/);
+  for (const type of ["ticketLeaderboard", "marksLeaderboard", "statsLeaderboard"]) {
+    assert.ok(app.includes('loadCommunityLeaderboard("'+type+'"'), "Frontend loader missing "+type);
+  }
+});
+
+test("obsolete duplicate renderers and tax helper are not reintroduced", () => {
+  for (const name of ["resourceTaxRate", "renderFarmPlacedForCount", "farmPriceTable", "renderAllDynamic", "renderAnimalReference", "renderAnimals", "renderMaterials", "renderAlarmPage", "renderPageLoaded", "renderFarmDetails"]) {
+    assert.doesNotMatch(app, new RegExp("\\bfunction\\s+"+name+"\\s*\\("), "legacy duplicate "+name+" reintroduced");
+  }
 });
