@@ -471,3 +471,56 @@ test("all fish sprite rows render with a fallback if the preferred image host fa
   assert.ok(app.includes('tag(spriteCount+" sprites")'));
   assert.ok(app.includes('FISHING_DATA.marineMarvels.map(name=>\'<div class="fish-marvel-card">\''));
 });
+
+
+test("market page restores Android two-slot widget and four history periods", () => {
+  assert.ok(app.includes('selectField("Espacio 1","priceWidgetItem1"'));
+  assert.ok(app.includes('selectField("Espacio 2","priceWidgetItem2"'));
+  assert.ok(app.includes('selectField("Período","priceWidgetPeriod",[["1h","1 hora"],["6h","6 horas"],["24h","24 horas"],["7d","7 días"]]'));
+  assert.ok(app.includes('actionButton("Guardar configuración","save-market-widget"'));
+  assert.ok(app.includes('actionButton("Actualizar precios ahora","refresh-market"'));
+});
+
+test("P2P widget reads verified current sale prices and never substitutes listing floor", () => {
+  assert.match(app, /function p2pVerifiedPrice\(nameOrKey\)[\s\S]*?state\.priceFeed\?\.prices/);
+  assert.match(app, /function currentMarketPrice\(market,nameOrKey\)[\s\S]*?p2pVerifiedPrice\(nameOrKey\)/);
+  assert.match(app, /api\("\/v1\/prices\/history\?crop="/);
+  assert.match(worker, /if \(url\.pathname === "\/v1\/prices\/history"\)/);
+  assert.match(worker, /"1h": 3600/);
+  assert.match(worker, /"6h": 21600/);
+  assert.match(worker, /"24h": 86400/);
+  assert.match(worker, /"7d": 604800/);
+});
+
+test("Sequence market parser, current quote and local chart snapshots are implemented", () => {
+  assert.ok(app.includes("function sequenceItemsFromPayload(payload)"));
+  assert.ok(app.includes("function sequencePrice(nameOrKey)"));
+  assert.ok(app.includes("function recordSequencePriceSnapshots()"));
+  assert.ok(app.includes("sequenceHistoryPoints"));
+  assert.ok(app.includes("state.sequencePriceHistory"));
+  assert.ok(app.includes("refreshSelectedMarket()"));
+});
+
+test("market refresh and local web polling follow the app's 15-minute cadence", () => {
+  assert.ok(app.includes("function startMarketAutoRefresh()"));
+  assert.ok(app.includes("15*60*1000"));
+  assert.ok(app.includes("document.visibilityState"));
+  assert.ok(app.includes('window.addEventListener("online",()=>{state.isOnline=true;refreshSelectedMarket();})'));
+});
+
+test("web market ROI calculator matches Android's fixed 12.5 percent sale commission", () => {
+  assert.ok(app.includes('CORE.buySell({investment,buyPrice:buy,sellPrice:sell,feePercent:12.5})'));
+  assert.ok(app.includes("Precio mínimo = precio de compra / (1 − 0,125)"));
+  assert.ok(app.includes('metric("Rentabilidad"'));
+});
+
+test("market alarms support separate buy and sell thresholds, pause, trigger and re-arm", () => {
+  assert.ok(app.includes('state.alarms.push({id:crypto.randomUUID(),item,market,kind:"buy",target:buy,enabled:true,armed:true})'));
+  assert.ok(app.includes('state.alarms.push({id:crypto.randomUUID(),item,market,kind:"sell",target:sell,enabled:true,armed:true})'));
+  assert.ok(app.includes("function checkMarketAlarms(market)"));
+  assert.ok(app.includes("alarm.armed=false"));
+  assert.ok(app.includes("alarm.armed=true"));
+  assert.ok(app.includes('data-alarm-toggle="'));
+  assert.ok(app.includes("function requestMarketNotifications()"));
+  assert.ok(app.includes("function notifyMarketAlarm(alarm,price)"));
+});
