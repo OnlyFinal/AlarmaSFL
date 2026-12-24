@@ -968,10 +968,20 @@ function pageActions(action){
   const result=CORE.solveDigging(value("digRows"),value("digCols"),state.digBoard||[]);
   $("#digResult").innerHTML=result.status==="invalid"?note(esc(result.message),"red"):
    (result.message?note(esc(result.message),"red"):"")+
-   '<div class="statline">'+tag("Vecinos seguros vacíos: "+result.safe.length)+tag("Tesoros demostrados: "+result.treasure.length,"good")+tag("Inciertos: "+result.uncertain.length)+'</div>'+
-   '<p><b>Casillas seguras:</b> '+(result.safe.map(i=>i+1).join(", ")||"Ninguna")+'</p>'+
-   '<p><b>Tesoros forzados:</b> '+(result.treasure.map(i=>i+1).join(", ")||"Ninguno")+'</p>'+
-   '<p><b>Inciertas:</b> '+(result.uncertain.map(i=>i+1).join(", ")||"Ninguna")+'</p>';
+   '<div class="statline">'+tag("Vecinos seguros vacíos: "+result.safe.length,"good")+tag("Tesoros ya hallados: "+result.knownTreasure.length)+tag("Tesoros forzados: "+result.treasure.length,"good")+tag("Inciertos: "+result.uncertain.length)+'</div>'+
+   '<p><b>Casillas seguras para cavar:</b> '+(result.safe.map(i=>i+1).join(", ")||"Ninguna demostrada")+'</p>'+
+   '<p><b>Tesoros ya encontrados:</b> '+(result.knownTreasure.map(i=>i+1).join(", ")||"Ninguno")+'</p>'+
+   '<p><b>Tesoros que las pistas obligan a encontrar:</b> '+(result.treasure.map(i=>i+1).join(", ")||"Ninguno")+'</p>'+
+   '<p><b>Casillas aún inciertas:</b> '+(result.uncertain.map(i=>i+1).join(", ")||"Ninguna")+'</p>'+
+   '<p class="help">Las casillas seguras y los tesoros forzados son inferencias lógicas. Los tesoros ya hallados se muestran por separado y no cuentan como una nueva jugada.</p>';
+  if(result.status==="ok"){
+   $("#digBoard [data-cell]").forEach(cell=>{
+    cell.dataset.state="unknown";
+    const index=Number(cell.dataset.cell);
+    if(result.safe.includes(index))cell.dataset.state="safe";
+    else if(result.treasure.includes(index))cell.dataset.state="possible";
+   });
+  }
   addAudit("Excavación","Solver "+value("digRows")+"×"+value("digCols"),(state.digBoard||[]).map((v,i)=>v!=="unknown"?"Casilla "+(i+1)+": "+v:null).filter(Boolean),
    ["Cada cangrejo impone al menos 1 tesoro entre sus vecinas ortogonales.","Cada arena impone 0 tesoros entre sus vecinas ortogonales.","La propagación fuerza una casilla vacía solo si una restricción lo demuestra."],
    "Seguras "+result.safe.map(i=>i+1).join(", ")+"; tesoros "+result.treasure.map(i=>i+1).join(", "),
