@@ -745,9 +745,10 @@ function alertsPage(){
  actionButton("Guardar alarma(s)","alarm-add","btn btn-primary")+'<div id="alarmRows"></div>');
 }
 function calculatorsPage(){
- return card("Compra, venta y punto de equilibrio","<div class=\"grid grid-auto\">"+field("Inversión FLOWER","calcInvestment","0")+field("Precio compra / unidad","calcBuy","0")+field("Precio venta / unidad","calcSell","0")+field("Comisión de venta (%)","calcFee","0",state.feeRate===null?"":fmt(state.feeRate*100))+'</div>'+
+ return card("Compra, venta y punto de equilibrio","<div class=\"grid grid-auto\">"+field("Objeto (si es un recurso)","calcItem","Nombre exacto")+field("Inversión FLOWER","calcInvestment","0")+field("Precio compra / unidad","calcBuy","0")+field("Precio venta / unidad","calcSell","0")+field("Override de impuesto (%)","calcFee","Vacío = automático",state.feeRate===null?"":fmt(state.feeRate*100))+'</div>'+
+ '<p class="help">El impuesto automático es 10% para objetos normales. Los recursos comerciables usan el impuesto de su isla, con los efectos VIP y Trading Shrine. Escribe el nombre del recurso para aplicar la tasa correcta.</p>'+
  actionButton("Calcular compra y reventa","calc-buy-sell","btn btn-primary")+'<div id="calcResult"></div>')+
- card("Coste de una receta","<div class=\"grid grid-auto\">"+field("Producto","calcRecipeName","Nombre")+field("Unidades","calcRecipeUnits","0")+field("Coste total FLOWER","calcRecipeCost","0")+field("Venta P2P/unidad","calcRecipePrice","0")+'</div>'+
+ card("Coste de una receta","<div class=\"grid grid-auto\">"+field("Producto","calcRecipeName","Nombre")+field("Unidades","calcRecipeUnits","0")+field("Coste total FLOWER","calcRecipeCost","0")+field("Venta P2P/unidad","calcRecipePrice","Auto si está en mercado")+'</div>'+
  actionButton("Calcular coste y beneficio","calc-recipe","btn btn-soft")+'<div id="recipeCalcResult"></div>');
 }
 function auditPage(){return card("Registro reproducible de cálculos","<p>Se guardan entradas, fuentes, fórmulas, valores intermedios, resultados y advertencias. Los cálculos incompletos no se convierten en resultados cero.</p>"+actionButton("Borrar historial","audit-clear","btn btn-danger")+'<div id="auditRows"></div>');}
@@ -759,9 +760,9 @@ function marketTableRows(items){
    tag("Sequence / externo"),tag("No sincronizado"),"—"
   ]));
  }
- return table(["Objeto","Tipo","Precio P2P de referencia / unidad","Floor listado","Mejor oferta","Volumen","Seguimiento","Historial"],list.map(item=>{
+ return table(["Objeto","Tipo","Precio P2P de referencia","Última venta completada","Floor listado","Mejor oferta","Volumen","Seguimiento","Historial"],list.map(item=>{
   const tracked=state.watch.has(item.key);
-  return [esc(item.name),esc(categoryForItem(item)),flower(number(item.latest??item.referencePrice)),flower(item.floor),flower(item.bestOffer),fmt(item.volume),
+  return [esc(item.name),esc(categoryForItem(item)),flower(marketPrice(item.name)),flower(item.latest??item.referencePrice),flower(item.floor),flower(item.bestOffer),fmt(item.volume),
    '<button class="btn btn-sm '+(tracked?"btn-soft":"")+'" data-watch="'+esc(item.key)+'">'+(tracked?"Siguiendo":"Seguir")+'</button>',
    '<button class="btn btn-sm btn-soft" data-history="'+esc(item.key)+'">Ver</button>'];
  }));
@@ -1190,7 +1191,7 @@ function pageActions(action){
   saved.unshift(entry);store("sfl_recipe_book",saved.slice(0,150));renderRecipeSaved();showToast("Receta guardada.");
  }
  if(action==="calc-buy-sell"){
-  const feeInput=value("calcFee"),feePercent=feeInput===null?(currentFee()===null?null:currentFee()*100):feeInput;
+  const feeInput=value("calcFee"),itemName=text("calcItem"),automaticFee=currentFee(itemName),feePercent=feeInput===null?(automaticFee===null?null:automaticFee*100):feeInput;
   const result=CORE.buySell({investment:value("calcInvestment"),buyPrice:value("calcBuy"),sellPrice:value("calcSell"),feePercent});
   $("#calcResult").innerHTML=note(result.status==="complete"?"Unidades: "+fmt(result.units)+" · Precio mínimo: "+flower(result.breakEvenPrice)+" · Venta neta: "+flower(result.saleNet)+" · Beneficio: "+flower(result.profit)+" · ROI: "+fmt(result.roi)+"%":esc(result.reason),"red");
   addAudit("Calculadoras","Compra y reventa",[value("calcInvestment"),value("calcBuy"),value("calcSell"),feePercent],["Unidades = inversión / precio de compra","Precio de equilibrio = compra / (1 − comisión)","Venta neta = unidades × venta × (1 − comisión)","Beneficio = venta neta − inversión"],result.status==="complete"?"Beneficio "+flower(result.profit)+"; ROI "+fmt(result.roi)+"%":result.reason,result.status==="complete"?[]:["Se requiere comisión de venta conocida."]);
@@ -1345,13 +1346,15 @@ function renderPageLoaded(){
 }
 function renderFarmDetails(){const host=$("#farmDetails");if(host)host.innerHTML=table(["Objeto","Cantidad","Última venta P2P","Floor"],Object.entries(farmInventory()).map(([name,v])=>[esc(name),fmt(inventoryAmount(v)),flower(marketPrice(name)),flower(marketFloor(name))]));}
 
-function init(){
+async function init(){
  navRender();$("#navSearch").addEventListener("input",navFilter);
  $("#refreshButton").addEventListener("click",()=>{loadMarket();if(state.farmId)connectFarm(state.farmId);});
  window.addEventListener("online",()=>{state.isOnline=true;loadMarket();});
  window.addEventListener("offline",()=>{state.isOnline=false;setStatus("Sin conexión","warn");});
  render();
- setStatus("Conectando al mercado…","warn");
- Promise.all([loadCatalog(),loadMarket()]).then(()=>{if(state.farmId&&state.farm)connectFarm(state.farmId);});
+ setStatus("Cargando catálogo y mercado…","warn");
+ await loadCatalog();
+ await loadMarket();
+ if(state.farmId&&state.farm)await connectFarm(state.farmId);
 }
 init();
