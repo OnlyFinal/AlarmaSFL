@@ -89,3 +89,29 @@ export function isFreshVerifiedResourceFloor(
     validFloor &&
     !(isPepper && floor !== null && floor > 1);
 }
+
+/**
+ * Prefer the authoritative per-unit floor returned by Tradeable.
+ * Older payloads without floor may fall back to normalizing every listing.
+ * A malformed response is an error, not proof that the order book is empty.
+ */
+export function tradeableResourceFloor(payload: unknown): NullableNumber {
+  const envelope = asRecord(payload);
+  const data = asRecord(getCaseInsensitive(envelope, "data")) || envelope;
+  const floorValue = getCaseInsensitive(data, "floor");
+
+  if (floorValue !== undefined) {
+    if (floorValue === null) return null;
+    const floor = numberValue(floorValue);
+    if (floor === null || floor < 0) {
+      throw new Error("Tradeable devolvió un floor no válido");
+    }
+    return floor > 0 ? floor : null;
+  }
+
+  const listings = getCaseInsensitive(data, "listings");
+  if (!Array.isArray(listings)) {
+    throw new Error("Tradeable no devolvió floor ni listings; no se puede verificar el precio");
+  }
+  return lowestTradeableListing(payload);
+}
