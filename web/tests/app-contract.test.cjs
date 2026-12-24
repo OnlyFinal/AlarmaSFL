@@ -250,3 +250,16 @@ test("a previously connected farm remains readable when the API cannot be reache
   assert.match(app, /id===state\.farmId&&state\.farm/);
   assert.match(app, /último perfil guardado en este dispositivo/);
 });
+
+
+test("web app includes an offline-capable install manifest and service worker", () => {
+  assert.match(html, /rel="manifest" href="manifest\.json"/);
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
+  assert.equal(manifest.start_url, "./");
+  assert.equal(manifest.display, "standalone");
+  assert.match(sw, /addAll\(SHELL_ASSETS\)/);
+  assert.match(sw, /request\.mode === "navigate"/);
+  assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js"/);
+});
