@@ -523,7 +523,7 @@ function animalPageContent(showFarm){
  '<div class="toolbar">'+selectField("Comparación de alimentación","animalMode",[["favorite","Comida favorita"],["profitable","Comida más rentable"]],state.animalMode)+'</div>'+
  (state.animalMode==="profitable"?
   '<div class="note">Coste normalizado por 1.000 XP. Se compara el coste de la referencia para la comida favorita con el floor P2P de cada escarabajo. Si faltan precios de algún escarabajo, el resultado es parcial y no se declara un ganador definitivo.</div>'+
-  table(["Animal","Etapa","XP etapa","Favorita","Favorita / 1.000 XP","Green Beetle","Blue Beetle","Pink Beetle","Amber Beetle","Mejor entre disponibles","Cobertura"],animalFeedComparisonRows()):
+  table(["Animal","Etapa","XP etapa","Comida favorita","Coste favorita / 1.000 XP","Coste de otras comidas y escarabajos","Mejor entre datos disponibles","Cobertura"],animalFeedComparisonRows()):
   '<div class="note note-green">Mostrando alimentación favorita por tramo. Cambia el selector para comparar el coste por 1.000 XP contra los cuatro escarabajos.</div>')+
  '<div class="statline">'+tag(FEEDS.length+" alimentos considerados")+' '+tag(ANIMALS.length+" animales")+' '+tag("Precio de compra = floor P2P")+'</div>')+rows;
  const groups=farmAnimalGroups();
