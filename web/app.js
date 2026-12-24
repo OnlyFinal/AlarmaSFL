@@ -347,52 +347,27 @@ async function connectFarm(idOverride){
   showToast("Error al cargar la granja: "+error.message);
  }
 }
-const NAV_GROUPS = [
- {title:"TU GRANJA",items:[
-  ["overview","Resumen","Panel general","⌂"],
-  ["guide","Guía BETA","Estado y próximos objetivos","✦"],
-  ["map","Mapa","Tu isla y los objetos colocados","▦"],
-  ["my-animals","Animales y mascotas","Lo que produce tu granja","🐾"],
-  ["deliveries","Entregas","Pedidos activos de tu granja","⇄"],
-  ["digging","Excavación","Tablero de pistas 10 × 10","⌖"],
-  ["chapter","Capítulo","Tickets, recompensas y objetivos","◇"],
-  ["production","Producción","Rendimiento y rentabilidad","♧"],
-  ["aging-shed","Aging Shed","Cebos, fermentación y especias","◷"],
-  ["factions","Facciones","Marks, rango y tienda de Eldric","⚑"],
-  ["inventory","Inventario","Vender, conservar y fabricar","▤"],
-  ["simulator","Simulador v1.1","Skills, NFTs y mejoras","◈"],
-  ["skills","Skills","Planificador de puntos","⌘"]
- ]},
- {title:"EL JUEGO",items:[
-  ["animals","Animales","Niveles, XP y alimentación","🐓","PRODUCCIÓN"],
-  ["cooking","Cocina","Recetas, XP y tiempo","♨","PRODUCCIÓN"],
-  ["crafting","Crafteo","Recetas y costes de materiales","⚒","PRODUCCIÓN"],
-  ["fishing","Pesca","Cebos, peces y valor esperado","♧","PRODUCCIÓN"],
-  ["flowers","Flores","Semillas, temporadas y cruces","✿","PRODUCCIÓN"],
-  ["resource-nodes","Nodos de recursos","Producción y herramientas","⛏","PRODUCCIÓN"],
-  ["auctions","Subastas","Calendario y resultados","⌁","MERCADO"],
-  ["collectibles","Coleccionables","NFTs, boosts y precios","◆","MERCADO"],
-  ["market","Mercado","Cotizaciones P2P e historial","▥","MERCADO"],
-  ["shops","Tiendas","Stock y reposición","▣","MERCADO"],
-  ["coin-converter","Conversor de monedas","FLOWER y Coins","⇌","MERCADO"],
-  ["buildings","Edificios","Construcción y mejoras","⌂","PROGRESO"],
-  ["bumpkin-level","Nivel Bumpkin","XP, niveles y ascensiones","↑","PROGRESO"],
-  ["chests","Cofres","Probabilidades y valor esperado","▣","PROGRESO"],
-  ["expansions","Expansiones","Materiales y coste de tierra","▧","PROGRESO"],
-  ["statistics","Estadísticas","Datos y conteos del catálogo","∑","PROGRESO"],
-  ["events","Eventos","Bonificaciones y novedades","✧","COMUNIDAD"],
-  ["news","Novedades","Anuncios oficiales del juego","◉","COMUNIDAD"],
-  ["npc-deliveries","Entregas de NPC","Pedidos reales de tu granja","⇢","COMUNIDAD"],
-  ["pets","Mascotas","Mascotas detectadas y proyección","♡","COMUNIDAD"],
-  ["pumpkin-pete-quests","Misiones de Pumpkin Pete","Preguntas y recompensas","?","COMUNIDAD"],
-  ["videos","Vídeos","Guías y tutoriales","▷","COMUNIDAD"]
- ]},
- {title:"ALARMASFL",items:[
-  ["alerts","Alarmas","Avisos de compra y venta","◷"],
-  ["calculators","Calculadoras","Cálculos de compra y receta","％"],
-  ["audit","Auditoría","Trazabilidad de cada cálculo","⌕"]
- ]}
-];
+function navRender(){
+ const nav=$("#navigation");nav.innerHTML="";
+ NAV_GROUPS.forEach(group=>{
+  const details=document.createElement("details");details.className="nav-group";
+  details.open=group.title===(PAGE_META[state.page]?.group)||group.title==="TU GRANJA"||group.title==="ALARMASFL";
+  const makeItems=items=>'<div class="nav-items">'+items.map(item=>
+   '<button type="button" class="nav-item" data-page="'+item[0]+'"><span class="nav-icon">'+item[3]+'</span><span>'+esc(item[1])+'</span></button>'
+  ).join("")+'</div>';
+  let content="";
+  if(group.title==="EL JUEGO"){
+   const categories=new Map();
+   group.items.forEach(item=>{const key=item[4]||"OTROS";if(!categories.has(key))categories.set(key,[]);categories.get(key).push(item);});
+   content=[...categories.entries()].map(([category,items])=>
+    '<section class="nav-subgroup"><div class="nav-subgroup-title">'+esc(category)+'</div>'+makeItems(items)+'</section>'
+   ).join("");
+  }else content=makeItems(group.items);
+  details.innerHTML='<summary>'+esc(group.title)+'</summary>'+content;
+  nav.appendChild(details);
+ });
+ $$("#navigation [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===state.page));
+}
 function navFilter(){
  const query=$("#navSearch").value.trim().toLowerCase();
  $$("#navigation .nav-group").forEach(group=>{
