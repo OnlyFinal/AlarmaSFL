@@ -83,3 +83,11 @@ test("crafting recipe captures grid layout instead of quantity alone", () => {
   assert.match(app, /id="recipeLayout"/);
   assert.match(app, /layout:text\("recipeLayout"\)/);
 });
+
+
+test("digging page distinguishes discovered treasure from newly inferred treasure", () => {
+  assert.match(app, /Tesoros ya hallados: "\+result\.knownTreasure\.length/);
+  assert.match(app, /Tesoros que las pistas obligan a encontrar/);
+  assert.match(app, /data-state="safe"|dataset\.state="safe"/);
+});
+
