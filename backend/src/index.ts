@@ -746,6 +746,7 @@ async function getCurrentPrices(env: Env): Promise<Response> {
     market: "p2p",
     updated_at: latestSaleAt || catalogue.captured_at,
     reference_metric: "resource floor per unit / latest completed sale in FLOWER",
+    resource_floor_calculation_version: RESOURCE_FLOOR_CALCULATION_VERSION,
     price_count: Object.keys(prices).length,
     prices,
   }, 200, "public, max-age=60, stale-while-revalidate=300, stale-if-error=3600");
