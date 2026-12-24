@@ -883,9 +883,13 @@ function safeIngredientLines(text){
  });
 }
 function calcIngredientCost(lines){
- let total=0,missing=[];
- lines.forEach(item=>{const p=marketPrice(item.name);if(item.quantity===null||p===null)missing.push(item.name);else total+=item.quantity*p;});
- return {total:missing.length?null:total,missing};
+ let buyTotal=0,opportunityTotal=0,missingBuy=[],missingOpportunity=[];
+ lines.forEach(item=>{
+  const buy=marketBuyPrice(item.name),sale=marketPrice(item.name);
+  if(item.quantity===null||buy===null)missingBuy.push(item.name);else buyTotal+=item.quantity*buy;
+  if(item.quantity===null||sale===null)missingOpportunity.push(item.name);else opportunityTotal+=item.quantity*sale;
+ });
+ return {buyTotal:missingBuy.length?null:buyTotal,opportunityTotal:missingOpportunity.length?null:opportunityTotal,missingBuy,missingOpportunity};
 }
 function pageActions(action){
  const value=id=>number($("#"+id)?.value),text=id=>$("#"+id)?.value||"";
@@ -977,13 +981,28 @@ function pageActions(action){
   $("#coinResult").textContent=action==="coin-convert"?fmt(result)+" Coins":flower(result);
  }
  if(action==="recipe-calc"||action==="cooking-calc"||action==="crafting-calc"){
-  const name=text("recipeName"),units=value("recipeOutput"),time=value("recipeTime"),xp=value("recipeXP"),lines=safeIngredientLines(text("recipeIngredients")),cost=calcIngredientCost(lines),explicit=value("recipeSalePrice"),salePrice=explicit??marketPrice(name),gross=units!==null&&salePrice!==null?units*salePrice:null,profit=gross!==null&&cost.total!==null?gross-cost.total:null;
-  const host=$("#recipeResult");
-  host.innerHTML='<div class="grid grid-auto">'+metric("Coste ingredientes",flower(cost.total),cost.missing.length?"Faltan: "+cost.missing.join(", "):"P2P verificado")+
-    metric("Venta bruta",flower(gross),"Unidades × precio P2P")+
-    metric("Diferencia",flower(profit),"No incluye energía u otros costes no introducidos")+
-    metric("XP por hora",time>0&&xp!==null?fmt(xp/(time/60)):"Pendiente","XP indicada / duración")+'</div>';
-  addAudit(state.page==="cooking"?"Cocina":"Crafteo",name,["Salida "+units,"Tiempo "+time+" minutos","XP "+xp,...lines.map(x=>x.name+" × "+x.quantity)],["Coste ingredientes = suma(cantidad × última venta P2P por unidad)","Venta bruta = cantidad salida × precio P2P del producto","Diferencia = venta bruta − coste ingredientes","XP/h = XP / horas"],"Coste "+flower(cost.total)+" · venta "+flower(gross)+" · diferencia "+flower(profit),[...cost.missing.map(x=>"Falta precio P2P de "+x),...(salePrice===null?["Falta precio P2P de salida."]:[])]);
+  const name=text("recipeName"),units=value("recipeOutput"),time=value("recipeTime"),xp=value("recipeXP"),
+    lines=safeIngredientLines(text("recipeIngredients")),cost=calcIngredientCost(lines),
+    explicit=value("recipeSalePrice"),salePrice=explicit??marketPrice(name),fee=currentFee();
+  const gross=units!==null&&salePrice!==null?units*salePrice:null;
+  const saleNet=gross!==null&&fee!==null?gross*(1-fee):null;
+  const profitBuy=saleNet!==null&&cost.buyTotal!==null?saleNet-cost.buyTotal:null;
+  const profitOwn=saleNet!==null&&cost.opportunityTotal!==null?saleNet-cost.opportunityTotal:null;
+  const layout=state.page==="crafting"?text("recipeLayout"):"";
+  $("#recipeResult").innerHTML='<div class="grid grid-auto">'+
+    metric("Coste de comprar ingredientes",flower(cost.buyTotal),cost.missingBuy.length?"Faltan: "+cost.missingBuy.join(", "):"Floor P2P")+
+    metric("Coste oportunidad inventario",flower(cost.opportunityTotal),cost.missingOpportunity.length?"Faltan: "+cost.missingOpportunity.join(", "):"Última venta completada")+
+    metric("Venta bruta",flower(gross),"Unidades × última venta del producto")+
+    metric("Venta neta",flower(saleNet),fee===null?"Falta comisión":"Comisión aplicada")+
+    metric("Beneficio comprando inputs",flower(profitBuy),"Venta neta − coste al floor")+
+    metric("Beneficio usando inventario",flower(profitOwn),"Venta neta − valor de oportunidad")+
+    metric("XP por hora",time>0&&xp!==null?fmt(xp/(time/60)):"Pendiente","XP indicada / duración")+'</div>'+
+    (state.page==="crafting"?'<p class="help">Distribución: '+esc(layout||"No indicada")+'</p>':"");
+  addAudit(state.page==="cooking"?"Cocina":"Crafteo",name,
+    ["Unidades de salida: "+units,"Tiempo: "+time+" minutos","XP: "+xp,...lines.map(x=>x.name+" × "+x.quantity),"Distribución: "+(layout||"No aplica")],
+    ["Coste de compra = suma(cantidad × floor P2P por ingrediente)","Coste de oportunidad = suma(cantidad × última venta P2P por ingrediente)","Venta bruta = unidades de salida × última venta P2P del producto","Venta neta = venta bruta × (1 − comisión), solo si se conoce","Beneficio comprando inputs = venta neta − coste al floor","Beneficio usando inventario = venta neta − valor de oportunidad","XP/h = XP / horas"],
+    "Compra inputs: "+flower(cost.buyTotal)+" · Oportunidad inventario: "+flower(cost.opportunityTotal)+" · Venta bruta: "+flower(gross)+" · Venta neta: "+flower(saleNet)+" · Beneficio compra: "+flower(profitBuy)+" · Beneficio inventario: "+flower(profitOwn),
+    [...cost.missingBuy.map(x=>"Falta floor P2P de "+x),...cost.missingOpportunity.map(x=>"Falta última venta P2P de "+x),...(salePrice===null?["Falta última venta P2P del producto de salida."]:[]),...(fee===null?["Comisión desconocida: venta neta y beneficios quedan pendientes."]:[])]);
  }
  if(action==="expansion-calc"||action==="building-calc"){
   const isExpansion=action==="expansion-calc",lines=safeIngredientLines(text(isExpansion?"expansionMaterials":"buildingMaterials"));
