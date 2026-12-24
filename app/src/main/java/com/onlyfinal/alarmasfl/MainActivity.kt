@@ -1820,7 +1820,13 @@ class MainActivity : Activity() {
                 ?: prefs.getString(SflData.priceKey("p2p", item.key), null)?.toDoubleOrNull()
         } else null
         val isResource = item.collection.equals("resources", ignoreCase = true)
-        return stored?.takeIf { it > 0.0 } ?: if (isResource) null else item.latest?.takeIf { it > 0.0 }
+        return if (isResource) {
+            if (latestMetricActive && prefs.getInt("p2p_floor_calculation_version", 0) == 2) {
+                stored?.takeIf { it > 0.0 }
+            } else null
+        } else {
+            stored?.takeIf { it > 0.0 } ?: item.latest?.takeIf { it > 0.0 }
+        }
     }
 
     /**
@@ -1857,7 +1863,7 @@ class MainActivity : Activity() {
                 }
 
                 val versionResponse = requestJson(
-                    "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/version?refresh=unit-floor-v2",
+                    "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/version?refresh=unit-floor-v3",
                     10000
                 )
                 if (versionResponse.optString("market") != "p2p") {
@@ -1870,7 +1876,7 @@ class MainActivity : Activity() {
                 val storedCatalog = prefs.getString("marketplace_catalog", "[]") ?: "[]"
                 if (force || version != storedVersion || storedCatalog == "[]") {
                     val catalogResponse = requestJson(
-                        "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/current?refresh=unit-floor-v2",
+                        "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/current?refresh=unit-floor-v3",
                         20000
                     )
                     if (catalogResponse.optString("market") != "p2p") {
