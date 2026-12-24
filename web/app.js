@@ -1403,24 +1403,47 @@ function findSequenceNode(value,depth=0){
 }
 function sequenceNumber(value,depth=0){
  if(depth>4||value===null||value===undefined)return null;
- if(typeof value==="number"||typeof value==="string")return number(value);
+ if(typeof value==="number")return Number.isFinite(value)?value:null;
+ if(typeof value==="string")return number(value);
  if(typeof value==="object"){
-  for(const key of ["latest","last","price","value","floor","min"]){
-   const n=sequenceNumber(value[key],depth+1);if(n!==null)return n;
+  for(const key of ["price","floor","value","min","latest","last"]){
+   const parsed=sequenceNumber(value[key],depth+1);
+   if(parsed!==null)return parsed;
   }
  }
  return null;
 }
+function collectSequencePrices(value,out,depth=0){
+ if(depth>8||value===null||value===undefined)return;
+ if(Array.isArray(value)){
+  value.forEach(child=>collectSequencePrices(child,out,depth+1));
+  return;
+ }
+ if(typeof value!=="object")return;
+ const suppliedName=String(value.name||value.item||value.symbol||value.crop||"").trim();
+ const suppliedPrice=sequenceNumber(value);
+ if(suppliedName&&suppliedPrice!==null){out[suppliedName]=suppliedPrice;return;}
+ const reserved=new Set(["price","floor","value","min","max","updated","updatedat","timestamp","lastupdated","volume","trades","count","sequence","seq"]);
+ Object.entries(value).forEach(([key,child])=>{
+  const normalized=key.toLowerCase().replace(/[^a-z]/g,"");
+  const price=sequenceNumber(child);
+  if(price!==null&&!reserved.has(normalized))out[key]=price;
+  else if(child&&typeof child==="object")collectSequencePrices(child,out,depth+1);
+ });
+}
 function sequenceItemsFromPayload(payload){
- const container=findSequenceNode(payload)||payload?.data?.sequence||payload?.data?.seq||payload?.sequence||payload?.seq||payload?.data?.prices||payload?.data||payload?.prices||payload?.items||payload;
- const rows=Array.isArray(container)?container:Object.entries(container&&typeof container==="object"?container:{}).map(([name,value])=>typeof value==="object"&&value!==null?{name,...value}:{name,latest:value});
- return rows.map(item=>{
-  const name=String(item.name||item.item||item.symbol||item.key||"").trim();
-  const latest=sequenceNumber(item.latest??item.last??item.price??item.value??item);
-  const floor=sequenceNumber(item.floor??item.listingPrice);
-  const bestOffer=sequenceNumber(item.bestOffer??item.best_offer);
-  return {name,key:String(item.key||item.name||item.item||name),category:item.category||"Sequence",latest,floor,bestOffer};
- }).filter(item=>item.name&&item.latest!==null);
+ const root=payload?.data&&typeof payload.data==="object"?payload.data:payload;
+ const market=findSequenceNode(root)||root?.seq||root?.sequence||root;
+ const prices={};
+ collectSequencePrices(market,prices);
+ return Object.entries(prices).map(([name,latest])=>({
+  name,
+  key:name,
+  category:"Sequence",
+  latest:number(latest),
+  floor:null,
+  bestOffer:null
+ })).filter(item=>item.name&&item.latest!==null&&item.latest>=0);
 }
 function recordSequencePriceSnapshots(){
  const now=Date.now(),history=state.sequencePriceHistory||{};
