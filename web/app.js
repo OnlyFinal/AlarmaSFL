@@ -1450,8 +1450,9 @@ function sequenceItemsFromPayload(payload){
 }
 function recordSequencePriceSnapshots(){
  const now=Date.now(),history=state.sequencePriceHistory||{};
- (state.priceWidgetItems||[]).forEach(name=>{
-  const price=sequencePrice(name);if(price===null)return;
+ (state.sequenceItems||[]).forEach(item=>{
+  const name=String(item.name||"").trim(),price=number(item.latest);
+  if(!name||price===null)return;
   const points=Array.isArray(history[name])?history[name]:[];
   const last=points[points.length-1];
   if(!last||Number(last.p)!==price||now-Number(last.t)>14*60*1000)points.push({t:now,p:price});
