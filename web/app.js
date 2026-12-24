@@ -936,6 +936,11 @@ function bindFishingGuide(){
  if(bait)bait.onchange=renderFishingGuide;
  renderFishingGuide();
 }
+function fishingSpriteCell(fishName){
+ const sprite=FISHING_DATA.sprites?.[fishName];
+ if(!sprite)return '<span class="fish-sprite-pending" title="Sprite pendiente de fuente">—</span>';
+ return '<img class="fish-sprite" src="'+esc(sprite.url)+'" alt="'+esc(fishName)+'" title="'+esc(fishName)+' · '+esc(sprite.source)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'fish-sprite-missing\');this.alt=\'Sprite no disponible\';">';
+}
 function renderFishingGuide(){
  const host=$("#fishingGuideRows");if(!host)return;
  const query=($("#fishGuideSearch")?.value||"").trim().toLocaleLowerCase("es");
@@ -946,8 +951,8 @@ function renderFishingGuide(){
  });
  const meta=$("#fishingGuideMeta");
  if(meta)meta.innerHTML=tag(rows.length+" de "+FISHING_DATA.fish.length+" peces")+" "+(season?tag(season):tag("Todas las temporadas"))+" "+(bait?tag(bait):tag("Todos los cebos"));
- host.innerHTML=table(["Pez","Temporada","Cebos aceptados","Le gusta","Cebo de mercado"],rows.map(fish=>[
-  esc(fish.name),esc(fish.seasons.join(", ")),esc(fish.baits.join(", ")),esc(fish.likes.join(", ")),
+ host.innerHTML=table(["Sprite","Pez","Temporada","Cebos aceptados","Le gusta","Cebo de mercado"],rows.map(fish=>[
+  fishingSpriteCell(fish.name),esc(fish.name),esc(fish.seasons.join(", ")),esc(fish.baits.join(", ")),esc(fish.likes.join(", ")),
   fish.marketBaits.length?esc(fish.marketBaits.join(", ")):"No indicado"
  ]),"No hay peces que coincidan con estos filtros.");
 }
