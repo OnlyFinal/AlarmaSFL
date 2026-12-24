@@ -67,3 +67,25 @@ export function lowestTradeableListing(payload: unknown): NullableNumber {
 
   return cheapestUnitPrice;
 }
+
+export function isFreshVerifiedResourceFloor(
+  value: {
+    floor: unknown;
+    floorVerified: unknown;
+    floorUpdatedAt: unknown;
+    floorCalculationVersion: unknown;
+  },
+  now: number,
+  maxAgeSeconds: number,
+  isPepper = false
+): boolean {
+  const updatedAt = numberValue(value.floorUpdatedAt);
+  const floor = value.floor === null ? null : numberValue(value.floor);
+  const validFloor = value.floor === null || (floor !== null && floor > 0);
+  return value.floorCalculationVersion === 2 &&
+    value.floorVerified === true &&
+    updatedAt !== null &&
+    now - updatedAt <= maxAgeSeconds &&
+    validFloor &&
+    !(isPepper && floor !== null && floor > 1);
+}
