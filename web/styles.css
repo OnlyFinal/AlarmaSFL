@@ -343,3 +343,13 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 .market-widget-chart .chart-target-label{font:10px system-ui;fill:#a66d1d}
 .market-widget-chart .chart-point{fill:var(--leaf);stroke:var(--panel);stroke-width:2}
 @media(max-width:620px){.market-category-chip{font-size:11px;padding:6px 9px}.market-widget-chart{height:220px}}
+
+.flower-currency{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;vertical-align:middle;font-variant-numeric:tabular-nums}
+.flower-token-icon{width:16px;height:16px;object-fit:contain;display:inline-block;flex:0 0 16px;vertical-align:middle}
+.currency-code{white-space:nowrap}
+.market-item-cell{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+.market-item-icon{position:relative;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;border-radius:8px;background:rgba(140,120,80,.10);border:1px solid var(--line);overflow:hidden}
+.market-item-icon img{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);object-fit:contain;z-index:1}
+.market-item-fallback{font-size:12px;font-weight:800;color:var(--muted);line-height:1}
+.market-item-name{min-width:0}
+@media(max-width:620px){.market-item-icon{width:26px;height:26px;flex-basis:26px}.flower-token-icon{width:15px;height:15px;flex-basis:15px}}

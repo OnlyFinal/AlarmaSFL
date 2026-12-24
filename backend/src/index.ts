@@ -14,6 +14,7 @@ type MarketplaceItem = {
   collection: string;
   itemId: string;
   floor: NullableNumber;
+  floorVerified: boolean;
   bestOffer: NullableNumber;
   latest: NullableNumber;
   latestSaleAt: NullableNumber;
@@ -31,6 +32,7 @@ type MarketplaceItem = {
 const COMMUNITY_URL = "https://api.sunflower-land.com/community/data?type=marketplaceActivity";
 const TRADEABLE_URL = "https://api.sunflower-land.com/community/data";
 const TRADEABLE_COLLECTIONS = new Set(["collectibles", "wearables", "buds", "pets"]);
+const RESOURCE_ITEM_IDS = new Set([201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,601,602,603,604,605,614,636,641,642,643,644,645,665,2631,2632,2633,2634,2636,2637,2638,2639,2986,2987,2988,3027,3084,3085,3086,3087,3089,3090,3091]);
 const TRADEABLE_BATCH_SIZE = 3;
 const TRADEABLE_PRIORITY_BATCH_SIZE = 2;
 const WATCHLIST_MAX_ITEMS = 30;
@@ -190,7 +192,10 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
     || item;
   const stats = asRecord(getCaseInsensitive(item, "stats")) || item;
   const nameParts = itemNameForKey(itemKey, item);
-  const floor = firstNumber([market, item], ["floor"]);
+  const reportedFloor = firstNumber([market, item], ["floor"]);
+  const isResourceItem = RESOURCE_ITEM_IDS.has(Number(nameParts.itemId));
+  const floor: NullableNumber = isResourceItem ? null : reportedFloor;
+  const floorVerified = !isResourceItem && floor !== null;
   const bestOffer = firstNumber([market, item], ["bestOffer", "best_offer"]);
   // Marketplace Activity supplies order-book metrics; completed sales are enriched separately from Tradeable.
   const latest: NullableNumber = null;
@@ -213,6 +218,7 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
     collection: nameParts.collection,
     itemId: nameParts.itemId,
     floor,
+    floorVerified,
     bestOffer,
     latest,
     latestSaleAt: null,
@@ -255,6 +261,30 @@ function normalizeReport(payload: unknown, capturedAt: number) {
 }
 
 type TradeableSale = { price: number; fulfilledAt: number };
+
+function lowestTradeableListing(payload: unknown): NullableNumber {
+  const envelope = asRecord(payload);
+  const data = asRecord(getCaseInsensitive(envelope, "data")) || envelope;
+  const listings = getCaseInsensitive(data, "listings");
+  if (!Array.isArray(listings)) return null;
+
+  let cheapestSfl: number | null = null;
+  let cheapestUnitPrice: number | null = null;
+  for (const rawListing of listings) {
+    const listing = asRecord(rawListing);
+    if (!listing) continue;
+    const sfl = numberValue(getCaseInsensitive(listing, "sfl"));
+    const quantity = numberValue(getCaseInsensitive(listing, "quantity"));
+    if (sfl === null || sfl <= 0 || quantity === null || quantity <= 0) continue;
+    if (cheapestSfl === null || sfl < cheapestSfl) {
+      cheapestSfl = sfl;
+      cheapestUnitPrice = sfl / quantity;
+    }
+  }
+  return cheapestUnitPrice !== null && Number.isFinite(cheapestUnitPrice) && cheapestUnitPrice > 0
+    ? cheapestUnitPrice
+    : null;
+}
 
 function latestTradeableSale(payload: unknown): TradeableSale | null {
   const envelope = asRecord(payload);
@@ -321,7 +351,10 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
   if (!candidates.length) return;
 
   const watchedKeys = new Set((watchlistState.results || []).map((item) => item.item_key));
-  const priorityCandidates = candidates.filter((item) => watchedKeys.has(item.key));
+  const priorityCandidates = candidates.filter((item) =>
+    watchedKeys.has(item.key) ||
+    (RESOURCE_ITEM_IDS.has(Number(item.itemId)) && item.floorVerified !== true)
+  );
   const backgroundCandidates = candidates.filter((item) => !watchedKeys.has(item.key));
   const priorityCount = Math.min(TRADEABLE_PRIORITY_BATCH_SIZE, priorityCandidates.length);
   const priorityBatch = rotateMarketplaceItems(priorityCandidates, priorityState?.last_item_key)
@@ -368,6 +401,11 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
         break;
       }
       if (response.status === 400 || response.status === 404) {
+        if (RESOURCE_ITEM_IDS.has(Number(item.itemId))) {
+          item.floor = null;
+          item.floorVerified = true;
+          changed = true;
+        }
         if (priorityBatchKeys.has(item.key)) lastPriorityItemKey = item.key;
         else lastItemKey = item.key;
         processed += 1;
@@ -379,6 +417,14 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
       }
 
       const payload: unknown = await response.json();
+      if (RESOURCE_ITEM_IDS.has(Number(item.itemId))) {
+        const listingFloor = lowestTradeableListing(payload);
+        if (item.floorVerified !== true || item.floor !== listingFloor) {
+          item.floor = listingFloor;
+          item.floorVerified = true;
+          changed = true;
+        }
+      }
       const sale = latestTradeableSale(payload);
       if (sale && sale.fulfilledAt > (item.latestSaleAt ?? 0)) {
         item.latest = sale.price;

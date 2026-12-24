@@ -65,7 +65,7 @@ test("profile connection is asynchronous before using await", () => {
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css"/);
   const coreIndex = html.indexOf('<script src="core.js"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261224-market-6"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261224-market-7"></script>');
   assert.ok(coreIndex >= 0 && appIndex > coreIndex);
   assert.match(app, /const CORE = window\.AlarmSFLCore/);
   assert.match(core, /root\.AlarmSFLCore = api/);
@@ -119,7 +119,7 @@ test("marketplace tax delegates to the shared tested calculation core", () => {
   assert.match(app, /CORE\.marketplaceTax\(/);
   assert.match(app, /override:state\.feeRate/);
   assert.match(app, /function isResourceItem[\s\S]*?state\.catalog\?\.tradeResources/);
-  assert.match(app, /function marketPrice\(nameOrKey\)[\s\S]*?isResourceItem\(item\)\?number\(item\.floor\):number\(item\.latest/);
+  assert.match(app, /function marketPrice\(nameOrKey\)[\s\S]*?isResourceItem\(item\)\?\(item\.floorVerified===true\?number\(item\.floor\):null\):number\(item\.latest/);
 });
 
 test("resource tax applies VIP and Trading Shrine adjustments in the core", () => {
@@ -265,7 +265,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-market-6")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-market-7")'));
 });
 
 
@@ -278,7 +278,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v14"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v15"/);
 });
 
 
@@ -403,16 +403,16 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 });
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
-  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261224-market-6"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261224-market-6"></script>');
+  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261224-market-7"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261224-market-7"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.ok(sw.includes('"./fishing.js?v=20261224-market-6"'));
-  assert.ok(sw.includes('"./app.js?v=20261224-market-6"'));
+  assert.ok(sw.includes('"./fishing.js?v=20261224-market-7"'));
+  assert.ok(sw.includes('"./app.js?v=20261224-market-7"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-market-6")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-market-7")'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
@@ -663,4 +663,61 @@ test("P2P and Sequence market rows both open the integrated historical graph", (
   assert.match(app, /function priceWidgetChart\(points,targets=\[\],range="24h"\)/);
   assert.match(app, /function renderHistoryChart\(points\)[\s\S]*?priceWidgetChart\(valid,\[\],\$\("#historyRange"\)/);
   assert.ok(app.includes("data-market-category"));
+});
+
+
+test("FLOWER values use the supplied token sprite and the offline shell caches it", () => {
+  assert.ok(app.includes('const FLOWER_ICON_SRC = "./assets/flower-token.webp"'));
+  assert.ok(app.includes('class="flower-currency"'));
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  assert.ok(sw.includes('"./assets/flower-token.webp"'));
+  assert.match(app, /function addAudit\([\s\S]*?inputs:inputs\.map\(plain\)/);
+});
+
+test("all tradeable resources resolve a catalog-backed official image", () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(root, "catalog.json"), "utf8"));
+  const start = app.indexOf("function resourceInventoryId(");
+  const end = app.indexOf("function marketItemImageUrl(", start);
+  assert.ok(start >= 0 && end > start);
+  const helpers = app.slice(start, end) + "\\nthis.resourceImageUrl=resourceImageUrl;";
+  const context = { state: { catalog } };
+  vm.runInNewContext(helpers, context);
+  assert.deepEqual(Array.from(catalog.tradeResources.filter(name => !context.resourceImageUrl(name))), []);
+  assert.equal(context.resourceImageUrl("Pepper"), "https://sunflower-land.com/play/erc1155/images/262.webp");
+  assert.ok(app.includes("marketItemCell(item)"));
+});
+
+test("resource P2P floors use verified unit price from Tradeable listings", () => {
+  assert.match(worker, /const RESOURCE_ITEM_IDS = new Set\(/);
+  assert.match(worker, /function lowestTradeableListing\(payload: unknown\): NullableNumber/);
+  assert.match(worker, /cheapestUnitPrice = sfl \/ quantity/);
+  assert.match(worker, /item\.floorVerified = true/);
+  assert.match(worker, /const listingFloor = lowestTradeableListing\(payload\)/);
+  assert.match(app, /item\.floorVerified===true\?number\(item\.floor\):null/);
+  const start = worker.indexOf("function asRecord(");
+  const end = worker.indexOf("function latestTradeableSale(", start);
+  assert.ok(start >= 0 && end > start);
+  const coreStart = worker.indexOf("function asRecord(");
+  const coreEnd = worker.indexOf("function latestTradeableSale(", coreStart);
+  const workerHelpers = worker.slice(coreStart, coreEnd)
+    .replace(/: JsonRecord \| null/g, "")
+    .replace(/: unknown/g, "")
+    .replace(/: number = 0/g, "")
+    .replace(/: number/g, "")
+    .replace(/: NullableNumber/g, "")
+    .replace(/: null \|/g, "")
+    .replace(/: JsonRecord/g, "")
+    .replace(/: \(\{\s*price: number; fulfilledAt: number\s*\}\) \| null/g, "")
+    + "\\nthis.lowestTradeableListing=lowestTradeableListing;";
+  const context = {};
+  vm.runInNewContext(workerHelpers, context);
+  const unitPrice = context.lowestTradeableListing({
+    data: { listings: [
+      { sfl: 800, quantity: 100000 },
+      { sfl: 1200, quantity: 100000 },
+      { sfl: 0, quantity: 1 },
+      { sfl: 50, quantity: 0 }
+    ] }
+  });
+  assert.equal(unitPrice, 0.008);
 });
