@@ -91,10 +91,10 @@ const CROPS = [
 const FRUITS=["Tomato","Lemon","Blueberry","Orange","Apple","Banana","Celestine","Lunara","Duskberry"];
 const GREENHOUSE=[{name:"Grape",seconds:null},{name:"Rice",seconds:115200},{name:"Olive",seconds:158400}];
 const ANIMALS = [
- {name:"Gallina",key:"henHouse",building:"Hen House",unlock:6,coins:50,ration:1,feed:1.237,stages:[{from:1,to:3,cost:.059,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:.109,food:"Hay",xpFood:60},{from:7,to:10,cost:.262,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:.807,food:"Mixed Grain",xpFood:80}],xp:[60,60,120,120,120,180,180,180,180,240,240,240,240,240,320],produce:{Egg:[1,1,1,2,2,2,2,3,3,3,3,3,4,4,5],Feather:[0,0,1,1,1,1,1,1,2,2,2,2,2,2,3]}},
- {name:"Vaca",key:"barn",building:"Barn",unlock:14,coins:100,ration:5,feed:18.553,stages:[{from:1,to:3,cost:.885,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:1.628,food:"Hay",xpFood:60},{from:7,to:10,cost:3.937,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:12.104,food:"Mixed Grain",xpFood:80}],xp:[180,180,360,360,360,540,540,540,540,720,720,720,720,720,960],produce:{Milk:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4],Leather:[1,1,1,1,1,2,2,2,2,3,3,3,3,3,4]}},
- {name:"Oveja",key:"barn",building:"Barn",unlock:18,coins:120,ration:3,feed:7.421,stages:[{from:1,to:3,cost:.354,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:.651,food:"Hay",xpFood:60},{from:7,to:10,cost:1.575,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:4.841,food:"Mixed Grain",xpFood:80}],xp:[120,120,240,240,240,360,360,360,360,480,480,480,480,480,640],produce:{Wool:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4],"Merino Wool":[1,1,1,1,1,2,2,2,2,3,3,3,3,3,4]}},
- {name:"Cerdo",key:"pigpen",building:"Pigpen",unlock:30,coins:100,ration:1,feed:.779,stages:[{from:1,to:3,cost:.279,food:"Basic Slop",xpFood:60},{from:4,to:6,cost:.760,food:"Hearty Slop",xpFood:60},{from:7,to:10,cost:.289,food:"Rich Slop",xpFood:60},{from:11,to:15,cost:.206,food:"Gourmet Slop",xpFood:80}],xp:[180,180,360,360,360,540,540,540,540,720,720,720,720,720,960],produce:{Truffle:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4]}}
+ {name:"Gallina",key:"henHouse",building:"Hen House",unlock:6,coins:50,ration:1,feed:1.237,loopXP:320,stages:[{from:1,to:3,cost:.059,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:.109,food:"Hay",xpFood:60},{from:7,to:10,cost:.262,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:.807,food:"Mixed Grain",xpFood:80}],xp:[60,60,120,120,120,180,180,180,180,240,240,240,240,240,320],produce:{Egg:[1,1,1,2,2,2,2,3,3,3,3,3,4,4,5],Feather:[0,0,1,1,1,1,1,1,2,2,2,2,2,2,3]}},
+ {name:"Vaca",key:"barn",building:"Barn",unlock:14,coins:100,ration:5,feed:18.553,loopXP:960,stages:[{from:1,to:3,cost:.885,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:1.628,food:"Hay",xpFood:60},{from:7,to:10,cost:3.937,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:12.104,food:"Mixed Grain",xpFood:80}],xp:[180,180,360,360,360,540,540,540,540,720,720,720,720,720,960],produce:{Milk:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4],Leather:[1,1,1,1,1,2,2,2,2,3,3,3,3,3,4]}},
+ {name:"Oveja",key:"barn",building:"Barn",unlock:18,coins:120,ration:3,feed:7.421,loopXP:640,stages:[{from:1,to:3,cost:.354,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:.651,food:"Hay",xpFood:60},{from:7,to:10,cost:1.575,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:4.841,food:"Mixed Grain",xpFood:80}],xp:[120,120,240,240,240,360,360,360,360,480,480,480,480,480,640],produce:{Wool:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4],"Merino Wool":[1,1,1,1,1,2,2,2,2,3,3,3,3,3,4]}},
+ {name:"Cerdo",key:"pigpen",building:"Pigpen",unlock:30,coins:100,ration:1,feed:.779,loopXP:960,stages:[{from:1,to:3,cost:.279,food:"Basic Slop",xpFood:60},{from:4,to:6,cost:.760,food:"Hearty Slop",xpFood:60},{from:7,to:10,cost:.289,food:"Rich Slop",xpFood:60},{from:11,to:15,cost:.206,food:"Gourmet Slop",xpFood:80}],xp:[180,180,360,360,360,540,540,540,540,720,720,720,720,720,960],produce:{Truffle:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4]}}
 ];
 const BEETLES=[{name:"Green Beetle",xp:100},{name:"Blue Beetle",xp:200},{name:"Pink Beetle",xp:400},{name:"Amber Beetle",xp:800}];
 
@@ -106,7 +106,13 @@ const STANDARD_FEED_DATA=[
  {name:"Omnifeed",xp:[60,60,60],cost:[.118,.589,.354]}
 ];
 
-const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed","Basic Slop","Hearty Slop","Rich Slop","Gourmet Slop",...BEETLES.map(x=>x.name)];
+const PIG_FEED_DATA=[
+ {name:"Basic Slop",xp:[60,10,10,10],cost:0.023},
+ {name:"Hearty Slop",xp:[10,60,20,20],cost:0.036},
+ {name:"Rich Slop",xp:[20,20,60,30],cost:0.0074},
+ {name:"Gourmet Slop",xp:[30,30,30,80],cost:0.0043}
+];
+const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed",...PIG_FEED_DATA.map(x=>x.name),...BEETLES.map(x=>x.name)];
 
 const state={
  page:localStorage.getItem("sfl_web_page")||"overview",
@@ -462,7 +468,7 @@ function animalFeedComparisonRows(){
  const beetles=BEETLES.map(beetle=>({name:beetle.name,xp:beetle.xp,price:marketBuyPrice(beetle.name)}));
  const rows=[];
  ANIMALS.forEach(animal=>{
-  animal.stages.forEach(stage=>{
+  animal.stages.forEach((stage,stageIndex)=>{
    const xpRequired=animal.xp.slice(stage.from-1,stage.to).reduce((sum,value)=>sum+value,0);
    const candidates=[];
    const favoriteCostPer1k=xpRequired>0?stage.cost/xpRequired*1000:null;
@@ -474,6 +480,15 @@ function animalFeedComparisonRows(){
      if(xp<=0||unitCost<=0)return;
      const servings=Math.ceil(xpRequired/xp),total=servings*unitCost;
      candidates.push({name:feed.name,per1k:total/xpRequired*1000,total,servings,source:"Coste de referencia por ración"});
+    });
+   }
+   if(animal.name==="Cerdo"){
+    PIG_FEED_DATA.forEach((feed,feedIndex)=>{
+     if(feed.name===stage.food)return;
+     const xp=feed.xp[stageIndex];
+     if(xp<=0||feed.cost<=0)return;
+     const servings=Math.ceil(xpRequired/xp),total=servings*feed.cost;
+     candidates.push({name:feed.name,per1k:total/xpRequired*1000,total,servings,source:"Coste de receta de slop de referencia"});
     });
    }
    beetles.forEach(beetle=>{
@@ -489,6 +504,10 @@ function animalFeedComparisonRows(){
      const xp=feed.xp[animalIndex],servings=Math.ceil(xpRequired/xp),total=servings*feed.cost[animalIndex];
      return esc(feed.name)+": "+fmt(servings)+" raciones · "+flower(total);
     }),
+    ...(animal.name==="Cerdo"?PIG_FEED_DATA.map(feed=>{
+     const xp=feed.xp[stageIndex],servings=Math.ceil(xpRequired/xp),total=servings*feed.cost;
+     return esc(feed.name)+": "+fmt(servings)+" raciones · "+flower(total);
+    }):[]),
     ...beetles.map(beetle=>beetle.price===null?esc(beetle.name)+": sin floor":esc(beetle.name)+": "+fmt(Math.ceil(xpRequired/beetle.xp))+" · "+flower(Math.ceil(xpRequired/beetle.xp)*beetle.price))
    ];
    rows.push([
@@ -516,15 +535,19 @@ function animalPageContent(showFarm){
   const production=animalMarketRevenue(animal);
   const animalRevenue=production.gross;
   const netRevenue=production.saleNet;
-  const feed=animal.feed,netBalance=netRevenue!==null?netRevenue-feed:null;
+  const stageFeedTotal=animal.stages.reduce((sum,stage)=>sum+stage.cost,0);
+  const feedCostConsistent=Math.abs(stageFeedTotal-animal.feed)<=0.0015;
+  const feed=feedCostConsistent?animal.feed:null;
+  const netBalance=netRevenue!==null&&feed!==null?netRevenue-feed:null;
+  const feedAuditNote=feedCostConsistent?"Suma de etapas y total coinciden.":"Inconsistencia: total registrado "+fmt(animal.feed)+" vs suma de etapas "+fmt(stageFeedTotal)+" FLOWER."; 
   return card(animal.name+" · "+animal.building,
    '<div class="statline">'+tag("Desbloqueo nivel "+animal.unlock)+' '+tag("Compra "+animal.coins+" Coins")+' '+tag("Ración ×"+animal.ration)+'</div>'+
    '<p class="muted small">XP exacta por nivel. El coste por nivel se reparte dentro del tramo de la tabla original y se marca como aproximado. Los productos por nivel se muestran en unidades, sin asumir boosts. El valor total suma todos los niveles 1–15; no compara solo el último nivel contra el coste completo.</p>'+
    table(["Nivel","XP del nivel","XP acumulada","Comida favorita","Coste aprox. FLOWER","Productos por nivel"],levelRows)+
-   '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),"Coste total de la referencia")+
+   '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),feedAuditNote)+
    metric("Valor bruto P2P niveles 1–15",flower(animalRevenue),production.missing.length?"Faltan cotizaciones: "+production.missing.join(", "):"Suma de todos los productos por nivel")+
    metric("Valor neto tras impuestos",flower(netRevenue),production.missingTax.length?"Falta impuesto de: "+production.missingTax.join(", "):"Impuesto aplicado por tipo de producto e isla")+
-   metric("Balance total 1–15",flower(netBalance),"Producción neta total − coste feed 0→15")+'</div>'+
+   metric("Balance total 1–15",flower(netBalance),feedCostConsistent?"Producción neta total − coste feed 0→15":"Pendiente por discrepancia en los costes de comida")+'</div>'+
    '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta. El cálculo de rentabilidad no incluye construcción, Coins ni buffs aún no conectados.</p>"+
    '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>');
  }).join("");
@@ -1299,8 +1322,10 @@ function auditAnimal(name){
   inputs.push("Nivel "+(index+1)+": "+required+" XP; comida "+stage.food+"; coste aprox. "+flower(levelCost));
   steps.push("Nivel "+(index+1)+" · XP acumulada "+xp+" · coste acumulado "+flower(cost)+" · producción: "+Object.entries(animal.produce).map(([n,v])=>v[index]+" "+n).join(" + "));
  });
- addAudit("Animales",name+" · niveles 1–15",inputs,steps,"XP total "+xp+" · coste feed estimado "+flower(cost),
- ["Los costes de alimento se distribuyeron uniformemente dentro del tramo de origen; no son costes originales confirmados por nivel.","El cálculo no incluye los costes Coins de construcción y compra del animal.","La comida más rentable requiere recetas/cantidades y precios P2P comparables para todos los alimentos, incluidos los escarabajos."]);
+ const referenceTotal=animal.feed,stageTotal=animal.stages.reduce((sum,stage)=>sum+stage.cost,0);
+ const warnings=["Los costes de alimento se distribuyeron uniformemente dentro del tramo de origen; no son costes originales confirmados por nivel.","El cálculo no incluye los costes Coins de construcción y compra del animal.","La comida más rentable requiere recetas/cantidades y precios P2P comparables para todos los alimentos, incluidos los escarabajos."];
+ if(Math.abs(referenceTotal-stageTotal)>0.0015)warnings.push("Inconsistencia de referencia: coste total guardado "+fmt(referenceTotal)+" FLOWER, pero la suma de etapas es "+fmt(stageTotal)+" FLOWER. No se valida el balance económico.");
+ addAudit("Animales",name+" · niveles 1–15",inputs,steps,"XP total "+xp+" · coste de etapas "+flower(stageTotal)+" · total de referencia "+flower(referenceTotal),warnings);
  showToast("Auditoría animal guardada.");
 }
 async function toggleWatch(key){
