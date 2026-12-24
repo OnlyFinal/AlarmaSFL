@@ -222,16 +222,7 @@ function hasVipAccess(farm,now=Date.now()){
  const lifetimeBanner=inventoryAmount(farm?.inventory?.["Lifetime Farmer Banner"])>0;
  return activeExpiry||activeTrial||lifetimeBanner;
 }
-function resourceTaxRate(){
- const farm=farmObject();
- return CORE.marketplaceTax({
-  resource:true,
-  island:farm?.island?.type,
-  vip:hasVipAccess(farm),
-  tradingShrine:hasActiveTradingShrine(farm),
-  override:state.feeRate
- });
-}
+
 function currentFee(name){
  const farm=farmObject();
  return CORE.marketplaceTax({
@@ -1017,10 +1008,7 @@ function renderHistoryChart(points){
  const pathArea="M "+coords.map(p=>p.join(" ")).join(" L ")+" L "+(w-pad)+" "+(h-pad)+" L "+pad+" "+(h-pad)+" Z";
  host.innerHTML='<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Gráfica histórica de precios P2P"><line class="chart-grid" x1="'+pad+'" y1="'+(h-pad)+'" x2="'+(w-pad)+'" y2="'+(h-pad)+'"/><line class="chart-grid" x1="'+pad+'" y1="'+pad+'" x2="'+(w-pad)+'" y2="'+pad+'"/><path class="chart-area" d="'+pathArea+'"/><polyline class="chart-line" points="'+pointsString+'"/><text x="'+pad+'" y="'+(pad-8)+'">'+fmt(max)+'</text><text x="'+pad+'" y="'+(h-7)+'">'+fmt(min)+'</text></svg>';
 }
-function renderFarmPlacedForCount(){
- const farm=farmObject();if(!farm)return {};
- return Object.fromEntries(["crops","trees","stones","iron","gold","crimstones","sunstones","oilReserves","fruitPatches","flowers"].map(key=>[key,Object.keys(farm[key]||{}).length]));
-}
+
 function renderReferenceIfCurrent(){if($("#referenceRows"))$("#referenceRows").innerHTML=referenceRows(state.page,state.references[state.page]||[]);}
 function renderAuditNodeReport(){
  const entries=auditNodeTable();const inputs=[],steps=[],warnings=[];
@@ -1039,12 +1027,7 @@ function renderAuditNodeReport(){
  addAudit("Nodos","Auditoría de recursos",inputs,steps,"Se calcularon producción y valor bruto cuando hay datos. Ganancia neta pendiente.",warnings);
  showToast("Auditoría de nodos guardada.");
 }
-function farmPriceTable(inv){
- return Object.entries(inv).map(([name,value])=>{
-  const qty=inventoryAmount(value),item=getMarketItem(name),p=marketPrice(name);
-  return [esc(name),fmt(qty),flower(p),flower(p===null?null:qty*p),fmt(item?.floor)];
- });
-}
+
 function safeIngredientLines(text){
  return String(text||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
   const [name,quantity]=line.split(",").map(v=>v.trim());
@@ -1295,30 +1278,7 @@ function renderRecipeSaved(){
 }
 function renderBoostNotes(){const host=$("#boostSaved");if(!host)return;const rows=parseStored("sfl_boost_notes",[]);host.innerHTML=rows.map(x=>'<div class="list-row">'+esc(x.name)+' · '+esc(x.effect)+'</div>').join("")||'<p class="help">No hay mejoras registradas.</p>';}
 
-function renderAllDynamic(){
- if(state.page==="factions")renderFactionItems();
- if(state.page==="chapter")renderChapterItems();
- if(state.page==="simulator")renderBoostNotes();
- if(state.page==="alerts")renderAlarms();
-}
-document.addEventListener("click",event=>{
- const nav=event.target.closest("[data-page]");if(nav){state.page=nav.dataset.page;render();return;}
- const action=event.target.closest("[data-action]");if(action){pageActions(action.dataset.action);return;}
- const watch=event.target.closest("[data-watch]");if(watch){toggleWatch(watch.dataset.watch);return;}
- const history=event.target.closest("[data-history]");if(history){showHistory(history.dataset.history);return;}
- const crop=event.target.closest("[data-crop-audit]");if(crop){auditCrop(crop.dataset.cropAudit);return;}
- const cell=event.target.closest("[data-cell]");if(cell){const index=Number(cell.dataset.cell),tool=$("#digTool").value;state.digBoard=state.digBoard||Array(25).fill("unknown");state.digBoard[index]=tool;cell.dataset.state=tool;cell.textContent=({unknown:"?",crab:"🦀",sand:"🟨",treasure:"💎",dug:"·"})[tool];return;}
- const animal=event.target.closest("[data-audit-animal]");if(animal){auditAnimal(animal.dataset.auditAnimal);return;}
- const remove=event.target.closest("[data-alarm-delete]");if(remove){state.alarms.splice(Number(remove.dataset.alarmDelete),1);saveLocal();renderAlarms();return;}
- const refRemove=event.target.closest("[data-ref-delete]");if(refRemove){(state.references[state.page]||[]).splice(Number(refRemove.dataset.refDelete),1);saveLocal();renderReferenceIfCurrent();return;}
-});
-document.addEventListener("change",event=>{
- if(event.target.id==="animalMode"){state.animalMode=event.target.value;writeLocal("sfl_animal_mode",state.animalMode);render();}
- if(event.target.dataset.guideTask!==undefined){const defaults=[{name:"Revisar los pedidos y entregas de hoy",done:false},{name:"Recoger las cosechas que estén listas",done:false},{name:"Comprobar animales y alimentación",done:false},{name:"Revisar nodos y herramientas disponibles",done:false},{name:"Revisar capítulo, facción y subastas",done:false}];const index=Number(event.target.dataset.guideTask),tasks=parseStored("sfl_guide_tasks",defaults);if(tasks[index])tasks[index].done=event.target.checked;store("sfl_guide_tasks",tasks);}
- if(event.target.id==="referenceFile"&&event.target.files?.[0]){
-  const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data))throw new Error("El archivo debe ser una lista JSON.");state.references[state.page]=data;saveLocal();renderReferenceIfCurrent();showToast("Datos importados.");}catch(error){showToast("JSON inválido: "+error.message);}};reader.readAsText(event.target.files[0]);
- }
-});
+
 function auditCrop(name){
  const crop=CROPS.find(item=>item[0]===name);if(!crop)return;
  const report=CORE.crop24h({growthSeconds:crop[2],unitsPerHarvest:null,seedCostPerCycle:null,pricePerUnit:marketPrice(name),feeRate:currentFee()??0});
@@ -1359,42 +1319,11 @@ async function toggleWatch(key){
  }catch(error){console.warn("No se pudo sincronizar watchlist:",error);showToast("Seguimiento local guardado; el servidor no pudo actualizar la lista prioritaria.");}
  if(state.page==="market")renderMarketFiltered();else render();
 }
-function renderAnimalReference(){
- const groups=ANIMALS.map(animal=>{
-  let totalXp=0,totalFeedCost=0;
-  const levels=animal.xp.map((xp,index)=>{
-   totalXp+=xp;const stage=animal.stages.find(s=>index+1>=s.from&&index+1<=s.to),cost=stage.cost/(stage.to-stage.from+1);totalFeedCost+=cost;
-   const products=Object.entries(animal.produce).map(([name,amount])=>amount[index]>0?amount[index]+" "+name:null).filter(Boolean).join(" + ");
-   const productValue=Object.entries(animal.produce).reduce((sum,[name,amount])=>sum+(marketPrice(name)!==null?amount[index]*marketPrice(name):0),0);
-   const complete=Object.keys(animal.produce).every(name=>marketPrice(name)!==null);
-   return [index+1,fmt(xp),fmt(totalXp),esc(stage.food),flower(cost),esc(products),complete?flower(productValue):"Pendiente"];
-  });
-  return card(animal.name+" · "+animal.building,"<div class=\"statline\">"+tag("Nivel de desbloqueo "+animal.unlock)+" "+tag(animal.coins+" Coins")+" "+tag("Ración ×"+animal.ration)+"</div>"+
-   table(["Nivel","XP","XP acumulada","Comida favorita","Coste aprox.","Productos","Valor P2P"],levels)+
-   '<p class="help">Coste total de comida 0→15: '+flower(animal.feed)+' · XP del bucle nivel 15: '+animal.xp[14]+'</p>'+
-   '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar esta progresión</button>');
- }).join("");
- return groups;
-}
-function renderAnimals(){
- const host=$("#animalRows");if(host)host.innerHTML=renderAnimalReference().join("");
-}
-function renderMaterials(){
- const entries=auditNodeTable();
- $("#materialRows").innerHTML=table(["Material","Tiempo","Ciclos/24h","Producción 24h","P2P/unidad","Valor bruto 24h","Coste receta/herramienta","Receta","Herramienta","Stock y reposición"],entries.map(({item,details})=>[
-  esc(item.name),item.seconds?fmt(item.seconds/3600)+" h":"Pendiente",fmt(details.cycles),details.quantity===null?"Pendiente":fmt(details.quantity),
-  flower(details.p),flower(details.gross),flower(details.recipeCost),item.recipe.map(x=>x[1]+" "+x[0]).join(" + ")||"Sin receta",
-  item.tool+" · "+item.coins+" Coins",item.stock+" · +"+item.restock+"/día"
- ]));
-}
-function renderAlarmPage(){renderAlarms();}
-function renderPageLoaded(){
- if(state.page==="overview"&&state.farm)renderFarmDetails();
- if(state.page==="resource-nodes")renderMaterials();
- if(state.page==="my-animals"||state.page==="animals")renderAnimals();
- if(state.page==="market")renderMarketFiltered();
-}
-function renderFarmDetails(){const host=$("#farmDetails");if(host)host.innerHTML=table(["Objeto","Cantidad","Última venta P2P","Floor"],Object.entries(farmInventory()).map(([name,v])=>[esc(name),fmt(inventoryAmount(v)),flower(marketPrice(name)),flower(marketFloor(name))]));}
+
+
+
+
+
 
 function renderBootError(error){
  const message=String(error?.message||error||"Error inesperado");
