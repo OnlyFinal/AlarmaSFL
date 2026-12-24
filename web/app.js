@@ -152,14 +152,71 @@ function getMarketItem(nameOrKey){
  const matches=state.marketItems.filter(item=>String(item.name||"").toLowerCase()===query);
  return matches.length===1?matches[0]:null;
 }
+function isResourceItem(nameOrItem,itemOverride=null){
+ const item=typeof nameOrItem==="object"&&nameOrItem?nameOrItem:itemOverride||getMarketItem(nameOrItem);
+ const name=typeof nameOrItem==="string"?name:String(item?.name||"");
+ const catalog=state.catalog||{},key=name.toLowerCase();
+ const resourceKeys=Object.keys(catalog.resourceCategories||{});
+ return resourceKeys.some(value=>value.toLowerCase()===key)||
+  (catalog.tradeResources||[]).some(value=>String(value).toLowerCase()===key);
+}
 function marketPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
  if(!item)return null;
- const value=number(item.latest??item.referencePrice);
+ const value=isResourceItem(nameOrKey,item)?number(item.floor):number(item.latest??item.referencePrice);
  return value!==null&&value>0?value:null;
 }
 function marketFloor(nameOrKey){const item=getMarketItem(nameOrKey);return item?number(item.floor):null;}
 function marketBuyPrice(nameOrKey){const item=getMarketItem(nameOrKey);return item?number(item.floor):null;}
+function hasActiveTradingShrine(farm,now=Date.now()){
+ if(!farm)return false;
+ const locations=[
+  farm.collectibles,
+  farm.home?.collectibles,
+  farm.interiors?.ground?.collectibles,
+  farm.interiors?.level_one?.collectibles,
+  farm.interiors?.level_two?.collectibles
+ ].filter(Boolean);
+ const expiryMs=30*24*60*60*1000;
+ return locations.some(location=>{
+  const value=location["Trading Shrine"];
+  const placements=Array.isArray(value)?value:value?[value]:[];
+  return placements.some(placement=>{
+   const createdAt=number(placement?.createdAt),extendedMs=number(placement?.extendedMs)||0;
+   return createdAt!==null&&now<createdAt+expiryMs+extendedMs;
+  });
+ });
+}
+function hasVipAccess(farm,now=Date.now()){
+ const vip=farm?.vip||{};
+ const expiresAt=number(vip.expiresAt),trialStartedAt=number(vip.trialStartedAt);
+ const activeExpiry=expiresAt!==null&&expiresAt>now;
+ const activeTrial=trialStartedAt!==null&&trialStartedAt>now-7*24*60*60*1000;
+ const lifetimeBanner=inventoryAmount(farm?.inventory?.["Lifetime Farmer Banner"])>0;
+ return activeExpiry||activeTrial||lifetimeBanner;
+}
+function resourceTaxRate(){
+ const farm=farmObject(),island=String(farm?.island?.type||"").toLowerCase();
+ const base={basic:1,spring:.55,desert:.25,volcano:.15,swamp:.15,spooky:.15,crystal:.15,galaxy:.15,marble:.15}[island];
+ if(base===undefined)return null;
+ const shrine=hasActiveTradingShrine(farm);
+ const tax=Math.max(0,base-(shrine?.025:0));
+ return hasVipAccess(farm)?tax/2:tax;
+}
+function currentFee(name){
+ if(state.feeRate!==null&&state.feeRate>=0&&state.feeRate<1)return state.feeRate;
+ return name&&isResourceItem(name)?resourceTaxRate():0.10;
+}
+function priceStatus(item){
+ if(isResourceItem(item?.name,item))return number(item?.floor)>0?"Floor P2P activo":"Sin listing P2P";
+ return item?.latest!==null&&item?.latest!==undefined?"Venta completada":"Sin venta completada";
+}
+function categoryForItem(item){
+ const catalog=state.catalog||{},name=item.name||"";
+ if(catalog.resourceCategories?.[name])return "Recurso · "+catalog.resourceCategories[name].category;
+ if(isResourceItem(name,item))return "Recurso";
+ return item.collection||"Sin clasificar";
+}
 function sequencePrice(name){const matches=state.sequenceItems.filter(item=>String(item.name).toLowerCase()===String(name).toLowerCase());return matches.length===1?number(matches[0].latest??matches[0].price??matches[0].floor):null;}
 function currentFee(){
  if(state.feeRate!==null&&state.feeRate>=0&&state.feeRate<1)return state.feeRate;
