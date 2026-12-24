@@ -1,4 +1,5 @@
 import { ITEM_NAMES } from "./itemNames";
+// Current resource references are unit-price floors; legacy aggregate snapshots are normalized on read.
 
 export interface Env {
   DB: D1Database;
