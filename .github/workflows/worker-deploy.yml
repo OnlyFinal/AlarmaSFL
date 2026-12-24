@@ -26,6 +26,9 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Run backend pricing regression tests
+        run: npm test
+
       - name: Install Wrangler
         run: npm install --no-audit --no-fund
 
