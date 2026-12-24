@@ -207,3 +207,9 @@ test("obsolete duplicate renderers and tax helper are not reintroduced", () => {
     assert.doesNotMatch(app, new RegExp("\\bfunction\\s+"+name+"\\s*\\("), "legacy duplicate "+name+" reintroduced");
   }
 });
+
+
+test("fishing calculator uses live P2P buy and sale prices before manual fallback", () => {
+  assert.match(app, /cost=value\("fishBaitCost"\)\?\?marketBuyPrice\(bait\)/);
+  assert.match(app, /price=value\("fishPrice"\)\?\?\(fish\?marketPrice\(fish\):null\)/);
+});
