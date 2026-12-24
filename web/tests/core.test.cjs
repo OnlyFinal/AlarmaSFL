@@ -44,7 +44,7 @@ test("resource output and gross sale value do not deduct tool recipe per mined u
     storeToolStock: 200, storeRestockDaily: 50, feeRate: 0,
     recipeCostPerUse: null, toolUsesPerNode: null
   });
-  assert.equal(result.produced, 273.6);
+  assert.ok(Math.abs(result.produced - 273.6) < 1e-12);
   assert.ok(Math.abs(result.gross - 3.61152) < 1e-12);
   assert.equal(result.profit, null);
   assert.equal(result.storeToolsAfterRestock, 250);
@@ -125,7 +125,7 @@ test("crab and four sand neighbours create a contradiction", () => {
 });
 
 test("animal stage cost is distributed only as an explicit approximation", () => {
-  assert.equal(C.animalStageCost(0.6, 3, 2), 0.2);
+  assert.ok(Math.abs(C.animalStageCost(0.6, 3, 2) - 0.2) < 1e-12);
   assert.equal(C.animalStageCost(0.6, 0, 1), null);
 });
 
