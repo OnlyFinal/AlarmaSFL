@@ -70,7 +70,7 @@ object ProductionProfitability {
                 val recipeCostParts=m.recipeInputs.mapNotNull { (resource,qty) -> marketPrice(context,resource)?.let { qty*it } }
                 val recipeCost=if(m.recipeInputs.isEmpty()) 0.0 else if(recipeCostParts.size==m.recipeInputs.size) recipeCostParts.sum() else null
                 val totalRecipeCost=recipeCost?.times(toolUses)
-                val flowerProfit=net?.times(amount)?.minus(totalRecipeCost ?: 0.0)
+                val flowerProfit=if(net!=null&&totalRecipeCost!=null) net*amount-totalRecipeCost else null
                 append("  Venta neta/24h = ").append(net?.let { fmt(it*amount)+" FLOWER" } ?: "PENDIENTE").append('\n')
                 append("  Usos de herramienta = ").append(toolUses).append(" · stock tienda = ").append(m.stock)
                     .append(" · reposición diaria = +").append(m.restock).append('\n')
