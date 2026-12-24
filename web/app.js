@@ -1363,7 +1363,6 @@ function priceWidgetOptionRows(){
   ? source.map(item=>item.name).filter(Boolean)
   : Object.keys(state.priceFeed?.prices||{});
  if(!names.length)names=source.map(item=>item.name).filter(Boolean);
- [...(state.priceWidgetItems||[])].forEach(name=>{if(name&&!names.some(x=>x.toLowerCase()===name.toLowerCase()))names.push(name);});
  if(!names.length)names=["Pepper","Blueberry"];
  return [...new Set(names)].sort((a,b)=>a.localeCompare(b)).map(name=>[name,name]);
 }
@@ -1430,7 +1429,7 @@ function ensurePriceWidgetDefaults(){
  const selected=state.priceWidgetItems||["Pepper","Blueberry"];
  state.priceWidgetItems=[0,1].map(i=>{
   const wanted=selected[i]||options[i]||options[0]||"";
-  return options.find(name=>name.toLowerCase()===wanted.toLowerCase())||wanted;
+  return options.find(name=>name.toLowerCase()===wanted.toLowerCase())||options[i]||options[0]||wanted;
  });
 }
 function bindMarket(){
