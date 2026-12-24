@@ -72,6 +72,7 @@ const NAV_GROUPS = [
  ]}
 ];
 const PAGE_META = Object.fromEntries(NAV_GROUPS.flatMap(group=>group.items.map(item=>[item[0],{title:item[1],description:item[2],icon:item[3],group:group.title}])));
+if (state.page === "inicio" || !PAGE_META[state.page]) state.page = "overview";
 const RESOURCE_MATERIALS = [
  {name:"Wood",seconds:7200,yield:1.2,nodes:19,tool:"Axe",coins:20,recipe:[],stock:200,restock:50},
  {name:"Stone",seconds:14400,yield:2.2,nodes:17,tool:"Pickaxe",coins:20,recipe:[["Wood",3]],stock:60,restock:15},
@@ -102,7 +103,7 @@ const state={
  page:localStorage.getItem("sfl_web_page")||"overview",
  farmId:localStorage.getItem("sfl_farm_id")||"",
  farm:parseStored("sfl_farm_data",null),
- marketItems:[],marketMeta:null,marketLoadedAt:null,marketLoading:false,
+ marketItems:[],sequenceItems:[],marketMeta:null,marketLoadedAt:null,marketLoading:false,marketSource:"p2p",
  catalog:null,feeRate:number(localStorage.getItem("sfl_manual_fee"))===null?null:number(localStorage.getItem("sfl_manual_fee"))/100,
  feeMode:localStorage.getItem("sfl_fee_mode")||"manual",
  clientId:localStorage.getItem("sfl_web_client_id")||"",
@@ -145,8 +146,10 @@ function farmObject(){return state.farm?.data?.farm||state.farm?.farm||state.far
 function farmInventory(){const farm=farmObject();return farm?.inventory&&typeof farm.inventory==="object"?farm.inventory:{};}
 function getMarketItem(nameOrKey){
  const query=String(nameOrKey||"").toLowerCase();
- return state.marketItems.find(item=>String(item.key||"").toLowerCase()===query)
-   ||state.marketItems.find(item=>String(item.name||"").toLowerCase()===query)||null;
+ const byKey=state.marketItems.find(item=>String(item.key||"").toLowerCase()===query);
+ if(byKey)return byKey;
+ const matches=state.marketItems.filter(item=>String(item.name||"").toLowerCase()===query);
+ return matches.length===1?matches[0]:null;
 }
 function marketPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
@@ -155,7 +158,14 @@ function marketPrice(nameOrKey){
  return value!==null&&value>0?value:null;
 }
 function marketFloor(nameOrKey){const item=getMarketItem(nameOrKey);return item?number(item.floor):null;}
-function currentFee(){return state.feeRate;}
+function currentFee(){
+ if(state.feeRate!==null&&state.feeRate>=0&&state.feeRate<1)return state.feeRate;
+ const farm=farmObject(),island=String(farm?.island?.type||"").toLowerCase();
+ const base={basic:1,spring:.55,desert:.25,volcano:.15,swamp:.15,spooky:.15,crystal:.15,galaxy:.15,marble:.15}[island];
+ if(base===undefined)return null;
+ const expires=number(farm?.vip?.expiresAt),vip=expires!==null&&expires>Date.now();
+ return vip?base*.5:base;
+}
 function priceStatus(item){return item?.latest!==null&&item?.latest!==undefined?"Venta verificada":"Sin venta verificada";}
 function categoryForItem(item){
  const catalog=state.catalog||{},name=item.name||"";
@@ -185,25 +195,25 @@ async function loadMarket(){
  if(state.marketLoading)return;
  state.marketLoading=true;setStatus("Actualizando P2P…","warn");
  try{
-  const [market,prices]=await Promise.all([
-   api("/v1/marketplace/current"),
-   api("/v1/prices/current").catch(()=>null)
-  ]);
+  const [market,prices]=await Promise.all([api("/v1/marketplace/current"),api("/v1/prices/current").catch(()=>null)]);
   if(!Array.isArray(market.items))throw new Error("El Worker no devolvió el catálogo de mercado esperado.");
-  state.marketItems=market.items.map(item=>({...item}));
-  state.marketMeta=market;
-  state.marketLoadedAt=Date.now();
-  if(prices?.prices){
-   const byKey=prices.prices;
-   state.marketItems=state.marketItems.map(item=>({...item,latest:item.latest??byKey[item.name]??byKey[item.key]??null}));
-  }
+  state.marketItems=market.items.map(item=>({...item}));state.marketMeta=market;state.marketLoadedAt=Date.now();
+  if(prices?.prices){const byKey=prices.prices;state.marketItems=state.marketItems.map(item=>({...item,latest:item.latest??byKey[item.name]??byKey[item.key]??null}));}
   setStatus("P2P actualizado · "+state.marketItems.length+" objetos","ok");
   renderIfCurrent(["overview","market","inventory","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops"]);
- }catch(error){
-  setStatus("Mercado no disponible","warn");
-  console.error(error);
-  showToast("No se pudo actualizar el mercado: "+error.message);
- }finally{state.marketLoading=false;}
+ }catch(error){setStatus("Mercado no disponible","warn");console.error(error);showToast("No se pudo actualizar el mercado: "+error.message);}
+ finally{state.marketLoading=false;}
+}
+async function loadSequencePrices(){
+ const host=$("#marketMetaLine");if(host)host.innerHTML=tag("Consultando Sequence…","warn");
+ try{
+  const response=await fetch("https://sfl.world/api/v1/prices",{cache:"no-store"});
+  if(!response.ok)throw new Error("Sequence HTTP "+response.status);
+  const payload=await response.json(),raw=payload.data||payload.prices||payload.items||payload;
+  const items=Array.isArray(raw)?raw:Object.entries(raw).map(([name,value])=>typeof value==="object"?{name,...value}:{name,latest:value});
+  state.sequenceItems=items.map(item=>({name:String(item.name||item.item||item.symbol||item.key||"").trim(),key:String(item.key||item.name||item.item||""),category:item.category||"Sequence",latest:number(item.latest??item.last??item.price??item.value??item.floor),floor:number(item.floor??item.price??item.value)})).filter(item=>item.name);
+  renderMarketFiltered();setStatus("Sequence cargado · "+state.sequenceItems.length+" objetos","ok");
+ }catch(error){if(host)host.innerHTML=tag("Sequence no disponible","warn")+" "+esc(error.message);showToast("Sequence no está disponible desde este navegador.");}
 }
 async function connectFarm(idOverride){
  const id=String(idOverride??$("#farmId")?.value??state.farmId).trim();
@@ -318,7 +328,7 @@ function overviewPage(){
  metric("Inventario",farm?fmt(inventoryCount)+" tipos":"—",farm?priced+" con venta P2P verificada":"Conecta la granja para valorar")+
  metric("Valor inventario P2P",farm?flower(inventoryValue):"—","Suma parcial solo de objetos con precio")+
  '</div>'+
- card("Conectar granja",'<div class="toolbar">'+field("Farm ID","farmId","Número de granja",state.farmId)+actionButton("Conectar / actualizar","connect-farm","btn btn-primary")+'<span id="farmMessage" class="help"></span></div><p class="help">Solo lectura. La clave de Community API se mantiene en el Worker del proyecto y no se solicita en este navegador.</p>')+
+ card("Conectar granja",'<div class="toolbar">'+field("Farm ID","farmId","Número de granja",state.farmId)+actionButton("Conectar / actualizar","connect-farm","btn btn-primary")+'<span id="farmMessage" class="help"></span></div><div class="toolbar">'+field("Comisión manual (%)","manualFee","Vacío = detectar por isla/VIP",state.feeRate===null?"":fmt(state.feeRate*100))+actionButton("Guardar comisión","save-fee","btn btn-soft")+'<span class="help">Auto: isla y VIP cuando el perfil contiene ambos datos.</span></div><p class="help">Solo lectura. La clave de Community API se mantiene en el Worker del proyecto y no se solicita en este navegador.</p>')+
  '<div class="split">'+card("Mercado P2P",'<div class="list-row"><span>Última captura de catálogo</span><b>'+(state.marketMeta?timestamp(state.marketMeta.captured_at):"Sin datos")+'</b></div><div class="list-row"><span>Ventas por unidad verificadas</span><b>'+state.marketItems.filter(x=>number(x.latest??x.referencePrice)>0).length+'</b></div><div class="list-row"><span>Precio FLOWER / USD</span><b>'+(state.marketMeta?.flower_price_usd?fmt(state.marketMeta.flower_price_usd)+" USD":"—")+'</b></div><div class="page-actions">'+pageLink("market","Ver mercado","btn btn-soft")+'</div>')+
  card("Tu actividad",'<div class="list-row"><span>Alarmas activas</span><b>'+activeAlarms+'</b></div><div class="list-row"><span>Objetos seguidos</span><b>'+state.watch.size+'</b></div><div class="list-row"><span>Cálculos auditados</span><b>'+state.audit.length+'</b></div><div class="page-actions">'+pageLink("alerts","Gestionar alarmas","btn btn-soft")+' '+pageLink("audit","Abrir auditoría","btn")+'</div>')+'</div>'+
  card("Qué revisar ahora",'<div class="grid grid-auto">'+[
@@ -590,11 +600,9 @@ function flowersPage(){
  note("La referencia actual lista 7 semillas y 53 flores. La tabla completa de cruces y regalos NPC todavía requiere importación del catálogo verificado."));
 }
 function marketPage(){
- return card("Mercado P2P","<p>Precios del Worker de AlarmaSFL: última venta por unidad, floor anunciado y mejor oferta se mantienen como métricas distintas. El precio de referencia nunca cae automáticamente al floor.</p>"+
- '<div class="toolbar"><input id="marketSearch" class="control" style="max-width:260px" placeholder="Buscar objeto…">'+selectField("Grupo","marketGroup",[["","Todos"],["resource","Recursos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"],["other","Otros"]])+selectField("Ordenar","marketSort",[["name","Nombre"],["latest","Última venta"],["floor","Floor"],["volume","Volumen"]])+actionButton("Actualizar","refresh-market","btn btn-soft")+'</div>'+
- '<div class="statline">'+tag(state.marketItems.length+" elementos")+' '+tag(state.marketItems.filter(x=>number(x.latest??x.referencePrice)>0).length+" con venta verificada","good")+' '+tag("Captura "+(state.marketMeta?timestamp(state.marketMeta.captured_at):"pendiente"))+'</div>'+
- '<div id="marketTable">'+marketTableRows(state.marketItems)+'</div>'+
- '<div id="marketHistory"></div>');
+ return card("Mercado P2P y Sequence","<p>Las fuentes permanecen separadas: P2P usa ventas completadas del Worker; Sequence usa su propia cotización y no sustituye el precio P2P de las calculadoras.</p>"+
+ '<div class="toolbar">'+selectField("Fuente","marketSource",[["p2p","Plaza P2P"],["sequence","Sequence"]],state.marketSource)+'<input id="marketSearch" class="control" style="max-width:260px" placeholder="Buscar objeto…">'+selectField("Grupo","marketGroup",[["","Todos"],["resource","Recursos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"],["other","Otros"]])+selectField("Ordenar","marketSort",[["name","Nombre"],["latest","Última venta"],["floor","Floor"],["volume","Volumen"]])+actionButton("Actualizar","refresh-market","btn btn-soft")+'</div>'+
+ '<div class="statline" id="marketMetaLine"></div><div id="marketTable">'+marketTableRows(state.marketItems)+'</div><div id="marketHistory"></div>');
 }
 function newsPage(){return card("Novedades de Sunflower Land","<p>Utiliza anuncios de Discord publicados por el equipo del juego. La fuente debe devolver el dato y la fecha; no se crean noticias manuales como si fueran oficiales.</p>"+actionButton("Actualizar novedades","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
 function petsPage(){
@@ -649,12 +657,12 @@ function calculatorsPage(){
 }
 function auditPage(){return card("Registro reproducible de cálculos","<p>Se guardan entradas, fuentes, fórmulas, valores intermedios, resultados y advertencias. Los cálculos incompletos no se convierten en resultados cero.</p>"+actionButton("Borrar historial","audit-clear","btn btn-danger")+'<div id="auditRows"></div>');}
 function marketTableRows(items){
- const list=items||[];
- return table(["Objeto","Tipo","Última venta / unidad","Floor","Mejor oferta","Volumen","Seguimiento","Historial"],list.map(item=>{
-  const tracked=state.watch.has(item.key);
-  return [esc(item.name),esc(categoryForItem(item)),flower(number(item.latest??item.referencePrice)),flower(item.floor),flower(item.bestOffer),fmt(item.volume),
-   '<button class="btn btn-sm '+(tracked?"btn-soft":"")+'" data-watch="'+esc(item.key)+'">'+(tracked?"Siguiendo":"Seguir")+'</button>',
-   '<button class="btn btn-sm btn-soft" data-history="'+esc(item.key)+'">Ver</button>'];
+ const list=items||[],sequence=state.marketSource==="sequence";
+ return table(["Objeto","Tipo","Última venta / unidad","Floor / precio","Mejor oferta","Volumen","Seguimiento","Historial"],list.map(item=>{
+  const tracked=state.watch.has(item.key),last=number(item.latest??item.referencePrice??item.price??item.floor);
+  return [esc(item.name),esc(sequence?(item.category||"Sequence"):categoryForItem(item)),flower(sequence?last:number(item.latest??item.referencePrice)),flower(item.floor??item.price),flower(item.bestOffer),fmt(item.volume),
+   sequence?tag("Fuente externa"):'<button class="btn btn-sm '+(tracked?"btn-soft":"")+'" data-watch="'+esc(item.key)+'">'+(tracked?"Siguiendo":"Seguir")+'</button>',
+   sequence?"—":'<button class="btn btn-sm btn-soft" data-history="'+esc(item.key)+'">Ver</button>'];
  }));
 }
 function auditNodeTable(){
@@ -716,16 +724,24 @@ function bindProduction(){
  $("#cropGroup").onchange=draw;$("#cropSort").onchange=draw;$("#cropSearch").oninput=draw;
 }
 function bindMarket(){
+ $("#marketSource").value=state.marketSource;
+ $("#marketSource").onchange=()=>{
+  state.marketSource=$("#marketSource").value;
+  if(state.marketSource==="sequence")loadSequencePrices();else renderMarketFiltered();
+ };
  $("#marketSearch").oninput=renderMarketFiltered;$("#marketGroup").onchange=renderMarketFiltered;$("#marketSort").onchange=renderMarketFiltered;
+ if(state.marketSource==="sequence"&&!state.sequenceItems.length)loadSequencePrices();else renderMarketFiltered();
 }
 function renderMarketFiltered(){
  const q=$("#marketSearch").value.trim().toLowerCase(),group=$("#marketGroup").value,sort=$("#marketSort").value;
- const items=state.marketItems.filter(item=>{
-  const type=String(item.collection||"").toLowerCase(),resource=(state.catalog?.tradeResources||[]).some(x=>x.toLowerCase()===String(item.name).toLowerCase());
+ const source=state.marketSource==="sequence"?state.sequenceItems:state.marketItems;
+ const items=source.filter(item=>{
+  const type=String(item.collection||item.category||"").toLowerCase(),resource=(state.catalog?.tradeResources||[]).some(x=>x.toLowerCase()===String(item.name).toLowerCase());
   const belongs=group===""||(group==="resource"&&resource)||(group!=="resource"&&group!=="other"&&type===group)||(group==="other"&&!resource&&!["collectibles","wearables","buds","pets"].includes(type));
   return belongs&&(!q||String(item.name).toLowerCase().includes(q)||String(item.key).toLowerCase().includes(q));
  });
- items.sort((a,b)=>sort==="latest"?(number(b.latest)||0)-(number(a.latest)||0):sort==="floor"?(number(b.floor)||0)-(number(a.floor)||0):sort==="volume"?(number(b.volume)||0)-(number(a.volume)||0):a.name.localeCompare(b.name));
+ items.sort((a,b)=>sort==="latest"?(number(b.latest??b.price)||0)-(number(a.latest??a.price)||0):sort==="floor"?(number(b.floor)||0)-(number(a.floor)||0):sort==="volume"?(number(b.volume)||0)-(number(a.volume)||0):a.name.localeCompare(b.name));
+ $("#marketMetaLine").innerHTML=tag(items.length+" objetos")+" "+tag(state.marketSource==="sequence"?"Cotizaciones Sequence":"Última venta P2P, floor y mejor oferta")+" "+(state.marketSource==="p2p"&&state.marketMeta?tag("Captura "+timestamp(state.marketMeta.captured_at)):"");
  $("#marketTable").innerHTML=marketTableRows(items);
 }
 function bindCollectibles(){
