@@ -4,7 +4,7 @@ const SEQUENCE='https://sfl.world/api/v1/prices';
 const apiHeaders=()=>{const key=sessionStorage.getItem('sfl_community_key');return key?{'x-api-key':key}:{};};
 const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:null}, fmt=v=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('es-ES',{maximumFractionDigits:6}), money=v=>v==null?'—':fmt(v)+' FLOWER';
-const state={page:'inicio',market:'p2p',items:[],farm:null,fee:null,alarms:JSON.parse(localStorage.sfl_alarms||'[]'),audit:JSON.parse(localStorage.sfl_audit||'[]'),watch:new Set(JSON.parse(localStorage.sfl_watch||'[]')),snapshot:JSON.parse(localStorage.sfl_snapshot||'null'),boosts:JSON.parse(localStorage.sfl_boosts||'[]')};
+const state={page:'inicio',market:'p2p',items:[],farm:null,fee:null,alarms:JSON.parse(localStorage.sfl_alarms||'[]'),audit:JSON.parse(localStorage.sfl_audit||'[]'),watch:new Set(JSON.parse(localStorage.sfl_watch||'[]')),snapshot:JSON.parse(localStorage.sfl_snapshot||'null'),boosts:JSON.parse(localStorage.sfl_boosts||'[]'),animalFeedMode:'favorite'};
 const crops=[['Potato','B',300],['Pumpkin','B',1800],['Rhubarb','B',600],['Sunflower','B',60],['Zucchini','B',1800],['Beetroot','M',14400],['Broccoli','M',7200],['Cabbage','M',7200],['Carrot','M',3600],['Cauliflower','M',28800],['Pepper','M',14400],['Soybean','M',10800],['Yam','M',3600],['Parsnip','M',43200],['Saltwort','M',43200],['Artichoke','A',129600],['Barley','A',172800],['Corn','A',72000],['Crystal Leaf','A',86400],['Eggplant','A',57600],['Kale','A',129600],['Onion','A',72000],['Radish','A',86400],['Turnip','A',86400],['Wheat','A',86400]];
 const materials=[['Wood',7200,1.2,19,'Axe',20,[],200,50],['Stone',14400,2.2,17,'Pickaxe',20,[['Wood',3]],60,15],['Iron',28800,.5,10,'Stone Pickaxe',20,[['Wood',3],['Stone',5]],20,5],['Gold',86400,1,6,'Iron Pickaxe',80,[['Wood',3],['Iron',5]],5,1],['Crimstone',86400,1,2,'Gold Pickaxe',100,[['Wood',3],['Gold',3]],5,0],['Sunstone',null,null,null,'Gold Pickaxe',100,[['Wood',3],['Gold',3]],5,0],['Oil',null,null,null,'Oil Drill',100,[['Wood',20],['Iron',9],['Leather',10]],5,0]];
 const animalData=[
@@ -88,7 +88,45 @@ function renderCrops(){
  });
 }
 function renderMaterials(){const rows=materials.map(m=>{let [n,sec,mul,nodes,tool,coins,inputs,stock,restock]=m,cycles=sec?Math.floor(86400/sec):null,qty=cycles&&mul&&nodes?cycles*mul*nodes:null,p=price(n),net=p!=null&&state.fee!=null?p*(1-state.fee):null,costs=inputs.map(([name,q])=>{let v=price(name);return v==null?null:v*q}),recipe=inputs.length?costs.every(x=>x!=null)?costs.reduce((a,b)=>a+b,0):null:0;return[n,sec?sec+' s':'Pendiente',cycles??'—',qty??'—',money(p),money(net),tool+' · '+coins+' Coins',inputs.length?inputs.map(x=>x[1]+' '+x[0]).join(' + '):'Ninguna',stock+' · +'+restock,recipe==null?'Pendiente':money(recipe),'<button class="pill" data-mat="'+n+'">Auditar</button>']});$('#materialRows').innerHTML=table(['Material','Tiempo','Ciclos/24h','Unidades/24h','P2P','Neto','Herramienta','Receta/uso','Stock tienda','Coste receta/uso',''],rows);$('#materialRows').querySelectorAll('[data-mat]').forEach(b=>b.onclick=()=>{let m=materials.find(x=>x[0]===b.dataset.mat),cycles=m[1]?Math.floor(86400/m[1]):null,qty=cycles&&m[2]&&m[3]?cycles*m[2]*m[3]:null,p=price(m[0]),warnings=[];if(qty==null)warnings.push('Tiempo, multiplicador o nodos pendientes.');if(p==null)warnings.push('Precio P2P no disponible.');audit('Materiales',m[0],['Tiempo: '+m[1],'Multiplicador: '+m[2],'Nodos: '+m[3],'P2P: '+p],['Ciclos = floor(86400 / '+m[1]+') = '+cycles,'Producción = ciclos × nodos × multiplicador = '+qty],qty==null?'Producción pendiente':'Producción estimada: '+qty+' unidades/24h',warnings);alert('Auditoría guardada.');});}
-function renderAnimals(){$('#animalRows').innerHTML=animalData.map(a=>card(a.name+' · '+a.building,'<p>Desbloqueo nivel '+a.level+' · Compra '+a.coins+' Coins · Ración ×'+a.ration+'</p><p>Comida 0→15: '+money(a.feed)+' · Producción de referencia: '+money(a.output)+' · Neto: '+money(a.output-a.feed)+'</p><p>'+a.items+' · Bucle nivel 15: '+a.xp+' XP</p>'+table(['Etapa','XP','Acumulada','Comida favorita','Coste FLOWER','Producción'],a.stages.map(s=>s.slice(0,6)))+'<button class="pill" data-animal="'+a.name+'">Auditar progresión</button>')).join('');$('#animalRows').querySelectorAll('[data-animal]').forEach(b=>b.onclick=()=>{let a=animalData.find(x=>x.name===b.dataset.animal);audit('Animales',a.name,['Comida total 0→15: '+a.feed,'Producción de referencia: '+a.output],a.stages.map(s=>'Etapa '+s[0]+': '+s[1]+' XP; '+s[3]+'; coste '+s[4]),'Neto de referencia: '+(a.output-a.feed)+' FLOWER',['Los costes y valores son de la tabla de referencia, no precios P2P en vivo.']);alert('Auditoría guardada.');});}
+function renderAnimals(){
+ const modeLabel=state.animalFeedMode==='favorite'?'Comida favorita':'Comida más rentable';
+ $('#animalRows').innerHTML=animalData.map(a=>{
+  let levelRows=[],xpTotal=0,costTotal=0;
+  a.stages.forEach(st=>{
+   const [range,xp,stageCum,food,stageCost,production]=st;
+   const match=range.match(/^(\\d+)→(\\d+)$/),from=Number(match[1]),to=Number(match[2]),count=to-from;
+   const xpEach=xp/count,costEach=stageCost/count;
+   for(let level=from+1;level<=to;level++){
+    xpTotal+=xpEach;costTotal+=costEach;
+    levelRows.push([String(level),fmt(xpEach),fmt(xpTotal),esc(food),money(costEach),esc(production)]);
+   }
+  });
+  const balance=a.output-a.feed;
+  const summary='<p>Comida 0→15: <b>'+money(a.feed)+'</b> · Producción de referencia: <b>'+money(a.output)+'</b> · Balance: <b>'+money(balance)+'</b></p>';
+  const chooser='<label class="field">Criterio de alimentación<select data-feed-mode="'+esc(a.name)+'"><option value="favorite" '+(state.animalFeedMode==='favorite'?'selected':'')+'>Comida favorita</option><option value="profitable" '+(state.animalFeedMode==='profitable'?'selected':'')+'>Comida más rentable</option></select></label>';
+  const note=state.animalFeedMode==='favorite'
+   ?'<p class="muted">Se muestran las comidas favoritas de cada tramo. XP y coste se distribuyen uniformemente dentro del tramo para representar cada nivel; la producción conserva el rango de referencia del tramo.</p>'
+   :'<p class="muted">La comparación de rentabilidad queda pendiente de las recetas y cantidades por ración de cada alimento y de sus precios P2P. No se elige un alimento ganador sin esos datos.</p>';
+  const rows=levelRows.map(r=>[...r.slice(0,3),state.animalFeedMode==='favorite'?r[3]:'Pendiente de comparar P2P',r[4],r[5]]);
+  return card(a.name+' · '+a.building,'<p>Desbloqueo nivel '+a.level+' · Compra '+a.coins+' Coins · Ración ×'+a.ration+'</p>'+summary+'<p>'+esc(a.items)+' · Bucle nivel 15: '+a.xp+' XP</p>'+chooser+note+table(['Nivel','XP del nivel','XP acumulada','Alimentación','Coste FLOWER','Producción de referencia'],rows)+'<p><b>Balance de referencia 0→15:</b> '+(balance>=0?'ganancia ':'pérdida ')+money(Math.abs(balance))+'</p><button class="pill" data-animal="'+esc(a.name)+'">Auditar progresión completa</button>');
+ }).join('');
+ $('#animalRows').querySelectorAll('[data-feed-mode]').forEach(x=>x.onchange=()=>{state.animalFeedMode=x.value;renderAnimals()});
+ $('#animalRows').querySelectorAll('[data-animal]').forEach(b=>b.onclick=()=>{
+  const a=animalData.find(x=>x.name===b.dataset.animal),steps=[],inputs=[];
+  let level=0,totalXp=0,totalCost=0;
+  a.stages.forEach(st=>{
+   const [range,xp,stageCum,food,stageCost,production]=st;
+   const match=range.match(/^(\\d+)→(\\d+)$/),from=Number(match[1]),to=Number(match[2]),count=to-from;
+   for(let n=from+1;n<=to;n++){
+    level++;const xpEach=xp/count,costEach=stageCost/count;totalXp+=xpEach;totalCost+=costEach;
+    inputs.push('Nivel '+n+': '+food+'; '+fmt(xpEach)+' XP; '+money(costEach));
+    steps.push('Nivel '+n+' · XP acumulada '+fmt(totalXp)+' · coste acumulado '+money(totalCost)+' · producción de referencia del tramo '+production);
+   }
+  });
+  audit('Animales',a.name+' · niveles 1–15 · '+modeLabel,inputs,steps,'Comida 0→15: '+money(totalCost)+' · Producción de referencia: '+money(a.output)+' · Balance: '+money(a.output-totalCost),['XP y coste por nivel prorrateados uniformemente dentro de cada tramo original.','La producción se conoce por tramo, no por nivel individual.','La opción de comida más rentable requiere recetas/cantidades de ración y precios P2P de todos los alimentos.']);
+  alert('Auditoría de los 15 niveles guardada.');
+ });
+}
 function renderAlarms(){let m=$('#alarmMarket').value;$('#alarmRows').innerHTML=state.alarms.filter(a=>a.market===m).map(a=>'<div class="card"><label><input type="checkbox" data-toggle="'+a.id+'" '+(a.enabled?'checked':'')+'> '+esc(a.item)+' · '+(a.kind==='buy'?'Compra ≤':'Venta ≥')+' '+fmt(a.target)+'</label> <button class="pill" data-del="'+a.id+'">Eliminar</button></div>').join('')||'<p>No hay alarmas para este mercado.</p>';$('#alarmMarket').onchange=renderAlarms;$('#alarmRows').querySelectorAll('[data-toggle]').forEach(x=>x.onchange=()=>{let a=state.alarms.find(y=>y.id===x.dataset.toggle);a.enabled=x.checked;saveAlarms()});$('#alarmRows').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{state.alarms=state.alarms.filter(y=>y.id!==x.dataset.del);saveAlarms();renderAlarms()});}
 function saveAlarms(){localStorage.sfl_alarms=JSON.stringify(state.alarms)}
 function renderAudit(){let h=$('#auditRows');if(!h)return;h.innerHTML=state.audit.map((a,i)=>'<details class="card"><summary>'+esc(a.at)+' · '+esc(a.module)+' · '+esc(a.title)+' · '+a.status+'</summary><p><b>Entradas</b><br>'+a.inputs.map(esc).join('<br>')+'</p><p><b>Pasos</b><br>'+a.steps.map(esc).join('<br>')+'</p><p><b>Resultado</b><br>'+esc(a.result)+'</p><p><b>Advertencias</b><br>'+a.warnings.map(esc).join('<br>')+'</p></details>').join('')||'<p>Sin registros.</p>'}
