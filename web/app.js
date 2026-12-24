@@ -396,10 +396,9 @@ function farmAnimalGroups(){
   return {animal,count:entries.length,entries,capacity:number(building.capacity??building.level??null)};
  });
 }
-function animalMarketRevenue(animal,index){
- return Object.entries(animal.produce).reduce((sum,[name,values])=>{
-  const price=marketPrice(name);return sum+(price!==null?values[index]*price:0);
- },0);
+function animalMarketRevenue(animal){
+ const prices=Object.fromEntries(Object.keys(animal.produce).map(name=>[name,marketPrice(name)]));
+ return CORE.productBasketValue(animal.produce,prices);
 }
 function animalFeedComparisonRows(){
  const rows=[];
@@ -435,19 +434,18 @@ function animalPageContent(showFarm){
    }).filter(Boolean).join(" + ")||"—";
    return [index+1,fmt(xp),fmt(xpTotal),esc(stage?.food||"—"),flower(cost),esc(output)];
   });
-  const revenue=animalMarketRevenue(animal,14),fee=currentFee();
-  const outputsPriced=Object.keys(animal.produce).every(name=>marketPrice(name)!==null);
-  const animalRevenue=outputsPriced?revenue:null;
+  const production=animalMarketRevenue(animal),fee=currentFee();
+  const animalRevenue=production.gross;
   const netRevenue=animalRevenue!==null&&fee!==null?animalRevenue*(1-fee):null;
   const feed=animal.feed,netBalance=netRevenue!==null?netRevenue-feed:null;
   return card(animal.name+" · "+animal.building,
    '<div class="statline">'+tag("Desbloqueo nivel "+animal.unlock)+' '+tag("Compra "+animal.coins+" Coins")+' '+tag("Ración ×"+animal.ration)+'</div>'+
-   '<p class="muted small">XP exacta por nivel. El coste por nivel se reparte dentro del tramo de la tabla original y se marca como aproximado. Los productos por nivel se muestran en unidades, sin asumir boosts.</p>'+
+   '<p class="muted small">XP exacta por nivel. El coste por nivel se reparte dentro del tramo de la tabla original y se marca como aproximado. Los productos por nivel se muestran en unidades, sin asumir boosts. El valor total suma todos los niveles 1–15; no compara solo el último nivel contra el coste completo.</p>'+
    table(["Nivel","XP del nivel","XP acumulada","Comida favorita","Coste aprox. FLOWER","Productos por nivel"],levelRows)+
    '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),"Coste total de la referencia")+
-   metric("Valor bruto P2P nivel 15",flower(animalRevenue),outputsPriced?"Última venta × unidades":"Faltan cotizaciones")+
+   metric("Valor bruto P2P niveles 1–15",flower(animalRevenue),production.missing.length?"Faltan cotizaciones: "+production.missing.join(", "):"Suma de todos los productos por nivel")+
    metric("Valor neto tras comisión",flower(netRevenue),fee===null?"Conecta granja o introduce comisión":"Comisión aplicada")+
-   metric("Balance de referencia",flower(netBalance),"Drop neto − coste total feed")+'</div>'+
+   metric("Balance total 1–15",flower(netBalance),"Producción neta total − coste feed 0→15")+'</div>'+
    '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta. El cálculo de rentabilidad no incluye construcción, Coins ni buffs aún no conectados.</p>"+
    '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>');
  }).join("");
