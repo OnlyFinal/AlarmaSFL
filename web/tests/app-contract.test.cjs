@@ -111,18 +111,19 @@ test("Sequence quotes are labeled separately from completed P2P sales", () => {
 
 
 
-test("marketplace applies standard ten percent tax only to non-resource items", () => {
-  assert.match(app, /function currentFee\(name\)[\\s\\S]*?resource:!!name&&isResourceItem\(name\)/);
-  assert.match(app, /CORE\.marketplaceTax\(/);
-  assert.match(app, /override:state\.feeRate/);
-  assert.match(app, /function isResourceItem[\s\S]*?catalog\.tradeResources/);
-  assert.match(app, /function marketPrice\(nameOrKey\)[\s\S]*?isResourceItem\(item\)\?number\(item\.floor\):number\(item\.latest/);
+test("marketplace tax delegates to the shared tested calculation core", () => {
+  assert.match(app, /function currentFee\\(name\\)[\\s\\S]*?resource:!!name&&isResourceItem\\(name\\)/);
+  assert.match(app, /CORE\\.marketplaceTax\\(/);
+  assert.match(app, /override:state\\.feeRate/);
+  assert.match(app, /function isResourceItem[\\s\\S]*?catalog\\.tradeResources/);
+  assert.match(app, /function marketPrice\\(nameOrKey\\)[\\s\\S]*?isResourceItem\\(item\\)\\?number\\(item\\.floor\\):number\\(item\\.latest/);
 });
 
-test("resource tax halves for VIP before deducting Trading Shrine benefit", () => {
-  assert.match(app, /const vipAdjusted=hasVipAccess\(farm\)\?base\*0\.5:base/);
-  assert.match(app, /vipAdjusted-\(hasActiveTradingShrine\(farm\)\?0\.025:0\)/);
-  assert.match(app, /function hasActiveTradingShrine[\s\S]*?farm\.interior\?\.ground\?\.collectibles[\s\S]*?farm\.interior\?\.level_one\?\.collectibles/);
+test("resource tax applies VIP and Trading Shrine adjustments in the core", () => {
+  assert.match(app, /function hasVipAccess\\(farm,now=Date\\.now\\(\\)\\)/);
+  assert.match(app, /function hasActiveTradingShrine\\([\\s\\S]*?farm\\.interior\\?\\.ground\\?\\.collectibles[\\s\\S]*?farm\\.interior\\?\\.level_one\\?\\.collectibles/);
+  assert.match(core, /const vipAdjusted = vip \\? base \\* 0\\.5 : base/);
+  assert.match(core, /tradingShrine \\? 0\\.025 : 0/);
 });
 
 test("net animal production applies each product's own tax rate", () => {
