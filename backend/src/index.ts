@@ -19,6 +19,7 @@ type MarketplaceItem = {
   floor: NullableNumber;
   floorVerified: boolean;
   floorUpdatedAt: NullableNumber;
+  floorCalculationVersion: number | null;
   bestOffer: NullableNumber;
   latest: NullableNumber;
   latestSaleAt: NullableNumber;
@@ -37,8 +38,9 @@ const COMMUNITY_URL = "https://api.sunflower-land.com/community/data?type=market
 const TRADEABLE_URL = "https://api.sunflower-land.com/community/data";
 const TRADEABLE_COLLECTIONS = new Set(["resources", "collectibles", "wearables", "buds", "pets"]);
 const RESOURCE_ITEM_IDS = new Set([201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,601,602,603,604,605,614,636,641,642,643,644,645,665,2631,2632,2633,2634,2636,2637,2638,2639,2986,2987,2988,3027,3084,3085,3086,3087,3089,3090,3091]);
-const PRIORITY_RESOURCE_ITEM_IDS = new Set([262]); // Pepper gets first refresh priority.
+const PRIORITY_RESOURCE_ITEM_IDS = new Set([260, 261, 262, 263, 265]); // User-reported crop floors refresh first.
 const RESOURCE_FLOOR_MAX_AGE_SECONDS = 45 * 60;
+const RESOURCE_FLOOR_CALCULATION_VERSION = 2;
 const RESOURCE_ID_BY_NAME = new Map(
   [...RESOURCE_ITEM_IDS]
     .map((id) => [String(ITEM_NAMES[String(id)] || "").trim().toLowerCase(), String(id)] as const)
@@ -69,7 +71,8 @@ function canonicalizeStoredMarketplaceItems(source: MarketplaceItem[]): Marketpl
     }
     const name = ITEM_NAMES[itemId] || raw.name;
     const updatedAt = numberValue(raw.floorUpdatedAt);
-    const freshVerifiedFloor = raw.floorVerified === true &&
+    const freshVerifiedFloor = raw.floorCalculationVersion === RESOURCE_FLOOR_CALCULATION_VERSION &&
+      raw.floorVerified === true &&
       updatedAt !== null &&
       now - updatedAt <= RESOURCE_FLOOR_MAX_AGE_SECONDS &&
       numberValue(raw.floor) !== null &&
@@ -82,8 +85,9 @@ function canonicalizeStoredMarketplaceItems(source: MarketplaceItem[]): Marketpl
       tradeableCollection: "resources",
       itemId,
       floor: freshVerifiedFloor ? numberValue(raw.floor) : null,
-      floorVerified: raw.floorVerified === true,
-      floorUpdatedAt: updatedAt,
+      floorVerified: freshVerifiedFloor,
+      floorUpdatedAt: freshVerifiedFloor ? updatedAt : null,
+      floorCalculationVersion: freshVerifiedFloor ? RESOURCE_FLOOR_CALCULATION_VERSION : null,
     };
     const previous = resources.get(candidate.key);
     if (!previous) {
@@ -102,6 +106,7 @@ function canonicalizeStoredMarketplaceItems(source: MarketplaceItem[]): Marketpl
       floor: preferred.floorVerified && preferred.floor !== null ? preferred.floor : fallback.floor,
       floorVerified: preferred.floorVerified || fallback.floorVerified,
       floorUpdatedAt: Math.max(oldTime, newTime) || null,
+      floorCalculationVersion: preferred.floorCalculationVersion ?? fallback.floorCalculationVersion,
       latestSaleAt: Math.max(numberValue(preferred.latestSaleAt) ?? 0, numberValue(fallback.latestSaleAt) ?? 0) || null,
       imageUrl: preferred.imageUrl ?? fallback.imageUrl,
     });
@@ -301,6 +306,7 @@ function normalizeItem(itemKey: string, rawItem: unknown): MarketplaceItem | nul
     floor,
     floorVerified,
     floorUpdatedAt: null,
+    floorCalculationVersion: null,
     bestOffer,
     latest,
     latestSaleAt: null,
@@ -498,6 +504,7 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
           item.floor = null;
           item.floorVerified = true;
           item.floorUpdatedAt = now;
+          item.floorCalculationVersion = RESOURCE_FLOOR_CALCULATION_VERSION;
           changed = true;
         }
         if (priorityBatchKeys.has(item.key)) lastPriorityItemKey = item.key;
@@ -521,6 +528,7 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
           item.floor = listingFloor;
           item.floorVerified = true;
           item.floorUpdatedAt = now;
+          item.floorCalculationVersion = RESOURCE_FLOOR_CALCULATION_VERSION;
           changed = true;
         }
       }
@@ -604,7 +612,8 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
       const previousSalePrice = numberValue(previous?.latest);
       const keepSale = previousSaleAt !== null && previousSalePrice !== null;
       const keepResourceFloor = item.collection === "resources" &&
-        previous?.floorVerified === true && numberValue(previous.floorUpdatedAt) !== null;
+        previous?.floorCalculationVersion === RESOURCE_FLOOR_CALCULATION_VERSION &&
+        previous.floorVerified === true && numberValue(previous.floorUpdatedAt) !== null;
       return {
         ...item,
         latest: keepSale ? previousSalePrice : item.latest,
@@ -612,6 +621,7 @@ async function capture(env: Env): Promise<{ count: number; capturedAt: number; h
         floor: keepResourceFloor ? previous.floor : item.floor,
         floorVerified: keepResourceFloor ? true : item.floorVerified,
         floorUpdatedAt: keepResourceFloor ? previous.floorUpdatedAt : item.floorUpdatedAt,
+        floorCalculationVersion: keepResourceFloor ? previous.floorCalculationVersion : item.floorCalculationVersion,
       };
     });
   }
