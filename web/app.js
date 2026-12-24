@@ -1321,10 +1321,12 @@ function renderAlarms(){
   return '<div class="list-row market-alarm-row"><div class="two-line"><b>'+esc(alarm.item)+'</b><span class="muted small">'+(alarm.kind==="buy"?"Comprar si ≤ ":"Vender si ≥ ")+fmt(alarm.target)+' FLOWER · '+(market==="p2p"?"Plaza (P2P)":"Sequence")+' · actual '+flower(p)+'</span></div><div class="market-alarm-actions"><label class="check-row"><input type="checkbox" data-alarm-toggle="'+index+'" '+(disabled?"":"checked")+'><span>Activa</span></label>'+tag(status,badgeColor)+' <button class="btn btn-sm btn-danger" data-alarm-delete="'+index+'">Eliminar</button></div></div>';
  }).join("")||'<p class="muted">No hay alarmas para este mercado.</p>';
  if($("#alarmMarket"))$("#alarmMarket").onchange=()=>{
-  const selected=$("#alarmMarket").value;
-  if(selected==="sequence"&&!state.sequenceItems.length){
-   loadSequencePrices().then(()=>{syncAlarmItemOptions(selected);renderAlarms();});
-  }else{syncAlarmItemOptions(selected);renderAlarms();}
+  const selected=$("#alarmMarket").value==="sequence"?"sequence":"p2p";
+  state.marketSource=selected;writeLocal("sfl_market_source",selected);
+  ensurePriceWidgetDefaults();syncPriceWidgetControls();
+  syncAlarmItemOptions(selected);
+  if(selected==="sequence")loadSequencePrices().then(renderAlarms);
+  else loadMarket().then(renderAlarms);
  };
  if(market==="sequence"&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
 }
@@ -2135,6 +2137,7 @@ function installGlobalEvents(){
     alarm.enabled=target.checked;
     if(target.checked)alarm.armed=true;
     saveLocal();renderAlarms();
+    if(target.checked)checkMarketAlarms(alarm.market||"p2p");
     showToast(target.checked?"Alarma activada.":"Alarma pausada.");
    }
    return;
