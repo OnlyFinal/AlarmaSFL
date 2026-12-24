@@ -51,29 +51,77 @@
       {name:"White Shark",seasons:["Verano","Invierno"],baits:["Red Wiggler","Fishing Lure"],likes:["Tuna"],marketBaits:["Crab Stick"]},
       {name:"Zebra Turkeyfish",seasons:["Primavera","Verano"],baits:["Grub","Fishing Lure"],likes:["Beetroot","Rhubarb"],marketBaits:["Fish Flake"]}
     ],
-    // Exact sprite URLs supplied by the user. Only verified fish/name matches are mapped.
+    // Pixel-art sprites resolved against the official Sunflower Land asset tree.
+    // ChuckFresco / PrimerasCrypto URLs supplied by the user are kept as primary
+    // sources where available; official game art is used as fallback or completion.
     sprites: {
       "Anchovy": {
         url: "https://chuckfresco.com/assets/sunflower-land/fishing/imgi_11_Anchovy.png",
+        fallback: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/anchovy.png",
         source: "ChuckFresco"
       },
       "Angelfish": {
         url: "https://chuckfresco.com/assets/sunflower-land/fishing/imgi_96_Angelfish.png",
+        fallback: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/angel_fish.png",
         source: "ChuckFresco"
       },
       "Barred Knifejaw": {
         url: "https://primerascripto.com/sprites/items/barred_knifejaw.png",
-        source: "PrimerasCripto"
-      }
+        fallback: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/barred_knifejaw.png",
+        source: "PrimerasCrypto"
+      },
+      "Blue Marlin": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/blue_marlin.png", source: "Sunflower Land" },
+      "Blowfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/blowfish.png", source: "Sunflower Land" },
+      "Butterflyfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/butterfly_fish.png", source: "Sunflower Land" },
+      "Clownfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/clownfish.png", source: "Sunflower Land" },
+      "Cobia": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/copia.png", source: "Sunflower Land · archivo oficial copia.png" },
+      "Coelacanth": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/coelacanth.png", source: "Sunflower Land" },
+      "Football fish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/football_fish.png", source: "Sunflower Land" },
+      "Halibut": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/halibut.png", source: "Sunflower Land" },
+      "Hammerhead shark": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/hammerhead_shark.png", source: "Sunflower Land" },
+      "Horse Mackerel": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/horse_mackerel.png", source: "Sunflower Land" },
+      "Mahi Mahi": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/mahi_mahi.png", source: "Sunflower Land" },
+      "Moray Eel": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/moray_eel.png", source: "Sunflower Land" },
+      "Muskellunge": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/muskellunge.png", source: "Sunflower Land" },
+      "Napoleanfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/napoleonfish.png", source: "Sunflower Land" },
+      "Oarfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/oarfish.png", source: "Sunflower Land" },
+      "Olive Flounder": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/olive_flounder.png", source: "Sunflower Land" },
+      "Parrotfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/parrot_fish.png", source: "Sunflower Land" },
+      "Porgy": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/porgy.png", source: "Sunflower Land" },
+      "Ray": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/ray.png", source: "Sunflower Land" },
+      "Red Snapper": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/red_snapper.png", source: "Sunflower Land" },
+      "Rock Blackfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/rock_blackfish.png", source: "Sunflower Land" },
+      "Saw Shark": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/saw_shark.png", source: "Sunflower Land" },
+      "Sea Bass": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/sea_bass.png", source: "Sunflower Land" },
+      "Sea Horse": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/seahorse.png", source: "Sunflower Land" },
+      "Squid": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/squid.png", source: "Sunflower Land" },
+      "Sunfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/sunfish.png", source: "Sunflower Land" },
+      "Surgeonfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/surgeonfish.png", source: "Sunflower Land" },
+      "Trout": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/trout.png", source: "Sunflower Land" },
+      "Tuna": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/tuna.png", source: "Sunflower Land" },
+      "Tilapia": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/tilapia.png", source: "Sunflower Land" },
+      "Walleye": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/walleye.png", source: "Sunflower Land" },
+      "Weakfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/weak_fish.png", source: "Sunflower Land" },
+      "Whale Shark": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/whale_shark.png", source: "Sunflower Land" },
+      "White Shark": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/white_shark.png", source: "Sunflower Land" },
+      "Zebra Turkeyfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/zebra_turkeyfish.png", source: "Sunflower Land" },
+      "Starlight Tuna": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/starlight_tuna.png", source: "Sunflower Land" },
+      "Twilight Anglerfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/twilight_anglerfish.png", source: "Sunflower Land" },
+      "Gilded Swordfish": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/gilded_swordfish.png", source: "Sunflower Land" },
+      "Radiant Ray": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/radiant_ray.png", source: "Sunflower Land" },
+      "Phantom Barracuda": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/phantom_barracuda.png", source: "Sunflower Land" },
+      "Macropinna": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/sfts/macropinna.webp", source: "Sunflower Land" },
+      "Betta": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/sfts/betta.webp", source: "Sunflower Land" },
+      "Manatee": { url: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/sfts/manatee.webp", source: "Sunflower Land" }
     },
-    // Additional item sprite supplied as a source reference; not silently added to
-    // the 38-species fishing catalogue because the supplied guide does not list it.
     additionalSprites: {
       "Battle Fish": {
         url: "https://primerascripto.com/sprites/items/battle_fish.png",
-        source: "PrimerasCripto"
+        fallback: "https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/fish/battle_fish.webp",
+        source: "PrimerasCrypto"
       }
     },
+    additionalFish: ["Battle Fish"],
     marineMarvels: [
       "Starlight Tuna",
       "Twilight Anglerfish",
