@@ -394,7 +394,7 @@ test("flower data is included in the offline shell", () => {
 
 
 test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", () => {
-  assert.equal((fishing.match(/\\{name:"[^"]+",seasons:/g) || []).length, 38);
+  assert.equal(fishing.split("{name:").length - 1, 38);
   for (const name of [
     "Starlight Tuna", "Twilight Anglerfish", "Gilded Swordfish", "Radiant Ray",
     "Phantom Barracuda", "Macropinna", "Betta", "Manatee"
@@ -406,14 +406,14 @@ test("fishing reference is loaded before app.js and cached for offline shell", (
   const appIndex = html.indexOf('<script src="app.js"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.match(sw, /"\\.\\/fishing\\.js"/);
+  assert.ok(sw.includes('"./fishing.js"'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
-  assert.match(app, /actionButton\\("Calcular coste esperado","fishing-calc"/);
-  assert.match(app, /function renderFishingGuide\\(/);
-  assert.match(app, /fishGuideSeason/);
-  assert.match(app, /fishGuideBait/);
-  assert.match(app, /bindFishingGuide\\(\\)/);
-  assert.match(app, /Marine Marvels/);
+  assert.ok(app.includes('actionButton("Calcular coste esperado","fishing-calc"'));
+  assert.ok(app.includes("function renderFishingGuide(){"));
+  assert.ok(app.includes("fishGuideSeason"));
+  assert.ok(app.includes("fishGuideBait"));
+  assert.ok(app.includes('if(state.page==="fishing")bindFishingGuide();'));
+  assert.ok(app.includes("Marine Marvels"));
 });
