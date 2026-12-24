@@ -188,8 +188,8 @@ test("expected fishing revenue subtracts the fish item's individual marketplace 
   assert.match(app, /Identifica el pez para aplicar su comisión correcta/);
 });
 
-test("catalog arrival refreshes the statistics page", () => {
-  assert.match(app, /state\.catalog=await response\.json\(\);\s*renderIfCurrent\(\["statistics"\]\)/);
+test("catalog arrival refreshes the statistics and market category views", () => {
+  assert.match(app, /state\.catalog=await response\.json\(\);\s*renderIfCurrent\(\["statistics","market"\]\)/);
 });
 
 
