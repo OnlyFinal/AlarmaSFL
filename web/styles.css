@@ -256,3 +256,36 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
   font-size: 12px;
   text-align: center;
 }
+
+
+/* Fishing guide: compact pixel-art sprite gallery */
+.fish-marvel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 9px;
+  margin: 12px 0;
+}
+.fish-marvel-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 58px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, #d8d0c1);
+  border-radius: 10px;
+  background: var(--card, rgba(255,255,255,.42));
+}
+.fish-marvel-card .fish-sprite {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+}
+.fish-marvel-name {
+  font-size: 12px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+.fish-extra-heading {
+  margin: 14px 0 6px;
+  font-size: 13px;
+}
