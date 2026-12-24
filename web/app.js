@@ -454,8 +454,10 @@ function farmAnimalGroups(){
  });
 }
 function animalMarketRevenue(animal){
- const prices=Object.fromEntries(Object.keys(animal.produce).map(name=>[name,marketPrice(name)]));
- return CORE.productBasketValue(animal.produce,prices);
+ const names=Object.keys(animal.produce);
+ const prices=Object.fromEntries(names.map(name=>[name,marketPrice(name)]));
+ const fees=Object.fromEntries(names.map(name=>[name,currentFee(name)]));
+ return CORE.productBasketValue(animal.produce,prices,fees);
 }
 function animalFeedComparisonRows(){
  const rows=[];
@@ -491,9 +493,9 @@ function animalPageContent(showFarm){
    }).filter(Boolean).join(" + ")||"—";
    return [index+1,fmt(xp),fmt(xpTotal),esc(stage?.food||"—"),flower(cost),esc(output)];
   });
-  const production=animalMarketRevenue(animal),fee=currentFee();
+  const production=animalMarketRevenue(animal);
   const animalRevenue=production.gross;
-  const netRevenue=animalRevenue!==null&&fee!==null?animalRevenue*(1-fee):null;
+  const netRevenue=production.saleNet;
   const feed=animal.feed,netBalance=netRevenue!==null?netRevenue-feed:null;
   return card(animal.name+" · "+animal.building,
    '<div class="statline">'+tag("Desbloqueo nivel "+animal.unlock)+' '+tag("Compra "+animal.coins+" Coins")+' '+tag("Ración ×"+animal.ration)+'</div>'+
@@ -501,7 +503,7 @@ function animalPageContent(showFarm){
    table(["Nivel","XP del nivel","XP acumulada","Comida favorita","Coste aprox. FLOWER","Productos por nivel"],levelRows)+
    '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),"Coste total de la referencia")+
    metric("Valor bruto P2P niveles 1–15",flower(animalRevenue),production.missing.length?"Faltan cotizaciones: "+production.missing.join(", "):"Suma de todos los productos por nivel")+
-   metric("Valor neto tras comisión",flower(netRevenue),fee===null?"Conecta granja o introduce comisión":"Comisión aplicada")+
+   metric("Valor neto tras impuestos",flower(netRevenue),production.missingTax.length?"Falta impuesto de: "+production.missingTax.join(", "):"Impuesto aplicado por tipo de producto e isla")+
    metric("Balance total 1–15",flower(netBalance),"Producción neta total − coste feed 0→15")+'</div>'+
    '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta. El cálculo de rentabilidad no incluye construcción, Coins ni buffs aún no conectados.</p>"+
    '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>');
@@ -604,8 +606,8 @@ function factionPage(){
 }
 function inventoryPage(){
  const farm=farmObject();if(!farm)return card("Inventario",emptyState("Necesitas conectar una granja","Las páginas P2P funcionan sin perfil, pero el inventario necesita el Farm ID.",pageLink("overview","Conectar granja","btn btn-primary")));
- const inv=farmInventory(),fee=currentFee(),rows=Object.entries(inv).map(([name,value])=>{
-  const qty=inventoryAmount(value),p=marketPrice(name),gross=p!==null?qty*p:null,net=CORE.inventoryValue(qty,p,fee);
+ const inv=farmInventory(),rows=Object.entries(inv).map(([name,value])=>{
+  const qty=inventoryAmount(value),p=marketPrice(name),gross=p!==null?qty*p:null,net=CORE.inventoryValue(qty,p,currentFee(name));
   const replacement=number(state.references["replacement:"+name]);
   const decision=gross===null?"Sin precio":replacement!==null?(net!==null&&net>replacement*qty?"Comparar venta":"Conservar / usar"):"Definir coste propio";
   return [esc(name),fmt(qty),flower(p),fmt(marketFloor(name)),flower(gross),flower(net),replacement===null?"—":flower(replacement),decision];
@@ -989,13 +991,20 @@ function safeIngredientLines(text){
  });
 }
 function calcIngredientCost(lines){
- let buyTotal=0,opportunityTotal=0,missingBuy=[],missingOpportunity=[];
+ let buyTotal=0,opportunityTotal=0,missingBuy=[],missingOpportunity=[],missingOpportunityTax=[];
  lines.forEach(item=>{
-  const buy=marketBuyPrice(item.name),sale=marketPrice(item.name);
-  if(item.quantity===null||buy===null)missingBuy.push(item.name);else buyTotal+=item.quantity*buy;
-  if(item.quantity===null||sale===null)missingOpportunity.push(item.name);else opportunityTotal+=item.quantity*sale;
+  const buy=marketBuyPrice(item.name),sale=marketPrice(item.name),fee=currentFee(item.name);
+  if(item.quantity===null||buy===null)missingBuy.push(item.name);
+  else buyTotal+=item.quantity*buy;
+  if(item.quantity===null||sale===null)missingOpportunity.push(item.name);
+  else if(fee===null)missingOpportunityTax.push(item.name);
+  else opportunityTotal+=item.quantity*sale*(1-fee);
  });
- return {buyTotal:missingBuy.length?null:buyTotal,opportunityTotal:missingOpportunity.length?null:opportunityTotal,missingBuy,missingOpportunity};
+ return {
+  buyTotal:missingBuy.length?null:buyTotal,
+  opportunityTotal:missingOpportunity.length||missingOpportunityTax.length?null:opportunityTotal,
+  missingBuy,missingOpportunity,missingOpportunityTax
+ };
 }
 function pageActions(action){
  const value=id=>number($("#"+id)?.value),text=id=>$("#"+id)?.value||"";
@@ -1013,13 +1022,13 @@ function pageActions(action){
   store("sfl_guide_progress",progress);showToast("Progreso guardado en este navegador.");return;
  }
  if(action==="delivery-calc"){
-  const item=text("deliveryItem"),qty=value("deliveryQty"),p=marketPrice(item),cost=p!==null&&qty!==null?p*qty:null,rewardType=text("deliveryType"),reward=rewardType==="flower"?value("deliveryReward"):value("deliveryOtherReward");
+  const item=text("deliveryItem"),qty=value("deliveryQty"),p=marketPrice(item),fee=currentFee(item),cost=p!==null&&qty!==null&&fee!==null?p*qty*(1-fee):null,rewardType=text("deliveryType"),reward=rewardType==="flower"?value("deliveryReward"):value("deliveryOtherReward");
   const profit=rewardType==="flower"&&reward!==null&&cost!==null?reward-cost:null;
   const host=display("deliveryResult");host.innerHTML='<div class="note">'+
    "Coste de oportunidad P2P: "+flower(cost)+" · Recompensa: "+fmt(reward)+" "+esc(rewardType.toUpperCase())+
    (profit!==null?" · Diferencia FLOWER: "+flower(profit):"")+'</div>';
-  addAudit("Entregas",text("deliveryName")||item,[item,qty,p,rewardType,reward],["Coste de oportunidad = cantidad × última venta P2P = "+fmt(cost),"Diferencia FLOWER solo se calcula cuando la recompensa también está en FLOWER = "+fmt(profit)],
-   "Coste P2P "+flower(cost)+"; recompensa "+fmt(reward)+" "+rewardType.toUpperCase(),[...(p===null?["No hay venta P2P verificada para el ingrediente."]:[]),...(rewardType!=="flower"?["Coins/tickets no convertidos a FLOWER."]:[])]);
+  addAudit("Entregas",text("deliveryName")||item,[item,qty,p,rewardType,reward],["Coste de oportunidad neto = cantidad × precio P2P de referencia × (1 − impuesto) = "+fmt(cost),"Diferencia FLOWER solo se calcula cuando la recompensa también está en FLOWER = "+fmt(profit)],
+   "Coste P2P "+flower(cost)+"; recompensa "+fmt(reward)+" "+rewardType.toUpperCase(),[...(p===null?["No hay precio P2P de referencia para el ingrediente."]:[]),...(fee===null?["Falta conocer el impuesto aplicable para calcular el valor neto de oportunidad."]:[]),...(rewardType!=="flower"?["Coins/tickets no convertidos a FLOWER."]:[])]);
  }
  if(action==="dig-resize"){
   const r=value("digRows"),c=value("digCols");if(!(r>0&&c>0&&r*c<=100)){showToast("Tablero inválido: máximo 100 casillas.");return;}
@@ -1102,7 +1111,7 @@ function pageActions(action){
  if(action==="recipe-calc"||action==="cooking-calc"||action==="crafting-calc"){
   const name=text("recipeName"),units=value("recipeOutput"),time=value("recipeTime"),xp=value("recipeXP"),
     lines=safeIngredientLines(text("recipeIngredients")),cost=calcIngredientCost(lines),
-    explicit=value("recipeSalePrice"),salePrice=explicit??marketPrice(name),fee=currentFee();
+    explicit=value("recipeSalePrice"),salePrice=explicit??marketPrice(name),fee=currentFee(name);
   const gross=units!==null&&salePrice!==null?units*salePrice:null;
   const saleNet=gross!==null&&fee!==null?gross*(1-fee):null;
   const profitBuy=saleNet!==null&&cost.buyTotal!==null?saleNet-cost.buyTotal:null;
@@ -1121,7 +1130,7 @@ function pageActions(action){
     ["Unidades de salida: "+units,"Tiempo: "+time+" minutos","XP: "+xp,...lines.map(x=>x.name+" × "+x.quantity),"Distribución: "+(layout||"No aplica")],
     ["Coste de compra = suma(cantidad × floor P2P por ingrediente)","Coste de oportunidad = suma(cantidad × última venta P2P por ingrediente)","Venta bruta = unidades de salida × última venta P2P del producto","Venta neta = venta bruta × (1 − comisión), solo si se conoce","Beneficio comprando inputs = venta neta − coste al floor","Beneficio usando inventario = venta neta − valor de oportunidad","XP/h = XP / horas"],
     "Compra inputs: "+flower(cost.buyTotal)+" · Oportunidad inventario: "+flower(cost.opportunityTotal)+" · Venta bruta: "+flower(gross)+" · Venta neta: "+flower(saleNet)+" · Beneficio compra: "+flower(profitBuy)+" · Beneficio inventario: "+flower(profitOwn),
-    [...cost.missingBuy.map(x=>"Falta floor P2P de "+x),...cost.missingOpportunity.map(x=>"Falta última venta P2P de "+x),...(salePrice===null?["Falta última venta P2P del producto de salida."]:[]),...(fee===null?["Comisión desconocida: venta neta y beneficios quedan pendientes."]:[])]);
+    [...cost.missingBuy.map(x=>"Falta floor P2P de "+x),...cost.missingOpportunity.map(x=>"Falta precio P2P de referencia de "+x),...cost.missingOpportunityTax.map(x=>"Falta impuesto de venta para valorar inventario propio: "+x),...(salePrice===null?["Falta precio P2P del producto de salida."]:[]),...(fee===null?["Impuesto de venta desconocido para el producto de salida."]:[])]);
  }
  if(action==="expansion-calc"||action==="building-calc"){
   const isExpansion=action==="expansion-calc",lines=safeIngredientLines(text(isExpansion?"expansionMaterials":"buildingMaterials"));
@@ -1174,7 +1183,7 @@ function pageActions(action){
   addAudit("Calculadoras","Compra y reventa",[value("calcInvestment"),value("calcBuy"),value("calcSell"),feePercent],["Unidades = inversión / precio de compra","Precio de equilibrio = compra / (1 − comisión)","Venta neta = unidades × venta × (1 − comisión)","Beneficio = venta neta − inversión"],result.status==="complete"?"Beneficio "+flower(result.profit)+"; ROI "+fmt(result.roi)+"%":result.reason,result.status==="complete"?[]:["Se requiere comisión de venta conocida."]);
  }
  if(action==="calc-recipe"){
-  const name=text("calcRecipeName"),units=value("calcRecipeUnits"),cost=value("calcRecipeCost"),price=value("calcRecipePrice")??marketPrice(name),fee=currentFee();
+  const name=text("calcRecipeName"),units=value("calcRecipeUnits"),cost=value("calcRecipeCost"),price=value("calcRecipePrice")??marketPrice(name),fee=currentFee(name);
   const result=CORE.recipeProfit({units,price,cost,feeRate:fee});
   $("#recipeCalcResult").innerHTML=note("Venta bruta: "+flower(result.gross)+" · Venta neta: "+flower(result.saleNet)+" · Coste: "+flower(cost)+" · Beneficio: "+flower(result.profit));
   addAudit("Calculadoras","Coste receta "+name,[units,price,cost,fee],["Venta bruta = unidades × última venta P2P","Venta neta = venta bruta × (1 − comisión)","Beneficio = venta neta − coste"],flower(result.profit),[...(fee===null?["Falta comisión conocida."]:[]),...(price===null?["Falta última venta P2P."]:[])]);
