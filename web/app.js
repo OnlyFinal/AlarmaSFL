@@ -418,3 +418,35 @@ document.addEventListener('change',e=>{
 /* Sustituye la navegación parcial anterior y arranca con la estructura nueva. */
 state.page=state.page==='inicio'?'resumen':state.page;
 render();
+
+
+/* Correcciones de conexión y controles de las secciones nuevas. */
+async function connectFarm(){
+ const id=$('#farmId')?.value.trim()||localStorage.getItem('sfl_farm_id')||'';
+ const key=$('#communityKey')?.value.trim()||sessionStorage.getItem('sfl_community_key')||'';
+ const feeInput=num($('#feePercent')?.value);
+ const message=$('#farmMessage')||$('#farmStatus')||$('#status');
+ if(!id){if(message)message.textContent='Falta el Farm ID.';return;}
+ if(!key.startsWith('sfl.')){if(message)message.textContent='Introduce una Community API key con formato sfl.…';return;}
+ sessionStorage.setItem('sfl_community_key',key);
+ state.fee=feeInput!==null&&feeInput>=0&&feeInput<100?feeInput/100:null;
+ if(state.fee===null)localStorage.removeItem('sfl_fee_percent');else localStorage.setItem('sfl_fee_percent',String(feeInput));
+ if(message)message.textContent='Consultando la Community API oficial…';
+ try{
+  const response=await fetch(COMMUNITY+'/community/farms/'+encodeURIComponent(id),{headers:{'x-api-key':key,Accept:'application/json'},cache:'no-store'});
+  if(!response.ok)throw new Error('Community API HTTP '+response.status);
+  const data=await response.json(),farm=data.farm||data;
+  if(!farm||!Object.keys(farm).length)throw new Error('La respuesta no contiene datos de granja.');
+  state.farm=data;localStorage.setItem('sfl_farm_id',id);localStorage.setItem('sfl_farm_data',JSON.stringify(data));
+  if(message)message.textContent='Granja conectada · '+(farm.username||('#'+id));
+  extraAudit('Granja','Conexión de perfil',['Farm ID '+id,'Comisión manual '+(state.fee===null?'no indicada':fmt(state.fee*100)+'%')],['GET '+COMMUNITY+'/community/farms/{id}','Respuesta HTTP '+response.status,'Se conservaron los campos devueltos por la API.'],'Campos disponibles: '+Object.keys(farm).join(', '),[]);
+  if($('#farmDetails'))renderFarmDetails();
+  if(state.page==='resumen')render();
+ }catch(error){if(message)message.textContent='No se pudo conectar: '+error.message+'. Comprueba ID, clave y acceso desde el navegador.';}
+}
+document.addEventListener('input',e=>{
+ if(e.target.id==='entrySearch'){
+  const q=e.target.value.toLowerCase(),list=EXTRA_SECTIONS[state.page]||[];
+  $('#entryRows').innerHTML=extraTable(['Elemento','Dato / detalle',''],list.filter(x=>(x.name+' '+x.value).toLowerCase().includes(q)).map((x,i)=>[extraEscape(x.name),extraEscape(x.value),'<button class="pill" data-entry-delete="'+i+'">Eliminar</button>']));
+ }
+});
