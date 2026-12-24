@@ -454,7 +454,7 @@ document.addEventListener('input',e=>{
 
 /* Calculadoras específicas para las páginas de referencia. */
 function extraGeneric(id){
- const common=(title,desc,fields,action,button='Calcular')=>extraCard(title,'<p>'+desc+'</p>'+fields.join('')+extraBtn(button,action)+'<div id="specialResult"></div>');
+ const common=(title,desc,fields,action,button='Calcular')=>extraCard(title,'<p>'+desc+'</p>'+fields.join('')+'<button type="button" class="action" data-special-action="'+action+'">'+button+'</button><div id="specialResult"></div>');
  const manual=(title,desc)=>extraCard(title,'<p>'+desc+'</p><div class="toolbar">'+extraField('Elemento','entryName','Nombre')+extraField('Dato / detalle','entryValue','Valor, enlace, efecto o requisito')+extraBtn('Guardar registro','entryAdd')+'<input id="entrySearch" placeholder="Buscar en los registros…"></div><div id="entryRows">'+extraTable(['Elemento','Dato / detalle',''],(EXTRA_SECTIONS[id]||[]).map((x,i)=>[extraEscape(x.name),extraEscape(x.value),'<button class="pill" data-entry-delete="'+i+'">Eliminar</button>']))+'</div><div class="page-actions">'+extraBtn('Exportar JSON','entryExport','pill')+extraBtn('Importar JSON','entryImport','pill')+'<input id="entryFile" type="file" accept="application/json,.json" hidden></div>');
  switch(id){
   case'cocina':return common('Calculadora de recetas de cocina','Coste total de ingredientes, cantidad obtenida, venta P2P y tiempo de cocción.',[extraField('Receta','spName','Nombre'),extraField('Raciones obtenidas','spUnits','0'),extraField('Coste ingredientes FLOWER','spCost','0'),extraField('Precio P2P por ración','spPrice','0'),extraField('Tiempo de cocina (min)','spTime','0'),extraField('XP obtenida','spXP','0')],'cook','Calcular receta');
