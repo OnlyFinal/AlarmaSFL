@@ -2,6 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
 const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
@@ -64,7 +65,7 @@ test("profile connection is asynchronous before using await", () => {
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css"/);
   const coreIndex = html.indexOf('<script src="core.js"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261224-fishsprites-2"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261224-fishsprites-3"></script>');
   assert.ok(coreIndex >= 0 && appIndex > coreIndex);
   assert.match(app, /const CORE = window\.AlarmSFLCore/);
   assert.match(core, /root\.AlarmSFLCore = api/);
@@ -264,7 +265,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-fishsprites-2")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-fishsprites-3")'));
 });
 
 
@@ -277,7 +278,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v7"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v8"/);
 });
 
 
@@ -402,16 +403,16 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 });
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
-  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261224-fishsprites-2"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261224-fishsprites-2"></script>');
+  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261224-fishsprites-3"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261224-fishsprites-3"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.ok(sw.includes('"./fishing.js?v=20261224-fishsprites-2"'));
-  assert.ok(sw.includes('"./app.js?v=20261224-fishsprites-2"'));
+  assert.ok(sw.includes('"./fishing.js?v=20261224-fishsprites-3"'));
+  assert.ok(sw.includes('"./app.js?v=20261224-fishsprites-3"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-fishsprites-2")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-fishsprites-3")'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
@@ -431,4 +432,42 @@ test("fishing catalogue uses only user-supplied, explicitly matched sprite URLs"
   assert.ok(fishing.includes("https://primerascripto.com/sprites/items/battle_fish.png"));
   assert.ok(app.includes("function fishingSpriteCell(fishName)"));
   assert.ok(app.includes('table(["Sprite","Pez","Temporada"'));
+});
+
+
+test("all 38 guide fish and 8 Marine Marvels have verified game sprite mappings", () => {
+  const context = { window: {} };
+  vm.runInNewContext(fishing, context);
+  const data = context.window.ALARMASFL_FISHING;
+  assert.equal(data.fish.length, 38);
+  assert.deepEqual(
+    Array.from(data.fish.filter(item => !data.sprites[item.name]).map(item => item.name)),
+    []
+  );
+  assert.equal(data.marineMarvels.length, 8);
+  assert.deepEqual(
+    Array.from(data.marineMarvels.filter(name => !data.sprites[name])),
+    []
+  );
+  assert.ok(data.additionalSprites["Battle Fish"].url);
+  assert.ok(data.additionalSprites["Battle Fish"].fallback);
+});
+
+test("ChuckFresco and PrimerasCrypto image URLs have official-game fallbacks", () => {
+  const context = { window: {} };
+  vm.runInNewContext(fishing, context);
+  const data = context.window.ALARMASFL_FISHING;
+  for (const name of ["Anchovy", "Angelfish", "Barred Knifejaw"]) {
+    assert.ok(data.sprites[name].url);
+    assert.ok(data.sprites[name].fallback);
+  }
+  assert.ok(data.sprites["Anchovy"].url.includes("chuckfresco.com"));
+  assert.ok(data.sprites["Barred Knifejaw"].url.includes("primerascripto.com"));
+});
+
+test("all fish sprite rows render with a fallback if the preferred image host fails", () => {
+  assert.ok(app.includes("function fishingSpriteCell(fishName,additional=false)"));
+  assert.ok(app.includes("this.dataset.fallback"));
+  assert.ok(app.includes('tag(spriteCount+" sprites")'));
+  assert.ok(app.includes('FISHING_DATA.marineMarvels.map(name=>\'<div class="fish-marvel-card">\''));
 });
