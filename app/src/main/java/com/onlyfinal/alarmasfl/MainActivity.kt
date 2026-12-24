@@ -139,12 +139,6 @@ class MainActivity : Activity() {
         })
         root.addView(label("HERRAMIENTAS DE MERCADO · SUNFLOWER LAND", 10f, 0xFF71806B.toInt()))
 
-        root.addView(Button(this).apply {
-            text = "🎣 ABRIR GUÍA DE PESCA"
-            setOnClickListener {
-                startActivity(android.content.Intent(this@MainActivity, FishingActivity::class.java))
-            }
-        })
         updateLabel = label("Sin datos", 11f, 0xFF71806B.toInt())
         root.addView(updateLabel)
         errorLabel = label("", 11f, 0xFFFFB4A8.toInt())
