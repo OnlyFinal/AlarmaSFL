@@ -422,3 +422,13 @@ test("fishing page retains expected-catch calculator and adds source-backed guid
   assert.ok(app.includes('if(state.page==="fishing")bindFishingGuide();'));
   assert.ok(app.includes("Marine Marvels"));
 });
+
+
+test("fishing catalogue uses only user-supplied, explicitly matched sprite URLs", () => {
+  assert.ok(fishing.includes("https://chuckfresco.com/assets/sunflower-land/fishing/imgi_11_Anchovy.png"));
+  assert.ok(fishing.includes("https://chuckfresco.com/assets/sunflower-land/fishing/imgi_96_Angelfish.png"));
+  assert.ok(fishing.includes("https://primerascripto.com/sprites/items/barred_knifejaw.png"));
+  assert.ok(fishing.includes("https://primerascripto.com/sprites/items/battle_fish.png"));
+  assert.ok(app.includes("function fishingSpriteCell(fishName)"));
+  assert.ok(app.includes('table(["Sprite","Pez","Temporada"'));
+});
