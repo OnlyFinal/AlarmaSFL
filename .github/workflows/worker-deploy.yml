@@ -32,6 +32,14 @@ jobs:
       - name: Install Wrangler
         run: npm install --no-audit --no-fund
 
+      # All current D1 migrations (0002-0005) are already applied.
+      # Do not rerun them on every deployment; this avoids unnecessary D1 writes.
+      - name: Deploy Worker
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
       - name: Wait for two priority scans and report the five crop floors
         run: |
           # Three resources are scanned per minute; two cycles cover all five reported crops.
@@ -43,13 +51,6 @@ jobs:
           market="$(curl --fail --silent --show-error --max-time 30 "$market_url")"
           echo "$market" | jq '[.items[] | select(.key == "resources-260" or .key == "resources-261" or .key == "resources-262" or .key == "resources-263" or .key == "resources-265") | {key, name, floor, floorVerified, floorUpdatedAt, floorCalculationVersion}] | sort_by(.key)'
 
-      # All current D1 migrations (0002-0005) are already applied.
-      # Do not rerun them on every deployment; this avoids unnecessary D1 writes.
-      - name: Deploy Worker
-        run: npx wrangler deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Verify Worker; tolerate the D1 free-tier daily row quota until reset
         run: |
