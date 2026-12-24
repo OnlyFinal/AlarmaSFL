@@ -488,11 +488,12 @@ function diggingPage(){
 }
 function chapterPage(){
  const farm=farmObject(),chapter=farm?.chapter||farm?.game?.chapter||{};
- return card("Capítulo y tickets","<p>El tracker debe separar tickets actuales, recompensas semanales, tareas y objetos de la tienda de Stella. Si el perfil no incluye alguno de estos campos, puedes apuntarlo sin alterar la respuesta original.</p>"+
+ return card("Capítulo y tickets","<p>El tracker separa tickets actuales, recompensas semanales, tareas y objetos de la tienda de Stella. Los rankings oficiales se consultan desde la Community API.</p>"+
  '<div class="grid grid-auto">'+field("Tickets actuales","chapterTickets","0",chapter.tickets??"")+field("Tickets semanales posibles","chapterWeekly","0",chapter.weeklyTickets??"")+field("Objetivo de tickets","chapterGoal","0")+field("Días restantes","chapterDays","0")+'</div>'+
- actionButton("Calcular faltante","chapter-calc","btn btn-primary")+'<div id="chapterResult"></div>'+
- '<h3>Recompensas pendientes</h3><p class="muted small">Los pedidos, bounties y tareas semanales del capítulo no se muestran como datos oficiales si no están en el perfil o en un endpoint documentado.</p>')+
- card("Elementos de Stella","<div class=\"toolbar\">"+field("Artículo","chapterItem","Nombre") +field("Precio en tickets","chapterItemCost","0")+'</div>'+actionButton("Guardar objetivo","chapter-item","btn btn-soft")+'<div id="chapterItems"></div>');
+ actionButton("Calcular faltante","chapter-calc","btn btn-primary")+'<div id="chapterResult"></div>')+
+ card("Ranking de tickets",'<p class="muted small">Clasificación devuelta por Community API. Si la API no publica datos o la clave está limitada, se muestra el error en vez de inventar posiciones.</p>'+
+ actionButton("Cargar ranking oficial","load-ticket-leaderboard","btn btn-soft")+'<div id="ticketLeaderboard"></div>')+
+ card("Elementos de Stella","<div class=\"toolbar\">"+field("Artículo","chapterItem","Nombre")+field("Precio en tickets","chapterItemCost","0")+'</div>'+actionButton("Guardar objetivo","chapter-item","btn btn-soft")+'<div id="chapterItems"></div>');
 }
 function productionPage(){
  const cropRows=CROPS.map(([name,group,seconds])=>{
@@ -541,8 +542,10 @@ function agingPage(){
 function factionPage(){
  const farm=farmObject(),faction=farm?.faction||farm?.factions||{};
  return card("Marks, rango y tienda de Eldric","<p>Proyecta cuánto falta para cada recompensa al ritmo de marks que consigues. Los datos de perfil se rellenan cuando existen en la respuesta; las cifras no presentes son editables.</p>"+
- '<div class="grid grid-auto">'+field("Marks actuales","marksCurrent","0",faction.marks??"")+field("Marks por día","marksDaily","0")+field("Objetivo de marks","marksTarget","0")+field("Días de proyección","marksDays","7","7")+'</div>'+actionButton("Calcular proyección","faction-calc","btn btn-primary")+'<div id="factionResult"></div>'+
- '<h3>Simulador de compra en tienda</h3><div class="toolbar">'+field("Artículo","factionItem","Nombre") +field("Precio en marks","factionItemCost","0")+'</div>'+actionButton("Guardar artículo","faction-save-item","btn btn-soft")+'<div id="factionItems"></div>');
+ '<div class="grid grid-auto">'+field("Marks actuales","marksCurrent","0",faction.marks??"")+field("Marks por día","marksDaily","0")+field("Objetivo de marks","marksTarget","0")+field("Días de proyección","marksDays","7","7")+'</div>'+actionButton("Calcular proyección","faction-calc","btn btn-primary")+'<div id="factionResult"></div>')+
+ card("Ranking oficial de facciones",'<p class="muted small">Datos globales proporcionados por Community API; el perfil local se mantiene separado.</p>'+
+ actionButton("Cargar ranking de marks","load-marks-leaderboard","btn btn-soft")+'<div id="marksLeaderboard"></div>')+
+ card("Simulador de compra en tienda","<div class=\"toolbar\">"+field("Artículo","factionItem","Nombre")+field("Precio en marks","factionItemCost","0")+'</div>'+actionButton("Guardar artículo","faction-save-item","btn btn-soft")+'<div id="factionItems"></div>');
 }
 function inventoryPage(){
  const farm=farmObject();if(!farm)return card("Inventario",emptyState("Necesitas conectar una granja","Las páginas P2P funcionan sin perfil, pero el inventario necesita el Farm ID.",pageLink("overview","Conectar granja","btn btn-primary")));
@@ -648,13 +651,14 @@ function shopsPage(){
 function statisticsPage(){
  const catalog=state.catalog||{},entries=Object.entries(catalog.resourceCategories||{});
  const groups={};entries.forEach(([name,item])=>groups[item.category]=(groups[item.category]||0)+1);
- return card("Estadísticas y catálogo","<p>Esta página distingue el catálogo oficial sincronizado de los objetos que tienen cotización actual en el mercado. El conteo de catálogo no equivale a stock en circulación.</p>"+
+ return card("Estadísticas y catálogo","<p>Esta página distingue el catálogo sincronizado de los objetos cotizados. Los conteos del catálogo no equivalen a stock en circulación.</p>"+
  '<div class="grid grid-auto">'+metric("Objetos en el informe P2P",fmt(state.marketItems.length),"Catálogo de mercado")+
- metric("Ventas verificadas",fmt(state.marketItems.filter(x=>number(x.latest??x.referencePrice)>0).length),"Último precio por unidad")+
+ metric("Ventas verificadas",fmt(state.marketItems.filter(x=>number(x.latest??x.referencePrice)>0).length),"Última venta por unidad")+
  metric("Recursos clasificados",fmt(entries.length),"Catálogo oficial sincronizado")+
- metric("NFTs / wearables",fmt(state.marketItems.filter(x=>["collectibles","wearables","buds","pets"].includes(x.collection)).length),"Elementos de mercado")+'</div>'+
+ metric("NFTs / wearables",fmt(state.marketItems.filter(x=>["collectibles","wearables","buds","pets"].includes(x.collection)).length),"Elementos del mercado")+'</div>'+
  table(["Categoría de recursos","Cantidad"],Object.entries(groups).map(([name,count])=>[esc(name),count]))+
- note("No se presenta el conteo de NFTs en circulación como el número de items del catálogo de venta. El suministro real requiere las estadísticas oficiales del juego."));
+ note("El número de listings no se presenta como suministro total de NFTs ni como inventario total del juego.")+
+ actionButton("Consultar estadísticas globales","load-stats-leaderboard","btn btn-soft")+'<div id="statsLeaderboard"></div>');
 }
 function referencesPage(id){
  const title=PAGE_META[id]?.title||"Referencia";
@@ -820,7 +824,46 @@ async function loadAuctions(){
   const data=await api("/v1/community-data?type=auctions");
   const rows=data.auctions||data.data||data.items||[];
   host.innerHTML=Array.isArray(rows)&&rows.length?table(["Subasta","Inicio","Moneda","Cantidad","Coste"],rows.map(x=>[esc(x.name||x.item||x.id),esc(timestamp(x.startAt||x.startTime)),esc(x.currency||x.payment||"—"),fmt(x.supply||x.quantity),fmt(x.cost||x.price)])):emptyState("Sin subastas","La Community API no devolvió subastas.");
- }catch(error){host.innerHTML=note("El Worker todavía no tiene proxy de subastas: "+esc(error.message));}
+ }catch(error){host.innerHTML=note("No se pudo consultar el endpoint de subastas: "+esc(error.message));}
+}
+async function loadCommunityLeaderboard(type,targetId,title){
+ const host=$("#"+targetId);if(!host)return;
+ host.innerHTML='<div class="loading">Consultando '+esc(title)+' en Community API…</div>';
+ try{
+  const payload=await api("/v1/community-data?type="+encodeURIComponent(type));
+  let rows=payload.leaderboard||payload.rankings||payload.entries||payload.players||payload.farms||payload.results||payload.items||payload.data||payload;
+  if(!Array.isArray(rows)&&rows&&typeof rows==="object"){
+   const array=Object.values(rows).find(Array.isArray);
+   if(array)rows=array;
+   else{
+    const entries=Object.entries(rows).filter(([,value])=>value&&typeof value==="object"&&!Array.isArray(value));
+    if(entries.length)rows=entries.map(([key,value])=>({id:key,...value}));
+   }
+  }
+  if(!Array.isArray(rows)||rows.length===0){
+   host.innerHTML=note("La Community API respondió, pero no se pudo identificar una lista de clasificaciones. Se conserva la respuesta para diagnóstico.")+
+    '<details class="details"><summary>Respuesta recibida</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(JSON.stringify(payload,null,2))+'</pre></details>';
+   return;
+  }
+  const keys=[...new Set(rows.slice(0,30).flatMap(row=>row&&typeof row==="object"?Object.keys(row):[]))].slice(0,9);
+  const headers=keys.map(key=>({
+    rank:"Puesto",position:"Puesto",username:"Jugador",name:"Nombre",farmId:"Farm ID",
+    marks:"Marks",tickets:"Tickets",level:"Nivel",score:"Puntuación",points:"Puntos"
+  }[key]||key));
+  const body=rows.slice(0,100).map((row,index)=>{
+   if(!row||typeof row!=="object")return [fmt(index+1),esc(row)];
+   return keys.map(key=>{
+    const value=row[key];
+    if(value&&typeof value==="object")return esc(JSON.stringify(value));
+    return esc(value??"—");
+   });
+  });
+  host.innerHTML='<div class="statline">'+tag(rows.length+" registros")+' '+tag("Fuente oficial Community API","good")+'</div>'+
+    table(headers,body,"La API no devolvió registros.")+
+    '<p class="help">Se muestran hasta 100 registros de la respuesta, sin recalcular ni alterar el orden oficial.</p>';
+ }catch(error){
+  host.innerHTML=note("No se pudo cargar el ranking: "+esc(error.message),"red");
+ }
 }
 async function showHistory(key){
  const host=$("#marketHistory");if(!host)return;
@@ -901,6 +944,9 @@ function pageActions(action){
  if(action==="refresh-market"){loadMarket();return;}
  if(action==="load-auctions"){loadAuctions();return;}
  if(action==="load-announcements"){loadAnnouncements(true);return;}
+ if(action==="load-ticket-leaderboard"){loadCommunityLeaderboard("ticketLeaderboard","ticketLeaderboard","ranking de tickets");return;}
+ if(action==="load-marks-leaderboard"){loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de facciones");return;}
+ if(action==="load-stats-leaderboard"){loadCommunityLeaderboard("statsLeaderboard","statsLeaderboard","estadísticas globales");return;}
  if(action==="save-guide"){
   const progress={level:text("guideLevel"),island:text("guideIsland"),reputation:text("guideReputation"),expansion:text("guideExpansion"),goal:text("guideGoal")};
   store("sfl_guide_progress",progress);showToast("Progreso guardado en este navegador.");return;
