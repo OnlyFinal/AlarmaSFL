@@ -117,7 +117,7 @@ const TRADEABLE_BATCH_SIZE = 3;
 const TRADEABLE_PRIORITY_BATCH_SIZE = 2;
 const WATCHLIST_MAX_ITEMS = 30;
 const WATCHLIST_ACTIVE_SECONDS = 30 * 24 * 60 * 60;
-const TRADEABLE_REQUEST_GAP_MS = 8000;
+const TRADEABLE_REQUEST_GAP_MS = 12000; // Stay above the Community API's 10-second throttle backoff.
 const YEAR_SECONDS = 365 * 24 * 60 * 60;
 const HISTORY_RANGE_SECONDS: Record<string, number> = {
   "1h": 3600,
