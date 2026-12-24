@@ -91,3 +91,12 @@ test("digging page distinguishes discovered treasure from newly inferred treasur
   assert.match(app, /data-state="safe"|dataset\.state="safe"/);
 });
 
+
+test("Sequence quotes are labeled separately from completed P2P sales", () => {
+  assert.match(app, /Cotización Sequence/);
+  assert.match(app, /Última venta P2P \/ unidad/);
+  assert.match(app, /function marketPrice\(nameOrKey\)[\s\S]*?item\.latest\?\?item\.referencePrice/);
+  assert.match(app, /function marketBuyPrice\(nameOrKey\)[\s\S]*?item\.floor/);
+});
+
+
