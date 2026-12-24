@@ -218,21 +218,6 @@ function categoryForItem(item){
  return item.collection||"Sin clasificar";
 }
 function sequencePrice(name){const matches=state.sequenceItems.filter(item=>String(item.name).toLowerCase()===String(name).toLowerCase());return matches.length===1?number(matches[0].latest??matches[0].price??matches[0].floor):null;}
-function currentFee(){
- if(state.feeRate!==null&&state.feeRate>=0&&state.feeRate<1)return state.feeRate;
- const farm=farmObject(),island=String(farm?.island?.type||"").toLowerCase();
- const base={basic:1,spring:.55,desert:.25,volcano:.15,swamp:.15,spooky:.15,crystal:.15,galaxy:.15,marble:.15}[island];
- if(base===undefined)return null;
- const expires=number(farm?.vip?.expiresAt),vip=expires!==null&&expires>Date.now();
- return vip?base*.5:base;
-}
-function priceStatus(item){return item?.latest!==null&&item?.latest!==undefined?"Venta verificada":"Sin venta verificada";}
-function categoryForItem(item){
- const catalog=state.catalog||{},name=item.name||"";
- if(catalog.resourceCategories?.[name])return "Recurso · "+catalog.resourceCategories[name].category;
- if((catalog.tradeResources||[]).some(x=>String(x).toLowerCase()===name.toLowerCase()))return "Recurso";
- return item.collection||"Sin clasificar";
-}
 async function api(path,options={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  try{
