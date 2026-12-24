@@ -2120,14 +2120,20 @@ async function init(){
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
   const refresh=$("#refreshButton");
-  if(refresh)refresh.addEventListener("click",()=>{loadMarket();if(state.farmId)connectFarm(state.farmId);});
-  window.addEventListener("online",()=>{state.isOnline=true;loadMarket();});
+  if(refresh)refresh.addEventListener("click",()=>{refreshSelectedMarket();if(state.farmId)connectFarm(state.farmId);});
+  window.addEventListener("online",()=>{state.isOnline=true;refreshSelectedMarket();});
   window.addEventListener("offline",()=>{state.isOnline=false;setStatus("Sin conexión","warn");});
+  if(!Array.isArray(state.priceWidgetItems)||!state.priceWidgetItems.length)state.priceWidgetItems=["Pepper","Blueberry"];
+  if(!["1h","6h","24h","7d"].includes(state.priceWidgetPeriod))state.priceWidgetPeriod="24h";
   render();
   setStatus("Cargando catálogo y mercado…","warn");
   await loadCatalog();
   await loadMarket();
+  if(state.marketSource==="sequence")await loadSequencePrices();
+  ensurePriceWidgetDefaults();
+  startMarketAutoRefresh();
   if(state.farmId&&state.farm)await connectFarm(state.farmId);
+  if(state.page==="alerts")renderAlarms();
  }catch(error){
   renderBootError(error);
  }
