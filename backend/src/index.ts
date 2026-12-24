@@ -756,6 +756,40 @@ async function getFarm(env: Env, farmId: string): Promise<Response> {
 }
 
 
+
+const PUBLIC_COMMUNITY_DATA_TYPES = new Set([
+  "auctions",
+  "discordAnnouncements",
+  "ticketLeaderboard",
+  "marksLeaderboard",
+  "statsLeaderboard",
+]);
+
+async function getCommunityData(env: Env, type: string): Promise<Response> {
+  const apiKey = env.SFL_COMMUNITY_API_KEY?.trim();
+  if (!apiKey) return json({ error: "Community API no configurada en el servidor" }, 503);
+
+  const upstream = new URL("https://api.sunflower-land.com/community/data");
+  upstream.searchParams.set("type", type);
+  const response = await fetch(upstream.toString(), {
+    headers: {
+      accept: "application/json",
+      "user-agent": "AlarmaSFL/1.5",
+      "x-api-key": apiKey,
+    },
+    signal: AbortSignal.timeout(15000),
+  });
+
+  if (response.status === 401) return json({ error: "Community API rechazó la clave del servidor" }, 502);
+  if (response.status === 404) return json({ error: "La Community API no reconoce el conjunto de datos: " + type }, 404);
+  if (response.status === 429) return json({ error: "La Community API alcanzó su límite. Inténtalo más tarde." }, 429);
+  if (!response.ok) return json({ error: "Community API respondió HTTP " + response.status }, 502);
+
+  const payload: unknown = await response.json();
+  const maxAge = type === "discordAnnouncements" ? 300 : 600;
+  return json(payload, 200, "public, max-age=" + maxAge + ", stale-while-revalidate=1800, stale-if-error=86400");
+}
+
 async function saveWatchlist(request: Request, env: Env): Promise<Response> {
   let payload: unknown;
   try {
@@ -860,6 +894,14 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (url.pathname === "/v1/marketplace/version") return withEdgeCache(request, 300, () => getMarketplaceVersion(env));
   if (url.pathname === "/v1/marketplace/current") return withEdgeCache(request, 300, () => getMarketplaceCurrent(env));
   if (url.pathname === "/v1/marketplace/history") return withEdgeCache(request, 900, () => getMarketplaceHistory(env, url));
+  if (url.pathname === "/v1/community-data") {
+    const type = (url.searchParams.get("type") || "").trim();
+    if (!PUBLIC_COMMUNITY_DATA_TYPES.has(type)) {
+      return json({ error: "Tipo de Community API no permitido" }, 400);
+    }
+    const ttl = type === "discordAnnouncements" ? 300 : 600;
+    return withEdgeCache(request, ttl, () => getCommunityData(env, type));
+  }
   const farmMatch = url.pathname.match(/^\/v1\/farm\/([0-9]{1,24})$/);
   if (farmMatch) return withEdgeCache(request, 21600, () => getFarm(env, farmMatch[1]));
   return json({ error: "Not found" }, 404);
