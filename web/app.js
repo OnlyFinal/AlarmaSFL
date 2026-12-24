@@ -345,18 +345,10 @@ function inventoryAmount(value){
 }
 function guidePage(){
  const farm=farmObject(),progress=parseStored("sfl_guide_progress",{});
- const checklists=parseStored("sfl_guide_tasks",[
-  {name:"Revisar los pedidos y entregas de hoy",done:false},
-  {name:"Recoger las cosechas que estén listas",done:false},
-  {name:"Comprobar animales y alimentación",done:false},
-  {name:"Revisar nodos y herramientas disponibles",done:false},
-  {name:"Revisar capítulo, facción y subastas",done:false}
- ]);
- return card("Etapa y objetivos de la granja",'<p>Los campos detectados en el perfil se muestran como datos de granja. Los objetivos y prioridades se pueden guardar sin alterar el perfil del juego.</p>'+
+ return card("Etapa y objetivos de la granja","<p>Los datos detectados en el perfil se muestran como datos de granja. Los objetivos y prioridades se guardan localmente.</p>"+
  '<div class="grid grid-auto">'+field("Nivel Bumpkin","guideLevel","Nivel",farm?.bumpkin?.experience?.level??farm?.bumpkin?.level??progress.level??"")+field("Isla","guideIsland","Isla",farm?.island?.type??progress.island??"")+field("Reputación","guideReputation","Rango",progress.reputation??"")+field("Próxima expansión","guideExpansion","Destino",progress.expansion??"")+field("Objetivo personal","guideGoal","Qué quieres conseguir",progress.goal??"")+'</div>'+
  actionButton("Guardar progreso","save-guide","btn btn-primary"))+
- card("Lista diaria",checklists.map((task,index)=>'<label class="check-row"><input type="checkbox" data-guide-task="'+index+'" '+(task.done?"checked":"")+'> <span>'+esc(task.name)+'</span></label>').join("")+
- '<p class="help">La checklist es local a este navegador. Los requisitos oficiales de cada expansión se incorporarán desde tablas verificadas, no se estimarán.</p>');
+ card("Checklist diaria",'<div id="guideChecklist"></div><p class="help">La lista es local a este navegador. Los requisitos de expansión no se estiman.</p>');
 }
 function collectPlaced(farm){
  const sourceKeys=["crops","trees","stones","iron","gold","crimstones","sunstones","oilReserves","fruitPatches","flowers","buildings","henHouse","barn","pigpen","beehives","greenhouse","fishingPonds"];
@@ -499,13 +491,14 @@ function recipePage(kind){
 function resourceNodesPage(){
  const rows=RESOURCE_MATERIALS.map(item=>{
   const cycles=CORE.cyclesPerDay(item.seconds),qty=item.yield!==null&&item.nodes!==null?cycles*item.yield*item.nodes:null;
-  const recipeCost=item.recipe.reduce((sum,[name,count])=>{const p=marketPrice(name);return p===null?null:(sum===null?count*p:sum+count*p);},item.recipe.length?0:0);
+  const prices=item.recipe.map(([name])=>marketPrice(name));
+  const recipeCost=item.recipe.length===0?0:prices.every(price=>price!==null)?item.recipe.reduce((sum,[name,count])=>sum+count*marketPrice(name),0):null;
   const p=marketPrice(item.name),gross=qty!==null&&p!==null?qty*p:null;
   return [item.name,item.seconds?fmt(item.seconds/3600)+" h":"Pendiente",fmt(cycles),qty===null?"Pendiente":fmt(qty),flower(p),flower(gross),flower(recipeCost),item.recipe.length?item.recipe.map(x=>x[1]+" "+x[0]).join(" + "):"Sin receta",item.tool+" · "+item.coins+" Coins",item.stock+" · +"+item.restock+"/día"];
  });
- return card("Nodos, herramientas y costes","<p>La receta completa se valora con precios P2P de los ingredientes. El valor bruto de los recursos se calcula por 24 horas. La ganancia neta queda pendiente hasta conocer usos/durabilidad de cada herramienta: no se resta el coste de fabricar una herramienta por cada material obtenido.</p>"+
+ return card("Nodos, herramientas y costes","<p>El coste de receta solo aparece cuando hay precios P2P para todos los ingredientes. El valor bruto se calcula por 24 h. La ganancia neta queda pendiente hasta confirmar usos/durabilidad de cada herramienta: no se resta una receta de herramienta por cada unidad minada.</p>"+
  table(["Recurso","Tiempo","Ciclos/24h","Unidades/24h","P2P/unidad","Valor bruto/24h","Coste receta herramienta","Receta","Herramienta","Stock / reposición"],rows)+
- note("El stock indicado es de herramientas de tienda, no de unidades de material. La posibilidad de obtener una ganancia por stock requiere confirmar cuántos nodos/usos permite cada herramienta.")+
+ note("El stock indicado es stock de herramientas de tienda, no unidades de material. Para rentabilidad por stock hacen falta los usos reales de cada herramienta.")+
  actionButton("Auditar toda la tabla","audit-nodes","btn btn-primary"));
 }
 function agingPage(){
@@ -521,18 +514,16 @@ function factionPage(){
  '<h3>Simulador de compra en tienda</h3><div class="toolbar">'+field("Artículo","factionItem","Nombre") +field("Precio en marks","factionItemCost","0")+'</div>'+actionButton("Guardar artículo","faction-save-item","btn btn-soft")+'<div id="factionItems"></div>');
 }
 function inventoryPage(){
- const farm=farmObject();if(!farm)return card("Inventario",emptyState("Necesitas conectar una granja","La referencia P2P puede consultarse sin perfil, pero el inventario requiere tu Farm ID.",pageLink("overview","Conectar granja","btn btn-primary")));
- const inv=farmInventory(),rows=Object.entries(inv).map(([name,value])=>{
-  const qty=inventoryAmount(value),item=getMarketItem(name),p=marketPrice(name),floor=marketFloor(name);
+ const farm=farmObject();if(!farm)return card("Inventario",emptyState("Necesitas conectar una granja","Las páginas P2P funcionan sin perfil, pero el inventario necesita el Farm ID.",pageLink("overview","Conectar granja","btn btn-primary")));
+ const inv=farmInventory(),fee=currentFee(),rows=Object.entries(inv).map(([name,value])=>{
+  const qty=inventoryAmount(value),p=marketPrice(name),gross=p!==null?qty*p:null,net=CORE.inventoryValue(qty,p,fee);
   const replacement=number(state.references["replacement:"+name]);
-  const net=CORE.inventoryValue(qty,p,currentFee());
-  const decision=net===null?"Sin precio":replacement!==null?(net/Math.max(replacement*qty,0.0000001)>1?"Comparar venta":"Conservar / usar"):"Definir coste propio";
-  return [esc(name),fmt(qty),flower(p),fmt(floor),flower(net),replacement===null?"—":flower(replacement),decision];
+  const decision=gross===null?"Sin precio":replacement!==null?(net!==null&&net>replacement*qty?"Comparar venta":"Conservar / usar"):"Definir coste propio";
+  return [esc(name),fmt(qty),flower(p),fmt(marketFloor(name)),flower(gross),flower(net),replacement===null?"—":flower(replacement),decision];
  });
- return card("Valor y decisión de inventario","<p>El precio de referencia usa la última venta completada por unidad. Floor y mejor oferta del libro de órdenes se muestran aparte. Puedes guardar una captura para detectar qué cambió entre visitas.</p>"+
- '<div class="page-actions">'+actionButton("Guardar captura actual","inventory-snapshot","btn btn-primary")+actionButton("Comparar con captura anterior","inventory-compare","btn btn-soft")+'</div>'+
- '<div id="inventoryCompare"></div>'+
- table(["Objeto","Cantidad","Última venta P2P","Floor listado","Valor neto P2P","Coste propio/unidad","Orientación"],rows));
+ return card("Valor y decisión de inventario","<p>Valor bruto = cantidad × última venta P2P. Valor neto descuenta comisión solo cuando se conoce la isla/VIP o se indica una comisión manual. Floor y mejor oferta no sustituyen la última venta.</p>"+
+ '<div class="page-actions">'+actionButton("Guardar captura actual","inventory-snapshot","btn btn-primary")+actionButton("Comparar con captura anterior","inventory-compare","btn btn-soft")+'</div><div id="inventoryCompare"></div>'+
+ table(["Objeto","Cantidad","Última venta P2P","Floor","Valor bruto","Valor neto después de comisión","Coste propio/unidad","Orientación"],rows));
 }
 function simulatorPage(){
  return card("Simulador de mejoras, NFTs y wearables","<p>Activa una mejora por efecto y compara el rendimiento antes y después. No se suman porcentajes de categorías diferentes automáticamente: introduce el multiplicador final validado por cada cálculo.</p>"+
@@ -708,7 +699,7 @@ function bindPage(){
  if(state.page==="guide")renderChecklist();
  if(state.page==="factions")renderFactionItems();
  if(state.page==="chapter")renderChapterItems();
- if(state.page==="my-animals"||state.page==="animals")$("#animalMode").value=state.animalMode;
+ if(state.page==="animals"&&$("#animalMode")){$("#animalMode").value=state.animalMode;$("#animalMode").onchange=()=>{state.animalMode=$("#animalMode").value;localStorage.setItem("sfl_animal_mode",state.animalMode);render();};}
  if(state.page==="events"||state.page==="news")loadAnnouncements(false);
 }
 function bindProduction(){
@@ -754,9 +745,16 @@ function renderCollectibles(){
  $("#collectibleRows").innerHTML=table(["Objeto","Colección","Última venta","Floor","Mejor oferta","Estado"],items.map(x=>[esc(x.name),esc(x.collection),flower(x.latest),flower(x.floor),flower(x.bestOffer),esc(priceStatus(x))]));
 }
 function renderChecklist(){
- const tasks=parseStored("sfl_guide_tasks",[]);
- if(!tasks.length)return;
- $("#guideChecklist")?.replaceChildren();
+ const host=$("#guideChecklist");if(!host)return;
+ const defaults=[
+  {name:"Revisar los pedidos y entregas de hoy",done:false},
+  {name:"Recoger las cosechas que estén listas",done:false},
+  {name:"Comprobar animales y alimentación",done:false},
+  {name:"Revisar nodos y herramientas disponibles",done:false},
+  {name:"Revisar capítulo, facción y subastas",done:false}
+ ];
+ const tasks=parseStored("sfl_guide_tasks",defaults);
+ host.innerHTML=tasks.map((task,index)=>'<label class="check-row"><input type="checkbox" data-guide-task="'+index+'" '+(task.done?"checked":"")+'> <span>'+esc(task.name)+'</span></label>').join("");
 }
 function renderInventoryCompare(){
  const host=$("#inventoryCompare");if(!host)return;
@@ -940,14 +938,14 @@ function pageActions(action){
   const result=amount!==null&&rate!==null?(action==="coin-convert"?amount*rate:amount*rate/1000):null;
   $("#coinResult").textContent=action==="coin-convert"?fmt(result)+" Coins":flower(result);
  }
- if(action==="cooking-calc"||action==="crafting-calc"){
+ if(action==="recipe-calc"||action==="cooking-calc"||action==="crafting-calc"){
   const name=text("recipeName"),units=value("recipeOutput"),time=value("recipeTime"),xp=value("recipeXP"),lines=safeIngredientLines(text("recipeIngredients")),cost=calcIngredientCost(lines),explicit=value("recipeSalePrice"),salePrice=explicit??marketPrice(name),gross=units!==null&&salePrice!==null?units*salePrice:null,profit=gross!==null&&cost.total!==null?gross-cost.total:null;
   const host=$("#recipeResult");
   host.innerHTML='<div class="grid grid-auto">'+metric("Coste ingredientes",flower(cost.total),cost.missing.length?"Faltan: "+cost.missing.join(", "):"P2P verificado")+
     metric("Venta bruta",flower(gross),"Unidades × precio P2P")+
     metric("Diferencia",flower(profit),"No incluye energía u otros costes no introducidos")+
     metric("XP por hora",time>0&&xp!==null?fmt(xp/(time/60)):"Pendiente","XP indicada / duración")+'</div>';
-  addAudit(action==="cooking-calc"?"Cocina":"Crafteo",name,["Salida "+units,"Tiempo "+time+" minutos","XP "+xp,...lines.map(x=>x.name+" × "+x.quantity)],["Coste ingredientes = suma(cantidad × última venta P2P por unidad)","Venta bruta = cantidad salida × precio P2P del producto","Diferencia = venta bruta − coste ingredientes","XP/h = XP / horas"],"Coste "+flower(cost.total)+" · venta "+flower(gross)+" · diferencia "+flower(profit),[...cost.missing.map(x=>"Falta precio P2P de "+x),...(salePrice===null?["Falta precio P2P de salida."]:[])]);
+  addAudit(state.page==="cooking"?"Cocina":"Crafteo",name,["Salida "+units,"Tiempo "+time+" minutos","XP "+xp,...lines.map(x=>x.name+" × "+x.quantity)],["Coste ingredientes = suma(cantidad × última venta P2P por unidad)","Venta bruta = cantidad salida × precio P2P del producto","Diferencia = venta bruta − coste ingredientes","XP/h = XP / horas"],"Coste "+flower(cost.total)+" · venta "+flower(gross)+" · diferencia "+flower(profit),[...cost.missing.map(x=>"Falta precio P2P de "+x),...(salePrice===null?["Falta precio P2P de salida."]:[])]);
  }
  if(action==="expansion-calc"||action==="building-calc"){
   const isExpansion=action==="expansion-calc",lines=safeIngredientLines(text(isExpansion?"expansionMaterials":"buildingMaterials"));
@@ -961,10 +959,10 @@ function pageActions(action){
   addAudit(isExpansion?"Expansiones":"Edificios",text(isExpansion?"expansionName":"buildingName"),result.map(x=>x.name+": req "+x.required+"; tengo "+x.owned+"; falta "+x.missing+"; P2P "+x.price),["Faltante = máximo(0, requerido − inventario)","Coste = faltante × última venta P2P"],"Coste total de compra "+flower(total),result.filter(x=>x.cost===null).map(x=>"Falta precio P2P o cantidad para "+x.name));
  }
  if(action==="flower-calc"){
-  const report=CORE.crop24h({growthSeconds:value("flowerTime"),unitsPerHarvest:1,seedCostPerCycle:value("flowerSeedCost"),pricePerUnit:value("flowerPrice")});
+  const report=CORE.crop24h({growthSeconds:value("flowerTime"),unitsPerHarvest:value("flowerUnits"),seedCostPerCycle:value("flowerSeedCost"),pricePerUnit:value("flowerPrice"),feeRate:currentFee()});
   const out=report.profit===null?"Beneficio pendiente: falta un dato confirmado.":"Beneficio 24h "+flower(report.profit);
   $("#flowerResult").innerHTML=note("Ciclos completos: "+fmt(report.cycles)+" · Producción modelada: "+fmt(report.produced)+" · "+out,report.status==="complete"?"green":"");
-  addAudit("Flores",text("flowerSeed"),[value("flowerTime"),value("flowerSeedCost"),value("flowerPrice")],["Ciclos = floor(86400 / tiempo)","Para este cálculo se supone 1 unidad por ciclo; cambia ese supuesto solo cuando la semilla confirme otro rendimiento.","Venta neta menos coste por ciclo"],out,["Se ha usado 1 unidad por cosecha como hipótesis de cálculo introducida en este formulario, no como dato oficial."]);
+  addAudit("Flores",text("flowerSeed"),[value("flowerTime"),value("flowerUnits"),value("flowerSeedCost"),value("flowerPrice"),currentFee()],["Ciclos = floor(86400 / tiempo)","Producción = ciclos × unidades reales por cosecha","Venta neta = producción × P2P × (1 − comisión)","Beneficio = venta neta − ciclos × coste de semilla"],out,[...(currentFee()===null?["Falta comisión de venta conocida."]:[])]);
  }
  if(action==="fishing-calc"){
   const cost=value("fishBaitCost"),chum=value("fishChumCost")||0,attempts=value("fishAttempts"),chance=value("fishChance"),price=value("fishPrice");
@@ -1040,7 +1038,7 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("change",event=>{
  if(event.target.id==="animalMode"){state.animalMode=event.target.value;localStorage.setItem("sfl_animal_mode",state.animalMode);render();}
- if(event.target.dataset.guideTask!==undefined){const index=Number(event.target.dataset.guideTask),tasks=parseStored("sfl_guide_tasks",[]);if(tasks[index])tasks[index].done=event.target.checked;store("sfl_guide_tasks",tasks);}
+ if(event.target.dataset.guideTask!==undefined){const defaults=[{name:"Revisar los pedidos y entregas de hoy",done:false},{name:"Recoger las cosechas que estén listas",done:false},{name:"Comprobar animales y alimentación",done:false},{name:"Revisar nodos y herramientas disponibles",done:false},{name:"Revisar capítulo, facción y subastas",done:false}];const index=Number(event.target.dataset.guideTask),tasks=parseStored("sfl_guide_tasks",defaults);if(tasks[index])tasks[index].done=event.target.checked;store("sfl_guide_tasks",tasks);}
  if(event.target.id==="referenceFile"&&event.target.files?.[0]){
   const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!Array.isArray(data))throw new Error("El archivo debe ser una lista JSON.");state.references[state.page]=data;saveLocal();renderReferenceIfCurrent();showToast("Datos importados.");}catch(error){showToast("JSON inválido: "+error.message);}};reader.readAsText(event.target.files[0]);
  }
