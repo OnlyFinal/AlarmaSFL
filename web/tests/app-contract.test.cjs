@@ -172,3 +172,19 @@ test("local storage failures cannot abort initial application setup", () => {
   assert.match(app, /const writeLocal = \(key,value\) => \{[\s\S]*?catch\(error\)/);
   assert.match(app, /const removeLocal = key => \{[\s\S]*?catch\(error\)/);
 });
+
+
+test("timestamps accept Unix seconds, milliseconds and ISO date strings", () => {
+  assert.match(app, /const numeric=number\(value\),date=numeric!==null\?new Date\(numeric\*\(Math\.abs\(numeric\)<1e12\?1000:1\)\):new Date\(value\)/);
+});
+
+test("expected fishing revenue subtracts the fish item's individual marketplace fee", () => {
+  assert.match(app, /field\("Pez obtenido","fishCatch"/);
+  assert.match(app, /fee=fish\?currentFee\(fish\):null/);
+  assert.match(app, /saleNet=gross!==null&&fee!==null\?gross\*\(1-fee\):null/);
+  assert.match(app, /Identifica el pez para aplicar su comisión correcta/);
+});
+
+test("catalog arrival refreshes the statistics page", () => {
+  assert.match(app, /state\.catalog=await response\.json\(\);\s*renderIfCurrent\(\["statistics"\]\)/);
+});
