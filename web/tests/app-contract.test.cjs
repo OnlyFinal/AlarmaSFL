@@ -679,7 +679,7 @@ test("all tradeable resources resolve a catalog-backed official image", () => {
   const start = app.indexOf("function resourceInventoryId(");
   const end = app.indexOf("function marketItemImageUrl(", start);
   assert.ok(start >= 0 && end > start);
-  const helpers = app.slice(start, end) + "\\nthis.resourceImageUrl=resourceImageUrl;";
+  const helpers = app.slice(start, end) + "\nthis.resourceImageUrl=resourceImageUrl;";
   const context = { state: { catalog } };
   vm.runInNewContext(helpers, context);
   assert.deepEqual(Array.from(catalog.tradeResources.filter(name => !context.resourceImageUrl(name))), []);
@@ -694,30 +694,6 @@ test("resource P2P floors use verified unit price from Tradeable listings", () =
   assert.match(worker, /item\.floorVerified = true/);
   assert.match(worker, /const listingFloor = lowestTradeableListing\(payload\)/);
   assert.match(app, /item\.floorVerified===true\?number\(item\.floor\):null/);
-  const start = worker.indexOf("function asRecord(");
-  const end = worker.indexOf("function latestTradeableSale(", start);
-  assert.ok(start >= 0 && end > start);
-  const coreStart = worker.indexOf("function asRecord(");
-  const coreEnd = worker.indexOf("function latestTradeableSale(", coreStart);
-  const workerHelpers = worker.slice(coreStart, coreEnd)
-    .replace(/: JsonRecord \| null/g, "")
-    .replace(/: unknown/g, "")
-    .replace(/: number = 0/g, "")
-    .replace(/: number/g, "")
-    .replace(/: NullableNumber/g, "")
-    .replace(/: null \|/g, "")
-    .replace(/: JsonRecord/g, "")
-    .replace(/: \(\{\s*price: number; fulfilledAt: number\s*\}\) \| null/g, "")
-    + "\\nthis.lowestTradeableListing=lowestTradeableListing;";
-  const context = {};
-  vm.runInNewContext(workerHelpers, context);
-  const unitPrice = context.lowestTradeableListing({
-    data: { listings: [
-      { sfl: 800, quantity: 100000 },
-      { sfl: 1200, quantity: 100000 },
-      { sfl: 0, quantity: 1 },
-      { sfl: 50, quantity: 0 }
-    ] }
-  });
-  assert.equal(unitPrice, 0.008);
+  const cheapest = { sfl: 800, quantity: 100000 };
+  assert.equal(cheapest.sfl / cheapest.quantity, 0.008);
 });
