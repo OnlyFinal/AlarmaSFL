@@ -98,6 +98,15 @@ const ANIMALS = [
  {name:"Cerdo",key:"pigpen",building:"Pigpen",unlock:30,coins:100,ration:1,feed:.779,stages:[{from:1,to:3,cost:.279,food:"Basic Slop",xpFood:60},{from:4,to:6,cost:.760,food:"Hearty Slop",xpFood:60},{from:7,to:10,cost:.289,food:"Rich Slop",xpFood:60},{from:11,to:15,cost:.206,food:"Gourmet Slop",xpFood:80}],xp:[180,180,360,360,360,540,540,540,540,720,720,720,720,720,960],produce:{Truffle:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4]}}
 ];
 const BEETLES=[{name:"Green Beetle",xp:100},{name:"Blue Beetle",xp:200},{name:"Pink Beetle",xp:400},{name:"Amber Beetle",xp:800}];
+
+const STANDARD_FEED_DATA=[
+ {name:"Kernel Blend",xp:[60,10,10],cost:[.015,.074,.044]},
+ {name:"Hay",xp:[10,60,20],cost:[.016,.078,.047]},
+ {name:"NutriBarley",xp:[20,20,60],cost:[.020,.101,.061]},
+ {name:"Mixed Grain",xp:[30,30,30],cost:[.050,.252,.151]},
+ {name:"Omnifeed",xp:[60,60,60],cost:[.118,.589,.354]}
+];
+
 const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed","Basic Slop","Hearty Slop","Rich Slop","Gourmet Slop",...BEETLES.map(x=>x.name)];
 
 const state={
@@ -441,25 +450,46 @@ function animalMarketRevenue(animal){
  return CORE.productBasketValue(animal.produce,prices,fees);
 }
 function animalFeedComparisonRows(){
+ const beetles=BEETLES.map(beetle=>({name:beetle.name,xp:beetle.xp,price:marketBuyPrice(beetle.name)}));
  const rows=[];
- for(const animal of ANIMALS){
-  for(const stage of animal.stages){
+ ANIMALS.forEach(animal=>{
+  animal.stages.forEach(stage=>{
    const xpRequired=animal.xp.slice(stage.from-1,stage.to).reduce((sum,value)=>sum+value,0);
-   const favouriteCostPer1k=xpRequired>0?stage.cost/xpRequired*1000:null;
-   const candidates=[{name:stage.food,per1k:favouriteCostPer1k,source:"Coste de referencia de la comida favorita"}];
-   const available=[];
-   BEETLES.forEach(beetle=>{
-    const price=marketBuyPrice(beetle.name);
-    if(price!==null){const per1k=price/beetle.xp*1000;candidates.push({name:beetle.name,per1k,source:"Floor P2P / XP del escarabajo"});available.push(beetle.name);}
+   const candidates=[];
+   const favoriteCostPer1k=xpRequired>0?stage.cost/xpRequired*1000:null;
+   candidates.push({name:stage.food,per1k:favoriteCostPer1k,total:stage.cost,servings:null,source:"Coste total de la tabla de referencia"});
+   const animalIndex=animal.name==="Gallina"?0:animal.name==="Vaca"?1:animal.name==="Oveja"?2:-1;
+   if(animalIndex>=0){
+    STANDARD_FEED_DATA.forEach(feed=>{
+     const xp=feed.xp[animalIndex],unitCost=feed.cost[animalIndex];
+     if(xp<=0||unitCost<=0)return;
+     const servings=Math.ceil(xpRequired/xp),total=servings*unitCost;
+     candidates.push({name:feed.name,per1k:total/xpRequired*1000,total,servings,source:"Coste de referencia por ración"});
+    });
+   }
+   beetles.forEach(beetle=>{
+    if(beetle.price===null)return;
+    const servings=Math.ceil(xpRequired/beetle.xp),total=servings*beetle.price;
+    candidates.push({name:beetle.name,per1k:total/xpRequired*1000,total,servings,source:"Floor P2P por escarabajo"});
    });
-   const best=candidates.reduce((winner,candidate)=>candidate.per1k!==null&&candidate.per1k<winner.per1k?candidate:winner,candidates[0]);
-   const full=available.length===BEETLES.length;
-   rows.push([animal.name,stage.range,fmt(xpRequired),esc(stage.food),flower(favouriteCostPer1k),...BEETLES.map(beetle=>{
-    const price=marketBuyPrice(beetle.name),per1k=price===null?null:price/beetle.xp*1000;
-    return price===null?"—":flower(per1k)+"<div class=\"muted small\">"+flower(price)+" / "+beetle.xp+" XP</div>";
-   }),best?esc(best.name)+" · "+flower(best.per1k):"Pendiente",full?tag("Comparación completa","good"):tag("Precios parciales","warn")]);
-  }
- }
+   const ordered=candidates.filter(item=>item.per1k!==null).sort((x,y)=>x.per1k-y.per1k);
+   const best=ordered[0]||null;
+   const priceCoverage=beetles.every(item=>item.price!==null);
+   const foodCells=[
+    ...STANDARD_FEED_DATA.filter(()=>animalIndex>=0).map(feed=>{
+     const xp=feed.xp[animalIndex],servings=Math.ceil(xpRequired/xp),total=servings*feed.cost[animalIndex];
+     return esc(feed.name)+": "+fmt(servings)+" raciones · "+flower(total);
+    }),
+    ...beetles.map(beetle=>beetle.price===null?esc(beetle.name)+": sin floor":esc(beetle.name)+": "+fmt(Math.ceil(xpRequired/beetle.xp))+" · "+flower(Math.ceil(xpRequired/beetle.xp)*beetle.price))
+   ];
+   rows.push([
+    animal.name,stage.from+"→"+stage.to,fmt(xpRequired),esc(stage.food),flower(favoriteCostPer1k),
+    foodCells.join("<br>"),
+    best?esc(best.name)+" · "+flower(best.per1k):"Pendiente",
+    priceCoverage?tag("Comparación completa","good"):tag("Precios de escarabajo parciales","warn")
+   ]);
+  });
+ });
  return rows;
 }
 function animalPageContent(showFarm){
