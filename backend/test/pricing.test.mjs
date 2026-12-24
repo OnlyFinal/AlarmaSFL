@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import testCase from "node:test";
-import { isFreshVerifiedResourceFloor, lowestTradeableListing } from "../src/pricing.ts";
+import { isFreshVerifiedResourceFloor, lowestTradeableListing, tradeableResourceFloor } from "../src/pricing.ts";
 
 testCase("selects the lowest unit price, not the lowest listing total", () => {
   const payload = {
@@ -59,4 +59,32 @@ testCase("keeps a fresh verified empty order book distinct from an unverified fl
   assert.equal(isFreshVerifiedResourceFloor({ ...verifiedEmpty, floor: undefined }, 10_030, 2_700), false);
   assert.equal(isFreshVerifiedResourceFloor({ ...verifiedEmpty, floor: 2 }, 10_030, 2_700, true), false);
   assert.equal(isFreshVerifiedResourceFloor({ ...verifiedEmpty, floorUpdatedAt: 1 }, 10_030, 2_700), false);
+});
+
+testCase("uses the official Tradeable floor instead of reconstructing it from lot totals", () => {
+  const payload = {
+    data: {
+      floor: 0.011,
+      listings: [
+        { sfl: 0.1119, quantity: 10 },
+        { sfl: 0.22, quantity: 20 },
+      ],
+    },
+  };
+
+  assert.equal(tradeableResourceFloor(payload), 0.011);
+  assert.equal(tradeableResourceFloor({ data: { floor: 0, listings: [] } }), null);
+});
+
+testCase("falls back to per-unit listings only when the official floor field is absent", () => {
+  const payload = {
+    data: {
+      listings: [
+        { sfl: 8, quantity: 100 },
+        { sfl: 12, quantity: 1000 },
+      ],
+    },
+  };
+  assert.equal(tradeableResourceFloor(payload), 0.012);
+  assert.throws(() => tradeableResourceFloor({ data: { message: "unexpected response" } }), /no devolvió floor ni listings/i);
 });
