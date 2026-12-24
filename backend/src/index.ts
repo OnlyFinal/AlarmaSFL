@@ -1,4 +1,5 @@
 import { ITEM_NAMES } from "./itemNames";
+import { lowestTradeableListing } from "./pricing";
 // Current resource references are unit-price floors; legacy aggregate snapshots are normalized on read.
 
 export interface Env {
@@ -369,29 +370,7 @@ function normalizeReport(payload: unknown, capturedAt: number) {
 
 type TradeableSale = { price: number; fulfilledAt: number };
 
-function lowestTradeableListing(payload: unknown): NullableNumber {
-  const envelope = asRecord(payload);
-  const data = asRecord(getCaseInsensitive(envelope, "data")) || envelope;
-  const listings = getCaseInsensitive(data, "listings");
-  if (!Array.isArray(listings)) return null;
 
-  let cheapestSfl: number | null = null;
-  let cheapestUnitPrice: number | null = null;
-  for (const rawListing of listings) {
-    const listing = asRecord(rawListing);
-    if (!listing) continue;
-    const sfl = numberValue(getCaseInsensitive(listing, "sfl"));
-    const quantity = numberValue(getCaseInsensitive(listing, "quantity"));
-    if (sfl === null || sfl <= 0 || quantity === null || quantity <= 0) continue;
-    if (cheapestSfl === null || sfl < cheapestSfl) {
-      cheapestSfl = sfl;
-      cheapestUnitPrice = sfl / quantity;
-    }
-  }
-  return cheapestUnitPrice !== null && Number.isFinite(cheapestUnitPrice) && cheapestUnitPrice > 0
-    ? cheapestUnitPrice
-    : null;
-}
 
 function latestTradeableSale(payload: unknown): TradeableSale | null {
   const envelope = asRecord(payload);
