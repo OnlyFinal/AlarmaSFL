@@ -712,7 +712,7 @@ function renderAudit(){
   (item.warnings.length?'<h3>Advertencias</h3><ul>'+item.warnings.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul>':"")+
   '</details>').join("")||emptyState("Todavía no hay auditorías","Cuando calcules producción, inventario o una receta, el detalle aparecerá aquí.");
 }
-function renderFarmDetails(){const host=$("#farmDetails");if(!host)return;const inv=farmInventory();host.innerHTML=table(["Objeto","Cantidad","P2P por unidad"],Object.entries(inv).map(([name,value])=>[esc(name),fmt(inventoryAmount(value)),flower(marketPrice(name))]));}
+
 function renderAlarms(){
  const host=$("#alarmRows");if(!host)return;
  host.innerHTML=state.alarms.map((alarm,index)=>{
@@ -726,7 +726,7 @@ function renderAlarms(){
 function bindPage(){
  if(state.page==="production")bindProduction();
  if(state.page==="market")bindMarket();
- if(state.page==="collectibles")bindCollectibles();
+ if(state.page==="collectibles"){bindCollectibles();renderCollectibles();}
  if(state.page==="audit")renderAudit();
  if(state.page==="alerts")renderAlarms();
  if(state.page==="inventory")renderInventoryCompare();
@@ -740,6 +740,7 @@ function bindPage(){
   $("#animalMode").onchange=()=>{state.animalMode=$("#animalMode").value;localStorage.setItem("sfl_animal_mode",state.animalMode);render();};
  }
  if(state.page==="events"||state.page==="news")loadAnnouncements(false);
+ if(state.page==="auctions")loadAuctions();
 }
 function bindProduction(){
  const draw=()=>{
@@ -1203,22 +1204,8 @@ function renderPageLoaded(){
  if(state.page==="my-animals"||state.page==="animals")renderAnimals();
  if(state.page==="market")renderMarketFiltered();
 }
-function setupPageSpecial(){
- if(state.page==="resource-nodes")renderMaterials();
- if(state.page==="alerts")renderAlarms();
- if(state.page==="audit")renderAudit();
- if(state.page==="simulator")renderBoostNotes();
- if(state.page==="factions")renderFactionItems();
- if(state.page==="chapter")renderChapterItems();
- if(state.page==="market"){bindMarket();renderMarketFiltered();}
- if(state.page==="production")bindProduction();
- if(state.page==="collectibles"){bindCollectibles();renderCollectibles();}
- if(state.page==="inventory")renderInventoryCompare();
- if(state.page==="my-animals"||state.page==="animals")renderAnimals();
- if(state.page==="auctions")$("#auctionRows").innerHTML="";
-}
 function renderFarmDetails(){const host=$("#farmDetails");if(host)host.innerHTML=table(["Objeto","Cantidad","Última venta P2P","Floor"],Object.entries(farmInventory()).map(([name,v])=>[esc(name),fmt(inventoryAmount(v)),flower(marketPrice(name)),flower(marketFloor(name))]));}
-function bindPage(){setupPageSpecial();}
+
 function init(){
  navRender();$("#navSearch").addEventListener("input",navFilter);
  $("#refreshButton").addEventListener("click",()=>{loadMarket();if(state.farmId)connectFarm(state.farmId);});
