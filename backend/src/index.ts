@@ -1,5 +1,5 @@
 import { ITEM_NAMES } from "./itemNames";
-import { isFreshVerifiedResourceFloor, lowestTradeableListing } from "./pricing";
+import { isFreshVerifiedResourceFloor, tradeableResourceFloor } from "./pricing";
 // Current resource references are unit-price floors; legacy aggregate snapshots are normalized on read.
 
 export interface Env {
@@ -501,17 +501,8 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
         break;
       }
       if (response.status === 400 || response.status === 404) {
-        if (item.collection === "resources") {
-          item.floor = null;
-          item.floorVerified = true;
-          item.floorUpdatedAt = now;
-          item.floorCalculationVersion = RESOURCE_FLOOR_CALCULATION_VERSION;
-          changed = true;
-        }
-        if (priorityBatchKeys.has(item.key)) lastPriorityItemKey = item.key;
-        else lastItemKey = item.key;
-        processed += 1;
-        continue;
+        lastError = "Tradeable API respondió HTTP " + response.status + " para " + item.key + "; no se marca como precio verificado";
+        break;
       }
       if (!response.ok) {
         lastError = "Tradeable API respondió HTTP " + response.status;
@@ -520,7 +511,7 @@ async function scanTradeableBatch(env: Env, initialDelayMs = 0): Promise<void> {
 
       const payload: unknown = await response.json();
       if (item.collection === "resources") {
-        const listingFloorRaw = lowestTradeableListing(payload);
+        const listingFloorRaw = tradeableResourceFloor(payload);
         const listingFloor = item.name.toLowerCase() === "pepper" && listingFloorRaw !== null && listingFloorRaw > 1
           ? null
           : listingFloorRaw;
