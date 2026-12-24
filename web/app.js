@@ -173,19 +173,14 @@ function hasActiveTradingShrine(farm,now=Date.now()){
  const locations=[
   farm.collectibles,
   farm.home?.collectibles,
-  farm.interiors?.ground?.collectibles,
-  farm.interiors?.level_one?.collectibles,
-  farm.interiors?.level_two?.collectibles
+  farm.interior?.ground?.collectibles,
+  farm.interior?.level_one?.collectibles
  ].filter(Boolean);
  const expiryMs=30*24*60*60*1000;
- return locations.some(location=>{
-  const value=location["Trading Shrine"];
-  const placements=Array.isArray(value)?value:value?[value]:[];
-  return placements.some(placement=>{
-   const createdAt=number(placement?.createdAt),extendedMs=number(placement?.extendedMs)||0;
-   return createdAt!==null&&now<createdAt+expiryMs+extendedMs;
-  });
- });
+ return locations.some(location=>(location["Trading Shrine"]||[]).some(placement=>{
+  const createdAt=number(placement?.createdAt),extendedMs=number(placement?.extendedMs)||0;
+  return createdAt!==null&&now<createdAt+expiryMs+extendedMs;
+ }));
 }
 function hasVipAccess(farm,now=Date.now()){
  const vip=farm?.vip||{};
@@ -200,8 +195,8 @@ function resourceTaxRate(){
  const base={basic:1,spring:.55,desert:.25,volcano:.15,swamp:.15,spooky:.15,crystal:.15,galaxy:.15,marble:.15}[island];
  if(base===undefined)return null;
  const shrine=hasActiveTradingShrine(farm);
- const tax=Math.max(0,base-(shrine ? 0.025 : 0));
- return hasVipAccess(farm)?tax/2:tax;
+ const vipTax=hasVipAccess(farm)?base*0.5:base;
+ return Math.max(0,vipTax-(shrine ? 0.025 : 0));
 }
 function currentFee(name){
  if(state.feeRate!==null&&state.feeRate>=0&&state.feeRate<1)return state.feeRate;
@@ -567,12 +562,13 @@ function resourceNodesPage(){
   const cycles=CORE.cyclesPerDay(item.seconds),qty=item.yield!==null&&item.nodes!==null?cycles*item.yield*item.nodes:null;
   const prices=item.recipe.map(([name])=>marketBuyPrice(name));
   const recipeCost=item.recipe.length===0?0:prices.every(price=>price!==null)?item.recipe.reduce((sum,[name,count])=>sum+count*marketBuyPrice(name),0):null;
-  const p=marketPrice(item.name),gross=qty!==null&&p!==null?qty*p:null;
-  return [item.name,item.seconds?fmt(item.seconds/3600)+" h":"Pendiente",fmt(cycles),qty===null?"Pendiente":fmt(qty),flower(p),flower(gross),flower(recipeCost),item.recipe.length?item.recipe.map(x=>x[1]+" "+x[0]).join(" + "):"Sin receta",item.tool+" · "+item.coins+" Coins",item.stock+" · +"+item.restock+"/día"];
+  const p=marketPrice(item.name),gross=qty!==null&&p!==null?qty*p:null,fee=currentFee(item.name);
+  const netListed=gross!==null&&fee!==null?gross*(1-fee):null;
+  return [item.name,item.seconds?fmt(item.seconds/3600)+" h":"Pendiente",fmt(cycles),qty===null?"Pendiente":fmt(qty),flower(p),flower(gross),flower(netListed),flower(recipeCost),item.recipe.length?item.recipe.map(x=>x[1]+" "+x[0]).join(" + "):"Sin receta",item.tool+" · "+item.coins+" Coins",item.stock+" · +"+item.restock+"/día"];
  });
- return card("Nodos, herramientas y costes","<p>La receta de herramienta se valora al floor P2P (coste de comprar ingredientes). El valor bruto de materiales usa la última venta completada. La ganancia neta queda pendiente hasta confirmar usos/durabilidad de cada herramienta: no se resta una receta por cada unidad minada.</p>"+
- table(["Recurso","Tiempo","Ciclos/24h","Unidades/24h","Última venta P2P/unidad","Valor bruto/24h","Coste de compra receta","Receta","Herramienta","Stock / reposición"],rows)+
- note("El stock indicado es stock de herramientas de tienda, no unidades de material. Para rentabilidad por stock hacen falta los usos reales de cada herramienta.")+
+ return card("Nodos, herramientas y costes","<p>Para los recursos el precio de referencia es el floor de los listings; el valor es indicativo, no una venta realizada. El impuesto se calcula por isla, VIP y Trading Shrine. La receta de herramienta se valora al floor P2P. La ganancia neta final queda pendiente hasta confirmar usos/durabilidad por herramienta.</p>"+
+ table(["Recurso","Tiempo","Ciclos/24h","Unidades/24h","Floor P2P/unidad","Valor bruto indicado/24h","Valor neto indicado/24h","Coste compra receta","Receta","Herramienta","Stock / reposición"],rows)+
+ note("El stock indicado es stock de herramientas de tienda, no unidades de material. No se calcula un beneficio neto final hasta validar durabilidad, usos por herramienta y costes Coins por uso.")+
  actionButton("Auditar toda la tabla","audit-nodes","btn btn-primary"));
 }
 function agingPage(){
@@ -661,10 +657,10 @@ function fishingPage(){
  note("La guía completa distingue tipos de pez, temporadas, capturas garantizadas, Fish Market, crustáceos, mapas y boosts. Esta calculadora no asigna probabilidades a esas categorías por su cuenta."));
 }
 function flowersPage(){
- return card("Flores, semillas y cruces","<p>Registra semillas, estación, duración, flores obtenidas y coste de replantación por ciclo.</p>"+
- '<div class="grid grid-auto">'+field("Semilla","flowerSeed","Nombre")+selectField("Estación","flowerSeason",[["all","Todas"],["spring","Primavera"],["summer","Verano"],["autumn","Otoño"],["winter","Invierno"]])+field("Tiempo de crecimiento (s)","flowerTime","0")+field("Unidades por cosecha","flowerUnits","1","1")+field("Coste P2P semilla/ciclo","flowerSeedCost","0")+field("Precio P2P flor","flowerPrice","0")+'</div>'+
+ return card("Flores, semillas y cruces","<p>Registra semillas, estación, duración, flor producida y coste de replantación por ciclo.</p>"+
+ '<div class="grid grid-auto">'+field("Semilla","flowerSeed","Nombre")+field("Flor producida","flowerProduct","Nombre exacto")+selectField("Estación","flowerSeason",[["all","Todas"],["spring","Primavera"],["summer","Verano"],["autumn","Otoño"],["winter","Invierno"]])+field("Tiempo de crecimiento (s)","flowerTime","0")+field("Unidades por cosecha","flowerUnits","1","1")+field("Coste P2P semilla/ciclo","flowerSeedCost","0")+field("Precio P2P flor","flowerPrice","Auto si está en mercado")+'</div>'+
  actionButton("Calcular ciclo de semilla","flower-calc","btn btn-primary")+'<div id="flowerResult"></div>'+
- note("La referencia incluye 7 semillas y 53 flores. Los cálculos no asignan rendimientos no confirmados."));
+ note("La referencia incluye 7 semillas y 53 flores. El resultado queda pendiente si no se confirma el rendimiento o el precio de venta de la flor."));
 }
 function marketPage(){
  return card("Mercado P2P y Sequence","<p>Las fuentes permanecen separadas: P2P usa ventas completadas del Worker; Sequence usa su propia cotización y no sustituye el precio P2P de las calculadoras.</p>"+
@@ -1061,9 +1057,9 @@ function pageActions(action){
  }
  if(action==="faction-save-item"){const items=parseStored("sfl_faction_items",[]);items.push({name:text("factionItem"),cost:value("factionItemCost")});store("sfl_faction_items",items);renderFactionItems();}
  if(action==="aging-calc"){
-  const quantity=value("agingUnits"),cost=value("agingCost"),extra=value("agingExtra")||0,price=value("agingPrice"),gross=quantity!==null&&price!==null?quantity*price:null,totalCost=cost!==null?cost+extra:null,profit=gross!==null&&totalCost!==null?gross-totalCost:null;
-  $("#agingResult").innerHTML=note("Coste completo: "+flower(totalCost)+" · Venta bruta P2P: "+flower(gross)+" · Resultado: "+flower(profit));
-  addAudit("Aging Shed",text("agingName"),[quantity,cost,extra,price],["Coste completo = ingredientes + costes adicionales","Venta bruta = unidades × P2P","Resultado = venta bruta − coste completo"],flower(profit),[...(cost===null?["Falta coste de fabricación."]:[]),...(price===null?["Falta precio P2P."]:[])]);
+  const quantity=value("agingUnits"),cost=value("agingCost"),extra=value("agingExtra")||0,price=value("agingPrice"),fee=currentFee(text("agingName")),gross=quantity!==null&&price!==null?quantity*price:null,saleNet=gross!==null&&fee!==null?gross*(1-fee):null,totalCost=cost!==null?cost+extra:null,profit=saleNet!==null&&totalCost!==null?saleNet-totalCost:null;
+  $("#agingResult").innerHTML=note("Coste completo: "+flower(totalCost)+" · Venta bruta: "+flower(gross)+" · Venta neta tras impuesto: "+flower(saleNet)+" · Resultado: "+flower(profit));
+  addAudit("Aging Shed",text("agingName"),[quantity,cost,extra,price,fee],["Coste completo = ingredientes + costes adicionales","Venta bruta = unidades × precio P2P de referencia","Venta neta = venta bruta × (1 − impuesto del objeto)","Resultado = venta neta − coste completo"],flower(profit),[...(cost===null?["Falta coste de fabricación."]:[]),...(price===null?["Falta precio P2P."]:[]),...(fee===null?["Falta impuesto de venta aplicable."]:[])]);
  }
  if(action==="simulator-calc"){
   const base=value("simBase"),current=value("simCurrent"),next=value("simNext"),cost=value("simCost"),resale=value("simResale"),days=value("simDays")||1;
@@ -1129,10 +1125,11 @@ function pageActions(action){
   addAudit(isExpansion?"Expansiones":"Edificios",text(isExpansion?"expansionName":"buildingName"),result.map(x=>x.name+": req "+x.required+"; tengo "+x.owned+"; falta "+x.missing+"; P2P "+x.price),["Faltante = máximo(0, requerido − inventario)","Coste de compra = faltante × floor P2P"],"Coste total de compra "+flower(total),result.filter(x=>x.cost===null).map(x=>"Falta precio P2P o cantidad para "+x.name));
  }
  if(action==="flower-calc"){
-  const report=CORE.crop24h({growthSeconds:value("flowerTime"),unitsPerHarvest:value("flowerUnits"),seedCostPerCycle:value("flowerSeedCost"),pricePerUnit:value("flowerPrice"),feeRate:currentFee()});
+  const product=text("flowerProduct"),price=value("flowerPrice")??marketPrice(product),fee=currentFee(product);
+  const report=CORE.crop24h({growthSeconds:value("flowerTime"),unitsPerHarvest:value("flowerUnits"),seedCostPerCycle:value("flowerSeedCost"),pricePerUnit:price,feeRate:fee});
   const out=report.profit===null?"Beneficio pendiente: falta un dato confirmado.":"Beneficio 24h "+flower(report.profit);
   $("#flowerResult").innerHTML=note("Ciclos completos: "+fmt(report.cycles)+" · Producción modelada: "+fmt(report.produced)+" · "+out,report.status==="complete"?"green":"");
-  addAudit("Flores",text("flowerSeed"),[value("flowerTime"),value("flowerUnits"),value("flowerSeedCost"),value("flowerPrice"),currentFee()],["Ciclos = floor(86400 / tiempo)","Producción = ciclos × unidades reales por cosecha","Venta neta = producción × P2P × (1 − comisión)","Beneficio = venta neta − ciclos × coste de semilla"],out,[...(currentFee()===null?["Falta comisión de venta conocida."]:[])]);
+  addAudit("Flores",text("flowerSeed"),[text("flowerSeed"),product,value("flowerTime"),value("flowerUnits"),value("flowerSeedCost"),price,fee],["Ciclos = floor(86400 / tiempo)","Producción = ciclos × unidades reales por cosecha","Venta neta = producción × P2P × (1 − comisión)","Beneficio = venta neta − ciclos × coste de semilla"],out,[...(currentFee()===null?["Falta comisión de venta conocida."]:[])]);
  }
  if(action==="fishing-calc"){
   const cost=value("fishBaitCost"),chum=value("fishChumCost")||0,attempts=value("fishAttempts"),chance=value("fishChance"),price=value("fishPrice");
