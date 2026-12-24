@@ -98,7 +98,7 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
 
         var connection: HttpURLConnection? = null
         try {
-            val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/prices/current?refresh=unit-floor-v2"
+            val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/prices/current?refresh=unit-floor-v3"
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 18000
                 readTimeout = 30000
@@ -117,7 +117,18 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                 invalidateLegacyP2pPrices(prefs)
                 throw IllegalStateException("La referencia del servidor todavía no está verificada por unidad. Se ocultaron los precios antiguos para evitar cálculos incorrectos.")
             }
-            prefs.edit().putString("p2p_reference_metric", referenceMetric).apply()
+            val floorCalculationVersion = response.optInt("resource_floor_calculation_version", 0)
+            if (floorCalculationVersion != 2) {
+                invalidateLegacyP2pPrices(prefs)
+                throw IllegalStateException("El servidor todavía no publica la versión verificada del cálculo de precios por unidad.")
+            }
+            if (prefs.getInt("p2p_floor_calculation_version", 0) != floorCalculationVersion) {
+                invalidateLegacyP2pPrices(prefs)
+            }
+            prefs.edit()
+                .putString("p2p_reference_metric", referenceMetric)
+                .putInt("p2p_floor_calculation_version", floorCalculationVersion)
+                .apply()
             val sourcePrices = response.optJSONObject("prices")
                 ?: throw IllegalStateException("La API Plaza no contiene precios")
             val prices = linkedMapOf<String, Double>()
