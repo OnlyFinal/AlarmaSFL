@@ -159,7 +159,7 @@ function note(text,type=""){return '<div class="note '+(type==="green"?"note-gre
 function emptyState(title,description,cta=""){return '<div class="empty-state"><strong>'+title+'</strong><span>'+description+'</span>'+(cta?'<div style="margin-top:14px">'+cta+'</div>':'')+'</div>';}
 function table(headers,rows,empty="No hay datos disponibles todavía."){return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+headers.length+'" class="empty">'+empty+'</td></tr>')+'</tbody></table></div>';}
 function tag(text,type=""){return '<span class="tag '+type+'">'+text+'</span>';}
-function timestamp(value){if(!value)return "Sin fecha";const date=new Date(Number(value)*(Number(value)<1e12?1000:1));return Number.isNaN(date.getTime())?"Fecha desconocida":date.toLocaleString("es-ES");}
+function timestamp(value){if(value===null||value===undefined||value==="")return "Sin fecha";const numeric=number(value),date=numeric!==null?new Date(numeric*(Math.abs(numeric)<1e12?1000:1)):new Date(value);return Number.isNaN(date.getTime())?"Fecha desconocida":date.toLocaleString("es-ES");}
 function showToast(message){const toast=$("#toast");toast.textContent=message;toast.classList.remove("hidden");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.classList.add("hidden"),2800);}
 function saveLocal(){
  store("sfl_web_alarms",state.alarms);store("sfl_web_audit",state.audit);
@@ -268,6 +268,7 @@ async function loadCatalog(){
   const response=await fetch("./catalog.json",{cache:"no-cache"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   state.catalog=await response.json();
+  renderIfCurrent(["statistics"]);
   return true;
  }catch(error){console.warn("No se pudo cargar el catálogo oficial:",error);return false;}
 }
@@ -729,8 +730,8 @@ function expansionsPage(){
  note("El simulador debe contar todos los movimientos entre islas, no solo el coste del destino. Las rutas de ascensión desde Swamp se excluyen mientras no exista fórmula validada."));
 }
 function fishingPage(){
- return card("Pesca: coste de cebos y captura esperada","<p>Separa coste de cebo, chum y captura. Introduce la probabilidad observada de una captura; el resultado esperado no se presenta como garantía.</p>"+
- '<div class="grid grid-auto">'+field("Cebo","fishBait","Nombre")+field("Coste P2P del cebo","fishBaitCost","0")+field("Coste del chum","fishChumCost","0")+field("Intentos","fishAttempts","0")+field("Probabilidad de captura (%)","fishChance","0")+field("Precio P2P del pez","fishPrice","0")+'</div>'+
+ return card("Pesca: coste de cebos y captura esperada","<p>Separa coste de cebo, chum y captura. Introduce la probabilidad observada de una captura; el valor neto descuenta el impuesto del pez si su nombre y comisión son conocidos.</p>"+
+ '<div class="grid grid-auto">'+field("Cebo","fishBait","Nombre")+field("Pez obtenido","fishCatch","Nombre exacto")+field("Coste P2P del cebo","fishBaitCost","0")+field("Coste del chum","fishChumCost","0")+field("Intentos","fishAttempts","0")+field("Probabilidad de captura (%)","fishChance","0")+field("Precio P2P del pez","fishPrice","0")+'</div>'+
  actionButton("Calcular coste esperado","fishing-calc","btn btn-primary")+'<div id="fishingResult"></div>'+
  note("La guía completa distingue tipos de pez, temporadas, capturas garantizadas, Fish Market, crustáceos, mapas y boosts. Esta calculadora no asigna probabilidades a esas categorías por su cuenta."));
 }
@@ -1211,10 +1212,10 @@ function pageActions(action){
   addAudit("Flores",text("flowerSeed"),[text("flowerSeed"),product,value("flowerTime"),value("flowerUnits"),value("flowerSeedCost"),price,fee],["Ciclos = floor(86400 / tiempo)","Producción = ciclos × unidades reales por cosecha","Venta neta = producción × P2P × (1 − comisión)","Beneficio = venta neta − ciclos × coste de semilla"],out,[...(currentFee()===null?["Falta comisión de venta conocida."]:[])]);
  }
  if(action==="fishing-calc"){
-  const cost=value("fishBaitCost"),chum=value("fishChumCost")||0,attempts=value("fishAttempts"),chance=value("fishChance"),price=value("fishPrice");
-  const spend=cost!==null&&attempts!==null? (cost+chum)*attempts:null,expected=attempts!==null&&chance!==null?attempts*chance/100:null,revenue=expected!==null&&price!==null?expected*price:null,profit=revenue!==null&&spend!==null?revenue-spend:null;
-  $("#fishingResult").innerHTML=note("Cebo + chum: "+flower(spend)+" · Capturas esperadas: "+fmt(expected)+" · Valor esperado: "+flower(revenue)+" · Diferencia: "+flower(profit));
-  addAudit("Pesca",text("fishBait"),[cost,chum,attempts,chance,price],["Coste = intentos × (cebo + chum)","Capturas esperadas = intentos × probabilidad","Valor esperado = capturas × P2P por pez","Diferencia = valor esperado − coste"],flower(profit),profit===null?["Faltan datos de coste o precio P2P."]:[]);
+  const bait=text("fishBait"),fish=text("fishCatch").trim(),cost=value("fishBaitCost"),chum=value("fishChumCost")||0,attempts=value("fishAttempts"),chance=value("fishChance"),price=value("fishPrice"),fee=fish?currentFee(fish):null;
+  const spend=cost!==null&&attempts!==null?(cost+chum)*attempts:null,expected=attempts!==null&&chance!==null?attempts*chance/100:null,gross=expected!==null&&price!==null?expected*price:null,saleNet=gross!==null&&fee!==null?gross*(1-fee):null,profit=saleNet!==null&&spend!==null?saleNet-spend:null;
+  $("#fishingResult").innerHTML=note("Cebo + chum: "+flower(spend)+" · Capturas esperadas: "+fmt(expected)+" · Venta bruta: "+flower(gross)+" · Venta neta: "+flower(saleNet)+" · Diferencia: "+flower(profit),profit!==null?"green":"");
+  addAudit("Pesca",bait+" → "+(fish||"pez sin identificar"),[bait,fish,cost,chum,attempts,chance,price,fee],["Coste de cebo y chum = intentos × (coste unitario de cebo + coste de chum)","Capturas esperadas = intentos × probabilidad / 100","Venta bruta = capturas esperadas × precio P2P del pez","Venta neta = venta bruta × (1 − comisión individual del pez)","Beneficio esperado = venta neta − coste de cebos/chum"],flower(profit),[...(spend===null?["Faltan datos de coste de cebo o intentos."]:[]),...(expected===null?["Faltan intentos o probabilidad de captura."]:[]),...(price===null?["Falta precio P2P del pez."]:[]),...(!fish?["Identifica el pez para aplicar su comisión correcta."]:[]),...(fee===null?["Falta la comisión aplicable al pez."]:[])]);
  }
  if(action==="pet-calc"){
   const days=value("petDays"),cost=value("petFoodCost"),xp=value("petXP"),energy=value("petEnergy");
