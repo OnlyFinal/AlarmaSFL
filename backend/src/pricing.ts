@@ -1,0 +1,69 @@
+type NullableNumber = number | null;
+type JsonRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): JsonRecord | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value)
+    ? value as JsonRecord
+    : null;
+}
+
+function getCaseInsensitive(record: JsonRecord | null, wanted: string): unknown {
+  if (!record) return undefined;
+  const key = Object.keys(record).find((candidate) => candidate.toLowerCase() === wanted.toLowerCase());
+  return key === undefined ? undefined : record[key];
+}
+
+function numberValue(value: unknown, depth = 0): NullableNumber {
+  if (depth > 3 || value === null || value === undefined) return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string") {
+    const parsed = Number(value.trim().replace(",", "."));
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  const object = asRecord(value);
+  if (object) {
+    for (const key of ["price", "value", "amount", "total"]) {
+      const parsed = numberValue(getCaseInsensitive(object, key), depth + 1);
+      if (parsed !== null) return parsed;
+    }
+  }
+  return null;
+}
+
+/**
+ * Finds the lowest FLOWER price per unit across all active resource listings.
+ * Listing totals cannot be compared directly because sellers offer different
+ * quantities; each candidate must be normalized before choosing the minimum.
+ */
+export function lowestTradeableListing(payload: unknown): NullableNumber {
+  const envelope = asRecord(payload);
+  const data = asRecord(getCaseInsensitive(envelope, "data")) || envelope;
+  const listings = getCaseInsensitive(data, "listings");
+  if (!Array.isArray(listings)) return null;
+
+  let cheapestUnitPrice: number | null = null;
+  let cheapestTotalSfl: number | null = null;
+
+  for (const rawListing of listings) {
+    const listing = asRecord(rawListing);
+    if (!listing) continue;
+
+    const sfl = numberValue(getCaseInsensitive(listing, "sfl"));
+    const quantity = numberValue(getCaseInsensitive(listing, "quantity"));
+    if (sfl === null || sfl <= 0 || quantity === null || quantity <= 0) continue;
+
+    const unitPrice = sfl / quantity;
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0) continue;
+
+    if (
+      cheapestUnitPrice === null ||
+      unitPrice < cheapestUnitPrice ||
+      (unitPrice === cheapestUnitPrice && (cheapestTotalSfl === null || sfl < cheapestTotalSfl))
+    ) {
+      cheapestUnitPrice = unitPrice;
+      cheapestTotalSfl = sfl;
+    }
+  }
+
+  return cheapestUnitPrice;
+}
