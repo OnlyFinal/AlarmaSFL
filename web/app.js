@@ -156,9 +156,7 @@ function isResourceItem(nameOrItem,itemOverride=null){
  const item=typeof nameOrItem==="object"&&nameOrItem?nameOrItem:itemOverride||getMarketItem(nameOrItem);
  const name=typeof nameOrItem==="string"?name:String(item?.name||"");
  const catalog=state.catalog||{},key=name.toLowerCase();
- const resourceKeys=Object.keys(catalog.resourceCategories||{});
- return resourceKeys.some(value=>value.toLowerCase()===key)||
-  (catalog.tradeResources||[]).some(value=>String(value).toLowerCase()===key);
+ return (catalog.tradeResources||[]).some(value=>String(value).toLowerCase()===key);
 }
 function marketPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
@@ -186,7 +184,7 @@ function hasVipAccess(farm,now=Date.now()){
  const vip=farm?.vip||{};
  const expiresAt=number(vip.expiresAt),trialStartedAt=number(vip.trialStartedAt);
  const activeExpiry=expiresAt!==null&&expiresAt>now;
- const activeTrial=trialStartedAt!==null&&trialStartedAt>now-7*24*60*60*1000;
+ const activeTrial=trialStartedAt!==null&&trialStartedAt>0&&trialStartedAt>now-7*24*60*60*1000;
  const lifetimeBanner=inventoryAmount(farm?.inventory?.["Lifetime Farmer Banner"])>0;
  return activeExpiry||activeTrial||lifetimeBanner;
 }
@@ -595,7 +593,7 @@ function inventoryPage(){
  });
  return card("Valor y decisión de inventario","<p>Valor bruto = cantidad × última venta P2P. Valor neto descuenta comisión solo cuando se conoce la isla/VIP o se indica una comisión manual. Floor y mejor oferta no sustituyen la última venta.</p>"+
  '<div class="page-actions">'+actionButton("Guardar captura actual","inventory-snapshot","btn btn-primary")+actionButton("Comparar con captura anterior","inventory-compare","btn btn-soft")+'</div><div id="inventoryCompare"></div>'+
- table(["Objeto","Cantidad","Última venta P2P","Floor","Valor bruto","Valor neto después de comisión","Coste propio/unidad","Orientación"],rows));
+ table(["Objeto","Cantidad","Precio P2P de referencia","Floor","Valor bruto","Valor neto después de impuesto","Coste propio/unidad","Orientación"],rows));
 }
 function simulatorPage(){
  return card("Simulador de mejoras, NFTs y wearables","<p>Activa una mejora por efecto y compara el rendimiento antes y después. No se suman porcentajes de categorías diferentes automáticamente: introduce el multiplicador final validado por cada cálculo.</p>"+
@@ -663,8 +661,8 @@ function flowersPage(){
  note("La referencia incluye 7 semillas y 53 flores. El resultado queda pendiente si no se confirma el rendimiento o el precio de venta de la flor."));
 }
 function marketPage(){
- return card("Mercado P2P y Sequence","<p>Las fuentes permanecen separadas: P2P usa ventas completadas del Worker; Sequence usa su propia cotización y no sustituye el precio P2P de las calculadoras.</p>"+
- '<div class="toolbar">'+selectField("Fuente","marketSource",[["p2p","Plaza P2P"],["sequence","Sequence"]],state.marketSource)+'<input id="marketSearch" class="control" style="max-width:260px" placeholder="Buscar objeto…">'+selectField("Grupo","marketGroup",[["","Todos"],["resource","Recursos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"],["other","Otros"]])+selectField("Ordenar","marketSort",[["name","Nombre"],["latest","Última venta"],["floor","Floor"],["volume","Volumen"]])+actionButton("Actualizar","refresh-market","btn btn-soft")+'</div>'+
+ return card("Mercado P2P y Sequence","<p>El precio de referencia P2P usa el floor de los listings para recursos comerciables y la última venta completada para los demás objetos. Floor, mejor oferta y venta completada permanecen separados. Sequence se muestra en una pestaña independiente y nunca sustituye las cotizaciones P2P.</p>"+
+ '<div class="toolbar">'+selectField("Fuente","marketSource",[["p2p","Plaza P2P"],["sequence","Sequence"]],state.marketSource)+'<input id="marketSearch" class="control" style="max-width:260px" placeholder="Buscar objeto…">'+selectField("Grupo","marketGroup",[["","Todos"],["resource","Recursos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"],["other","Otros"]])+selectField("Ordenar","marketSort",[["name","Nombre"],["latest","Última venta / cotización"],["floor","Floor"],["volume","Volumen"]])+actionButton("Actualizar","refresh-market","btn btn-soft")+'</div>'+
  '<div class="statline" id="marketMetaLine"></div><div id="marketTable">'+marketTableRows(state.marketItems)+'</div><div id="marketHistory"></div>');
 }
 function newsPage(){return card("Novedades de Sunflower Land","<p>Utiliza anuncios de Discord publicados por el equipo del juego. La fuente debe devolver el dato y la fecha; no se crean noticias manuales como si fueran oficiales.</p>"+actionButton("Actualizar novedades","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
@@ -728,7 +726,7 @@ function marketTableRows(items){
    tag("Sequence / externo"),tag("No sincronizado"),"—"
   ]));
  }
- return table(["Objeto","Tipo","Última venta P2P / unidad","Floor listado","Mejor oferta","Volumen","Seguimiento","Historial"],list.map(item=>{
+ return table(["Objeto","Tipo","Precio P2P de referencia / unidad","Floor listado","Mejor oferta","Volumen","Seguimiento","Historial"],list.map(item=>{
   const tracked=state.watch.has(item.key);
   return [esc(item.name),esc(categoryForItem(item)),flower(number(item.latest??item.referencePrice)),flower(item.floor),flower(item.bestOffer),fmt(item.volume),
    '<button class="btn btn-sm '+(tracked?"btn-soft":"")+'" data-watch="'+esc(item.key)+'">'+(tracked?"Siguiendo":"Seguir")+'</button>',
