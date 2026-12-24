@@ -53,7 +53,7 @@
     const recipeTotal=totalUses!==null&&recipeCostPerUse!==null?totalUses*recipeCostPerUse:null;
     const toolTotal=totalUses!==null&&toolCostFlowerPerUse!==null?totalUses*toolCostFlowerPerUse:null;
     const coinTotal=totalUses!==null&&coinsPerUse!==null?totalUses*coinsPerUse:null;
-    const totalCost=recipeTotal!==null&&toolTotal!==null?recipeTotal+toolTotal:recipeTotal!==null?recipeTotal:toolTotal;
+    const totalCost=recipeTotal!==null&&toolTotal!==null?recipeTotal+toolTotal:null;
     const profit=saleNet!==null&&totalCost!==null?saleNet-totalCost:null;
     const stock=number(input.storeToolStock),restock=number(input.storeRestockDaily),stockUses=stock!==null&&usesPerNode!==null?stock*usesPerNode:null;
     return {cycles,produced,gross,saleNet,totalUses,recipeTotal,toolCostTotal:toolTotal,coinCostTotal:coinTotal,totalCost,profit,
@@ -87,7 +87,7 @@
     return {status:"complete",units,breakEvenPrice:breakEven,saleGross,saleNet,profit,roi:profit===null?null:profit/investment*100};
   }
   function recipeProfit(input) {
-    const units=number(input.units),price=number(input.price),fee=clampRate(input.feeRate??0),cost=number(input.cost);
+    const units=number(input.units),price=number(input.price),fee=input.feeRate===null||input.feeRate===undefined?null:clampRate(input.feeRate),cost=number(input.cost);
     const gross=units!==null&&price!==null?units*price:null,net=gross!==null&&fee!==null?gross*(1-fee):null;
     return {gross,saleNet:net,cost,profit:net!==null&&cost!==null?net-cost:null};
   }
