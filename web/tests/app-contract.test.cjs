@@ -597,3 +597,9 @@ test("Sequence historical samples are retained for all quoted items, not only wi
   assert.ok(block.includes("state.sequencePriceHistory"));
   assert.ok(block.includes("points.length>3000"));
 });
+
+
+test("market widget is async and standalone price lookup stays synchronous", () => {
+  assert.ok(app.includes("async function renderPriceWidget(){"));
+  assert.ok(app.includes("function renderPriceLookup(){"));
+});
