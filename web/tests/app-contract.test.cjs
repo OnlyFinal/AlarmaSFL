@@ -64,7 +64,7 @@ test("profile connection is asynchronous before using await", () => {
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css"/);
   const coreIndex = html.indexOf('<script src="core.js"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261224-fishing-1"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261224-fishsprites-2"></script>');
   assert.ok(coreIndex >= 0 && appIndex > coreIndex);
   assert.match(app, /const CORE = window\.AlarmSFLCore/);
   assert.match(core, /root\.AlarmSFLCore = api/);
@@ -264,7 +264,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-fishing-1")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-fishsprites-2")'));
 });
 
 
@@ -277,7 +277,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v6"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v7"/);
 });
 
 
@@ -402,16 +402,16 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 });
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
-  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261224-fishing-1"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261224-fishing-1"></script>');
+  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261224-fishsprites-2"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261224-fishsprites-2"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.ok(sw.includes('"./fishing.js?v=20261224-fishing-1"'));
-  assert.ok(sw.includes('"./app.js?v=20261224-fishing-1"'));
+  assert.ok(sw.includes('"./fishing.js?v=20261224-fishsprites-2"'));
+  assert.ok(sw.includes('"./app.js?v=20261224-fishsprites-2"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-fishing-1")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-fishsprites-2")'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
