@@ -699,9 +699,11 @@ test("resource P2P floors use the lowest verified unit price from Tradeable list
   assert.match(worker, /floorCalculationVersion === RESOURCE_FLOOR_CALCULATION_VERSION/);
   assert.match(worker, /resource_floor_calculation_version: RESOURCE_FLOOR_CALCULATION_VERSION/);
   assert.match(worker, /TRADEABLE_REQUEST_GAP_MS = 12000/);
-  assert.match(worker, /const listingFloorRaw = lowestTradeableListing\(payload\)/);
+  assert.match(worker, /const listingFloorRaw = tradeableResourceFloor\(payload\)/);
   assert.match(pricing, /const unitPrice = sfl \/ quantity/);
   assert.match(pricing, /unitPrice < cheapestUnitPrice/);
+  assert.match(pricing, /const floorValue = getCaseInsensitive\(data, "floor"\)/);
+  assert.match(pricing, /Tradeable no devolvió floor ni listings/);
   assert.match(pricing, /value\.floor === null \|\| \(floor !== null && floor > 0\)/);
   assert.match(app, /resourceFloorIsFresh\(item\)\?number\(item\.floor\):null/);
   assert.match(app, /floorCalculationVersion===2&&item\?\.floorVerified===true/);
