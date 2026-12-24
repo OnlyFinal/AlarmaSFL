@@ -100,3 +100,26 @@ test("Sequence quotes are labeled separately from completed P2P sales", () => {
 });
 
 
+
+
+test("marketplace applies standard ten percent tax only to non-resource items", () => {
+  assert.match(app, /return name&&isResourceItem\(name\)\?resourceTaxRate\(\):0\.10/);
+  assert.match(app, /function isResourceItem[\s\S]*?catalog\.tradeResources/);
+  assert.match(app, /function marketPrice\(nameOrKey\)[\s\S]*?isResourceItem\(item\)\?number\(item\.floor\):number\(item\.latest/);
+});
+
+test("resource tax halves for VIP before deducting Trading Shrine benefit", () => {
+  assert.match(app, /const vipAdjusted=hasVipAccess\(farm\)\?base\*0\.5:base/);
+  assert.match(app, /vipAdjusted-\(hasActiveTradingShrine\(farm\)\?0\.025:0\)/);
+  assert.match(app, /function hasActiveTradingShrine[\s\S]*?farm\.interior\?\.ground\?\.collectibles[\s\S]*?farm\.interior\?\.level_one\?\.collectibles/);
+});
+
+test("net animal production applies each product's own tax rate", () => {
+  assert.match(app, /const fees=Object\.fromEntries\(names\.map\(name=>\[name,currentFee\(name\)\]\)\)/);
+  assert.match(app, /CORE\.productBasketValue\(animal\.produce,prices,fees\)/);
+});
+
+test("recipe opportunity cost uses after-tax proceeds, while purchases use floor", () => {
+  assert.match(app, /const buy=marketBuyPrice\(item\.name\),sale=marketPrice\(item\.name\),fee=currentFee\(item\.name\)/);
+  assert.match(app, /opportunityTotal\+=item\.quantity\*sale\*\(1-fee\)/);
+});
