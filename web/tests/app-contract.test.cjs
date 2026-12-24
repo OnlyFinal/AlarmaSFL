@@ -268,9 +268,10 @@ test("web app includes an offline-capable install manifest and service worker", 
 
 
 test("navigation uses array selection rather than calling find on a DOM element", () => {
-  assert.match(app, /const activeNav=\$\$\("#navigation \\[data-page\\]"\)\.find\(/);
-  assert.match(app, /const active=\$\$\("#navigation \\[data-page\\]"\)\.find\(/);
-  assert.doesNotMatch(app, /\$\("#navigation \\[data-page\\]"\)\.find\(/);
+  assert.ok(app.includes('const activeNav=$\("#navigation [data-page]\").find('));
+  assert.ok(app.includes('const active=$\("#navigation [data-page]\").find('));
+  assert.ok(!app.includes('const activeNav=$\("#navigation [data-page]\").find('));
+  assert.ok(!app.includes('const active=$\("#navigation [data-page]\").find('));
 });
 
 test("offline shell cache version changes when the application is fixed", () => {
