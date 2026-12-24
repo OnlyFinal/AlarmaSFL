@@ -537,3 +537,63 @@ test("Sequence widget selection is normalized before its local history snapshot 
   const loadSequence = app.slice(app.indexOf("async function loadSequencePrices()"), app.indexOf("function refreshSelectedMarket()"));
   assert.ok(loadSequence.indexOf("ensurePriceWidgetDefaults();") < loadSequence.indexOf("recordSequencePriceSnapshots();"));
 });
+
+
+test("market screen keeps an independent current-price lookup for the selected source", () => {
+  assert.ok(app.includes('card("Consultar precio actual"'));
+  assert.ok(app.includes('selectField("Objeto","priceLookupItem"'));
+  assert.ok(app.includes("function renderPriceLookup()"));
+  assert.ok(app.includes("currentMarketPrice(state.marketSource,name)"));
+});
+
+test("Sequence parser matches Android recursive extraction for nested maps and arrays", () => {
+  const start = app.indexOf("function findSequenceNode");
+  const end = app.indexOf("function recordSequencePriceSnapshots()", start);
+  assert.ok(start >= 0 && end > start);
+  const parser = app.slice(start, end) + "\nthis.sequenceItemsFromPayload = sequenceItemsFromPayload;";
+  const context = {
+    number(value) {
+      if (value === null || value === undefined) return null;
+      const parsed = Number(String(value).trim().replace(",", "."));
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+  };
+  vm.runInNewContext(parser, context);
+  const fromMap = context.sequenceItemsFromPayload({
+    data: { seq: { prices: {
+      Pepper: { price: "0.0123" },
+      Blueberry: { floor: 0.045 },
+      meta: { timestamp: 123456 }
+    } } }
+  });
+  assert.deepEqual(Array.from(fromMap.map(item => [item.name, item.latest])), [
+    ["Pepper", 0.0123],
+    ["Blueberry", 0.045]
+  ]);
+  const fromArray = context.sequenceItemsFromPayload({
+    data: { seq: { items: [
+      { name: "Pepper", price: 0.02 },
+      { name: "Blueberry", floor: 0.06 }
+    ] } }
+  });
+  assert.deepEqual(Array.from(fromArray.map(item => [item.name, item.latest])), [
+    ["Pepper", 0.02],
+    ["Blueberry", 0.06]
+  ]);
+});
+
+test("alarm market selector updates the same global source used by widget and auto refresh", () => {
+  assert.ok(app.includes('state.marketSource=selected;writeLocal("sfl_market_source",selected)'));
+  assert.ok(app.includes("syncAlarmItemOptions(selected)"));
+  assert.ok(app.includes("refreshSelectedMarket()"));
+  assert.ok(app.includes('if(target.checked)checkMarketAlarms(alarm.market||"p2p")'));
+});
+
+test("Sequence historical samples are retained for all quoted items, not only widget slots", () => {
+  const start = app.indexOf("function recordSequencePriceSnapshots()");
+  const end = app.indexOf("function ensurePriceWidgetDefaults()", start);
+  const block = app.slice(start, end);
+  assert.ok(block.includes("(state.sequenceItems||[]).forEach(item=>"));
+  assert.ok(block.includes("state.sequencePriceHistory"));
+  assert.ok(block.includes("points.length>3000"));
+});
