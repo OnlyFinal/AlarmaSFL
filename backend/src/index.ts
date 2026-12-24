@@ -114,7 +114,7 @@ function canonicalizeStoredMarketplaceItems(source: MarketplaceItem[]): Marketpl
   return [...others, ...resources.values()];
 }
 const TRADEABLE_BATCH_SIZE = 3;
-const TRADEABLE_PRIORITY_BATCH_SIZE = 2;
+const TRADEABLE_PRIORITY_BATCH_SIZE = 3;
 const WATCHLIST_MAX_ITEMS = 30;
 const WATCHLIST_ACTIVE_SECONDS = 30 * 24 * 60 * 60;
 const TRADEABLE_REQUEST_GAP_MS = 12000; // Stay above the Community API's 10-second throttle backoff.
