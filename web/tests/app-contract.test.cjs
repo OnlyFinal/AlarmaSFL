@@ -1,0 +1,85 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const root = path.resolve(__dirname, "..");
+const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const core = fs.readFileSync(path.join(root, "core.js"), "utf8");
+
+function navIds() {
+  const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)\n\];/);
+  assert.ok(match, "NAV_GROUPS must exist");
+  return [...match[1].matchAll(/\["([^"]+)","[^"]+"/g)].map(item => item[1]);
+}
+function pageCases() {
+  const match = app.match(/function pageContent\(id\)\{([\s\S]*?)\n\}\nfunction overviewPage/);
+  assert.ok(match, "pageContent switch must exist");
+  return [...match[1].matchAll(/case"([^"]+)":return/g)].map(item => item[1]);
+}
+
+test("every navigation destination has a page renderer", () => {
+  const ids = navIds();
+  const cases = new Set(pageCases());
+  const missing = ids.filter(id => !cases.has(id));
+  assert.equal(ids.length, 38, "expected 35 PrimerasCripto pages plus 3 AlarmaSFL tools");
+  assert.deepEqual(missing, []);
+});
+
+test("Finance section is intentionally excluded", () => {
+  const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)\n\];/);
+  assert.doesNotMatch(match[1], /finanzas|finance/i);
+});
+
+test("all declared action buttons have a dispatcher branch", () => {
+  const actions = [...new Set(
+    [...app.matchAll(/actionButton\([^,]+,\s*"([^"]+)"/g)].map(match => match[1])
+  )];
+  const missing = actions.filter(action => !app.includes('action==="'+action+'"'));
+  assert.deepEqual(missing, []);
+});
+
+test("application has no duplicate function declarations", () => {
+  const names = [...app.matchAll(/\b(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/g)]
+    .map(match => match[1]);
+  const duplicates = [...new Set(names.filter((name, index) => names.indexOf(name) !== index))];
+  assert.deepEqual(duplicates, []);
+});
+
+test("profile connection is asynchronous before using await", () => {
+  assert.match(app, /async function connectFarm\(idOverride\)/);
+});
+
+test("web shell loads styles and the calculation engine before the app", () => {
+  assert.match(html, /href="styles\.css"/);
+  const coreIndex = html.indexOf('<script src="core.js"></script>');
+  const appIndex = html.indexOf('<script src="app.js"></script>');
+  assert.ok(coreIndex >= 0 && appIndex > coreIndex);
+  assert.match(app, /const CORE = window\.AlarmSFLCore/);
+  assert.match(core, /root\.AlarmSFLCore = api/);
+});
+
+test("P2P buy price and P2P sale price are not conflated", () => {
+  assert.match(app, /function marketPrice\(nameOrKey\)[\s\S]*?item\.latest\?\?item\.referencePrice/);
+  assert.match(app, /function marketBuyPrice\(nameOrKey\)[\s\S]*?item\.floor/);
+  assert.match(app, /function calcIngredientCost\(lines\)[\s\S]*?marketBuyPrice\(item\.name\)[\s\S]*?marketPrice\(item\.name\)/);
+});
+
+test("net proceeds require a known marketplace fee", () => {
+  assert.match(core, /fee=input\.feeRate===null\|\|input\.feeRate===undefined\?null:clampRate\(input\.feeRate\)/);
+  assert.match(app, /const saleNet=gross!==null&&fee!==null\?/);
+});
+
+test("animal feed comparison includes all four beetle XP values", () => {
+  assert.match(app, /Green Beetle",xp:100/);
+  assert.match(app, /Blue Beetle",xp:200/);
+  assert.match(app, /Pink Beetle",xp:400/);
+  assert.match(app, /Amber Beetle",xp:800/);
+  assert.match(app, /function animalFeedComparisonRows/);
+});
+
+test("crafting recipe captures grid layout instead of quantity alone", () => {
+  assert.match(app, /id="recipeLayout"/);
+  assert.match(app, /layout:text\("recipeLayout"\)/);
+});
