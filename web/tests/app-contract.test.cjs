@@ -327,3 +327,9 @@ test("the Worker forwards the upstream Community API error body for diagnosis", 
   assert.ok(worker.includes("upstream_status: response.status"));
   assert.ok(worker.includes("details: upstreamMessage"));
 });
+
+
+test("navigation registry is declared once and has a renderer", () => {
+  assert.equal((app.match(/const NAV_GROUPS = \[/g) || []).length, 1);
+  assert.match(app, /function navRender\(\)/);
+});
