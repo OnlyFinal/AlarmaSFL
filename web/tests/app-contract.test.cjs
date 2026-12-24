@@ -27,6 +27,14 @@ test("every navigation destination has a page renderer", () => {
   assert.deepEqual(missing, []);
 });
 
+
+test("application initializes state before reading its persisted page", () => {
+  const stateIndex = app.indexOf("const state={");
+  const pageValidationIndex = app.indexOf('if (state.page === "inicio" || !PAGE_META[state.page])');
+  assert.ok(stateIndex >= 0 && pageValidationIndex > stateIndex,
+    "state must exist before page validation runs");
+});
+
 test("Finance section is intentionally excluded", () => {
   const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)\n\];/);
   assert.doesNotMatch(match[1], /finanzas|finance/i);
@@ -94,7 +102,8 @@ test("digging page distinguishes discovered treasure from newly inferred treasur
 
 test("Sequence quotes are labeled separately from completed P2P sales", () => {
   assert.match(app, /Cotización Sequence/);
-  assert.match(app, /Última venta P2P \/ unidad/);
+  assert.match(app, /última venta completada/i);
+  assert.match(app, /Floor, mejor oferta y venta completada permanecen separados/i);
   assert.match(app, /function marketPrice\(nameOrKey\)[\s\S]*?item\.latest\?\?item\.referencePrice/);
   assert.match(app, /function marketBuyPrice\(nameOrKey\)[\s\S]*?item\.floor/);
 });
@@ -103,7 +112,9 @@ test("Sequence quotes are labeled separately from completed P2P sales", () => {
 
 
 test("marketplace applies standard ten percent tax only to non-resource items", () => {
-  assert.match(app, /return name&&isResourceItem\(name\)\?resourceTaxRate\(\):0\.10/);
+  assert.match(app, /function currentFee\(name\)[\\s\\S]*?resource:!!name&&isResourceItem\(name\)/);
+  assert.match(app, /CORE\.marketplaceTax\(/);
+  assert.match(app, /override:state\.feeRate/);
   assert.match(app, /function isResourceItem[\s\S]*?catalog\.tradeResources/);
   assert.match(app, /function marketPrice\(nameOrKey\)[\s\S]*?isResourceItem\(item\)\?number\(item\.floor\):number\(item\.latest/);
 });
