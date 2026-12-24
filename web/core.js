@@ -170,7 +170,7 @@
     const constraints=[];
     for(let i=0;i<board.length;i++){if(board[i]==="crab")constraints.push({clue:i,min:1,max:Infinity,cells:neighbours(i)});
       if(board[i]==="sand")constraints.push({clue:i,min:0,max:0,cells:neighbours(i)});}
-    const values=board.map(v=>v==="treasure"?1:(v==="dug"||v==="sand")?0:null);
+    const values=board.map(v=>v==="treasure"?1:(v==="dug"||v==="sand"||v==="crab")?0:null);
     const forced=new Set();let changed=true,conflict=null,passes=0;
     while(changed&&!conflict&&passes<board.length+2){changed=false;passes++;
       for(const rule of constraints){const known=rule.cells.filter(i=>values[i]===1).length,unknown=rule.cells.filter(i=>values[i]===null);

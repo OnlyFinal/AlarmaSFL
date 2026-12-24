@@ -278,3 +278,52 @@ test("offline shell cache version changes when the application is fixed", () => 
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v2"/);
 });
+
+
+test("farm deliveries read the official GameState delivery.orders path", () => {
+  assert.ok(app.includes("farm?.delivery||farm?.deliveries||farm?.orders"));
+  assert.ok(app.includes("delivery?.orders||delivery?.activeOrders"));
+  assert.ok(app.includes("order.readyAt"));
+  assert.ok(app.includes("order.completedAt"));
+});
+
+test("chapter, faction and statistics pages load leaderboards automatically", () => {
+  assert.ok(app.includes('state.page==="chapter"'));
+  assert.ok(app.includes('loadCommunityLeaderboard("ticketLeaderboard"'));
+  assert.ok(app.includes('loadCommunityLeaderboard("marksLeaderboard"'));
+  assert.ok(app.includes('loadCommunityLeaderboard("statsLeaderboard"'));
+  assert.ok(app.includes("communityResults"));
+  assert.ok(app.includes("sfl_community_"));
+});
+
+test("the live animal and pet page reads official building maps and petHouse", () => {
+  assert.ok(app.includes('const gameTypes={"Gallina":"Chicken","Vaca":"Cow","Oveja":"Sheep","Cerdo":"Pig"}'));
+  assert.ok(app.includes("farm?.petHouse?.pets"));
+  assert.ok(app.includes("Estado real de tus animales"));
+  assert.ok(app.includes("animalLevelFromXP"));
+});
+
+test("EL JUEGO navigation is divided into named functional categories", () => {
+  for (const category of ["PRODUCCIÓN", "MERCADO", "PROGRESO", "COMUNIDAD"]) {
+    assert.ok(app.includes('"' + category + '"'), "missing navigation category " + category);
+  }
+  assert.ok(app.includes("nav-subgroup-title"));
+});
+
+test("the digging interface defaults to a persistent 10x10 board", () => {
+  assert.ok(app.includes('digRows:number(readLocal("sfl_dig_rows",10))||10'));
+  assert.ok(app.includes('digCols:number(readLocal("sfl_dig_cols",10))||10'));
+  assert.ok(app.includes('store("sfl_dig_board",state.digBoard)'));
+  assert.ok(app.includes("renderDiggingHints()"));
+  assert.ok(app.includes("dig-cell-coordinate"));
+});
+
+test("page rendering shows a diagnostic card instead of stale previous content", () => {
+  assert.ok(app.includes("page-error"));
+  assert.ok(app.includes("No se pudo renderizar la página"));
+});
+
+test("the Worker forwards the upstream Community API error body for diagnosis", () => {
+  assert.ok(worker.includes("upstream_status: response.status"));
+  assert.ok(worker.includes("details: upstreamMessage"));
+});

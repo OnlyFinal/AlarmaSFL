@@ -780,10 +780,17 @@ async function getCommunityData(env: Env, type: string): Promise<Response> {
     signal: AbortSignal.timeout(15000),
   });
 
-  if (response.status === 401) return json({ error: "Community API rechazó la clave del servidor" }, 502);
-  if (response.status === 404) return json({ error: "La Community API no reconoce el conjunto de datos: " + type }, 404);
-  if (response.status === 429) return json({ error: "La Community API alcanzó su límite. Inténtalo más tarde." }, 429);
-  if (!response.ok) return json({ error: "Community API respondió HTTP " + response.status }, 502);
+  if (!response.ok) {
+    const upstreamMessage = (await response.text()).slice(0, 1200);
+    const message = response.status === 401
+      ? "Community API rechazó la clave del servidor"
+      : response.status === 404
+        ? "La Community API no reconoce el conjunto de datos: " + type
+        : response.status === 429
+          ? "La Community API alcanzó su límite. Inténtalo más tarde."
+          : "Community API respondió HTTP " + response.status;
+    return json({ error: message, upstream_status: response.status, details: upstreamMessage || "La API no devolvió texto de diagnóstico." }, 502);
+  }
 
   const payload: unknown = await response.json();
   const maxAge = type === "discordAnnouncements" ? 300 : 600;

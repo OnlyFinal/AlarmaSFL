@@ -196,3 +196,14 @@ test("manual marketplace tax override validates the percentage and supersedes au
   assert.equal(C.marketplaceTax({ resource: true, island: "basic", override: 1 }), null);
   assert.equal(C.marketplaceTax({ resource: true, island: "basic", override: -0.1 }), null);
 });
+
+
+test("crab clue cells are already known empty and cannot be suggested as treasure", () => {
+  const board = Array(9).fill("unknown");
+  board[4] = "crab";
+  board[1] = "sand";
+  const result = C.solveDigging(3, 3, board);
+  assert.equal(result.uncertain.includes(4), false);
+  assert.equal(result.safe.includes(4), false);
+  assert.equal(result.treasure.includes(4), false);
+});
