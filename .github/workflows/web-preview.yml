@@ -13,27 +13,39 @@ permissions:
 concurrency:
   group: pages-preview
   cancel-in-progress: true
+
 jobs:
+  build:
+    name: Validate and package site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check JavaScript syntax
+        run: |
+          node --check web/core.js
+          node --check web/app.js
+
+      - name: Run calculation and app contract tests
+        run: node --test web/tests/*.test.cjs
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
   deploy:
+    name: Publish Pages
+    needs: build
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Check JavaScript syntax
-        run: |
-          node --check web/core.js
-          node --check web/app.js
-      - name: Run calculation and app contract tests
-        run: node --test web/tests/*.test.cjs
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
