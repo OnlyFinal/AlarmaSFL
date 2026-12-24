@@ -129,11 +129,14 @@ const PIG_FEED_DATA=[
 ];
 const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed",...PIG_FEED_DATA.map(x=>x.name),...BEETLES.map(x=>x.name)];
 
+const savedMarketCache=parseStored("sfl_market_cache",null);
+const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
+
 const state={
  page:readLocal("sfl_web_page","overview"),
  farmId:readLocal("sfl_farm_id",""),
  farm:parseStored("sfl_farm_data",null),
- marketItems:[],sequenceItems:[],marketMeta:null,marketLoadedAt:null,marketLoading:false,marketSource:"p2p",
+ marketItems:cachedMarketItems,sequenceItems:[],marketMeta:savedMarketCache?.meta||null,marketLoadedAt:number(savedMarketCache?.savedAt),marketLoading:false,marketSource:"p2p",
  catalog:null,feeRate:number(readLocal("sfl_manual_fee"))===null?null:number(readLocal("sfl_manual_fee"))/100,
  feeMode:readLocal("sfl_fee_mode","manual"),
  clientId:readLocal("sfl_web_client_id",""),
@@ -263,6 +266,17 @@ async function loadCatalog(){
   return true;
  }catch(error){console.warn("No se pudo cargar el catálogo oficial:",error);return false;}
 }
+function saveMarketCache(){
+ const fields=["key","name","collection","itemId","floor","bestOffer","latest","latestSaleAt","low","high","volume","trades","quantity","listingCount","offerCount","referencePrice"];
+ const snapshot={
+  version:1,
+  savedAt:Date.now(),
+  meta:{captured_at:state.marketMeta?.captured_at??null,item_count:state.marketItems.length,market:"p2p"},
+  items:state.marketItems.map(item=>Object.fromEntries(fields.filter(key=>item[key]!==undefined).map(key=>[key,item[key]])))
+ };
+ try{localStorage.setItem("sfl_market_cache",JSON.stringify(snapshot));state.marketLoadedAt=snapshot.savedAt;return true;}
+ catch(error){console.warn("No se pudo guardar la copia local del mercado:",error);return false;}
+}
 async function loadMarket(){
  if(state.marketLoading)return;
  state.marketLoading=true;setStatus("Actualizando P2P…","warn");
@@ -271,10 +285,21 @@ async function loadMarket(){
   if(!Array.isArray(market.items))throw new Error("El Worker no devolvió el catálogo de mercado esperado.");
   state.marketItems=market.items.map(item=>({...item}));state.marketMeta=market;state.marketLoadedAt=Date.now();
   if(prices?.prices){const byKey=prices.prices;state.marketItems=state.marketItems.map(item=>({...item,latest:item.latest??byKey[item.name]??byKey[item.key]??null}));}
+  saveMarketCache();
   setStatus("P2P actualizado · "+state.marketItems.length+" objetos","ok");
   renderIfCurrent(["overview","market","inventory","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops"]);
- }catch(error){setStatus("Mercado no disponible","warn");console.error(error);showToast("No se pudo actualizar el mercado: "+error.message);}
- finally{state.marketLoading=false;}
+ }catch(error){
+  if(state.marketItems.length){
+   const savedAt=state.marketMeta?.captured_at??state.marketLoadedAt;
+   setStatus("P2P guardado · "+state.marketItems.length+" objetos · "+timestamp(savedAt),"warn");
+   renderIfCurrent(["overview","market","inventory","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops"]);
+   showToast("No se pudo conectar al servidor. Se conservan los últimos datos P2P guardados localmente.");
+  }else{
+   setStatus("Mercado no disponible · sin copia local","warn");
+   showToast("No se pudo actualizar el mercado: "+error.message);
+  }
+  console.error("No se pudo actualizar el mercado:",error);
+ }finally{state.marketLoading=false;}
 }
 async function loadSequencePrices(){
  const host=$("#marketMetaLine");if(host)host.innerHTML=tag("Consultando Sequence…","warn");
@@ -297,7 +322,7 @@ async function connectFarm(idOverride){
   const data=response.data??response;
   if(!data||typeof data!=="object")throw new Error("La API devolvió una granja vacía.");
   state.farm=response;state.farmId=id;
-  writeLocal("sfl_farm_id",id);store("sfl_farm_data",response);
+  writeLocal("sfl_farm_id",id);store("sfl_farm_data",response);writeLocal("sfl_farm_saved_at",Date.now());
   setStatus("Granja conectada · #"+id,"ok");
   addAudit("Granja","Conexión de perfil",["Farm ID: "+id,"Fuente: "+(response.source||"Community API")],
     ["GET /v1/farm/{id}","Respuesta recibida desde el Worker; la clave de Community API permanece en el servidor."],
@@ -305,6 +330,13 @@ async function connectFarm(idOverride){
   if(target)target.textContent="Granja conectada correctamente.";
   render();
  }catch(error){
+  if(id===state.farmId&&state.farm){
+   setStatus("Granja guardada · sin actualización","warn");
+   if(target)target.textContent="Se conserva el último perfil guardado en este dispositivo. Para refrescarlo hace falta conexión al servidor.";
+   showToast("No se pudo actualizar la granja; se mantiene el perfil guardado localmente.");
+   render();
+   return;
+  }
   setStatus("No se pudo conectar la granja","warn");
   if(target)target.textContent=error.message;
   showToast("Error al cargar la granja: "+error.message);
@@ -313,7 +345,7 @@ async function connectFarm(idOverride){
 function navRender(){
  const nav=$("#navigation");nav.innerHTML="";
  NAV_GROUPS.forEach((group,index)=>{
-  const details=document.createElement("details");details.className="nav-group";details.open=index===0||group.title==="ALARMASFL";
+  const details=document.createElement("details");details.className="nav-group";details.open=group.title===(PAGE_META[state.page]?.group)||group.title==="TU GRANJA"||group.title==="ALARMASFL";
   details.innerHTML='<summary>'+esc(group.title)+'</summary><div class="nav-items">'+group.items.map(item=>
     '<button type="button" class="nav-item" data-page="'+item[0]+'"><span class="nav-icon">'+item[3]+'</span><span>'+esc(item[1])+'</span></button>'
   ).join("")+'</div>';
@@ -339,6 +371,8 @@ function render(){
  $("#pageIntro").textContent=meta.description+". Las herramientas generales funcionan sin conectar la granja; al conectar el perfil se añaden tus cantidades, boosts y progreso.";
  $("#pageRoot").innerHTML=pageContent(state.page);
  $$("#navigation [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===state.page));
+ const activeNav=$("#navigation [data-page=\\\""+state.page+"\\\"]");
+ const activeGroup=activeNav?.closest(".nav-group");if(activeGroup)activeGroup.open=true;
  writeLocal("sfl_web_page",state.page);
  bindPage();
 }
@@ -1337,9 +1371,93 @@ function renderBootError(error){
  const status=$("#statusText");if(status)status.textContent="Error de inicio";
  const dot=$("#statusDot");if(dot)dot.className="status-dot warn";
 }
+
+function openPage(id){
+ if(!PAGE_META[id])return;
+ state.page=id;render();
+ const active=$("#navigation [data-page=\\\""+id+"\\\"]");
+ const group=active?.closest(".nav-group");if(group)group.open=true;
+ if(active&&typeof active.scrollIntoView==="function")active.scrollIntoView({block:"nearest"});
+}
+function installGlobalEvents(){
+ if(document.documentElement.dataset.alarmSflEvents==="bound")return;
+ document.documentElement.dataset.alarmSflEvents="bound";
+ document.addEventListener("click",event=>{
+  const origin=event.target instanceof Element?event.target:event.target?.parentElement;
+  if(!origin)return;
+  const pageButton=origin.closest("[data-page]");
+  if(pageButton){event.preventDefault();openPage(pageButton.dataset.page);return;}
+  const actionButton=origin.closest("[data-action]");
+  if(actionButton){
+   event.preventDefault();
+   try{
+    const result=pageActions(actionButton.dataset.action);
+    if(result&&typeof result.catch==="function")result.catch(error=>{console.error(error);showToast("La acción no pudo completarse: "+error.message);});
+   }catch(error){console.error(error);showToast("La acción no pudo completarse: "+error.message);}
+   return;
+  }
+  const cell=origin.closest("[data-cell]");
+  if(cell){
+   const index=Number(cell.dataset.cell),tool=$("#digTool")?.value||"unknown";
+   if(Number.isInteger(index)&&index>=0){
+    state.digBoard=Array.isArray(state.digBoard)?state.digBoard:[];
+    const mark=["crab","sand","treasure","dug","unknown"].includes(tool)?tool:"unknown";
+    state.digBoard[index]=mark;
+    const symbols={unknown:"?",crab:"🦀",sand:"🟨",treasure:"💎",dug:"·"};
+    cell.dataset.state=mark;cell.textContent=symbols[mark];cell.setAttribute("aria-label","Casilla "+(index+1)+": "+mark);
+   }
+   return;
+  }
+  const animalAudit=origin.closest("[data-audit-animal]");
+  if(animalAudit){auditAnimal(animalAudit.dataset.auditAnimal);return;}
+  const cropAudit=origin.closest("[data-crop-audit]");
+  if(cropAudit){auditCrop(cropAudit.dataset.cropAudit);return;}
+  const watchButton=origin.closest("[data-watch]");
+  if(watchButton){toggleWatch(watchButton.dataset.watch);return;}
+  const historyButton=origin.closest("[data-history]");
+  if(historyButton){showHistory(historyButton.dataset.history);return;}
+  const alarmDelete=origin.closest("[data-alarm-delete]");
+  if(alarmDelete){
+   const index=Number(alarmDelete.dataset.alarmDelete);
+   if(Number.isInteger(index)&&index>=0&&index<state.alarms.length){state.alarms.splice(index,1);saveLocal();renderAlarms();showToast("Alarma eliminada.");}
+   return;
+  }
+  const refDelete=origin.closest("[data-ref-delete]");
+  if(refDelete){
+   const rows=state.references[state.page]||[],index=Number(refDelete.dataset.refDelete);
+   if(Number.isInteger(index)&&index>=0&&index<rows.length){rows.splice(index,1);state.references[state.page]=rows;saveLocal();renderReferenceIfCurrent();showToast("Registro eliminado.");}
+  }
+ });
+ document.addEventListener("change",async event=>{
+  const target=event.target;
+  if(target instanceof Element&&target.matches("[data-guide-task]")){
+   const defaults=[
+    {name:"Revisar los pedidos y entregas de hoy",done:false},
+    {name:"Recoger las cosechas que estén listas",done:false},
+    {name:"Comprobar animales y alimentación",done:false},
+    {name:"Revisar nodos y herramientas disponibles",done:false},
+    {name:"Revisar capítulo, facción y subastas",done:false}
+   ];
+   const tasks=parseStored("sfl_guide_tasks",defaults),index=Number(target.dataset.guideTask);
+   if(Number.isInteger(index)&&tasks[index]){tasks[index].done=target.checked;store("sfl_guide_tasks",tasks);}
+  }
+  if(target instanceof HTMLInputElement&&target.id==="referenceFile"&&target.files?.[0]){
+   const file=target.files[0];
+   try{
+    const parsed=JSON.parse(await file.text());
+    if(!Array.isArray(parsed))throw new Error("El archivo debe contener una lista JSON.");
+    state.references[state.page]=parsed.filter(item=>item&&typeof item==="object").slice(0,1000).map(item=>({name:String(item.name??""),value:String(item.value??"")}));
+    saveLocal();renderReferenceIfCurrent();showToast("Referencias importadas correctamente.");
+   }catch(error){showToast("No se pudo importar el archivo: "+error.message);}
+   finally{target.value="";}
+  }
+ });
+}
+
 async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
+  installGlobalEvents();
   navRender();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
