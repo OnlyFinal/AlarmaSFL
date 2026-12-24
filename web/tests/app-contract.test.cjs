@@ -97,7 +97,7 @@ test("crafting recipe captures grid layout instead of quantity alone", () => {
 test("digging page distinguishes discovered treasure from newly inferred treasure", () => {
   assert.match(app, /Tesoros ya hallados: "\+result\.knownTreasure\.length/);
   assert.match(app, /Tesoros que las pistas obligan a encontrar/);
-  assert.match(app, /data-state="safe"|dataset\.state="safe"/);
+  assert.match(app, /data-hint="safe"|dataset\.hint="safe"/);
 });
 
 
@@ -276,7 +276,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v2"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v3"/);
 });
 
 
@@ -332,4 +332,12 @@ test("the Worker forwards the upstream Community API error body for diagnosis", 
 test("navigation registry is declared once and has a renderer", () => {
   assert.equal((app.match(/const NAV_GROUPS = \[/g) || []).length, 1);
   assert.match(app, /function navRender\(\)/);
+});
+
+
+test("digging solver preserves the marked clue and overlays deductions separately", () => {
+  assert.match(app, /cell\.dataset\.state=mark/);
+  assert.match(app, /cell\.dataset\.hint="safe"/);
+  assert.match(app, /cell\.dataset\.hint="treasure"/);
+  assert.doesNotMatch(app, /cell\.dataset\.state="unknown";\s*const index=Number\(cell\.dataset\.cell\)/);
 });
