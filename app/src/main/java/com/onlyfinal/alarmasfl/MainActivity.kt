@@ -1097,8 +1097,8 @@ class MainActivity : Activity() {
                     adjustViewBounds = true
                     contentDescription = text
                 }
-                cell.addView(image, LinearLayout.LayoutParams(dp(44), dp(48)).apply {
-                    marginEnd = dp(7)
+                cell.addView(image, LinearLayout.LayoutParams(dp(22), dp(22)).apply {
+                    marginEnd = dp(5)
                 })
                 OfficialSflAssets.loadImage(this, imageUrl, image, null, 96)
                 cell.addView(TextView(this).apply {
@@ -1814,12 +1814,13 @@ class MainActivity : Activity() {
         // Calculator and alert prices must be based on verified completed sales.
         // Ignore preferences written by older floor-based versions.
         val latestMetricActive = prefs.getString("p2p_reference_metric", "") ==
-            "latest completed sale in FLOWER"
+            "resource floor per unit / latest completed sale in FLOWER"
         val stored = if (latestMetricActive) {
             prefs.getString(SflData.priceKey("p2p", item.name), null)?.toDoubleOrNull()
                 ?: prefs.getString(SflData.priceKey("p2p", item.key), null)?.toDoubleOrNull()
         } else null
-        return stored?.takeIf { it > 0.0 } ?: item.latest?.takeIf { it > 0.0 }
+        val isResource = item.collection.equals("resources", ignoreCase = true)
+        return stored?.takeIf { it > 0.0 } ?: if (isResource) null else item.latest?.takeIf { it > 0.0 }
     }
 
     /**
@@ -1856,7 +1857,7 @@ class MainActivity : Activity() {
                 }
 
                 val versionResponse = requestJson(
-                    "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/version?refresh=unit-floor-v1",
+                    "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/version?refresh=unit-floor-v2",
                     10000
                 )
                 if (versionResponse.optString("market") != "p2p") {
@@ -1869,7 +1870,7 @@ class MainActivity : Activity() {
                 val storedCatalog = prefs.getString("marketplace_catalog", "[]") ?: "[]"
                 if (force || version != storedVersion || storedCatalog == "[]") {
                     val catalogResponse = requestJson(
-                        "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/current?refresh=unit-floor-v1",
+                        "https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/current?refresh=unit-floor-v2",
                         20000
                     )
                     if (catalogResponse.optString("market") != "p2p") {
@@ -1955,22 +1956,22 @@ class MainActivity : Activity() {
                     card = LinearLayout(this@MainActivity).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                        setPadding(dp(10), dp(8), dp(10), dp(8))
                         background = screenCard()
-                        minimumHeight = dp(104)
+                        minimumHeight = dp(76)
                     }
                     icon = ImageView(this@MainActivity).apply {
                         scaleType = ImageView.ScaleType.FIT_CENTER
                         contentDescription = item.name
                     }
-                    card.addView(icon, LinearLayout.LayoutParams(dp(50), dp(50)))
+                    card.addView(icon, LinearLayout.LayoutParams(dp(30), dp(30)))
                     details = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
                     title = screenLabel("", 14f, 0xFF294B32.toInt(), true)
                     metrics = screenLabel("", 11f, 0xFF71806B.toInt())
                     meta = screenLabel("", 9f, 0xFF8B927E.toInt())
                     meta.visibility = View.GONE
                     details.addView(title); details.addView(metrics)
-                    card.addView(details, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(10) })
+                    card.addView(details, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(7) })
                     card.tag = arrayOf(icon, title, metrics, meta)
                 } else {
                     card = convertView as LinearLayout
@@ -1990,7 +1991,8 @@ class MainActivity : Activity() {
                 )
                 val tracked = watchedKeys.contains(item.key)
                 title.text = (if (tracked) "★ " else "") + item.name
-                val priceText = marketPriceFor(item)?.let { "Última venta: " + fmt(it) + " FLOWER" } ?: "Última venta no disponible"
+                val priceLabel = if (item.collection.equals("resources", ignoreCase = true)) "Floor P2P/unidad" else "Última venta P2P"
+                val priceText = marketPriceFor(item)?.let { priceLabel + ": " + fmt(it) + " FLOWER" } ?: priceLabel + " no disponible"
                 metrics.text = if (tracked) "★ Seguimiento prioritario  ·  " + priceText else priceText
                 meta.text = item.category.title + (if (item.isSeasonal) "  ·  Cave Dwellers" else "") + "  ·  " + item.key
                 applyReadableTheme(card)

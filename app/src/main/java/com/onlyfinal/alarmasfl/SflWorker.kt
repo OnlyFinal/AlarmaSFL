@@ -98,7 +98,7 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
 
         var connection: HttpURLConnection? = null
         try {
-            val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/prices/current?refresh=unit-floor-v1"
+            val endpoint = "https://alarmasfl.finalshadovv.workers.dev/v1/prices/current?refresh=unit-floor-v2"
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 18000
                 readTimeout = 30000
@@ -113,9 +113,9 @@ class SflWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
             val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
             if (response.optString("market") != "p2p") throw IllegalStateException("La API devolvió un mercado distinto de Plaza")
             val referenceMetric = response.optString("reference_metric", "")
-            if (referenceMetric != "latest completed sale in FLOWER") {
+            if (referenceMetric != "resource floor per unit / latest completed sale in FLOWER") {
                 invalidateLegacyP2pPrices(prefs)
-                throw IllegalStateException("El servidor todavía publica floor y no la última venta completada. Se ocultaron los precios antiguos para evitar cálculos incorrectos.")
+                throw IllegalStateException("La referencia del servidor todavía no está verificada por unidad. Se ocultaron los precios antiguos para evitar cálculos incorrectos.")
             }
             prefs.edit().putString("p2p_reference_metric", referenceMetric).apply()
             val sourcePrices = response.optJSONObject("prices")
