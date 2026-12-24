@@ -171,3 +171,28 @@ test("animal basket net value remains pending when one item tax is unknown", () 
   assert.equal(result.saleNet, null);
   assert.deepEqual(result.missingTax, ["Feather"]);
 });
+
+
+test("standard marketplace tax is ten percent", () => {
+  assert.equal(C.marketplaceTax({ resource: false }), 0.10);
+});
+test("resource marketplace tax uses island table", () => {
+  assert.equal(C.marketplaceTax({ resource: true, island: "basic" }), 1);
+  assert.equal(C.marketplaceTax({ resource: true, island: "spring" }), 0.55);
+  assert.equal(C.marketplaceTax({ resource: true, island: "desert" }), 0.25);
+  assert.equal(C.marketplaceTax({ resource: true, island: "volcano" }), 0.15);
+  assert.equal(C.marketplaceTax({ resource: true, island: "swamp" }), 0.15);
+  assert.equal(C.marketplaceTax({ resource: true, island: "unknown" }), null);
+});
+test("VIP halves resource tax before Trading Shrine reduces it by 2.5 percentage points", () => {
+  assert.equal(C.marketplaceTax({ resource: true, island: "basic", vip: true }), 0.5);
+  assert.equal(C.marketplaceTax({ resource: true, island: "basic", vip: true, tradingShrine: true }), 0.475);
+  assert.equal(C.marketplaceTax({ resource: true, island: "desert", tradingShrine: true }), 0.225);
+  assert.equal(C.marketplaceTax({ resource: true, island: "desert", vip: true, tradingShrine: true }), 0.10);
+});
+test("manual marketplace tax override validates the percentage and supersedes automatic tax", () => {
+  assert.equal(C.marketplaceTax({ resource: true, island: "basic", vip: true, override: 0.12 }), 0.12);
+  assert.equal(C.marketplaceTax({ resource: false, override: 0 }), 0);
+  assert.equal(C.marketplaceTax({ resource: true, island: "basic", override: 1 }), null);
+  assert.equal(C.marketplaceTax({ resource: true, island: "basic", override: -0.1 }), null);
+});
