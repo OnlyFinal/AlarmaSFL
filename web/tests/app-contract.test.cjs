@@ -425,12 +425,12 @@ test("fishing page retains expected-catch calculator and adds source-backed guid
 });
 
 
-test("fishing catalogue uses only user-supplied, explicitly matched sprite URLs", () => {
+test("fishing catalogue keeps the provided source URLs and official fallback sprite renderer", () => {
   assert.ok(fishing.includes("https://chuckfresco.com/assets/sunflower-land/fishing/imgi_11_Anchovy.png"));
   assert.ok(fishing.includes("https://chuckfresco.com/assets/sunflower-land/fishing/imgi_96_Angelfish.png"));
   assert.ok(fishing.includes("https://primerascripto.com/sprites/items/barred_knifejaw.png"));
   assert.ok(fishing.includes("https://primerascripto.com/sprites/items/battle_fish.png"));
-  assert.ok(app.includes("function fishingSpriteCell(fishName)"));
+  assert.ok(app.includes("function fishingSpriteCell(fishName,additional=false)"));
   assert.ok(app.includes('table(["Sprite","Pez","Temporada"'));
 });
 
