@@ -91,6 +91,28 @@
     const gross=units!==null&&price!==null?units*price:null,net=gross!==null&&fee!==null?gross*(1-fee):null;
     return {gross,saleNet:net,cost,profit:net!==null&&cost!==null?net-cost:null};
   }
+  function productBasketValue(outputs, prices) {
+    if (!outputs || typeof outputs !== "object" || Array.isArray(outputs) ||
+        !prices || typeof prices !== "object" || Array.isArray(prices)) {
+      return { gross: null, missing: [], quantities: {} };
+    }
+    let gross = 0;
+    const missing = [];
+    const quantities = {};
+    for (const [name, rawAmounts] of Object.entries(outputs)) {
+      const amounts = Array.isArray(rawAmounts) ? rawAmounts : [rawAmounts];
+      const quantity = amounts.reduce((sum, amount) => {
+        const parsed = number(amount);
+        return parsed === null || parsed < 0 ? sum : sum + parsed;
+      }, 0);
+      quantities[name] = quantity;
+      const price = number(prices[name]);
+      if (price === null || price <= 0) missing.push(name);
+      else gross += quantity * price;
+    }
+    return { gross: missing.length ? null : gross, missing, quantities };
+  }
+
   function expectedValue(entries) {
     if(!Array.isArray(entries)||!entries.length)return {status:"incomplete",sumProbability:0,expected:null};
     let sumProbability=0,expected=0;
@@ -129,5 +151,5 @@
     if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
   function inventoryValue(quantity,price,feeRate){const q=number(quantity),p=number(price),fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate);
     if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,expectedValue,solveDigging,estimateDays,inventoryValue};
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,expectedValue,solveDigging,estimateDays,inventoryValue};
 });
