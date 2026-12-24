@@ -1,4 +1,14 @@
-# Alarma SFL para Android
+# AlarmaSFL
+
+Herramientas web y aplicación Android para analizar una granja de Sunflower Land. La web contiene las calculadoras y paneles; la aplicación Android incluye el widget y las alertas de precios.
+
+## Web
+
+- **Abrir:** https://onlyfinal.github.io/AlarmaSFL/
+- **Código:** carpeta [web](web/)
+- **Motor de cálculos:** [web/core.js](web/core.js), independiente de la interfaz y cubierto por pruebas Node.
+- **Auditoría de funciones:** [docs/sfl-feature-audit.md](docs/sfl-feature-audit.md), con el inventario de páginas, estado real y brechas pendientes.
+- **Publicación:** GitHub Actions valida sintaxis y contratos, empaqueta el contenido y publica Pages en un trabajo dependiente.
 
 Proyecto Android Studio (Kotlin) que convierte la lógica de Alarma SFL en una app y un widget de pantalla de inicio.
 
@@ -24,7 +34,7 @@ Proyecto Android Studio (Kotlin) que convierte la lógica de Alarma SFL en una a
 - La frecuencia mínima estándar para trabajo periódico de WorkManager es 15 minutos. No equivale a la consulta de 5 minutos del HTML cuando la página está abierta.
 - Las notificaciones requieren permiso en Android 13 o posterior.
 - Plaza (P2P) consulta nuestro Worker de Cloudflare, alimentado por la Community API oficial de Sunflower Land. Sequence conserva la fuente `sfl.world` actual y sigue dependiendo de su disponibilidad desde la red del teléfono.
-- Este proyecto es código fuente para compilar en Android Studio; no es un APK ya compilado.
+- El repositorio contiene el código fuente Android. Las ejecuciones correctas de GitHub Actions generan el artefacto `AlarmaSFL-APK`; el artefacto debe descargarse desde la ejecución correspondiente y no se considera validado en un teléfono hasta instalarlo y probarlo.
 - Antes de usarlo para decisiones financieras, verifica los precios en la fuente oficial. No se garantiza que las alertas lleguen puntualmente.
 
 ## Próximas mejoras recomendadas
