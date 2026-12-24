@@ -388,14 +388,14 @@ async function loadMarket(){
  if(state.marketLoading)return;
  state.marketLoading=true;setStatus("Actualizando P2P…","warn");
  try{
-  const [market,prices]=await Promise.all([api("/v1/marketplace/current?refresh=unit-floor-v2"),api("/v1/prices/current?refresh=unit-floor-v2").catch(()=>null)]);
+  const [market,prices]=await Promise.all([api("/v1/marketplace/current?refresh=unit-floor-v3"),api("/v1/prices/current?refresh=unit-floor-v3").catch(()=>null)]);
   if(!Array.isArray(market.items))throw new Error("El Worker no devolvió el catálogo de mercado esperado.");
   state.marketItems=market.items.map(item=>({...item}));state.marketMeta=market;state.marketLoadedAt=Date.now();state.marketLastRefreshAt=Date.now();
   if(prices?.prices&&prices.reference_metric===FLOWER_REFERENCE_METRIC){
    state.priceFeed=prices;state.priceFeedUpdatedAt=Date.now();
    writeLocal("sfl_market_price_feed_cache",JSON.stringify(prices));writeLocal("sfl_market_price_feed_updated",state.priceFeedUpdatedAt);
    const byKey=prices.prices;
-   state.marketItems=state.marketItems.map(item=>({...item,latest:item.latest??byKey[item.name]??byKey[item.key]??null}));
+   state.marketItems=state.marketItems.map(item=>({...item,latest:item.latest??(isResourceItem(item)?null:byKey[item.name]??byKey[item.key]??null)}));
   }
   saveMarketCache();
   setStatus("P2P actualizado · "+state.marketItems.length+" objetos","ok");
