@@ -91,14 +91,14 @@
     const gross=units!==null&&price!==null?units*price:null,net=gross!==null&&fee!==null?gross*(1-fee):null;
     return {gross,saleNet:net,cost,profit:net!==null&&cost!==null?net-cost:null};
   }
-  function productBasketValue(outputs, prices) {
+  function productBasketValue(outputs, prices, feeRates = {}) {
     if (!outputs || typeof outputs !== "object" || Array.isArray(outputs) ||
-        !prices || typeof prices !== "object" || Array.isArray(prices)) {
-      return { gross: null, missing: [], quantities: {} };
+        !prices || typeof prices !== "object" || Array.isArray(prices) ||
+        !feeRates || typeof feeRates !== "object" || Array.isArray(feeRates)) {
+      return { gross: null, saleNet: null, missing: [], missingTax: [], quantities: {} };
     }
-    let gross = 0;
-    const missing = [];
-    const quantities = {};
+    let gross = 0, saleNet = 0;
+    const missing = [], missingTax = [], quantities = {};
     for (const [name, rawAmounts] of Object.entries(outputs)) {
       const amounts = Array.isArray(rawAmounts) ? rawAmounts : [rawAmounts];
       const quantity = amounts.reduce((sum, amount) => {
@@ -107,12 +107,25 @@
       }, 0);
       quantities[name] = quantity;
       const price = number(prices[name]);
-      if (price === null || price <= 0) missing.push(name);
-      else gross += quantity * price;
+      const fee = feeRates[name] === null || feeRates[name] === undefined
+        ? null : clampRate(feeRates[name]);
+      if (price === null || price <= 0) {
+        missing.push(name);
+        continue;
+      }
+      gross += quantity * price;
+      if (fee === null) {
+        missingTax.push(name);
+        continue;
+      }
+      saleNet += quantity * price * (1 - fee);
     }
-    return { gross: missing.length ? null : gross, missing, quantities };
+    return {
+      gross: missing.length ? null : gross,
+      saleNet: missing.length || missingTax.length ? null : saleNet,
+      missing, missingTax, quantities
+    };
   }
-
   function expectedValue(entries) {
     if(!Array.isArray(entries)||!entries.length)return {status:"incomplete",sumProbability:0,expected:null};
     let sumProbability=0,expected=0;
