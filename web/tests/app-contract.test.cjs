@@ -524,3 +524,16 @@ test("market alarms support separate buy and sell thresholds, pause, trigger and
   assert.ok(app.includes("function requestMarketNotifications()"));
   assert.ok(app.includes("function notifyMarketAlarm(alarm,price)"));
 });
+
+
+test("alarm item selector follows the selected market rather than the previous market", () => {
+  assert.ok(app.includes("function syncAlarmItemOptions(market)"));
+  assert.ok(app.includes('priceWidgetOptionRows(state.marketSource)'));
+  assert.ok(app.includes("syncAlarmItemOptions(selected)"));
+  assert.match(app, /function renderAlarms\(\)[\s\S]*?currentMarketPrice\(market,alarm\.item\)/);
+});
+
+test("Sequence widget selection is normalized before its local history snapshot is recorded", () => {
+  const loadSequence = app.slice(app.indexOf("async function loadSequencePrices()"), app.indexOf("function refreshSelectedMarket()"));
+  assert.ok(loadSequence.indexOf("ensurePriceWidgetDefaults();") < loadSequence.indexOf("recordSequencePriceSnapshots();"));
+});
