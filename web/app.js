@@ -72,7 +72,6 @@ const NAV_GROUPS = [
  ]}
 ];
 const PAGE_META = Object.fromEntries(NAV_GROUPS.flatMap(group=>group.items.map(item=>[item[0],{title:item[1],description:item[2],icon:item[3],group:group.title}])));
-if (state.page === "inicio" || !PAGE_META[state.page]) state.page = "overview";
 const RESOURCE_MATERIALS = [
  {name:"Wood",seconds:7200,yield:1.2,nodes:19,tool:"Axe",coins:20,recipe:[],stock:200,restock:50},
  {name:"Stone",seconds:14400,yield:2.2,nodes:17,tool:"Pickaxe",coins:20,recipe:[["Wood",3]],stock:60,restock:15},
@@ -126,6 +125,7 @@ const state={
  currentHistory:null,
  isOnline:navigator.onLine
 };
+if (state.page === "inicio" || !PAGE_META[state.page]) state.page = "overview";
 if(!state.clientId){state.clientId=crypto.randomUUID();localStorage.setItem("sfl_web_client_id",state.clientId);}
 
 function pageLink(id,label,cls="btn"){return '<button type="button" class="'+cls+'" data-page="'+id+'">'+label+'</button>';}
