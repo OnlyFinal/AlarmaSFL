@@ -48,14 +48,14 @@ jobs:
           health_body="${health%HTTP_STATUS:*}"
           echo "$health_body" | jq -e '.ok == true and .community_api_key_configured == true'
 
-          current="$(curl --silent --show-error --max-time 20 -w '\nHTTP_STATUS:%{http_code}' https://alarmasfl.finalshadovv.workers.dev/v1/prices/current?refresh=unit-floor-v1 || true)"
+          current="$(curl --silent --show-error --max-time 20 -w '\nHTTP_STATUS:%{http_code}' https://alarmasfl.finalshadovv.workers.dev/v1/prices/current?refresh=unit-floor-v2 || true)"
           printf '%s\n' "$current"
           if echo "$current" | grep -q "exceeded D1's free tier daily row"; then
             echo "::notice::D1's free daily row read/write quota is exhausted. Price checks resume after 00:00 UTC."
             exit 0
           fi
           current_body="${current%HTTP_STATUS:*}"
-          echo "$current_body" | jq -e '.market == "p2p" and .reference_metric == "resource floor per unit / latest completed sale in FLOWER" and (.prices | type) == "object" and .price_count == (.prices | length)'
+          echo "$current_body" | jq -e '.market == "p2p" and .reference_metric == "resource floor per unit / latest completed sale in FLOWER" and (.prices | type) == "object" and .price_count == (.prices | length) and (([.prices | to_entries[] | select(.key | ascii_downcase | test("pepper"))] | length) <= 1) and ((.prices.Pepper // 0) <= 1)'
 
           catalog_version="$(curl --fail --silent --show-error --max-time 15 https://alarmasfl.finalshadovv.workers.dev/v1/marketplace/version)"
           echo "$catalog_version" | jq -e '.market == "p2p" and (.catalog_version | type) == "string" and .item_count > 0'
