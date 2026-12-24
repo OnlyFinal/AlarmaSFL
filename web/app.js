@@ -97,7 +97,8 @@ const ANIMALS = [
  {name:"Oveja",key:"barn",building:"Barn",unlock:18,coins:120,ration:3,feed:7.421,stages:[{from:1,to:3,cost:.354,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:.651,food:"Hay",xpFood:60},{from:7,to:10,cost:1.575,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:4.841,food:"Mixed Grain",xpFood:80}],xp:[120,120,240,240,240,360,360,360,360,480,480,480,480,480,640],produce:{Wool:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4],"Merino Wool":[1,1,1,1,1,2,2,2,2,3,3,3,3,3,4]}},
  {name:"Cerdo",key:"pigpen",building:"Pigpen",unlock:30,coins:100,ration:1,feed:.779,stages:[{from:1,to:3,cost:.279,food:"Basic Slop",xpFood:60},{from:4,to:6,cost:.760,food:"Hearty Slop",xpFood:60},{from:7,to:10,cost:.289,food:"Rich Slop",xpFood:60},{from:11,to:15,cost:.206,food:"Gourmet Slop",xpFood:80}],xp:[180,180,360,360,360,540,540,540,540,720,720,720,720,720,960],produce:{Truffle:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4]}}
 ];
-const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed","Basic Slop","Hearty Slop","Rich Slop","Gourmet Slop","Green Beetle","Blue Beetle","Pink Beetle","Amber Beetle"];
+const BEETLES=[{name:"Green Beetle",xp:100},{name:"Blue Beetle",xp:200},{name:"Pink Beetle",xp:400},{name:"Amber Beetle",xp:800}];
+const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed","Basic Slop","Hearty Slop","Rich Slop","Gourmet Slop",...BEETLES.map(x=>x.name)];
 
 const state={
  page:localStorage.getItem("sfl_web_page")||"overview",
@@ -158,6 +159,8 @@ function marketPrice(nameOrKey){
  return value!==null&&value>0?value:null;
 }
 function marketFloor(nameOrKey){const item=getMarketItem(nameOrKey);return item?number(item.floor):null;}
+function marketBuyPrice(nameOrKey){const item=getMarketItem(nameOrKey);return item?number(item.floor):null;}
+function sequencePrice(name){const matches=state.sequenceItems.filter(item=>String(item.name).toLowerCase()===String(name).toLowerCase());return matches.length===1?number(matches[0].latest??matches[0].price??matches[0].floor):null;}
 function currentFee(){
  if(state.feeRate!==null&&state.feeRate>=0&&state.feeRate<1)return state.feeRate;
  const farm=farmObject(),island=String(farm?.island?.type||"").toLowerCase();
@@ -398,6 +401,28 @@ function animalMarketRevenue(animal,index){
   const price=marketPrice(name);return sum+(price!==null?values[index]*price:0);
  },0);
 }
+function animalFeedComparisonRows(){
+ const rows=[];
+ for(const animal of ANIMALS){
+  for(const stage of animal.stages){
+   const xpRequired=animal.xp.slice(stage.from-1,stage.to).reduce((sum,value)=>sum+value,0);
+   const favouriteCostPer1k=xpRequired>0?stage.cost/xpRequired*1000:null;
+   const candidates=[{name:stage.food,per1k:favouriteCostPer1k,source:"Coste de referencia de la comida favorita"}];
+   const available=[];
+   BEETLES.forEach(beetle=>{
+    const price=marketBuyPrice(beetle.name);
+    if(price!==null){const per1k=price/beetle.xp*1000;candidates.push({name:beetle.name,per1k,source:"Floor P2P / XP del escarabajo"});available.push(beetle.name);}
+   });
+   const best=candidates.reduce((winner,candidate)=>candidate.per1k!==null&&candidate.per1k<winner.per1k?candidate:winner,candidates[0]);
+   const full=available.length===BEETLES.length;
+   rows.push([animal.name,stage.range,fmt(xpRequired),esc(stage.food),flower(favouriteCostPer1k),...BEETLES.map(beetle=>{
+    const price=marketBuyPrice(beetle.name),per1k=price===null?null:price/beetle.xp*1000;
+    return price===null?"—":flower(per1k)+"<div class=\"muted small\">"+flower(price)+" / "+beetle.xp+" XP</div>";
+   }),best?esc(best.name)+" · "+flower(best.per1k):"Pendiente",full?tag("Comparación completa","good"):tag("Precios parciales","warn")]);
+  }
+ }
+ return rows;
+}
 function animalPageContent(showFarm){
  const rows=ANIMALS.map(animal=>{
   let xpTotal=0,costTotal=0;
@@ -408,26 +433,31 @@ function animalPageContent(showFarm){
    const output=Object.entries(animal.produce).map(([name,values])=>{
     const p=marketPrice(name);return values[index]===0?null:values[index]+" "+name+(p===null?"":" · "+flower(values[index]*p));
    }).filter(Boolean).join(" + ")||"—";
-   return [index+1,fmt(xp),fmt(xpTotal),stage?.food||"—",flower(cost),esc(output)];
+   return [index+1,fmt(xp),fmt(xpTotal),esc(stage?.food||"—"),flower(cost),esc(output)];
   });
-  const revenue=animalMarketRevenue(animal,14);
+  const revenue=animalMarketRevenue(animal,14),fee=currentFee();
   const outputsPriced=Object.keys(animal.produce).every(name=>marketPrice(name)!==null);
   const animalRevenue=outputsPriced?revenue:null;
-  const feed=animal.feed;
+  const netRevenue=animalRevenue!==null&&fee!==null?animalRevenue*(1-fee):null;
+  const feed=animal.feed,netBalance=netRevenue!==null?netRevenue-feed:null;
   return card(animal.name+" · "+animal.building,
    '<div class="statline">'+tag("Desbloqueo nivel "+animal.unlock)+' '+tag("Compra "+animal.coins+" Coins")+' '+tag("Ración ×"+animal.ration)+'</div>'+
-   '<p class="muted small">Progresión 0→15. XP por nivel procede de la tabla de progresión; coste se reparte por nivel dentro del tramo original, por eso se marca como aproximado.</p>'+
+   '<p class="muted small">XP exacta por nivel. El coste por nivel se reparte dentro del tramo de la tabla original y se marca como aproximado. Los productos por nivel se muestran en unidades, sin asumir boosts.</p>'+
    table(["Nivel","XP del nivel","XP acumulada","Comida favorita","Coste aprox. FLOWER","Productos por nivel"],levelRows)+
-   '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),"Tabla de referencia del usuario")+
-   metric("Valor P2P del drop de nivel 15",flower(animalRevenue),outputsPriced?"Ventas completadas":"Faltan cotizaciones P2P")+
-   metric("Balance estimado",animalRevenue===null?"Pendiente":flower(animalRevenue-feed),"No incluye costes del edificio ni de crianza")+'</div>'+
-   '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta; los productos del bucle son los drops del nivel 15.</p>"+
+   '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),"Coste total de la referencia")+
+   metric("Valor bruto P2P nivel 15",flower(animalRevenue),outputsPriced?"Última venta × unidades":"Faltan cotizaciones")+
+   metric("Valor neto tras comisión",flower(netRevenue),fee===null?"Conecta granja o introduce comisión":"Comisión aplicada")+
+   metric("Balance de referencia",flower(netBalance===null?null:netBalance-feed),"Drop neto − coste total feed")+'</div>'+
+   '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta. El cálculo de rentabilidad no incluye construcción, Coins ni buffs aún no conectados.</p>"+
    '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>');
  }).join("");
- if(!showFarm)return card("Referencia de animales","<p>Esta tabla puede consultarse sin granja conectada. El cálculo de rentabilidad utiliza cotizaciones P2P; el escarabajo se conserva entre los alimentos posibles.</p>"+
+ if(!showFarm)return card("Referencia de animales","<p>Consulta por nivel y compara el coste de la comida favorita con los escarabajos. Los escarabajos alimentan al animal de uno en uno y aportan 100, 200, 400 u 800 XP. Su coste usa el floor de compra P2P; la comida favorita usa el coste de la referencia.</p>"+
  '<div class="toolbar">'+selectField("Comparación de alimentación","animalMode",[["favorite","Comida favorita"],["profitable","Comida más rentable"]],state.animalMode)+'</div>'+
- (state.animalMode==="profitable"?note("La comida más rentable no se elige hasta tener receta, cantidad por ración y precio P2P de todos los alimentos. El escarabajo está incluido y no se omite."):"")+
- '<div class="statline">'+tag(FEEDS.length+" alimentos reconocidos")+' '+tag(ANIMALS.length+" animales")+'</div>')+rows;
+ (state.animalMode==="profitable"?
+  '<div class="note">Coste normalizado por 1.000 XP. Se compara el coste de la referencia para la comida favorita con el floor P2P de cada escarabajo. Si faltan precios de algún escarabajo, el resultado es parcial y no se declara un ganador definitivo.</div>'+
+  table(["Animal","Etapa","XP etapa","Favorita","Favorita / 1.000 XP","Green Beetle","Blue Beetle","Pink Beetle","Amber Beetle","Mejor entre disponibles","Cobertura"],animalFeedComparisonRows()):
+  '<div class="note note-green">Mostrando alimentación favorita por tramo. Cambia el selector para comparar el coste por 1.000 XP contra los cuatro escarabajos.</div>')+
+ '<div class="statline">'+tag(FEEDS.length+" alimentos considerados")+' '+tag(ANIMALS.length+" animales")+' '+tag("Precio de compra = floor P2P")+'</div>')+rows;
  const groups=farmAnimalGroups();
  const farmRows=groups.map(({animal,count,entries})=>[animal.name,count,entries.map(([id,raw])=>esc(raw.name||raw.type||id)).join(", ")||"Sin animales leídos"]);
  return card("Tus animales y mascotas",state.farm?table(["Animal","Cantidad detectada","Identificación"],farmRows):emptyState("Conecta tu granja","El informe usa henHouse, barn y pigpen cuando esos grupos aparecen en el perfil.",pageLink("overview","Conectar granja","btn btn-primary")))+animalPageContent(false);
