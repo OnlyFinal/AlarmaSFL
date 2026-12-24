@@ -115,7 +115,7 @@ test("marketplace tax delegates to the shared tested calculation core", () => {
   assert.match(app, /function currentFee\(name\)[\s\S]*?resource:!!name&&isResourceItem\(name\)/);
   assert.match(app, /CORE\.marketplaceTax\(/);
   assert.match(app, /override:state\.feeRate/);
-  assert.match(app, /function isResourceItem[\s\S]*?catalog\.tradeResources/);
+  assert.match(app, /function isResourceItem[\s\S]*?state\.catalog\?\.tradeResources/);
   assert.match(app, /function marketPrice\(nameOrKey\)[\s\S]*?isResourceItem\(item\)\?number\(item\.floor\):number\(item\.latest/);
 });
 
