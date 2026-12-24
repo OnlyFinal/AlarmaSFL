@@ -603,3 +603,16 @@ test("market widget is async and standalone price lookup stays synchronous", () 
   assert.ok(app.includes("async function renderPriceWidget(){"));
   assert.ok(app.includes("function renderPriceLookup(){"));
 });
+
+
+test("resource item helper accepts string and object arguments without temporal-dead-zone errors", () => {
+  const start = app.indexOf("function isResourceItem(nameOrItem,itemOverride=null){");
+  const end = app.indexOf("function marketPrice(", start);
+  assert.ok(start >= 0 && end > start);
+  const helper = app.slice(start, end) + "\nthis.isResourceItem = isResourceItem;";
+  const context = { state: { catalog: { tradeResources: ["Pepper", "Wood"] } } };
+  vm.runInNewContext(helper, context);
+  assert.equal(context.isResourceItem("Pepper"), true);
+  assert.equal(context.isResourceItem({ name: "Wood" }), true);
+  assert.equal(context.isResourceItem("Blueberry"), false);
+});
