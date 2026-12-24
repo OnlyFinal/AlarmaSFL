@@ -1306,13 +1306,22 @@ function renderAudit(){
 
 function renderAlarms(){
  const host=$("#alarmRows");if(!host)return;
- host.innerHTML=state.alarms.map((alarm,index)=>{
-  const p=alarm.market==="sequence"?sequencePrice(alarm.item):marketPrice(alarm.item);
-  const triggered=p!==null&&(alarm.kind==="buy"?p<=alarm.target:p>=alarm.target);
-  return '<div class="list-row"><div class="two-line"><b>'+esc(alarm.item)+'</b><span class="muted small">'+(alarm.kind==="buy"?"Comprar si ≤ ":"Vender si ≥ ")+fmt(alarm.target)+' · '+esc(alarm.market.toUpperCase())+' · actual '+flower(p)+'</span></div><div>'+tag(triggered?"Límite alcanzado":p===null?"Sin cotización":"Activa",triggered?"good":p===null?"warn":"")+' <button class="btn btn-sm btn-danger" data-alarm-delete="'+index+'">Eliminar</button></div></div>';
- }).join("")||'<p class="muted">No hay alarmas guardadas.</p>';
- if($("#alarmMarket"))$("#alarmMarket").onchange=()=>{if($("#alarmMarket").value==="sequence")loadSequencePrices().then(renderAlarms);else renderAlarms();};
- if(state.alarms.some(item=>item.market==="sequence")&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
+ const market=$("#alarmMarket")?.value||state.marketSource||"p2p";
+ const visible=state.alarms.map((alarm,index)=>({alarm,index})).filter(({alarm})=>(alarm.market||"p2p")===market);
+ host.innerHTML=visible.map(({alarm,index})=>{
+  const p=currentMarketPrice(market,alarm.item);
+  const reached=p!==null&&(alarm.kind==="buy"?p<=Number(alarm.target):p>=Number(alarm.target));
+  const disabled=alarm.enabled===false;
+  const status=disabled?"Pausada":reached?(alarm.armed===false?"Avisada":"Objetivo alcanzado"):p===null?"Sin cotización":"Activa";
+  const badgeColor=disabled?"warn":reached?"good":p===null?"warn":"";
+  return '<div class="list-row market-alarm-row"><div class="two-line"><b>'+esc(alarm.item)+'</b><span class="muted small">'+(alarm.kind==="buy"?"Comprar si ≤ ":"Vender si ≥ ")+fmt(alarm.target)+' FLOWER · '+(market==="p2p"?"Plaza (P2P)":"Sequence")+' · actual '+flower(p)+'</span></div><div class="market-alarm-actions"><label class="check-row"><input type="checkbox" data-alarm-toggle="'+index+'" '+(disabled?"":"checked")+'><span>Activa</span></label>'+tag(status,badgeColor)+' <button class="btn btn-sm btn-danger" data-alarm-delete="'+index+'">Eliminar</button></div></div>';
+ }).join("")||'<p class="muted">No hay alarmas para este mercado.</p>';
+ if($("#alarmMarket"))$("#alarmMarket").onchange=()=>{
+  const selected=$("#alarmMarket").value;
+  if(selected==="sequence"&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
+  else renderAlarms();
+ };
+ if(market==="sequence"&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
 }
 function bindPage(){
  if(state.page==="production")bindProduction();
@@ -1698,7 +1707,7 @@ function pageActions(action){
  const display=id=>{const node=$("#"+id);return node;};
  if(action==="open-farm"){state.page="overview";render();$("#farmId").focus();return;}
  if(action==="connect-farm"){connectFarm();return;}
- if(action==="refresh-market"){loadMarket();return;}
+ if(action==="refresh-market"){refreshSelectedMarket();return;}
  if(action==="load-auctions"){loadAuctions();return;}
  if(action==="load-announcements"){loadAnnouncements(true);return;}
  if(action==="load-ticket-leaderboard"){loadCommunityLeaderboard("ticketLeaderboard","ticketLeaderboard","ranking de tickets",true);return;}
@@ -1886,12 +1895,44 @@ function pageActions(action){
  }
  if(action==="inventory-compare")renderInventoryCompare();
  if(action==="audit-clear"){if(confirm("¿Borrar todo el historial de auditoría?")){state.audit=[];saveLocal();renderAudit();}}
+ if(action==="save-market-widget"){
+  const first=text("priceWidgetItem1").trim(),second=text("priceWidgetItem2").trim(),period=text("priceWidgetPeriod");
+  if(!first&&!second){showToast("Selecciona al menos un objeto para el widget.");return;}
+  state.priceWidgetItems=[first||second,second||first];
+  state.priceWidgetPeriod=["1h","6h","24h","7d"].includes(period)?period:"24h";
+  saveLocal();renderPriceWidget();showToast("Configuración de precios guardada en este navegador.");
+ }
+ if(action==="market-profit-calc"){
+  const investment=value("appTradeInvestment"),buy=value("appTradeBuy"),sell=value("appTradeSell");
+  const result=CORE.buySell({investment,buyPrice:buy,sellPrice:sell,feePercent:12.5});
+  const host=display("appTradeResult");
+  if(!host)return;
+  if(result.status!=="complete"){
+   host.innerHTML=note("Introduce una inversión y un precio de compra válidos.","warn");
+   return;
+  }
+  host.innerHTML='<div class="grid grid-auto">'+
+   metric("Cantidad comprable",fmt(result.units)+" unidades")+
+   metric("Precio mínimo para no perder",flower(result.breakEvenPrice),"Comisión de venta: 12,5%")+
+   metric("Venta neta",flower(result.saleNet))+
+   metric("Resultado",result.profit===null?"Pendiente":flower(result.profit),result.profit===null?"Introduce precio de venta":(result.profit>=0?"Beneficio":"Pérdida"))+
+   metric("Rentabilidad",result.roi===null?"Pendiente":fmt(result.roi)+"%")+'</div>';
+  addAudit("Mercado","Calculadora de rentabilidad Android",[investment,buy,sell,12.5],
+   ["Cantidad = inversión / precio de compra = "+fmt(result.units),
+    "Precio mínimo = precio de compra / (1 − 0,125) = "+fmt(result.breakEvenPrice),
+    "Venta neta = cantidad × precio de venta × 0,875 = "+fmt(result.saleNet),
+    "Resultado = venta neta − inversión = "+fmt(result.profit),
+    "ROI = resultado / inversión × 100 = "+fmt(result.roi)+"%"],
+   result.profit===null?"Cantidad "+fmt(result.units)+"; precio mínimo "+fmt(result.breakEvenPrice):"Resultado "+flower(result.profit)+"; ROI "+fmt(result.roi)+"%",
+   result.profit===null?["Falta un precio de venta para calcular beneficio y rentabilidad."]:[]);
+ }
+ if(action==="market-notifications"){requestMarketNotifications();return;}
  if(action==="alarm-add"){
-  const item=text("alarmItem").trim(),market=text("alarmMarket"),buy=value("alarmBuy"),sell=value("alarmSell");
+  const item=text("alarmItem").trim(),market=text("alarmMarket")||state.marketSource,buy=value("alarmBuy"),sell=value("alarmSell");
   if(!item||(!(buy>0)&&!(sell>0))){showToast("Indica un objeto y al menos un límite.");return;}
-  if(buy>0)state.alarms.push({id:crypto.randomUUID(),item,market,kind:"buy",target:buy,enabled:true});
-  if(sell>0)state.alarms.push({id:crypto.randomUUID(),item,market,kind:"sell",target:sell,enabled:true});
-  saveLocal();renderAlarms();showToast("Alarma guardada.");
+  if(buy>0)state.alarms.push({id:crypto.randomUUID(),item,market,kind:"buy",target:buy,enabled:true,armed:true});
+  if(sell>0)state.alarms.push({id:crypto.randomUUID(),item,market,kind:"sell",target:sell,enabled:true,armed:true});
+  saveLocal();renderAlarms();checkMarketAlarms(market);showToast("Alarma(s) guardada(s).");
  }
  if(action==="reference-add"){
   const name=text("refName").trim(),value=text("refValue").trim();if(!name)return;
@@ -2036,6 +2077,16 @@ function installGlobalEvents(){
  });
  document.addEventListener("change",async event=>{
   const target=event.target;
+  if(target instanceof HTMLInputElement&&target.matches("[data-alarm-toggle]")){
+   const index=Number(target.dataset.alarmToggle),alarm=state.alarms[index];
+   if(Number.isInteger(index)&&alarm){
+    alarm.enabled=target.checked;
+    if(target.checked)alarm.armed=true;
+    saveLocal();renderAlarms();
+    showToast(target.checked?"Alarma activada.":"Alarma pausada.");
+   }
+   return;
+  }
   if(target instanceof Element&&target.matches("[data-guide-task]")){
    const defaults=[
     {name:"Revisar los pedidos y entregas de hoy",done:false},
