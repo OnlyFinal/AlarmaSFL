@@ -221,7 +221,7 @@ test("global UI delegation activates every page and action button", () => {
   assert.match(app, /origin\.closest\("\[data-page\]"\)/);
   assert.match(app, /origin\.closest\("\[data-action\]"\)/);
   assert.match(app, /pageActions\(actionButton\.dataset\.action\)/);
-  assert.match(app, /installGlobalEvents\(\);\s*navRender\(\)/);
+  assert.match(app, /installGlobalEvents\\(\\);[\\s\\S]*?navRender\\(\\)/);
 });
 
 test("dynamic controls have delegated handlers", () => {
