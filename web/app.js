@@ -916,7 +916,7 @@ function fishingPage(){
 const FLOWER_DATA=window.ALARMASFL_FLOWERS||{flowers:[],seeds:{},giftBonuses:{}};
 const FLOWER_IMAGE_ROOT="https://chuckfresco.com/assets/sunflower-land/flowers/";
 const FLOWER_GAME_ASSETS="https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/flowers/";
-function flowerSlug(name){return String(name||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+function flowerSlug(name){return String(name||"").toLowerCase().normalize("NFD").replace(/[\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
 function flowerUnderscore(name){return String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");}
 function flowerIsKnown(name){return FLOWER_DATA.flowers.some(item=>item.name===name);}
 function flowerImageHTML(name,kind="flower",className=""){
