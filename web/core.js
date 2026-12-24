@@ -119,6 +119,7 @@
         else if(known+unknown.length===rule.min){for(const i of unknown){values[i]=1;changed=true;forced.add(i);}}
       }}
     return {status:conflict?"contradiction":"ok",message:conflict,
+      knownTreasure:board.map((value,i)=>value==="treasure"?i:null).filter(i=>i!==null),
       safe:[...forced].filter(i=>values[i]===0).sort((a,b)=>a-b),
       treasure:[...forced].filter(i=>values[i]===1).sort((a,b)=>a-b),
       uncertain:values.map((v,i)=>v===null?i:null).filter(v=>v!==null),
