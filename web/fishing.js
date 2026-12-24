@@ -51,6 +51,29 @@
       {name:"White Shark",seasons:["Verano","Invierno"],baits:["Red Wiggler","Fishing Lure"],likes:["Tuna"],marketBaits:["Crab Stick"]},
       {name:"Zebra Turkeyfish",seasons:["Primavera","Verano"],baits:["Grub","Fishing Lure"],likes:["Beetroot","Rhubarb"],marketBaits:["Fish Flake"]}
     ],
+    // Exact sprite URLs supplied by the user. Only verified fish/name matches are mapped.
+    sprites: {
+      "Anchovy": {
+        url: "https://chuckfresco.com/assets/sunflower-land/fishing/imgi_11_Anchovy.png",
+        source: "ChuckFresco"
+      },
+      "Angelfish": {
+        url: "https://chuckfresco.com/assets/sunflower-land/fishing/imgi_96_Angelfish.png",
+        source: "ChuckFresco"
+      },
+      "Barred Knifejaw": {
+        url: "https://primerascripto.com/sprites/items/barred_knifejaw.png",
+        source: "PrimerasCripto"
+      }
+    },
+    // Additional item sprite supplied as a source reference; not silently added to
+    // the 38-species fishing catalogue because the supplied guide does not list it.
+    additionalSprites: {
+      "Battle Fish": {
+        url: "https://primerascripto.com/sprites/items/battle_fish.png",
+        source: "PrimerasCripto"
+      }
+    },
     marineMarvels: [
       "Starlight Tuna",
       "Twilight Anglerfish",
