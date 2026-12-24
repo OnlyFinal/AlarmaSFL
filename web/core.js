@@ -91,6 +91,31 @@
     const gross=units!==null&&price!==null?units*price:null,net=gross!==null&&fee!==null?gross*(1-fee):null;
     return {gross,saleNet:net,cost,profit:net!==null&&cost!==null?net-cost:null};
   }
+  const RESOURCE_TAX_BY_ISLAND = Object.freeze({
+    basic: 1,
+    spring: 0.55,
+    desert: 0.25,
+    volcano: 0.15,
+    swamp: 0.15,
+    spooky: 0.15,
+    crystal: 0.15,
+    galaxy: 0.15,
+    marble: 0.15
+  });
+
+  function marketplaceTax({ resource = false, island = null, vip = false, tradingShrine = false, override = null } = {}) {
+    const manual = number(override);
+    if (manual !== null) {
+      if (manual < 0 || manual >= 1) return null;
+      return manual;
+    }
+    if (!resource) return 0.10;
+    const base = RESOURCE_TAX_BY_ISLAND[String(island ?? "").toLowerCase()];
+    if (base === undefined) return null;
+    const vipAdjusted = vip ? base * 0.5 : base;
+    return Math.max(0, vipAdjusted - (tradingShrine ? 0.025 : 0));
+  }
+
   function productBasketValue(outputs, prices, feeRates = {}) {
     if (!outputs || typeof outputs !== "object" || Array.isArray(outputs) ||
         !prices || typeof prices !== "object" || Array.isArray(prices) ||
@@ -164,5 +189,5 @@
     if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
   function inventoryValue(quantity,price,feeRate){const q=number(quantity),p=number(price),fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate);
     if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,expectedValue,solveDigging,estimateDays,inventoryValue};
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue};
 });
