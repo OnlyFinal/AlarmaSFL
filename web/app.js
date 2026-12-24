@@ -214,7 +214,7 @@ async function loadSequencePrices(){
   if(!response.ok)throw new Error("Sequence HTTP "+response.status);
   const payload=await response.json(),raw=payload.data||payload.prices||payload.items||payload;
   const items=Array.isArray(raw)?raw:Object.entries(raw).map(([name,value])=>typeof value==="object"?{name,...value}:{name,latest:value});
-  state.sequenceItems=items.map(item=>({name:String(item.name||item.item||item.symbol||item.key||"").trim(),key:String(item.key||item.name||item.item||""),category:item.category||"Sequence",latest:number(item.latest??item.last??item.price??item.value??item.floor),floor:number(item.floor??item.price??item.value)})).filter(item=>item.name);
+  state.sequenceItems=items.map(item=>({name:String(item.name||item.item||item.symbol||item.key||"").trim(),key:String(item.key||item.name||item.item||""),category:item.category||"Sequence",latest:number(item.latest??item.last??item.price??item.value),floor:number(item.floor??item.listingPrice??item.price??item.value)})).filter(item=>item.name);
   if($("#marketTable"))renderMarketFiltered();setStatus("Sequence cargado · "+state.sequenceItems.length+" objetos","ok");
  }catch(error){if(host)host.innerHTML=tag("Sequence no disponible","warn")+" "+esc(error.message);showToast("Sequence no está disponible desde este navegador.");}
 }
@@ -682,11 +682,17 @@ function calculatorsPage(){
 function auditPage(){return card("Registro reproducible de cálculos","<p>Se guardan entradas, fuentes, fórmulas, valores intermedios, resultados y advertencias. Los cálculos incompletos no se convierten en resultados cero.</p>"+actionButton("Borrar historial","audit-clear","btn btn-danger")+'<div id="auditRows"></div>');}
 function marketTableRows(items){
  const list=items||[],sequence=state.marketSource==="sequence";
- return table(["Objeto","Tipo","Última venta / unidad","Floor / precio","Mejor oferta","Volumen","Seguimiento","Historial"],list.map(item=>{
-  const tracked=state.watch.has(item.key),last=number(item.latest??item.referencePrice??item.price??item.floor);
-  return [esc(item.name),esc(sequence?(item.category||"Sequence"):categoryForItem(item)),flower(sequence?last:number(item.latest??item.referencePrice)),flower(item.floor??item.price),flower(item.bestOffer),fmt(item.volume),
-   sequence?tag("Fuente externa"):'<button class="btn btn-sm '+(tracked?"btn-soft":"")+'" data-watch="'+esc(item.key)+'">'+(tracked?"Siguiendo":"Seguir")+'</button>',
-   sequence?"—":'<button class="btn btn-sm btn-soft" data-history="'+esc(item.key)+'">Ver</button>'];
+ if(sequence){
+  return table(["Objeto","Categoría","Cotización Sequence","Precio listado","Fuente","Seguimiento","Historial"],list.map(item=>[
+   esc(item.name),esc(item.category||"Sequence"),flower(item.latest),flower(item.floor??item.price),
+   tag("Sequence / externo"),tag("No sincronizado"),"—"
+  ]));
+ }
+ return table(["Objeto","Tipo","Última venta P2P / unidad","Floor listado","Mejor oferta","Volumen","Seguimiento","Historial"],list.map(item=>{
+  const tracked=state.watch.has(item.key);
+  return [esc(item.name),esc(categoryForItem(item)),flower(number(item.latest??item.referencePrice)),flower(item.floor),flower(item.bestOffer),fmt(item.volume),
+   '<button class="btn btn-sm '+(tracked?"btn-soft":"")+'" data-watch="'+esc(item.key)+'">'+(tracked?"Siguiendo":"Seguir")+'</button>',
+   '<button class="btn btn-sm btn-soft" data-history="'+esc(item.key)+'">Ver</button>'];
  }));
 }
 function auditNodeTable(){
