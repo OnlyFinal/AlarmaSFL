@@ -1,0 +1,132 @@
+/* AlarmaSFL calculation core — pure functions, unit-tested in Node. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (root) root.AlarmSFLCore = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+  const DAY_SECONDS = 86400;
+  function number(value) {
+    if (value === null || value === undefined || String(value).trim() === "") return null;
+    const parsed = Number(String(value).trim().replace(",", "."));
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  function clampRate(value) {
+    const rate = number(value);
+    return rate !== null && rate >= 0 && rate < 1 ? rate : null;
+  }
+  function cyclesPerDay(seconds, duration = DAY_SECONDS) {
+    const s = number(seconds), d = number(duration);
+    if (s === null || d === null || s <= 0 || d < 0) return null;
+    return Math.floor(d / s);
+  }
+  /* Continuous crop model. The parcel is replanted immediately after harvest.
+     seedCostPerCycle is the FLOWER cost to replant a full cycle, not per unit.
+     Unknown inputs stay null; no zero-price fallback is applied. */
+  function crop24h(input) {
+    const seconds = number(input.growthSeconds);
+    const horizon = number(input.horizonSeconds) ?? DAY_SECONDS;
+    const cycles = cyclesPerDay(seconds, horizon);
+    const units = number(input.unitsPerHarvest), seed = number(input.seedCostPerCycle);
+    const price = number(input.pricePerUnit), fee = clampRate(input.feeRate ?? 0);
+    const produced = cycles !== null && units !== null ? cycles * units : null;
+    const gross = produced !== null && price !== null ? produced * price : null;
+    const saleNet = gross !== null && fee !== null ? gross * (1 - fee) : null;
+    const seedTotal = cycles !== null && seed !== null ? cycles * seed : null;
+    const profit = saleNet !== null && seedTotal !== null ? saleNet - seedTotal : null;
+    return {horizonSeconds:horizon,cycles,unitsPerHarvest:units,produced,gross,saleNet,seedTotal,profit,
+      profitPerHour:profit===null?null:profit/24,
+      remainingSeconds:seconds!==null&&cycles!==null?horizon-cycles*seconds:null,
+      status:profit===null?"incomplete":"complete"};
+  }
+  /* Store tool stock is not mined-material stock. Net profit requires actual
+     tool uses/durability; a recipe for a tool is never deducted per material unit. */
+  function resourceNode(input) {
+    const cycles=number(input.cyclesPerDay),nodes=number(input.nodes),yieldPerNode=number(input.yieldPerNode);
+    const price=number(input.pricePerUnit),fee=clampRate(input.feeRate??0);
+    const produced=cycles!==null&&nodes!==null&&yieldPerNode!==null?cycles*nodes*yieldPerNode:null;
+    const gross=produced!==null&&price!==null?produced*price:null;
+    const saleNet=gross!==null&&fee!==null?gross*(1-fee):null;
+    const usesPerNode=number(input.toolUsesPerNode),recipeCostPerUse=number(input.recipeCostPerUse);
+    const toolCostFlowerPerUse=number(input.toolCostFlowerPerUse),coinsPerUse=number(input.coinsPerUse);
+    const totalUses=cycles!==null&&nodes!==null&&usesPerNode!==null?cycles*nodes*usesPerNode:null;
+    const recipeTotal=totalUses!==null&&recipeCostPerUse!==null?totalUses*recipeCostPerUse:null;
+    const toolTotal=totalUses!==null&&toolCostFlowerPerUse!==null?totalUses*toolCostFlowerPerUse:null;
+    const coinTotal=totalUses!==null&&coinsPerUse!==null?totalUses*coinsPerUse:null;
+    const totalCost=recipeTotal!==null&&toolTotal!==null?recipeTotal+toolTotal:recipeTotal!==null?recipeTotal:toolTotal;
+    const profit=saleNet!==null&&totalCost!==null?saleNet-totalCost:null;
+    const stock=number(input.storeToolStock),restock=number(input.storeRestockDaily),stockUses=stock!==null&&usesPerNode!==null?stock*usesPerNode:null;
+    return {cycles,produced,gross,saleNet,totalUses,recipeTotal,toolCostTotal:toolTotal,coinCostTotal:coinTotal,totalCost,profit,
+      storeToolStock:stock,storeRestockDaily:restock,
+      storeToolsAfterRestock:stock!==null&&restock!==null?stock+restock:null,
+      possibleUsesFromStore:stockUses,status:profit===null?"incomplete":"complete"};
+  }
+  function animalStageCost(totalStageCost,levelsInStage,levelIndex) {
+    const total=number(totalStageCost),count=number(levelsInStage),index=number(levelIndex);
+    if(total===null||count===null||index===null||count<=0||index<1||index>count)return null;
+    return total/count;
+  }
+  function animalLevelReport(levels,stageCosts) {
+    if(!Array.isArray(levels)||levels.length===0)return [];
+    let totalXp=0,cumulativeCost=0;
+    return levels.map((level,index)=>{
+      const xp=number(level.xp),stage=stageCosts.find(s=>index+1>=s.from&&index+1<=s.to);
+      const levelCost=stage?animalStageCost(stage.cost,stage.to-stage.from+1,index+1-stage.from+1):null;
+      if(xp!==null)totalXp+=xp;if(levelCost!==null)cumulativeCost+=levelCost;
+      return {level:index+1,xp,cumulativeXp:totalXp,levelCost,cumulativeCost,produce:level.produce||[]};
+    });
+  }
+  function buySell(input) {
+    const investment=number(input.investment),buy=number(input.buyPrice),sell=number(input.sellPrice);
+    const fee=clampRate(number(input.feePercent)/100);
+    if(investment===null||investment<=0||buy===null||buy<=0||fee===null)
+      return {status:"incomplete",reason:"Investment, purchase price and fee must be valid."};
+    const units=investment/buy,breakEven=buy/(1-fee);
+    const saleGross=sell!==null&&sell>0?units*sell:null;
+    const saleNet=saleGross!==null?saleGross*(1-fee):null,profit=saleNet!==null?saleNet-investment:null;
+    return {status:"complete",units,breakEvenPrice:breakEven,saleGross,saleNet,profit,roi:profit===null?null:profit/investment*100};
+  }
+  function recipeProfit(input) {
+    const units=number(input.units),price=number(input.price),fee=clampRate(input.feeRate??0),cost=number(input.cost);
+    const gross=units!==null&&price!==null?units*price:null,net=gross!==null&&fee!==null?gross*(1-fee):null;
+    return {gross,saleNet:net,cost,profit:net!==null&&cost!==null?net-cost:null};
+  }
+  function expectedValue(entries) {
+    if(!Array.isArray(entries)||!entries.length)return {status:"incomplete",sumProbability:0,expected:null};
+    let sumProbability=0,expected=0;
+    for(const item of entries){const value=number(item.value),probability=number(item.probability);
+      if(value===null||probability===null||probability<0)return {status:"incomplete",sumProbability,expected:null};
+      sumProbability+=probability;expected+=value*probability/100;}
+    return {status:Math.abs(sumProbability-100)<0.000001?"complete":"invalid-probability",sumProbability,expected};
+  }
+  /* Crab = >=1 treasure among orthogonal neighbours. Sand = zero treasures
+     among those same four neighbours. This is deterministic constraint propagation,
+     not probability estimation or a claim of globally solved board. */
+  function solveDigging(rows,cols,board) {
+    const r=Math.trunc(number(rows)),c=Math.trunc(number(cols));
+    if(!Number.isInteger(r)||!Number.isInteger(c)||r<1||c<1||r*c>100)return {status:"invalid",message:"Board must contain 1–100 cells."};
+    if(!Array.isArray(board)||board.length!==r*c)return {status:"invalid",message:"Board size does not match dimensions."};
+    const neighbours=i=>{const y=Math.floor(i/c),x=i%c,out=[];if(y>0)out.push(i-c);if(y+1<r)out.push(i+c);if(x>0)out.push(i-1);if(x+1<c)out.push(i+1);return out;};
+    const constraints=[];
+    for(let i=0;i<board.length;i++){if(board[i]==="crab")constraints.push({clue:i,min:1,max:Infinity,cells:neighbours(i)});
+      if(board[i]==="sand")constraints.push({clue:i,min:0,max:0,cells:neighbours(i)});}
+    const values=board.map(v=>v==="treasure"?1:(v==="dug"||v==="sand")?0:null);
+    const forced=new Set();let changed=true,conflict=null,passes=0;
+    while(changed&&!conflict&&passes<board.length+2){changed=false;passes++;
+      for(const rule of constraints){const known=rule.cells.filter(i=>values[i]===1).length,unknown=rule.cells.filter(i=>values[i]===null);
+        if(known>rule.max||known+unknown.length<rule.min){conflict="Contradiction around clue cell "+(rule.clue+1)+".";break;}
+        if(known===rule.max){for(const i of unknown){values[i]=0;changed=true;forced.add(i);}}
+        else if(known+unknown.length===rule.min){for(const i of unknown){values[i]=1;changed=true;forced.add(i);}}
+      }}
+    return {status:conflict?"contradiction":"ok",message:conflict,
+      safe:values.map((v,i)=>v===0?i:null).filter(v=>v!==null),
+      treasure:values.map((v,i)=>v===1?i:null).filter(v=>v!==null),
+      uncertain:values.map((v,i)=>v===null?i:null).filter(v=>v!==null),
+      constraintsChecked:constraints.length,passes};
+  }
+  function estimateDays(current,target,perDay){const now=number(current),goal=number(target),daily=number(perDay);
+    if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
+  function inventoryValue(quantity,price,feeRate=0){const q=number(quantity),p=number(price),fee=clampRate(feeRate);
+    if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,expectedValue,solveDigging,estimateDays,inventoryValue};
+});
