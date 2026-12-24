@@ -450,3 +450,111 @@ document.addEventListener('input',e=>{
   $('#entryRows').innerHTML=extraTable(['Elemento','Dato / detalle',''],list.filter(x=>(x.name+' '+x.value).toLowerCase().includes(q)).map((x,i)=>[extraEscape(x.name),extraEscape(x.value),'<button class="pill" data-entry-delete="'+i+'">Eliminar</button>']));
  }
 });
+
+
+/* Calculadoras específicas para las páginas de referencia. */
+function extraGeneric(id){
+ const common=(title,desc,fields,action,button='Calcular')=>extraCard(title,'<p>'+desc+'</p>'+fields.join('')+extraBtn(button,action)+'<div id="specialResult"></div>');
+ const manual=(title,desc)=>extraCard(title,'<p>'+desc+'</p><div class="toolbar">'+extraField('Elemento','entryName','Nombre')+extraField('Dato / detalle','entryValue','Valor, enlace, efecto o requisito')+extraBtn('Guardar registro','entryAdd')+'<input id="entrySearch" placeholder="Buscar en los registros…"></div><div id="entryRows">'+extraTable(['Elemento','Dato / detalle',''],(EXTRA_SECTIONS[id]||[]).map((x,i)=>[extraEscape(x.name),extraEscape(x.value),'<button class="pill" data-entry-delete="'+i+'">Eliminar</button>']))+'</div><div class="page-actions">'+extraBtn('Exportar JSON','entryExport','pill')+extraBtn('Importar JSON','entryImport','pill')+'<input id="entryFile" type="file" accept="application/json,.json" hidden></div>');
+ switch(id){
+  case'cocina':return common('Calculadora de recetas de cocina','Coste total de ingredientes, cantidad obtenida, venta P2P y tiempo de cocción.',[extraField('Receta','spName','Nombre'),extraField('Raciones obtenidas','spUnits','0'),extraField('Coste ingredientes FLOWER','spCost','0'),extraField('Precio P2P por ración','spPrice','0'),extraField('Tiempo de cocina (min)','spTime','0'),extraField('XP obtenida','spXP','0')],'cook','Calcular receta');
+  case'cofres':return common('Valor esperado de un cofre','Registra premios con probabilidad y valor P2P. La suma de probabilidades debe ser 100%.',[extraField('Coste de llave/cofre FLOWER','spCost','0'),extraField('Premios: valor:probabilidad (%)','spOdds','0.5:50, 2:30, 5:20')],'chest','Calcular valor esperado');
+  case'coleccionables':return common('ROI de coleccionables y NFTs','Compara el precio de compra P2P con el incremento diario de FLOWER que el objeto aporta a tu granja.',[extraField('Objeto','spName','Nombre'),extraField('Precio de compra P2P','spCost','0'),extraField('FLOWER adicional por día','spDaily','0'),extraField('Valor de reventa P2P estimado','spResale','0')],'collectible','Calcular recuperación');
+  case'conversor':return common('Conversor de unidades','Introduce la tasa real que deseas aplicar; no se presuponen tipos de cambio ni precios NPC.',[extraField('Cantidad de origen','spAmount','0'),extraField('Unidades de destino por unidad origen','spRate','0'),extraField('Nombre unidad destino','spUnit','Unidad')],'convert','Convertir');
+  case'crafteo':return common('Calculadora de crafteo','Coste de ingredientes y retorno P2P del objeto fabricado.',[extraField('Objeto fabricado','spName','Nombre'),extraField('Unidades fabricadas','spUnits','0'),extraField('Coste completo ingredientes FLOWER','spCost','0'),extraField('Precio P2P/unidad','spPrice','0'),extraField('Tiempo de fabricación (min)','spTime','0')],'craft','Calcular crafteo');
+  case'edificios':return common('Coste y recuperación de edificios','Compara inversión de construcción/mejora con incremento de producción diario.',[extraField('Edificio / mejora','spName','Nombre'),extraField('Coste completo FLOWER','spCost','0'),extraField('FLOWER adicional por día','spDaily','0'),extraField('Nivel actual','spLevel','0'),extraField('Nivel objetivo','spTarget','0')],'building','Calcular mejora');
+  case'estadisticas':return extraCard('Estadísticas de registros locales','<p>Conteo de los datos que se han importado o capturado en cada sección. No se presenta como censo oficial del juego.</p>'+extraTable(['Sección','Registros'],Object.keys(EXTRA_SECTIONS).map(k=>[extraEscape(EXTRA_PAGE_INFO[k]?.[1]||k),(EXTRA_SECTIONS[k]||[]).length])));
+  case'expansiones':return common('Planificador de expansión','Calcula faltantes y coste de compra P2P de materiales para la expansión.',[extraField('Expansión','spName','Nombre'),extraField('Cantidad requerida','spRequired','0'),extraField('Cantidad que ya tienes','spOwned','0'),extraField('Precio P2P por unidad','spPrice','0')],'expansion','Calcular materiales faltantes');
+  case'flores':return common('Calculadora de flores','Ciclos por día, coste de semillas, producción y valor bruto P2P.',[extraField('Flor / semilla','spName','Nombre'),extraField('Tiempo de crecimiento (seg)','spTime','0'),extraField('Flores por cosecha','spUnits','0'),extraField('Coste de semilla por ciclo','spCost','0'),extraField('P2P por flor','spPrice','0')],'flower','Calcular 24 horas');
+  case'mascotas':return common('Planificador de mascotas','Registra coste de comida y progreso diario. Los boosts quedan separados si no están confirmados.',[extraField('Mascota','spName','Nombre'),extraField('Coste diario de comida FLOWER','spCost','0'),extraField('Energía diaria','spEnergy','0'),extraField('XP diaria','spXP','0'),extraField('Días de proyección','spDays','1')],'pet','Proyectar');
+  case'pumpkin':return common('Evaluador de misiones de Pumpkin Pete','Introduce los objetos pedidos y calcula su coste de oportunidad usando P2P.',[extraField('Misión','spName','Nombre'),extraField('Coste P2P de materiales','spCost','0'),extraField('FLOWER adicional ofrecido (si existe)','spReward','0'),extraField('Recompensa no monetaria','spNote','Descripción')],'pumpkin','Evaluar misión');
+  case'bumpkin':return common('Calculadora de nivel Bumpkin','Proyecta días hasta la meta con la XP actual, objetivo y ritmo diario.',[extraField('Nivel actual','spLevel','0'),extraField('XP actual','spCurrentXP','0'),extraField('XP necesaria para el objetivo','spTargetXP','0'),extraField('XP por día','spDailyXP','0')],'bumpkin','Calcular progreso');
+  case'pesca':return common('Calculadora de coste de pesca','Coste de cebo, intentos, capturas esperadas y valor P2P de las capturas.',[extraField('Pez / temporada','spName','Nombre'),extraField('Precio del cebo por intento','spCost','0'),extraField('Número de intentos','spAttempts','0'),extraField('Probabilidad de captura (%)','spChance','0'),extraField('Precio P2P por pez','spPrice','0')],'fishing','Calcular pesca');
+  case'subastas':return common('Calculadora de puja','Calcula coste final incluyendo comisión y diferencia con el valor P2P estimado.',[extraField('Objeto','spName','Nombre'),extraField('Puja prevista','spBid','0'),extraField('Comisión (%)','spFee','0'),extraField('Valor P2P estimado','spPrice','0')],'auction','Evaluar puja');
+  case'tiendas':return common('Control de stock y reposición','Proyecta stock después de varios días según reposición y consumo.',[extraField('Herramienta / artículo','spName','Nombre'),extraField('Stock actual','spStock','0'),extraField('Reposición diaria','spRestock','0'),extraField('Consumo/compra diaria','spDemand','0'),extraField('Días','spDays','1')],'shop','Proyectar stock');
+  case'eventos':return common('Calculadora de evento','Simula un multiplicador confirmado sobre la producción base y su duración.',[extraField('Evento','spName','Nombre'),extraField('Producción base/día FLOWER','spBase','0'),extraField('Multiplicador confirmado','spMultiplier','1'),extraField('Duración (días)','spDays','1')],'event','Calcular evento');
+  case'novedades':return manual('Registro de novedades','Anota cambios, fecha y enlace a una fuente oficial. Los registros se guardan localmente.');
+  case'videos':return manual('Biblioteca de vídeos','Guarda título, tema y URL de vídeos o tutoriales.');
+  default:return manual(EXTRA_PAGE_INFO[id]?.[1]||'Módulo',EXTRA_PAGE_INFO[id]?.[2]||'Registros de referencia.');
+ }
+}
+function extraSpecialAction(a){
+ const val=id=>num($('#'+id)?.value),txt=id=>$('#'+id)?.value||'',result=$('#specialResult');
+ let out='',steps=[],inputs=[],warnings=[],module=PAGE_BY_ID[state.page]?.[1]||state.page;
+ if(a==='cook'||a==='craft'){
+  const u=val('spUnits'),c=val('spCost'),p=val('spPrice'),t=val('spTime'),gross=u!==null&&p!==null?u*p:null,net=gross!==null&&c!==null?gross-c:null;
+  out='Venta bruta P2P: '+money(gross)+' · Coste total: '+money(c)+' · Diferencia: '+money(net)+' · FLOWER/h: '+money(net!==null&&t>0?net/(t/60):null);
+  steps=['Venta bruta = unidades × P2P/unidad = '+fmt(gross),'Diferencia = venta bruta − coste ingredientes = '+fmt(net),'Rentabilidad/h = diferencia / horas = '+fmt(net!==null&&t>0?net/(t/60):null)];inputs=[txt('spName'),u,c,p,t,val('spXP')];
+  if(u===null||c===null||p===null)warnings.push('Faltan unidades, coste completo o precio P2P.');
+ }
+ if(a==='chest'){
+  const cost=val('spCost');let total=0,ev=0,parsed=[];
+  txt('spOdds').split(',').forEach(pair=>{const v=pair.split(':').map(num);if(v.length===2&&v[0]!==null&&v[1]!==null){parsed.push(v);ev+=v[0]*v[1]/100;total+=v[1];}});
+  out='Probabilidades sumadas: '+fmt(total)+'% · Valor esperado: '+money(ev)+' · Resultado esperado neto: '+money(cost!==null?ev-cost:null);
+  inputs=[cost,txt('spOdds')];steps=['Valor esperado = suma(valor del premio × probabilidad) = '+fmt(ev),'Resultado neto = valor esperado − coste del cofre = '+fmt(cost!==null?ev-cost:null)];
+  if(Math.abs(total-100)>.001)warnings.push('Las probabilidades no suman 100%. No se considera validada la distribución.');
+ }
+ if(a==='collectible'||a==='building'){
+  const cost=val('spCost'),daily=val('spDaily'),days=cost!==null&&daily>0?cost/daily:null;
+  out='Coste: '+money(cost)+' · Incremento diario: '+money(daily)+' · Recuperación: '+(days===null?'No calculable':fmt(days)+' días');
+  inputs=[txt('spName'),cost,daily,val('spResale')];steps=['Días de recuperación = coste / FLOWER adicional al día = '+fmt(days)];
+  if(daily===null||daily<=0)warnings.push('El incremento diario debe ser mayor que cero.');
+ }
+ if(a==='convert'){
+  const amount=val('spAmount'),rate=val('spRate'),converted=amount!==null&&rate!==null?amount*rate:null;
+  out=fmt(amount)+' unidades × '+fmt(rate)+' = '+fmt(converted)+' '+txt('spUnit');inputs=[amount,rate,txt('spUnit')];steps=['Destino = origen × tasa = '+fmt(converted)];
+ }
+ if(a==='expansion'){
+  const req=val('spRequired'),owned=val('spOwned'),price=val('spPrice'),missing=req!==null&&owned!==null?Math.max(0,req-owned):null,cost=missing!==null&&price!==null?missing*price:null;
+  out='Faltan: '+fmt(missing)+' unidades · Coste de compra P2P: '+money(cost);inputs=[txt('spName'),req,owned,price];steps=['Faltante = máximo(0, requerido − inventario) = '+fmt(missing),'Coste = faltante × P2P/unidad = '+fmt(cost)];
+ }
+ if(a==='flower'){
+  const time=val('spTime'),units=val('spUnits'),cost=val('spCost'),p=val('spPrice'),cycles=time>0?Math.floor(86400/time):null,produced=cycles!==null&&units!==null?cycles*units:null,gross=produced!==null&&p!==null?produced*p:null,inputCost=cycles!==null&&cost!==null?cycles*cost:null;
+  out='Cosechas: '+fmt(cycles)+' · Producción: '+fmt(produced)+' · Venta bruta: '+money(gross)+' · Semillas: '+money(inputCost)+' · Diferencia: '+money(gross!==null&&inputCost!==null?gross-inputCost:null);
+  inputs=[txt('spName'),time,units,cost,p];steps=['Cosechas completas = floor(86400 / tiempo) = '+fmt(cycles),'Producción = cosechas × unidades/cosecha = '+fmt(produced),'Venta bruta = producción × P2P = '+fmt(gross),'Coste semillas = cosechas × coste/ciclo = '+fmt(inputCost)];
+ }
+ if(a==='pet'){
+  const cost=val('spCost'),energy=val('spEnergy'),xp=val('spXP'),days=val('spDays'),totalCost=cost!==null&&days!==null?cost*days:null;
+  out='Coste en '+fmt(days)+' días: '+money(totalCost)+' · Energía: '+fmt(energy!==null&&days!==null?energy*days:null)+' · XP: '+fmt(xp!==null&&days!==null?xp*days:null);
+  inputs=[txt('spName'),cost,energy,xp,days];steps=['Coste total = coste diario × días','Energía total = energía diaria × días','XP total = XP diaria × días'];
+ }
+ if(a==='pumpkin'){
+  const cost=val('spCost'),reward=val('spReward');out='Coste de oportunidad P2P: '+money(cost)+' · FLOWER adicional indicado: '+money(reward)+' · Diferencia: '+money(cost!==null&&reward!==null?reward-cost:null);
+  inputs=[txt('spName'),cost,reward,txt('spNote')];steps=['Diferencia = recompensa FLOWER indicada − coste de materiales P2P'];
+  warnings.push('Las recompensas no monetarias se muestran como texto y no se convierten a FLOWER.');
+ }
+ if(a==='bumpkin'){
+  const current=val('spCurrentXP'),target=val('spTargetXP'),daily=val('spDailyXP'),remaining=current!==null&&target!==null?Math.max(0,target-current):null,days=remaining!==null&&daily>0?remaining/daily:null;
+  out='XP restante: '+fmt(remaining)+' · Días estimados: '+(days===null?'No calculable':fmt(days));
+  inputs=[val('spLevel'),current,target,daily];steps=['XP restante = máximo(0, objetivo − XP actual)','Días = XP restante / XP diaria'];
+ }
+ if(a==='fishing'){
+  const cost=val('spCost'),attempts=val('spAttempts'),chance=val('spChance'),price=val('spPrice'),spent=cost!==null&&attempts!==null?cost*attempts:null,catches=attempts!==null&&chance!==null?attempts*chance/100:null,revenue=catches!==null&&price!==null?catches*price:null;
+  out='Cebo gastado: '+money(spent)+' · Capturas esperadas: '+fmt(catches)+' · Valor P2P esperado: '+money(revenue)+' · Diferencia: '+money(revenue!==null&&spent!==null?revenue-spent:null);
+  inputs=[txt('spName'),cost,attempts,chance,price];steps=['Coste de cebos = coste/intento × intentos','Capturas esperadas = intentos × probabilidad','Valor esperado = capturas × P2P por pez'];
+ }
+ if(a==='auction'){
+  const bid=val('spBid'),fee=val('spFee'),price=val('spPrice'),total=bid!==null&&fee!==null?bid*(1+fee/100):null,profit=total!==null&&price!==null?price-total:null;
+  out='Coste final: '+money(total)+' · Valor P2P estimado: '+money(price)+' · Diferencia: '+money(profit);
+  inputs=[txt('spName'),bid,fee,price];steps=['Coste final = puja × (1 + comisión)','Diferencia = valor P2P estimado − coste final'];
+ }
+ if(a==='shop'){
+  const stock=val('spStock'),restock=val('spRestock'),demand=val('spDemand'),days=val('spDays'),end=stock!==null&&restock!==null&&demand!==null&&days!==null?Math.max(0,stock+(restock-demand)*days):null;
+  out='Stock proyectado después de '+fmt(days)+' días: '+fmt(end);
+  inputs=[txt('spName'),stock,restock,demand,days];steps=['Stock final = máximo(0, stock inicial + (reposición − demanda) × días)'];
+ }
+ if(a==='event'){
+  const base=val('spBase'),mult=val('spMultiplier'),days=val('spDays'),total=base!==null&&mult!==null&&days!==null?base*mult*days:null,normal=base!==null&&days!==null?base*days:null;
+  out='Producción con evento: '+money(total)+' · Normal: '+money(normal)+' · Extra: '+money(total!==null&&normal!==null?total-normal:null);
+  inputs=[txt('spName'),base,mult,days];steps=['Evento = base diaria × multiplicador × días','Extra = evento − producción normal'];
+ }
+ if(!out){return;}
+ if(result)result.textContent=out;
+ extraAudit(module,txt('spName')||module,inputs,steps,out,warnings);
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-special-action]');if(b)extraSpecialAction(b.dataset.specialAction);
+});
+document.addEventListener('change',e=>{
+ if(e.target.matches('[data-task]')){const tasks=getLocalExtra('sfl_guide_tasks',[]),i=Number(e.target.dataset.task);if(tasks[i]&&typeof tasks[i]==='object')tasks[i].done=e.target.checked;else if(tasks[i])tasks[i]={name:tasks[i],done:e.target.checked};localStorage.setItem('sfl_guide_tasks',JSON.stringify(tasks));}
+});
