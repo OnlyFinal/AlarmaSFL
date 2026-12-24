@@ -907,11 +907,49 @@ function expansionsPage(){
  actionButton("Calcular faltantes","expansion-calc","btn btn-primary")+'<div id="expansionResult"></div>'+
  note("El simulador debe contar todos los movimientos entre islas, no solo el coste del destino. Las rutas de ascensión desde Swamp se excluyen mientras no exista fórmula validada."));
 }
+const FISHING_DATA=window.ALARMASFL_FISHING||{source:"ChuckFresco",sourceUrl:"https://chuckfresco.com/sfl/fishing",fishMarketUrl:"https://chuckfresco.com/sfl/fish-market",marineMarvelsUrl:"https://chuckfresco.com/sfl/marine-marvels",seasons:[],baits:[],fish:[],marineMarvels:[]};
 function fishingPage(){
  return card("Pesca: coste de cebos y captura esperada","<p>Separa coste de cebo, chum y captura. Introduce la probabilidad observada de una captura; el valor neto descuenta el impuesto del pez si su nombre y comisión son conocidos.</p>"+
  '<div class="grid grid-auto">'+field("Cebo","fishBait","Nombre")+field("Pez obtenido","fishCatch","Nombre exacto")+field("Coste P2P del cebo (auto si existe)","fishBaitCost","Auto si está en mercado")+field("Coste del chum","fishChumCost","0")+field("Intentos","fishAttempts","0")+field("Probabilidad de captura (%)","fishChance","0")+field("Precio P2P del pez (auto si existe)","fishPrice","Auto si está en mercado")+'</div>'+
  actionButton("Calcular coste esperado","fishing-calc","btn btn-primary")+'<div id="fishingResult"></div>'+
- note("La guía completa distingue tipos de pez, temporadas, capturas garantizadas, Fish Market, crustáceos, mapas y boosts. Esta calculadora no asigna probabilidades a esas categorías por su cuenta."));
+ note("Esta calculadora conserva la probabilidad observada que introduzcas: no inventa tasas de captura ni las deduce del cebo.")+
+ '<p class="help">Los precios se leen del mercado P2P cuando existen. Si un pez o cebo no tiene cotización verificable, el valor permanece pendiente.</p>')+
+ card("Guía de peces · ChuckFresco","<p>Busca por especie, cebo u objeto que le gusta. Combina los filtros de temporada y cebo para encontrar las especies que puedes intentar capturar.</p>"+
+ '<div class="grid grid-auto">'+
+ field("Buscar pez, cebo u objeto que le gusta","fishGuideSearch","Ej. Tuna, Earthworm, Carrot")+
+ selectField("Temporada","fishGuideSeason",[["","Todas"],...FISHING_DATA.seasons.map(item=>[item,item])])+
+ selectField("Cebo aceptado","fishGuideBait",[["","Todos"],...FISHING_DATA.baits.map(item=>[item,item])])+
+ '</div><div id="fishingGuideMeta" class="statline"></div><div id="fishingGuideRows"></div>'+
+ '<p class="help">«Cebo de mercado» reproduce la asociación de la guía de ChuckFresco; no significa captura garantizada ni sustituye una receta del Fish Market.</p>')+
+ card("Marine Marvels","<p>La guía de pesca enumera estas ocho especies especiales. Sus ubicaciones, piezas de mapa y probabilidades no aparecen en el HTML recibido, por lo que no se estiman.</p>"+
+ '<div class="statline">'+FISHING_DATA.marineMarvels.map(name=>tag(esc(name))).join(" ")+'</div>'+
+ '<div class="page-actions"><a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.fishMarketUrl)+'" target="_blank" rel="noopener noreferrer">Fish Market · capturas garantizadas ↗</a> '+
+ '<a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.marineMarvelsUrl)+'" target="_blank" rel="noopener noreferrer">Marine Marvels · mapas y drops ↗</a></div>'+
+ note("Pendiente de incorporar las recetas garantizadas, fuentes de mapas y tasas de drop desde las dos páginas enlazadas."))+
+ card("Fuente","<p>Catálogo y asociaciones de pesca transcritos de <b>ChuckFresco</b>.</p>"+
+ '<a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Abrir Fishing Guide original ↗</a>');
+}
+function bindFishingGuide(){
+ const search=$("#fishGuideSearch"),season=$("#fishGuideSeason"),bait=$("#fishGuideBait");
+ if(search)search.oninput=renderFishingGuide;
+ if(season)season.onchange=renderFishingGuide;
+ if(bait)bait.onchange=renderFishingGuide;
+ renderFishingGuide();
+}
+function renderFishingGuide(){
+ const host=$("#fishingGuideRows");if(!host)return;
+ const query=($("#fishGuideSearch")?.value||"").trim().toLocaleLowerCase("es");
+ const season=$("#fishGuideSeason")?.value||"",bait=$("#fishGuideBait")?.value||"";
+ const rows=FISHING_DATA.fish.filter(fish=>{
+  const searchable=[fish.name,...fish.baits,...fish.likes,...fish.marketBaits].join(" ").toLocaleLowerCase("es");
+  return (!query||searchable.includes(query))&&(!season||fish.seasons.includes(season))&&(!bait||fish.baits.includes(bait));
+ });
+ const meta=$("#fishingGuideMeta");
+ if(meta)meta.innerHTML=tag(rows.length+" de "+FISHING_DATA.fish.length+" peces")+" "+(season?tag(season):tag("Todas las temporadas"))+" "+(bait?tag(bait):tag("Todos los cebos"));
+ host.innerHTML=table(["Pez","Temporada","Cebos aceptados","Le gusta","Cebo de mercado"],rows.map(fish=>[
+  esc(fish.name),esc(fish.seasons.join(", ")),esc(fish.baits.join(", ")),esc(fish.likes.join(", ")),
+  fish.marketBaits.length?esc(fish.marketBaits.join(", ")):"No indicado"
+ ]),"No hay peces que coincidan con estos filtros.");
 }
 const FLOWER_DATA=window.ALARMASFL_FLOWERS||{flowers:[],seeds:{},giftBonuses:{}};
 const FLOWER_IMAGE_ROOT="https://chuckfresco.com/assets/sunflower-land/flowers/";
@@ -1188,6 +1226,7 @@ function bindPage(){
  if(state.page==="inventory")renderInventoryCompare();
  if(state.page==="guide")renderChecklist();
  if(state.page==="flowers")bindFlowers();
+ if(state.page==="fishing")bindFishingGuide();
  if(state.page==="factions"){renderFactionItems();loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de marks");}
  if(state.page==="chapter"){renderChapterItems();loadCommunityLeaderboard("ticketLeaderboard","ticketLeaderboard","ranking de tickets");}
  if(state.page==="statistics")loadCommunityLeaderboard("statsLeaderboard","statsLeaderboard","estadísticas globales");
