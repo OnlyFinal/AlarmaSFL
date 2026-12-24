@@ -558,3 +558,15 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
  if(e.target.matches('[data-task]')){const tasks=getLocalExtra('sfl_guide_tasks',[]),i=Number(e.target.dataset.task);if(tasks[i]&&typeof tasks[i]==='object')tasks[i].done=e.target.checked;else if(tasks[i])tasks[i]={name:tasks[i],done:e.target.checked};localStorage.setItem('sfl_guide_tasks',JSON.stringify(tasks));}
 });
+
+
+/* Restaurar datos locales de sesión entre aperturas de la web. */
+try{
+ const cachedFarm=JSON.parse(localStorage.getItem('sfl_farm_data')||'null');
+ if(cachedFarm)state.farm=cachedFarm;
+ const cachedFee=num(localStorage.getItem('sfl_fee_percent'));
+ if(cachedFee!==null&&cachedFee>=0&&cachedFee<100)state.fee=cachedFee/100;
+ state.digRows=Number(localStorage.getItem('sfl_dig_rows'))||5;
+ state.digCols=Number(localStorage.getItem('sfl_dig_cols'))||5;
+ state.digBoard=JSON.parse(localStorage.getItem('sfl_dig_board')||'null')||Array(state.digRows*state.digCols).fill('unknown');
+}catch(_){}
