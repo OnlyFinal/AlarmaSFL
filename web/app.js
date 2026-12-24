@@ -921,11 +921,12 @@ function fishingPage(){
  selectField("Cebo aceptado","fishGuideBait",[["","Todos"],...FISHING_DATA.baits.map(item=>[item,item])])+
  '</div><div id="fishingGuideMeta" class="statline"></div><div id="fishingGuideRows"></div>'+
  '<p class="help">«Cebo de mercado» reproduce la asociación de la guía de ChuckFresco; no significa captura garantizada ni sustituye una receta del Fish Market.</p>')+
- card("Marine Marvels","<p>La guía de pesca enumera estas ocho especies especiales. Sus ubicaciones, piezas de mapa y probabilidades no aparecen en el HTML recibido, por lo que no se estiman.</p>"+
- '<div class="statline">'+FISHING_DATA.marineMarvels.map(name=>tag(esc(name))).join(" ")+'</div>'+
+ card("Marine Marvels","<p>Las ocho especies especiales de la guía, ahora con sus sprites oficiales del juego.</p>"+
+ '<div class="fish-marvel-grid">'+FISHING_DATA.marineMarvels.map(name=>'<div class="fish-marvel-card">'+fishingSpriteCell(name)+'<span class="fish-marvel-name">'+esc(name)+'</span></div>').join("")+'</div>'+
+ (FISHING_DATA.additionalFish?.length?'<h4 class="fish-extra-heading">Otros peces especiales</h4><div class="fish-marvel-grid">'+FISHING_DATA.additionalFish.map(name=>'<div class="fish-marvel-card">'+fishingSpriteCell(name,true)+'<span class="fish-marvel-name">'+esc(name)+'</span></div>').join("")+'</div>':'')+
  '<div class="page-actions"><a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.fishMarketUrl)+'" target="_blank" rel="noopener noreferrer">Fish Market · capturas garantizadas ↗</a> '+
  '<a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.marineMarvelsUrl)+'" target="_blank" rel="noopener noreferrer">Marine Marvels · mapas y drops ↗</a></div>'+
- note("Pendiente de incorporar las recetas garantizadas, fuentes de mapas y tasas de drop desde las dos páginas enlazadas."))+
+ note("Las imágenes proceden de los sprites del juego; las recetas garantizadas y las probabilidades siguen pendientes de extraer de las páginas complementarias."))+
  card("Fuente","<p>Catálogo y asociaciones de pesca transcritos de <b>ChuckFresco</b>.</p>"+
  '<a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Abrir Fishing Guide original ↗</a>');
 }
@@ -936,10 +937,12 @@ function bindFishingGuide(){
  if(bait)bait.onchange=renderFishingGuide;
  renderFishingGuide();
 }
-function fishingSpriteCell(fishName){
- const sprite=FISHING_DATA.sprites?.[fishName];
+function fishingSpriteCell(fishName,additional=false){
+ const sprite=(additional?FISHING_DATA.additionalSprites:FISHING_DATA.sprites)?.[fishName];
  if(!sprite)return '<span class="fish-sprite-pending" title="Sprite pendiente de fuente">—</span>';
- return '<img class="fish-sprite" src="'+esc(sprite.url)+'" alt="'+esc(fishName)+'" title="'+esc(fishName)+' · '+esc(sprite.source)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.onerror=null;this.classList.add(\'fish-sprite-missing\');this.alt=\'Sprite no disponible\';">';
+ const fallback=sprite.fallback?' data-fallback="'+esc(sprite.fallback)+'"':"";
+ const onError="if(this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback='';}else{this.onerror=null;this.classList.add('fish-sprite-missing');this.alt='Sprite no disponible';}";
+ return '<img class="fish-sprite" src="'+esc(sprite.url)+'"'+fallback+' alt="'+esc(fishName)+'" title="'+esc(fishName)+' · '+esc(sprite.source)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="'+onError+'">';
 }
 function renderFishingGuide(){
  const host=$("#fishingGuideRows");if(!host)return;
@@ -950,7 +953,8 @@ function renderFishingGuide(){
   return (!query||searchable.includes(query))&&(!season||fish.seasons.includes(season))&&(!bait||fish.baits.includes(bait));
  });
  const meta=$("#fishingGuideMeta");
- if(meta)meta.innerHTML=tag(rows.length+" de "+FISHING_DATA.fish.length+" peces")+" "+(season?tag(season):tag("Todas las temporadas"))+" "+(bait?tag(bait):tag("Todos los cebos"));
+ const spriteCount=FISHING_DATA.fish.filter(fish=>FISHING_DATA.sprites?.[fish.name]).length;
+ if(meta)meta.innerHTML=tag(rows.length+" de "+FISHING_DATA.fish.length+" peces")+" "+tag(spriteCount+" sprites")+" "+(season?tag(season):tag("Todas las temporadas"))+" "+(bait?tag(bait):tag("Todos los cebos"));
  host.innerHTML=table(["Sprite","Pez","Temporada","Cebos aceptados","Le gusta","Cebo de mercado"],rows.map(fish=>[
   fishingSpriteCell(fish.name),esc(fish.name),esc(fish.seasons.join(", ")),esc(fish.baits.join(", ")),esc(fish.likes.join(", ")),
   fish.marketBaits.length?esc(fish.marketBaits.join(", ")):"No indicado"
