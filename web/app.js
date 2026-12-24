@@ -218,7 +218,7 @@ async function loadSequencePrices(){
   if($("#marketTable"))renderMarketFiltered();setStatus("Sequence cargado · "+state.sequenceItems.length+" objetos","ok");
  }catch(error){if(host)host.innerHTML=tag("Sequence no disponible","warn")+" "+esc(error.message);showToast("Sequence no está disponible desde este navegador.");}
 }
-async function connectFarm(idOverride){
+async async function connectFarm(idOverride){
  const id=String(idOverride??$("#farmId")?.value??state.farmId).trim();
  if(!id){showToast("Introduce tu Farm ID.");return;}
  setStatus("Consultando granja…","warn");
@@ -447,7 +447,7 @@ function animalPageContent(showFarm){
    '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),"Coste total de la referencia")+
    metric("Valor bruto P2P nivel 15",flower(animalRevenue),outputsPriced?"Última venta × unidades":"Faltan cotizaciones")+
    metric("Valor neto tras comisión",flower(netRevenue),fee===null?"Conecta granja o introduce comisión":"Comisión aplicada")+
-   metric("Balance de referencia",flower(netBalance===null?null:netBalance-feed),"Drop neto − coste total feed")+'</div>'+
+   metric("Balance de referencia",flower(netBalance),"Drop neto − coste total feed")+'</div>'+
    '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta. El cálculo de rentabilidad no incluye construcción, Coins ni buffs aún no conectados.</p>"+
    '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>');
  }).join("");
