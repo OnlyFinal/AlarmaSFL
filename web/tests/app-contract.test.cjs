@@ -381,7 +381,7 @@ test("flower catalog marks farm discoveries and inventory without inventing valu
 
 test("flower gift calculator applies base points, favorite bonus and Blossom Bonding", () => {
   assert.match(app, /function flowerGiftResult\(flowerName,npc,state\)/);
-  assert.match(app, /const total=base\+bonus\+state\.blossomBonus/);
+  assert.match(app, /total:base\+bonus\+state\.blossomBonus/);
   assert.match(app, /Blossom Bonding/);
 });
 
