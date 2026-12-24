@@ -572,7 +572,7 @@ function skillsPage(){
 function eventsPage(){return card("Eventos y bonificaciones","<p>Consulta anuncios y eventos temporales. Las bonificaciones se aplican al simulador solo cuando se introduce su efecto y vigencia confirmados.</p>"+actionButton("Actualizar anuncios","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
 function auctionsPage(){return card("Calendario de subastas","<p>La Community API documenta el calendario de subastas y resultados. Si el Worker no los sirve todavía, la sección lo indica como fuente pendiente.</p>"+actionButton("Consultar calendario","load-auctions","btn btn-primary")+'<div id="auctionRows"></div>');}
 function buildingsPage(){
- return card("Edificios, construcciones y mejoras","<p>Introduce los materiales y Coins requeridos para comparar la inversión con la cotización P2P de los ingredientes. No se convierte Coins a FLOWER sin tasa válida.</p>'+
+ return card("Edificios, construcciones y mejoras","<p>Introduce los materiales y Coins requeridos para comparar la inversión con la cotización P2P de los ingredientes. No se convierte Coins a FLOWER sin tasa válida.</p>"+
  '<div class="grid grid-auto">'+field("Edificio","buildingName","Nombre")+field("Nivel objetivo","buildingLevel","Nivel")+field("Coins requeridos","buildingCoins","0")+field("Coste de tiempo (horas)","buildingHours","0")+'</div>'+
  '<label class="field" style="width:100%">Materiales y cantidades<textarea id="buildingMaterials" placeholder="Wood,150&#10;Stone,10&#10;Leather,10"></textarea></label>'+
  actionButton("Calcular coste P2P","building-calc","btn btn-primary")+'<div id="buildingResult"></div>');
