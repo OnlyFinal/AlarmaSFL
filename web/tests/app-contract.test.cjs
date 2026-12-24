@@ -702,6 +702,7 @@ test("resource P2P floors use the lowest verified unit price from Tradeable list
   assert.match(pricing, /const unitPrice = sfl \/ quantity/);
   assert.match(pricing, /unitPrice < cheapestUnitPrice/);
   assert.match(app, /resourceFloorIsFresh\(item\)\?number\(item\.floor\):null/);
+  assert.match(app, /floorCalculationVersion===2&&item\?\.floorVerified===true/);
   assert.match(app, /latest:item\.latest\?\?\(isResourceItem\(item\)\?null:byKey\[item\.name\]\?\?byKey\[item\.key\]\?\?null\)/);
   assert.ok(!app.includes('latest:item.latest??byKey[item.name]??byKey[item.key]??null'));
   const cheapest = { sfl: 800, quantity: 100000 };
