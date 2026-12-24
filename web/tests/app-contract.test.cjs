@@ -213,3 +213,40 @@ test("fishing calculator uses live P2P buy and sale prices before manual fallbac
   assert.match(app, /cost=value\("fishBaitCost"\)\?\?marketBuyPrice\(bait\)/);
   assert.match(app, /price=value\("fishPrice"\)\?\?\(fish\?marketPrice\(fish\):null\)/);
 });
+
+
+test("global UI delegation activates every page and action button", () => {
+  assert.match(app, /function installGlobalEvents\(\)/);
+  assert.match(app, /document\.addEventListener\("click"/);
+  assert.match(app, /origin\.closest\("\[data-page\]"\)/);
+  assert.match(app, /origin\.closest\("\[data-action\]"\)/);
+  assert.match(app, /pageActions\(actionButton\.dataset\.action\)/);
+  assert.match(app, /installGlobalEvents\(\);\s*navRender\(\)/);
+});
+
+test("dynamic controls have delegated handlers", () => {
+  for (const selector of ["data-cell", "data-audit-animal", "data-crop-audit", "data-watch", "data-history", "data-alarm-delete", "data-ref-delete", "data-guide-task"]) {
+    assert.ok(app.includes('closest("[' + selector + ']"') || app.includes('matches("[' + selector + ']"'), "missing event handler for " + selector);
+  }
+  assert.match(app, /target\.id==="referenceFile"/);
+});
+
+test("desktop sidebar has its own constrained scroll area", () => {
+  const sidebar = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+  assert.match(sidebar, /\.sidebar\{[^}]*height:100dvh[^}]*overflow:hidden/);
+  assert.match(sidebar, /\.nav-groups\{[^}]*flex:1 1 auto[^}]*min-height:0[^}]*overflow-y:auto/);
+  assert.match(sidebar, /@media\(max-width:760px\)[\s\S]*?\.sidebar\{[^}]*overflow:visible/);
+});
+
+test("market data is restored from a compact local snapshot and retained after network failure", () => {
+  assert.match(app, /const savedMarketCache=parseStored\("sfl_market_cache",null\)/);
+  assert.match(app, /function saveMarketCache\(\)/);
+  assert.match(app, /localStorage\.setItem\("sfl_market_cache"/);
+  assert.match(app, /P2P guardado · /);
+  assert.match(app, /últimos datos P2P guardados localmente/);
+});
+
+test("a previously connected farm remains readable when the API cannot be reached", () => {
+  assert.match(app, /id===state\.farmId&&state\.farm/);
+  assert.match(app, /último perfil guardado en este dispositivo/);
+});
