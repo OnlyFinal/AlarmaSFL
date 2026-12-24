@@ -328,8 +328,9 @@ async function loadSequencePrices(){
   state.sequenceItems=sequenceItemsFromPayload(payload);
   if(!state.sequenceItems.length)throw new Error("La API no devolvió cotizaciones Sequence reconocibles.");
   state.marketLastRefreshAt=Date.now();
+  ensurePriceWidgetDefaults();
   recordSequencePriceSnapshots();
-  ensurePriceWidgetDefaults();syncPriceWidgetControls();
+  syncPriceWidgetControls();
   if($("#marketTable"))renderMarketFiltered();
   checkMarketAlarms("sequence");
   if($("#priceWidgetRows"))renderPriceWidget();
@@ -1249,7 +1250,7 @@ function referenceRows(id,rows){return table(["Elemento","Dato / detalle",""],ro
 function alertsPage(){
  return card("Alarmas de compra y venta","<p>Igual que en la app: cada límite es independiente, puedes activarlo o pausarlo, y se rearma cuando el precio vuelve a salir del objetivo. Las alarmas usan el precio actual del mercado seleccionado, no el floor cuando se trata de la cotización de referencia.</p>"+
  '<div class="toolbar">'+selectField("Mercado","alarmMarket",[["p2p","Plaza (P2P)"],["sequence","Sequence"]],state.marketSource)+
- selectField("Objeto","alarmItem",priceWidgetOptionRows(),state.priceWidgetItems[0]||"Pepper")+
+ selectField("Objeto","alarmItem",priceWidgetOptionRows(state.marketSource),state.priceWidgetItems[0]||"Pepper")+
  field("Comprar si precio ≤","alarmBuy","FLOWER")+field("Vender si precio ≥","alarmSell","FLOWER")+'</div>'+
  '<div class="page-actions">'+actionButton("Guardar alarma(s)","alarm-add","btn btn-primary")+' '+actionButton("Activar notificaciones","market-notifications","btn btn-soft")+'</div>'+
  '<div id="alarmRows"></div>'+
@@ -1318,8 +1319,9 @@ function renderAlarms(){
  }).join("")||'<p class="muted">No hay alarmas para este mercado.</p>';
  if($("#alarmMarket"))$("#alarmMarket").onchange=()=>{
   const selected=$("#alarmMarket").value;
-  if(selected==="sequence"&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
-  else renderAlarms();
+  if(selected==="sequence"&&!state.sequenceItems.length){
+   loadSequencePrices().then(()=>{syncAlarmItemOptions(selected);renderAlarms();});
+  }else{syncAlarmItemOptions(selected);renderAlarms();}
  };
  if(market==="sequence"&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
 }
@@ -1357,14 +1359,23 @@ function bindProduction(){
  };
  $("#cropGroup").onchange=draw;$("#cropSort").onchange=draw;$("#cropSearch").oninput=draw;
 }
-function priceWidgetOptionRows(){
- const source=state.marketSource==="sequence"?state.sequenceItems:state.marketItems.filter(item=>isResourceItem(item));
- let names=state.marketSource==="sequence"
+function priceWidgetOptionRows(market=state.marketSource){
+ const source=market==="sequence"?state.sequenceItems:state.marketItems.filter(item=>isResourceItem(item));
+ let names=market==="sequence"
   ? source.map(item=>item.name).filter(Boolean)
   : Object.keys(state.priceFeed?.prices||{});
  if(!names.length)names=source.map(item=>item.name).filter(Boolean);
  if(!names.length)names=["Pepper","Blueberry"];
  return [...new Set(names)].sort((a,b)=>a.localeCompare(b)).map(name=>[name,name]);
+}
+function syncAlarmItemOptions(market){
+ const select=$("#alarmItem");if(!select)return;
+ const current=select.value||state.priceWidgetItems[0]||"";
+ const rows=priceWidgetOptionRows(market);
+ select.innerHTML=rows.map(([value,label])=>'<option value="'+esc(value)+'" '+(value.toLowerCase()===current.toLowerCase()?"selected":"")+'>'+esc(label)+'</option>').join("");
+ if(current&&!rows.some(([value])=>value.toLowerCase()===current.toLowerCase())){
+  select.insertAdjacentHTML("beforeend",'<option value="'+esc(current)+'" selected>'+esc(current)+'</option>');
+ }
 }
 function sequencePrice(nameOrKey){
  const query=String(nameOrKey||"").toLocaleLowerCase("es");
