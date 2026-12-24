@@ -200,7 +200,7 @@ function resourceTaxRate(){
  const base={basic:1,spring:.55,desert:.25,volcano:.15,swamp:.15,spooky:.15,crystal:.15,galaxy:.15,marble:.15}[island];
  if(base===undefined)return null;
  const shrine=hasActiveTradingShrine(farm);
- const tax=Math.max(0,base-(shrine?.025:0));
+ const tax=Math.max(0,base-(shrine ? 0.025 : 0));
  return hasVipAccess(farm)?tax/2:tax;
 }
 function currentFee(name){
