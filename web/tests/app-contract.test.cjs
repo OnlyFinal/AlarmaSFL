@@ -135,3 +135,40 @@ test("recipe opportunity cost uses after-tax proceeds, while purchases use floor
   assert.match(app, /const buy=marketBuyPrice\(item\.name\),sale=marketPrice\(item\.name\),fee=currentFee\(item\.name\)/);
   assert.match(app, /opportunityTotal\+=item\.quantity\*sale\*\(1-fee\)/);
 });
+
+
+test("animal progression exposes the level-15 loop XP for each animal", () => {
+  assert.match(app, /Gallina[^\n]*loopXP:320/);
+  assert.match(app, /Vaca[^\n]*loopXP:960/);
+  assert.match(app, /Oveja[^\n]*loopXP:640/);
+  assert.match(app, /Cerdo[^\n]*loopXP:960/);
+  assert.match(app, /Bucle en nivel 15: '\+animal\.loopXP/);
+});
+
+test("pig feed comparison includes all four slop recipes and their XP by stage", () => {
+  assert.match(app, /const PIG_FEED_DATA=\[/);
+  for (const feed of ["Basic Slop", "Hearty Slop", "Rich Slop", "Gourmet Slop"]) {
+    assert.ok(app.includes('name:"'+feed+'"'), "missing "+feed);
+  }
+  assert.match(app, /animal\.name==="Cerdo"\)[\s\S]*?PIG_FEED_DATA\.forEach/);
+});
+
+test("animal profitability remains pending when stage costs disagree with the total reference", () => {
+  assert.match(app, /const stageFeedTotal=animal\.stages\.reduce/);
+  assert.match(app, /Math\.abs\(stageFeedTotal-animal\.feed\)<=0\.0015/);
+  assert.match(app, /Pendiente por discrepancia en los costes de comida/);
+  assert.match(app, /Inconsistencia de referencia: coste total guardado/);
+});
+
+test("startup errors render a visible diagnostic instead of leaving an empty screen", () => {
+  assert.match(app, /function renderBootError\(error\)/);
+  assert.match(app, /No se pudo iniciar AlarmaSFL/);
+  assert.match(app, /error-detail/);
+  assert.match(app, /catch\(error\)\{\s*renderBootError\(error\);\s*\}/);
+});
+
+test("local storage failures cannot abort initial application setup", () => {
+  assert.match(app, /const readLocal = \(key,fallback=null\) => \{[\s\S]*?catch \{ return fallback; \}/);
+  assert.match(app, /const writeLocal = \(key,value\) => \{[\s\S]*?catch\(error\)/);
+  assert.match(app, /const removeLocal = key => \{[\s\S]*?catch\(error\)/);
+});
