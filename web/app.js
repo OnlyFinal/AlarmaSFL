@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=
 const num=v=>{const n=Number(String(v??'').replace(',','.'));return Number.isFinite(n)?n:null}, fmt=v=>v==null||!Number.isFinite(v)?'—':v.toLocaleString('es-ES',{maximumFractionDigits:6}), money=v=>v==null?'—':fmt(v)+' FLOWER';
 const state={page:'inicio',market:'p2p',items:[],farm:null,fee:null,alarms:JSON.parse(localStorage.sfl_alarms||'[]'),audit:JSON.parse(localStorage.sfl_audit||'[]'),watch:new Set(JSON.parse(localStorage.sfl_watch||'[]')),snapshot:JSON.parse(localStorage.sfl_snapshot||'null'),boosts:JSON.parse(localStorage.sfl_boosts||'[]'),animalFeedMode:'favorite'};
 const crops=[['Potato','B',300],['Pumpkin','B',1800],['Rhubarb','B',600],['Sunflower','B',60],['Zucchini','B',1800],['Beetroot','M',14400],['Broccoli','M',7200],['Cabbage','M',7200],['Carrot','M',3600],['Cauliflower','M',28800],['Pepper','M',14400],['Soybean','M',10800],['Yam','M',3600],['Parsnip','M',43200],['Saltwort','M',43200],['Artichoke','A',129600],['Barley','A',172800],['Corn','A',72000],['Crystal Leaf','A',86400],['Eggplant','A',57600],['Kale','A',129600],['Onion','A',72000],['Radish','A',86400],['Turnip','A',86400],['Wheat','A',86400]];
-const materials=[['Wood',7200,1.2,19,'Axe',20,[],200,50],['Stone',14400,2.2,17,'Pickaxe',20,[['Wood',3]],60,15],['Iron',28800,.5,10,'Stone Pickaxe',20,[['Wood',3],['Stone',5]],20,5],['Gold',86400,1,6,'Iron Pickaxe',80,[['Wood',3],['Iron',5]],5,1],['Crimstone',86400,1,2,'Gold Pickaxe',100,[['Wood',3],['Gold',3]],5,0],['Sunstone',null,null,null,'Gold Pickaxe',100,[['Wood',3],['Gold',3]],5,0],['Oil',null,null,null,'Oil Drill',100,[['Wood',20],['Iron',9],['Leather',10]],5,0]];
+const materials=[['Wood',7200,1.2,19,'Axe',20,[],200,50],['Stone',14400,2.2,17,'Pickaxe',20,[['Wood',3]],60,15],['Iron',28800,.5,10,'Stone Pickaxe',20,[['Wood',3],['Stone',5]],20,5],['Gold',86400,1,6,'Iron Pickaxe',80,[['Wood',3],['Iron',5]],5,1],['Crimstone',86400,1,2,'Gold Pickaxe',100,[['Wood',3],['Gold',3]],5,0],['Sunstone',259200,null,null,'Gold Pickaxe',100,[['Wood',3],['Gold',3]],5,0],['Oil',72000,null,null,'Oil Drill',100,[['Wood',20],['Iron',9],['Leather',10]],5,0]];
 const animalData=[
 {name:'Gallina',building:'Hen House',level:6,coins:50,ration:1,feed:1.237,output:1.270,items:'Egg ×5 + Feather ×3',xp:320,stages:[['0→3',240,240,'Kernel Blend · 60 XP',.059,'Egg ×1; nivel 2 añade Feather ×1'],['3→6',420,660,'Hay · 60 XP',.109,'Egg ×2 + Feather ×1'],['6→10',780,1440,'NutriBarley · 60 XP',.262,'Egg ×2–3 + Feather ×1–2'],['10→15',1280,2720,'Mixed Grain · 80 XP',.807,'Egg ×3–5 + Feather ×2–3']]},
 {name:'Vaca',building:'Barn',level:14,coins:100,ration:5,feed:18.553,output:4.487,items:'Milk ×4 + Leather ×4',xp:960,stages:[['0→3',720,720,'Kernel Blend · 60 XP',.885,'Milk ×1 + Leather ×1'],['3→6',1260,1980,'Hay · 60 XP',1.628,'Milk ×2 + Leather ×2'],['6→10',2340,4320,'NutriBarley · 60 XP',3.937,'Milk ×3 + Leather ×3'],['10→15',3840,8160,'Mixed Grain · 80 XP',12.104,'Milk ×4 + Leather ×4']]},
@@ -87,7 +87,38 @@ function renderCrops(){
   alert('Auditoría guardada. Los beneficios quedan pendientes hasta disponer de rendimiento por cosecha y coste de semilla.');
  });
 }
-function renderMaterials(){const rows=materials.map(m=>{let [n,sec,mul,nodes,tool,coins,inputs,stock,restock]=m,cycles=sec?Math.floor(86400/sec):null,qty=cycles&&mul&&nodes?cycles*mul*nodes:null,p=price(n),net=p!=null&&state.fee!=null?p*(1-state.fee):null,costs=inputs.map(([name,q])=>{let v=price(name);return v==null?null:v*q}),recipe=inputs.length?costs.every(x=>x!=null)?costs.reduce((a,b)=>a+b,0):null:0;return[n,sec?sec+' s':'Pendiente',cycles??'—',qty??'—',money(p),money(net),tool+' · '+coins+' Coins',inputs.length?inputs.map(x=>x[1]+' '+x[0]).join(' + '):'Ninguna',stock+' · +'+restock,recipe==null?'Pendiente':money(recipe),'<button class="pill" data-mat="'+n+'">Auditar</button>']});$('#materialRows').innerHTML=table(['Material','Tiempo','Ciclos/24h','Unidades/24h','P2P','Neto','Herramienta','Receta/uso','Stock tienda','Coste receta/uso',''],rows);$('#materialRows').querySelectorAll('[data-mat]').forEach(b=>b.onclick=()=>{let m=materials.find(x=>x[0]===b.dataset.mat),cycles=m[1]?Math.floor(86400/m[1]):null,qty=cycles&&m[2]&&m[3]?cycles*m[2]*m[3]:null,p=price(m[0]),warnings=[];if(qty==null)warnings.push('Tiempo, multiplicador o nodos pendientes.');if(p==null)warnings.push('Precio P2P no disponible.');audit('Materiales',m[0],['Tiempo: '+m[1],'Multiplicador: '+m[2],'Nodos: '+m[3],'P2P: '+p],['Ciclos = floor(86400 / '+m[1]+') = '+cycles,'Producción = ciclos × nodos × multiplicador = '+qty],qty==null?'Producción pendiente':'Producción estimada: '+qty+' unidades/24h',warnings);alert('Auditoría guardada.');});}
+function renderMaterials(){
+ const fullCost=m=>{
+  const inputs=m[6];
+  if(!inputs.length)return 0;
+  const values=inputs.map(([name,q])=>{const p=price(name);return p==null?null:p*q});
+  return values.some(v=>v==null)?null:values.reduce((x,y)=>x+y,0);
+ };
+ const rows=materials.map(m=>{
+  const [n,sec,mul,nodes,tool,coins,inputs,stock,restock]=m;
+  const cycles=sec?Math.floor(86400/sec):null;
+  const qty=cycles!=null&&mul!=null&&nodes!=null?cycles*mul*nodes:null;
+  const p=price(n),cost=fullCost(m);
+  const unitNet=p!=null&&state.fee!=null?p*(1-state.fee):null;
+  const stockGain=unitNet!=null&&cost!=null?(unitNet-cost)*stock:null;
+  const dailyGain=qty!=null&&unitNet!=null&&cost!=null?(unitNet-cost)*qty:null;
+  return [n,sec?sec+' s':'Pendiente',cycles??'—',qty??'Pendiente',money(p),money(cost),stockGain==null?'Pendiente':money(stockGain),dailyGain==null?'Pendiente':money(dailyGain),tool+' · '+coins+' Coins',stock+' · +'+restock,'<button class="pill" data-mat="'+n+'">Auditar</button>'];
+ });
+ $('#materialRows').innerHTML=table(['Material','Tiempo','Ciclos/24h','Unidades/24h','P2P/unidad','Coste completo/nodo (FLOWER)','Ganancia stock tienda (FLOWER)','Ganancia/24h (FLOWER)','Herramienta','Stock tienda',''],rows);
+ $('#materialRows').querySelectorAll('[data-mat]').forEach(btn=>btn.onclick=()=>{
+  const m=materials.find(x=>x[0]===btn.dataset.mat),cycles=m[1]?Math.floor(86400/m[1]):null;
+  const qty=cycles!=null&&m[2]!=null&&m[3]!=null?cycles*m[2]*m[3]:null;
+  const p=price(m[0]),cost=fullCost(m),unitNet=p!=null&&state.fee!=null?p*(1-state.fee):null;
+  const stockGain=unitNet!=null&&cost!=null?(unitNet-cost)*m[7]:null;
+  const dailyGain=qty!=null&&unitNet!=null&&cost!=null?(unitNet-cost)*qty:null;
+  const warnings=[];
+  if(p==null)warnings.push('Precio P2P no disponible.');
+  if(cost==null)warnings.push('Falta al menos un precio P2P de los ingredientes del coste completo del nodo.');
+  if(qty==null)warnings.push('Rendimiento de nodos/unidades por ciclo pendiente; no se calcula ganancia diaria.');
+  audit('Materiales',m[0],['Tiempo por ciclo: '+m[1]+' s','Stock tienda: '+m[7],'Reposición: '+m[8]+'/día','Precio P2P unidad: '+p,'Coste completo por nodo (FLOWER): '+cost],['Ciclos completos/24h = floor(86400 / '+m[1]+') = '+cycles,'Unidades/24h = ciclos × rendimiento por ciclo × nodos = '+qty,'Ganancia neta/unidad = precio P2P × (1 − comisión) − coste completo del nodo = '+(unitNet==null||cost==null?'pendiente':unitNet-cost),'Ganancia stock tienda = ganancia neta/unidad × stock = '+stockGain,'Ganancia/24h = ganancia neta/unidad × unidades/24h = '+dailyGain], 'Stock tienda: '+(stockGain==null?'pendiente':money(stockGain))+' · Ganancia/24h: '+(dailyGain==null?'pendiente':money(dailyGain)),warnings);
+  alert('Auditoría guardada.');
+ });
+}
 function renderAnimals(){
  const modeLabel=state.animalFeedMode==='favorite'?'Comida favorita':'Comida más rentable';
  $('#animalRows').innerHTML=animalData.map(a=>{
