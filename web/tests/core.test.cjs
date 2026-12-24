@@ -149,3 +149,25 @@ test("animal production basket stays incomplete when any product has no sale", (
   assert.equal(result.gross, null);
   assert.deepEqual(result.missing, ["Feather"]);
 });
+
+
+test("animal basket applies a separate tax rate to each product", () => {
+  const result = C.productBasketValue(
+    { Egg: [1, 1], Feather: [0, 1] },
+    { Egg: 0.02, Feather: 0.01 },
+    { Egg: 0.10, Feather: 0.25 }
+  );
+  assert.ok(Math.abs(result.gross - 0.05) < 1e-12);
+  assert.ok(Math.abs(result.saleNet - 0.0435) < 1e-12);
+  assert.deepEqual(result.missingTax, []);
+});
+test("animal basket net value remains pending when one item tax is unknown", () => {
+  const result = C.productBasketValue(
+    { Egg: [1], Feather: [1] },
+    { Egg: 0.02, Feather: 0.01 },
+    { Egg: 0.10, Feather: null }
+  );
+  assert.equal(result.gross, 0.03);
+  assert.equal(result.saleNet, null);
+  assert.deepEqual(result.missingTax, ["Feather"]);
+});
