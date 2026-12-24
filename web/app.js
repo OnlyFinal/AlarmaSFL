@@ -197,11 +197,24 @@ function getMarketItem(nameOrKey){
  const matches=state.marketItems.filter(item=>String(item.name||"").toLowerCase()===query);
  return matches.length===1?matches[0]:null;
 }
+const RESOURCE_CATEGORY_LABELS={Cultivo:"Cultivos",Fruta:"Frutas",Invernadero:"Invernadero",Animal:"Productos animales",Material:"Materiales",Otro:"Otros recursos"};
+const RESOURCE_CATEGORY_ORDER=["Cultivo","Fruta","Invernadero","Animal","Material","Otro"];
+const RESOURCE_CATEGORY_OVERRIDES={"saltwort":"Cultivo","crystal leaf":"Cultivo"};
 function isResourceItem(nameOrItem,itemOverride=null){
  const item=typeof nameOrItem==="object"&&nameOrItem?nameOrItem:itemOverride||null;
  const name=typeof nameOrItem==="string"?nameOrItem:String(item?.name||"");
  const key=name.trim().toLowerCase();
  return (state.catalog?.tradeResources||[]).some(value=>String(value).trim().toLowerCase()===key);
+}
+function resourceCategoryForItem(itemOrName){
+ const name=typeof itemOrName==="string"?itemOrName:String(itemOrName?.name||"");
+ const key=name.trim().toLowerCase();
+ if(!key||!isResourceItem(name))return null;
+ if(RESOURCE_CATEGORY_OVERRIDES[key])return RESOURCE_CATEGORY_OVERRIDES[key];
+ const match=Object.entries(state.catalog?.resourceCategories||{}).find(([catalogName,meta])=>
+  catalogName.trim().toLowerCase()===key||String(meta?.officialName||"").trim().toLowerCase()===key
+ );
+ return match?.[1]?.category||"Otro";
 }
 function marketPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
@@ -253,10 +266,8 @@ function priceStatus(item){
  return item?.latest!==null&&item?.latest!==undefined?"Venta completada":"Sin venta completada";
 }
 function categoryForItem(item){
- const catalog=state.catalog||{},name=item.name||"";
- if(catalog.resourceCategories?.[name])return "Recurso · "+catalog.resourceCategories[name].category;
- if(isResourceItem(name,item))return "Recurso";
- return item.collection||"Sin clasificar";
+ if(isResourceItem(item))return "Recurso · "+(RESOURCE_CATEGORY_LABELS[resourceCategoryForItem(item)||"Otro"]||"Otros recursos");
+ return item.collection||item.category||"Sin clasificar";
 }
 
 async function api(path,options={}){
@@ -274,7 +285,7 @@ async function loadCatalog(){
   const response=await fetch("./catalog.json",{cache:"no-cache"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   state.catalog=await response.json();
-  renderIfCurrent(["statistics"]);
+  renderIfCurrent(["statistics","market"]);
   return true;
  }catch(error){console.warn("No se pudo cargar el catálogo oficial:",error);return false;}
 }
@@ -1199,8 +1210,8 @@ function marketPage(){
  card("Consultar precio actual","<p>Consulta la cotización actual de un objeto en el mercado seleccionado, separada del floor y de las ofertas de listado.</p>"+
  '<div class="toolbar">'+selectField("Objeto","priceLookupItem",priceWidgetOptionRows(state.marketSource),state.priceWidgetItems[0]||"Pepper")+'</div><div id="priceLookupValue" class="statline"></div>')+
  card("Mercado P2P y Sequence","<p>El precio de referencia P2P usa el floor de los listings para recursos comerciables y la última venta completada para los demás objetos. Floor, mejor oferta y venta completada permanecen separados. Sequence se muestra en una pestaña independiente y nunca sustituye las cotizaciones P2P.</p>"+
- '<div class="toolbar"><input id="marketSearch" class="control" style="max-width:260px" placeholder="Buscar objeto…">'+selectField("Grupo","marketGroup",[["","Todos"],["resource","Recursos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"],["other","Otros"]])+selectField("Ordenar","marketSort",[["name","Nombre"],["latest","Última venta / cotización"],["floor","Floor"],["volume","Volumen"]])+'</div>'+
- '<div class="statline" id="marketMetaLine"></div><div id="marketTable">'+marketTableRows(state.marketItems)+'</div><div id="marketHistory"></div>')+
+ '<div class="toolbar"><input id="marketSearch" class="control" style="max-width:260px" placeholder="Buscar objeto…">'+selectField("Categoría","marketGroup",[["","Todos los objetos"],["resource","Todos los recursos"],["resource-cultivo","Cultivos"],["resource-fruta","Frutas"],["resource-invernadero","Invernadero"],["resource-animal","Productos animales"],["resource-material","Materiales"],["resource-otro","Otros recursos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"],["other","Otros artículos"]])+selectField("Ordenar","marketSort",[["name","Nombre"],["latest","Última venta / cotización"],["floor","Floor"],["volume","Volumen"]])+'</div>'+
+ '<div id="marketCategoryFilters" class="market-category-filters"></div><div class="statline" id="marketMetaLine"></div><div id="marketTable">'+marketTableRows(state.marketItems)+'</div><div id="marketHistory"></div>')+
  card("Calculadora de rentabilidad · app Android","<p>Replica la calculadora original de la app: inversión, precio de compra, precio de venta, comisión fija del 12,5%, mínimo para no perder, resultado neto y ROI.</p>"+
  '<div class="grid grid-auto">'+field("Inversión total (FLOWER)","appTradeInvestment","Ej. 6.3")+field("Precio de compra por unidad","appTradeBuy","Ej. 0.0063")+field("Precio de venta por unidad","appTradeSell","Ej. 0.0069")+'</div>'+
  actionButton("Calcular rentabilidad","market-profit-calc","btn btn-primary")+'<div id="appTradeResult"></div>');
@@ -1271,8 +1282,9 @@ function marketTableRows(items){
  const list=items||[],sequence=state.marketSource==="sequence";
  if(sequence){
   return table(["Objeto","Categoría","Cotización Sequence","Precio listado","Fuente","Seguimiento","Historial"],list.map(item=>[
-   esc(item.name),esc(item.category||"Sequence"),flower(item.latest),flower(item.floor??item.price),
-   tag("Sequence / externo"),tag("No sincronizado"),"—"
+   esc(item.name),esc(isResourceItem(item)?categoryForItem(item):(item.category||item.collection||"Sequence")),flower(item.latest),flower(item.floor??item.price),
+   tag("Sequence / externo"),tag("No sincronizado"),
+   '<button class="btn btn-sm btn-soft" data-sequence-history="'+esc(item.name)+'">Ver gráfica</button>'
   ]));
  }
  return table(["Objeto","Tipo","Precio P2P de referencia","Última venta completada","Floor listado","Mejor oferta","Volumen","Seguimiento","Historial"],list.map(item=>{
@@ -1498,6 +1510,14 @@ function bindMarket(){
  ["priceWidgetItem1","priceWidgetItem2","priceWidgetPeriod"].forEach(id=>{
   const control=$("#"+id);if(control)control.onchange=()=>renderPriceWidget();
  });
+ const categoryHost=$("#marketCategoryFilters");
+ if(categoryHost)categoryHost.onclick=event=>{
+  const button=event.target.closest("[data-market-category]");
+  if(!button)return;
+  const select=$("#marketGroup");
+  if(select)select.value=button.dataset.marketCategory;
+  renderMarketFiltered();
+ };
  renderMarketFiltered();renderPriceWidget();renderPriceLookup();
  if(state.marketSource==="sequence"&&!state.sequenceItems.length)loadSequencePrices();
 }
@@ -1511,16 +1531,32 @@ function syncPriceWidgetControls(){
  });
  const period=$("#priceWidgetPeriod");if(period)period.value=state.priceWidgetPeriod||"24h";
 }
+function renderMarketCategoryFilters(source){
+ const host=$("#marketCategoryFilters");if(!host)return;
+ const resources=(source||[]).filter(item=>isResourceItem(item));
+ const counts=Object.fromEntries(RESOURCE_CATEGORY_ORDER.map(category=>[category,resources.filter(item=>resourceCategoryForItem(item)===category).length]));
+ const selected=$("#marketGroup")?.value||"";
+ const buttons=[["resource","Todos los recursos",resources.length],...RESOURCE_CATEGORY_ORDER.map(category=>["resource-"+category.toLowerCase(),RESOURCE_CATEGORY_LABELS[category],counts[category]])];
+ host.innerHTML='<div class="market-category-caption">Recursos por categoría</div>'+buttons.map(([key,label,count])=>
+  '<button type="button" class="market-category-chip'+(selected===key?" active":"")+'" data-market-category="'+key+'">'+esc(label)+' <span>'+count+'</span></button>'
+ ).join("");
+}
 function renderMarketFiltered(){
  const q=$("#marketSearch").value.trim().toLowerCase(),group=$("#marketGroup").value,sort=$("#marketSort").value;
  const source=state.marketSource==="sequence"?state.sequenceItems:state.marketItems;
  const items=source.filter(item=>{
-  const type=String(item.collection||item.category||"").toLowerCase(),resource=(state.catalog?.tradeResources||[]).some(x=>x.toLowerCase()===String(item.name).toLowerCase());
-  const belongs=group===""||(group==="resource"&&resource)||(group!=="resource"&&group!=="other"&&type===group)||(group==="other"&&!resource&&!["collectibles","wearables","buds","pets"].includes(type));
-  return belongs&&(!q||String(item.name).toLowerCase().includes(q)||String(item.key).toLowerCase().includes(q));
+  const type=String(item.collection||item.category||"").toLowerCase(),resource=isResourceItem(item);
+  let belongs=group==="";
+  if(group==="resource")belongs=resource;
+  else if(group.startsWith("resource-"))belongs=resource&&("resource-"+(resourceCategoryForItem(item)||"Otro").toLowerCase())===group;
+  else if(group==="other")belongs=!resource&&!["collectibles","wearables","buds","pets"].includes(type);
+  else if(group)belongs=type===group;
+  return belongs&&(!q||String(item.name).toLowerCase().includes(q)||String(item.key||"").toLowerCase().includes(q));
  });
  items.sort((a,b)=>sort==="latest"?(number(b.latest??b.price)||0)-(number(a.latest??a.price)||0):sort==="floor"?(number(b.floor)||0)-(number(a.floor)||0):sort==="volume"?(number(b.volume)||0)-(number(a.volume)||0):a.name.localeCompare(b.name));
- $("#marketMetaLine").innerHTML=tag(items.length+" objetos")+" "+tag(state.marketSource==="sequence"?"Cotizaciones Sequence":"Última venta P2P, floor y mejor oferta")+" "+(state.marketSource==="p2p"&&state.marketMeta?tag("Captura "+timestamp(state.marketMeta.captured_at)):"");
+ const selectedCategory=RESOURCE_CATEGORY_ORDER.find(category=>"resource-"+category.toLowerCase()===group);
+ $("#marketMetaLine").innerHTML=tag(items.length+" objetos")+" "+(selectedCategory?tag(RESOURCE_CATEGORY_LABELS[selectedCategory])+" ":group==="resource"?tag("Todos los recursos")+" ":"")+tag(state.marketSource==="sequence"?"Cotizaciones Sequence":"Última venta P2P, floor y mejor oferta")+" "+(state.marketSource==="p2p"&&state.marketMeta?tag("Captura "+timestamp(state.marketMeta.captured_at)):"");
+ renderMarketCategoryFilters(source);
  $("#marketTable").innerHTML=marketTableRows(items);
 }
 function rangeDurationMs(range){return ({"1h":3600000,"6h":21600000,"24h":86400000,"7d":604800000})[range]||86400000;}
@@ -1533,21 +1569,45 @@ function priceWidgetHistory(name,market,range){
   .then(data=>(data.points||[]).filter(point=>Number.isFinite(Number(point.t))&&Number.isFinite(Number(point.p))))
   .catch(error=>({error:error.message,points:[]}));
 }
-function priceWidgetChart(points,targets=[]){
- const values=(points||[]).filter(point=>Number.isFinite(Number(point.p))).map(point=>Number(point.p));
- if(values.length<2)return '<div class="empty-state"><strong>Sin histórico suficiente</strong><span>El precio actual puede estar disponible, pero no hay dos capturas verificadas en este período.</span></div>';
- const width=720,height=180,pad=28,min=Math.min(...values),max=Math.max(...values),span=max-min||Math.max(Math.abs(max)*.02,0.000001);
- const coords=values.map((value,index)=>[pad+index*(width-pad*2)/(values.length-1),height-pad-(value-min)/span*(height-pad*2)]);
- const polyline=coords.map(point=>point.join(",")).join(" ");
- const targetLines=targets.filter(value=>value>=min&&value<=max).map(value=>{
-  const y=height-pad-(value-min)/span*(height-pad*2);
-  return '<line class="chart-grid" x1="'+pad+'" y1="'+y+'" x2="'+(width-pad)+'" y2="'+y+'" stroke-dasharray="5 5"/>';
+function chartTimeLabel(value,range){
+ const numeric=Number(value),milliseconds=Math.abs(numeric)<1e12?numeric*1000:numeric,date=new Date(milliseconds);
+ if(!Number.isFinite(numeric)||Number.isNaN(date.getTime()))return "—";
+ return ["7d","30d","1y"].includes(range)
+  ?date.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})
+  :date.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+}
+function priceWidgetChart(points,targets=[],range="24h"){
+ let values=(points||[]).map(point=>({t:Number(point.t),p:Number(point.p)})).filter(point=>Number.isFinite(point.p));
+ if(values.length<2)return '<div class="empty-state"><strong>Sin histórico suficiente</strong><span>El precio actual puede estar disponible, pero hacen falta al menos dos capturas para dibujar la gráfica.</span></div>';
+ const hasTimes=values.every(point=>Number.isFinite(point.t));
+ if(hasTimes)values.sort((a,b)=>a.t-b.t);
+ const width=720,height=230,left=66,right=18,top=20,bottom=42,plotWidth=width-left-right,plotHeight=height-top-bottom;
+ const rawMin=Math.min(...values.map(point=>point.p)),rawMax=Math.max(...values.map(point=>point.p));
+ const rawSpan=rawMax-rawMin||Math.max(Math.abs(rawMax)*.04,0.000001),min=rawMin-rawSpan*.08,max=rawMax+rawSpan*.08,span=max-min;
+ const firstTime=values[0].t,lastTime=values[values.length-1].t,timeSpan=lastTime-firstTime;
+ const coords=values.map((point,index)=>{
+  const x=hasTimes&&timeSpan>0?left+(point.t-firstTime)/timeSpan*plotWidth:left+index*plotWidth/(values.length-1);
+  const y=top+(max-point.p)/span*plotHeight;
+  return [x,y];
+ });
+ const polyline=coords.map(point=>point.map(value=>value.toFixed(2)).join(",")).join(" ");
+ const areaPath="M "+coords[0][0].toFixed(2)+" "+(top+plotHeight)+" L "+coords.map(point=>point.map(value=>value.toFixed(2)).join(" ")).join(" L ")+" L "+coords[coords.length-1][0].toFixed(2)+" "+(top+plotHeight)+" Z";
+ const grid=[0,.5,1].map(fraction=>{
+  const y=top+fraction*plotHeight,value=max-fraction*span;
+  return '<line class="chart-grid" x1="'+left+'" y1="'+y+'" x2="'+(width-right)+'" y2="'+y+'"/><text class="chart-axis" text-anchor="end" x="'+(left-8)+'" y="'+(y+4)+'">'+esc(fmt(value))+'</text>';
  }).join("");
- return '<svg class="chart market-widget-chart" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Histórico de precios">'+
-  '<line class="chart-grid" x1="'+pad+'" y1="'+pad+'" x2="'+(width-pad)+'" y2="'+pad+'"/>'+
-  '<line class="chart-grid" x1="'+pad+'" y1="'+(height-pad)+'" x2="'+(width-pad)+'" y2="'+(height-pad)+'"/>'+
-  targetLines+'<polyline class="chart-line" points="'+polyline+'"/>'+
-  '<text x="'+pad+'" y="'+(pad-6)+'">'+fmt(max)+'</text><text x="'+pad+'" y="'+(height-5)+'">'+fmt(min)+'</text></svg>';
+ const targetLines=targets.filter(value=>Number.isFinite(value)&&value>=min&&value<=max).map(value=>{
+  const y=top+(max-value)/span*plotHeight;
+  return '<line class="chart-target" x1="'+left+'" y1="'+y+'" x2="'+(width-right)+'" y2="'+y+'"/><text class="chart-target-label" text-anchor="end" x="'+(width-right-4)+'" y="'+(y-5)+'">Objetivo '+esc(fmt(value))+'</text>';
+ }).join("");
+ const labelAt=index=>hasTimes?chartTimeLabel(values[index].t,range):(index===0?"Inicio":index===values.length-1?"Actual":"Medio");
+ const middle=Math.floor((values.length-1)/2),last=values.length-1;
+ const xLabels='<text text-anchor="start" x="'+left+'" y="'+(height-12)+'">'+esc(labelAt(0))+'</text><text text-anchor="middle" x="'+(left+plotWidth/2)+'" y="'+(height-12)+'">'+esc(labelAt(middle))+'</text><text text-anchor="end" x="'+(width-right)+'" y="'+(height-12)+'">'+esc(labelAt(last))+'</text>';
+ const lastPoint=coords[last];
+ return '<svg class="chart market-widget-chart" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Gráfica histórica de precios en FLOWER">'+
+  '<path class="chart-area" d="'+areaPath+'"/>'+grid+targetLines+
+  '<polyline class="chart-line" points="'+polyline+'"/>'+
+  '<circle class="chart-point" cx="'+lastPoint[0]+'" cy="'+lastPoint[1]+'" r="4"/>'+xLabels+'</svg>';
 }
 function renderPriceLookup(){
  const host=$("#priceLookupValue");if(!host)return;
@@ -1566,7 +1626,8 @@ async function renderPriceWidget(){
   const price=currentMarketPrice(market,name);
   const historyResult=await priceWidgetHistory(name,market,range);
   const points=Array.isArray(historyResult)?historyResult:(historyResult.points||[]);
-  const values=points.map(point=>Number(point.p)).filter(Number.isFinite);
+  const orderedPoints=[...points].sort((a,b)=>Number(a.t)-Number(b.t));
+  const values=orderedPoints.map(point=>Number(point.p)).filter(Number.isFinite);
   const change=values.length>1&&values[0]!==0?(values[values.length-1]-values[0])/values[0]*100:null;
   const alarms=state.alarms.filter(alarm=>alarm.enabled!==false&&alarm.market===market&&alarm.item.toLowerCase()===name.toLowerCase());
   const targets=alarms.map(alarm=>Number(alarm.target)).filter(Number.isFinite);
@@ -1575,7 +1636,7 @@ async function renderPriceWidget(){
   const trigger=alarms.some(alarm=>price!==null&&(alarm.kind==="buy"?price<=alarm.target:price>=alarm.target));
   return '<article class="card market-widget-card"><div class="card-head"><div><div class="metric-label">'+esc(market==="p2p"?"PLAZA (P2P)":"SEQUENCE")+'</div><h3>'+esc(name)+'</h3></div>'+tag(trigger?"Objetivo alcanzado":price===null?"Sin precio":"Actualizado",trigger?"good":price===null?"warn":"")+'</div>'+
    '<div class="market-widget-price">'+flower(price)+'</div><div class="market-widget-meta">'+esc(changeText)+' · '+esc(rangeText)+'</div>'+
-   priceWidgetChart(points,targets)+'<div class="help">'+(Array.isArray(historyResult)?points.length:(historyResult.error?esc(historyResult.error):points.length))+' capturas en '+esc(range)+'</div>'+
+   priceWidgetChart(orderedPoints,targets,range)+'<div class="help">'+(Array.isArray(historyResult)?points.length:(historyResult.error?esc(historyResult.error):points.length))+' capturas en '+esc(range)+'</div>'+
    (alarms.length?'<div class="help">Objetivos: '+alarms.map(alarm=>esc((alarm.kind==="buy"?"Compra ≤ ":"Venta ≥ ")+fmt(alarm.target))).join(" · ")+'</div>':"")+
    '</article>';
  }));
@@ -1706,13 +1767,19 @@ async function reloadHistory(){
 }
 function renderHistoryChart(points){
  const host=$("#historyChart");if(!host)return;
- const values=points.filter(p=>Number.isFinite(Number(p.p))&&Number.isFinite(Number(p.t)));
- if(values.length<2){host.innerHTML='<div class="empty-state"><strong>Historial insuficiente</strong><span>El histórico aparece cuando el Worker ha guardado suficientes capturas de este objeto.</span></div>';return;}
- const w=800,h=210,pad=35,min=Math.min(...values.map(p=>p.p)),max=Math.max(...values.map(p=>p.p)),span=max-min||1;
- const coords=values.map((p,i)=>[pad+i*(w-pad*2)/(values.length-1),h-pad-(p.p-min)/span*(h-pad*2)]);
- const pointsString=coords.map(p=>p.join(",")).join(" ");
- const pathArea="M "+coords.map(p=>p.join(" ")).join(" L ")+" L "+(w-pad)+" "+(h-pad)+" L "+pad+" "+(h-pad)+" Z";
- host.innerHTML='<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Gráfica histórica de precios P2P"><line class="chart-grid" x1="'+pad+'" y1="'+(h-pad)+'" x2="'+(w-pad)+'" y2="'+(h-pad)+'"/><line class="chart-grid" x1="'+pad+'" y1="'+pad+'" x2="'+(w-pad)+'" y2="'+pad+'"/><path class="chart-area" d="'+pathArea+'"/><polyline class="chart-line" points="'+pointsString+'"/><text x="'+pad+'" y="'+(pad-8)+'">'+fmt(max)+'</text><text x="'+pad+'" y="'+(h-7)+'">'+fmt(min)+'</text></svg>';
+ const valid=(points||[]).filter(point=>Number.isFinite(Number(point.p))&&Number.isFinite(Number(point.t)));
+ host.innerHTML=priceWidgetChart(valid,[],$("#historyRange")?.value||"24h");
+}
+async function showSequenceHistory(name){
+ const host=$("#marketHistory");if(!host)return;
+ const rangeOptions=[["1h","1 hora"],["6h","6 horas"],["24h","24 horas"],["7d","7 días"]];
+ host.innerHTML=card("Historial Sequence · "+esc(name),'<div class="toolbar">'+selectField("Período","sequenceHistoryRange",rangeOptions,"24h")+'</div><div id="sequenceHistoryChart"></div>');
+ const draw=()=>{
+  const range=$("#sequenceHistoryRange")?.value||"24h",points=sequenceHistoryPoints(name,range);
+  $("#sequenceHistoryChart").innerHTML=priceWidgetChart(points,[],range)+'<p class="help">'+points.length+' capturas guardadas localmente en este dispositivo. Sequence se registra mientras la página está abierta.</p>';
+ };
+ $("#sequenceHistoryRange").onchange=draw;
+ draw();
 }
 
 function renderReferenceIfCurrent(){if($("#referenceRows"))$("#referenceRows").innerHTML=referenceRows(state.page,state.references[state.page]||[]);}
@@ -2117,6 +2184,8 @@ function installGlobalEvents(){
   if(watchButton){toggleWatch(watchButton.dataset.watch);return;}
   const historyButton=origin.closest("[data-history]");
   if(historyButton){showHistory(historyButton.dataset.history);return;}
+  const sequenceHistoryButton=origin.closest("[data-sequence-history]");
+  if(sequenceHistoryButton){showSequenceHistory(sequenceHistoryButton.dataset.sequenceHistory);return;}
   const alarmDelete=origin.closest("[data-alarm-delete]");
   if(alarmDelete){
    const index=Number(alarmDelete.dataset.alarmDelete);
@@ -2170,7 +2239,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261224-market-5").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261224-market-6").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
