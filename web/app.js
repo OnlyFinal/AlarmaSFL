@@ -289,7 +289,7 @@ function marketItemCell(itemOrName){
 }
 function resourceFloorIsFresh(item,now=Date.now()){
  const updated=number(item?.floorUpdatedAt);
- return item?.floorVerified===true&&updated!==null&&updated>0&&now-updated*1000<=45*60*1000;
+ return item?.floorCalculationVersion===2&&item?.floorVerified===true&&updated!==null&&updated>0&&now-updated*1000<=45*60*1000;
 }
 function marketPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
