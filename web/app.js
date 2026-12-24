@@ -218,7 +218,7 @@ async function loadSequencePrices(){
   if($("#marketTable"))renderMarketFiltered();setStatus("Sequence cargado · "+state.sequenceItems.length+" objetos","ok");
  }catch(error){if(host)host.innerHTML=tag("Sequence no disponible","warn")+" "+esc(error.message);showToast("Sequence no está disponible desde este navegador.");}
 }
-async async function connectFarm(idOverride){
+async function connectFarm(idOverride){
  const id=String(idOverride??$("#farmId")?.value??state.farmId).trim();
  if(!id){showToast("Introduce tu Farm ID.");return;}
  setStatus("Consultando granja…","warn");
