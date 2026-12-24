@@ -28,7 +28,7 @@
     const horizon = number(input.horizonSeconds) ?? DAY_SECONDS;
     const cycles = cyclesPerDay(seconds, horizon);
     const units = number(input.unitsPerHarvest), seed = number(input.seedCostPerCycle);
-    const price = number(input.pricePerUnit), fee = clampRate(input.feeRate ?? 0);
+    const price = number(input.pricePerUnit), fee = input.feeRate === null || input.feeRate === undefined ? null : clampRate(input.feeRate);
     const produced = cycles !== null && units !== null ? cycles * units : null;
     const gross = produced !== null && price !== null ? produced * price : null;
     const saleNet = gross !== null && fee !== null ? gross * (1 - fee) : null;
@@ -43,7 +43,7 @@
      tool uses/durability; a recipe for a tool is never deducted per material unit. */
   function resourceNode(input) {
     const cycles=number(input.cyclesPerDay),nodes=number(input.nodes),yieldPerNode=number(input.yieldPerNode);
-    const price=number(input.pricePerUnit),fee=clampRate(input.feeRate??0);
+    const price=number(input.pricePerUnit),fee=input.feeRate===null||input.feeRate===undefined?null:clampRate(input.feeRate);
     const produced=cycles!==null&&nodes!==null&&yieldPerNode!==null?cycles*nodes*yieldPerNode:null;
     const gross=produced!==null&&price!==null?produced*price:null;
     const saleNet=gross!==null&&fee!==null?gross*(1-fee):null;
@@ -126,7 +126,7 @@
   }
   function estimateDays(current,target,perDay){const now=number(current),goal=number(target),daily=number(perDay);
     if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
-  function inventoryValue(quantity,price,feeRate=0){const q=number(quantity),p=number(price),fee=clampRate(feeRate);
+  function inventoryValue(quantity,price,feeRate){const q=number(quantity),p=number(price),fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate);
     if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
   return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,expectedValue,solveDigging,estimateDays,inventoryValue};
 });
