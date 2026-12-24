@@ -157,3 +157,83 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
  .card{padding:14px}.toolbar .field{flex:1 1 100%}
  .topbar{gap:8px}.top-left{width:100%}.top-actions{width:100%}
 }
+
+/* Flowers codex: pixel-art cards inspired by ChuckFresco's flower guide */
+.flower-page-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:24px 28px;margin-bottom:16px;border-radius:18px;background:#26364b;color:#f7e6b5;box-shadow:var(--shadow)}
+.flower-eyebrow{font-size:10px;letter-spacing:.16em;font-weight:800;color:#e5c47d}
+.flower-page-hero h2{font:700 clamp(25px,3vw,36px)/1.1 Georgia,serif;margin:7px 0}
+.flower-page-hero p{max-width:700px;color:#d4dbea;font-size:12px;margin:0}
+.flower-overview-stats{display:flex;gap:18px;flex-shrink:0}
+.flower-overview-stats div{display:grid;text-align:center;min-width:58px}
+.flower-overview-stats b{font:700 26px Georgia,serif;color:#ffdf91}
+.flower-overview-stats span{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:#d4dbea}
+.flower-filters{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.flower-filters .field{flex:1 1 180px}
+.flower-check{display:flex;align-items:center;gap:7px;min-height:38px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:#fffefa;font-size:11px;color:var(--muted)}
+.flower-check input{accent-color:var(--leaf)}
+.flower-result-line{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0 14px;color:var(--muted);font-size:10px}
+.flower-seed-section{margin:18px 0 26px}
+.flower-seed-heading{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:12px 15px;background:#26364b;color:#f7e6b5;border:2px solid #182638;border-radius:12px}
+.flower-seed-heading-img{width:42px;height:42px;object-fit:contain;image-rendering:pixelated}
+.flower-seed-overline{font-size:8px;letter-spacing:.14em;color:#e5c47d;font-weight:800}
+.flower-seed-heading h2{margin:1px 0;font:700 20px Georgia,serif}
+.flower-seed-heading p{margin:0;color:#d4dbea;font-size:10px}
+.flower-seed-count{margin-left:auto;white-space:nowrap;color:#f7d98c;font-size:10px}
+.flower-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:12px}
+.flower-card{min-width:0;overflow:hidden;border:2px solid #6d4b33;border-radius:11px;background:#f1dfac;color:#33251e;box-shadow:0 4px 0 rgba(53,38,27,.16)}
+.flower-card-head{display:flex;align-items:center;gap:8px;min-height:65px;padding:8px 10px;border-bottom:1px solid #c7a875;background:#ead39b}
+.flower-main-img{width:42px;height:42px;object-fit:contain;image-rendering:pixelated;flex:0 0 auto}
+.flower-card-title{display:grid;min-width:0;gap:2px}
+.flower-card-title b{font:700 12px Georgia,serif;line-height:1.2;overflow-wrap:anywhere}
+.flower-color{font-size:8px;color:#775e3e;text-transform:uppercase;letter-spacing:.1em}
+.flower-base{margin-left:auto;flex:0 0 auto;padding:5px 7px;border:1px solid #a17b39;background:#f7e4a9;border-radius:5px;font:700 12px Georgia,serif;text-align:center}
+.flower-base small{display:block;font:600 7px system-ui;text-transform:uppercase;letter-spacing:.05em}
+.flower-seed-row{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid #d7bd8c;background:#f5e6bd}
+.flower-seed-img{width:24px;height:24px;object-fit:contain;image-rendering:pixelated}
+.flower-seed-row div{display:grid;gap:1px;min-width:0}
+.flower-seed-row b{font:700 10px Georgia,serif}
+.flower-seed-row small{font-size:8px;color:#796346}
+.flower-seed-row>small{margin-left:auto;font-size:8px;color:#796346;white-space:nowrap}
+.flower-recipe-block{padding:8px 10px 9px}
+.flower-recipe-caption{font:700 9px Georgia,serif;color:#6f5535;margin-bottom:6px}
+.flower-ingredients-list{display:grid;gap:3px}
+.flower-ingredient{display:flex;align-items:center;gap:6px;min-height:20px;min-width:0}
+.flower-ingredient-img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated;flex:0 0 auto}
+.flower-ingredient-name{min-width:0;flex:1;font:10px Georgia,serif;text-decoration:underline;text-decoration-color:rgba(95,66,39,.28);overflow-wrap:anywhere}
+.flower-ingredient>b{font:700 9px Georgia,serif;color:#6d4b33;white-space:nowrap}
+.flower-ingredient small{font-size:8px;white-space:nowrap}
+.flower-ingredient .owned{color:#2f7446}.flower-ingredient .missing{color:#9a6541}
+.flower-detail{border-top:1px solid #c9ae7c;background:#f3e2b7}
+.flower-detail summary{padding:8px 10px;cursor:pointer;font:700 10px Georgia,serif;list-style: disclosure-closed}
+.flower-detail[open] summary{border-bottom:1px solid #d7bd8c}
+.flower-favorites,.flower-used{padding:7px 10px}
+.flower-fav-row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:4px 0;border-bottom:1px solid rgba(112,79,45,.12);font:10px Georgia,serif}
+.flower-fav-row:last-child{border-bottom:0}
+.flower-fav-row b{color:#715126}.flower-fav-row small{grid-column:1/-1;color:#816d50;font:8px system-ui}
+.flower-used-list{display:grid;gap:4px}
+.flower-used-list>span{display:flex;align-items:center;gap:6px;font:10px Georgia,serif}
+.flower-mini-img{width:18px;height:18px;object-fit:contain;image-rendering:pixelated}
+.flower-card-footer{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:7px 10px;border-top:1px solid #c9ae7c;background:#ead6a5}
+.flower-inventory{font-size:8px;color:#715b3d}
+.flower-card-footer .tag{font-size:8px;padding:2px 6px;background:#f7eac8;border-color:#c6aa76;color:#735b36}
+.flower-card-footer .tag.good{background:#e3edd6;color:#486645;border-color:#aac295}
+.flower-gift-controls{display:flex;gap:10px;flex-wrap:wrap}
+.flower-gift-controls .field{flex:1 1 220px}
+.flower-gift-points{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.flower-gift-points>div{display:grid;gap:4px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#fffefa}
+.flower-gift-points span{font-size:9px;color:var(--muted)}
+.flower-gift-points b{font:700 19px Georgia,serif}
+.flower-gift-points .flower-gift-total{background:#e9efdf;border-color:#cad9bb}
+.flower-gift-total b{color:#365d3c}
+.flower-source-note{font-size:10px;color:var(--muted);padding:8px 4px}
+@media(max-width:760px){
+ .flower-page-hero{align-items:flex-start;flex-direction:column;padding:19px}
+ .flower-overview-stats{gap:24px}
+ .flower-card-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+ .flower-gift-points{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .flower-seed-heading{padding:10px}
+}
+@media(max-width:430px){
+ .flower-card-grid{grid-template-columns:1fr}
+ .flower-result-line{align-items:flex-start;flex-direction:column}
+}

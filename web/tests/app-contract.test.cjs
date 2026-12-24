@@ -341,3 +341,52 @@ test("digging solver preserves the marked clue and overlays deductions separatel
   assert.match(app, /cell\.dataset\.hint="treasure"/);
   assert.doesNotMatch(app, /cell\.dataset\.state="unknown";\s*const index=Number\(cell\.dataset\.cell\)/);
 });
+
+
+test("flower catalog includes all 53 flowers and seven seasonal seed groups", () => {
+  const vm = require("node:vm");
+  const source = fs.readFileSync(path.join(root, "flowers.js"), "utf8");
+  const context = { window: {} };
+  vm.runInNewContext(source, context);
+  const catalog = context.window.ALARMASFL_FLOWERS;
+  assert.equal(catalog.flowers.length, 53);
+  assert.equal(catalog.seedOrder.length, 7);
+  assert.equal(new Set(catalog.flowers.map(item => item.name)).size, 53);
+  assert.ok(catalog.flowers.every(item => item.ingredients.length > 0));
+});
+
+test("flower cards use ChuckFresco image paths with official artwork fallbacks", () => {
+  assert.match(app, /https:\/\/chuckfresco\.com\/assets\/sunflower-land\/flowers\//);
+  assert.match(app, /raw\.githubusercontent\.com\/sunflower-land\/sunflower-land\/main\/src\/assets\/flowers/);
+  assert.match(app, /data-fallback=/);
+  assert.match(app, /onerror=/);
+});
+
+test("flower section has seed groups, crossbreed alternatives, favorite details and recipe-use graph", () => {
+  assert.match(app, /function flowerUseGraph\(\)/);
+  assert.match(app, /function flowerFavorites\(name\)/);
+  assert.match(app, /Plus one of these ingredients:/);
+  assert.match(app, /Favorite of /);
+  assert.match(app, /Used in /);
+  assert.match(app, /function renderFlowerGroups\(\)/);
+  assert.match(app, /function bindFlowers\(\)/);
+});
+
+test("flower catalog marks farm discoveries and inventory without inventing values", () => {
+  assert.match(app, /farm\?\.flowers\|\|\{\}/);
+  assert.match(app, /flowers\.discovered/);
+  assert.match(app, /inventoryAmount\(inventory\[name\]\)/);
+  assert.match(app, /state\.discoveredFlower/);
+});
+
+test("flower gift calculator applies base points, favorite bonus and Blossom Bonding", () => {
+  assert.match(app, /function flowerGiftResult\(flowerName,npc,state\)/);
+  assert.match(app, /const total=base\+bonus\+state\.blossomBonus/);
+  assert.match(app, /Blossom Bonding/);
+});
+
+test("flower data is included in the offline shell", () => {
+  assert.match(html, /script src="flowers\.js"/);
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
+  assert.match(sw, /"\.\/flowers\.js"/);
+});

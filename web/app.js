@@ -913,11 +913,157 @@ function fishingPage(){
  actionButton("Calcular coste esperado","fishing-calc","btn btn-primary")+'<div id="fishingResult"></div>'+
  note("La guía completa distingue tipos de pez, temporadas, capturas garantizadas, Fish Market, crustáceos, mapas y boosts. Esta calculadora no asigna probabilidades a esas categorías por su cuenta."));
 }
+const FLOWER_DATA=window.ALARMASFL_FLOWERS||{flowers:[],seeds:{},giftBonuses:{}};
+const FLOWER_IMAGE_ROOT="https://chuckfresco.com/assets/sunflower-land/flowers/";
+const FLOWER_GAME_ASSETS="https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/flowers/";
+function flowerSlug(name){return String(name||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");}
+function flowerUnderscore(name){return String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");}
+function flowerIsKnown(name){return FLOWER_DATA.flowers.some(item=>item.name===name);}
+function flowerImageHTML(name,kind="flower",className=""){
+ const slug=flowerSlug(name),under=flowerUnderscore(name);
+ let primary,fallback;
+ if(kind==="flower"){
+  primary=FLOWER_IMAGE_ROOT+slug+".png";
+  const ext=/Carnation|Edelweiss|Gladiolus/.test(name)?".png":".webp";
+  fallback=FLOWER_GAME_ASSETS+under+ext;
+ }else if(kind==="seed"){
+  primary=FLOWER_IMAGE_ROOT+slug+".png";
+  fallback=FLOWER_GAME_ASSETS+under+".webp";
+ }else if(["Sunflower","Beetroot","Cauliflower","Parsnip","Eggplant","Radish","Kale","Pepper","Artichoke","Rhubarb","Onion","Barley"].includes(name)){
+  const cropSlug=slug;
+  primary="https://sunflower-land.com/game-assets/crops/"+cropSlug+"/crop.png";
+  fallback=primary;
+ }else if(["Apple","Banana","Blueberry"].includes(name)){
+  primary="https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/resources/"+slug+".png";
+  fallback=primary;
+ }else{
+  primary=FLOWER_IMAGE_ROOT+slug+".png";
+  fallback=FLOWER_GAME_ASSETS+under+".webp";
+ }
+ const fallbackAttr=esc(fallback);
+ return '<img class="'+esc(className)+'" src="'+esc(primary)+'" data-fallback="'+fallbackAttr+'" alt="'+esc(name)+'" loading="lazy" decoding="async" onerror="if(this.dataset.fallback&&this.src!==this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback=\'\';}else{this.style.visibility=\'hidden\';}">';
+}
+function flowerBasePoints(item){
+ if(["Prism Petal","Celestial Frostbloom","Primula Enigma"].includes(item.name))return 12;
+ if(["Sunpetal Seed"].includes(item.seed))return 3;
+ if(item.seed==="Bloom Seed")return item.name.includes("Daffodil")?7:5;
+ if(item.seed==="Lily Seed")return item.name.includes("Lotus")?7:5;
+ return 4;
+}
+function flowerColor(item){
+ if(["Prism Petal","Celestial Frostbloom","Primula Enigma"].includes(item.name))return "Épica";
+ return ["Red","Yellow","Purple","White","Blue"].find(color=>item.name.startsWith(color+" "))||"Otra";
+}
+function flowerFavorites(name){
+ return Object.entries(FLOWER_DATA.giftBonuses).filter(([,items])=>Object.prototype.hasOwnProperty.call(items,name)).map(([npc,items])=>({npc,bonus:items[name]}));
+}
+function flowerUseGraph(){
+ const usedBy=new Map(FLOWER_DATA.flowers.map(item=>[item.name,[]]));
+ FLOWER_DATA.flowers.forEach(item=>item.ingredients.forEach(([ingredient])=>{
+  if(usedBy.has(ingredient)&&ingredient!==item.name)usedBy.get(ingredient).push(item.name);
+ }));
+ return usedBy;
+}
+function flowerFarmState(){
+ const farm=farmObject(),inventory=farmInventory(),flowers=farm?.flowers||{},discovered=flowers.discovered||{},activity=farm?.farmActivity||{};
+ const skills=farm?.bumpkin?.skills||{},level=number(skills["Blossom Bonding"]?.level??skills["Blossom Bonding"]??0)||0;
+ const blossomBonus=[0,2,3,4][Math.max(0,Math.min(3,Math.trunc(level)))];
+ return {farm,inventory,discovered,activity,blossomBonus,
+  qty:name=>inventoryAmount(inventory[name]),
+  harvested:name=>number(activity[name+" Harvested"])||0,
+  discoveredFlower:name=>Array.isArray(discovered[name])&&discovered[name].length>0
+ };
+}
+function flowerGiftResult(flowerName,npc,state){
+ const item=FLOWER_DATA.flowers.find(entry=>entry.name===flowerName);
+ if(!item)return null;
+ const base=flowerBasePoints(item),bonus=FLOWER_DATA.giftBonuses[npc]?.[flowerName]||0;
+ return {base,bonus,skill:state.blossomBonus,total:base+bonus+state.blossomBonus};
+}
+function renderFlowerGiftResult(){
+ const flowerName=$("#flowerGiftFlower")?.value||FLOWER_DATA.flowers[0]?.name;
+ const npc=$("#flowerGiftNPC")?.value||"betty",state=flowerFarmState(),result=flowerGiftResult(flowerName,npc,state);
+ const host=$("#flowerGiftResult");if(!host||!result)return;
+ host.innerHTML='<div class="flower-gift-points">'+
+  '<div><span>Puntos base</span><b>'+fmt(result.base)+'</b></div>'+
+  '<div><span>Preferencia de '+esc(npc)+'</span><b>+'+fmt(result.bonus)+'</b></div>'+
+  '<div><span>Blossom Bonding</span><b>+'+fmt(result.skill)+'</b></div>'+
+  '<div class="flower-gift-total"><span>Total por regalo</span><b>'+fmt(result.total)+' pts</b></div></div>'+
+  '<p class="help">'+(result.bonus>0?"Es una flor favorita de "+esc(npc)+".":"No aparece como flor favorita de "+esc(npc)+".")+
+  (state.farm?" Tu skill Blossom Bonding se detecta en el perfil.":" Conecta la granja para aplicar tu skill real Blossom Bonding.")+'</p>';
+}
+function flowerRecipeIngredientHTML(name,amount,state){
+ const isFlower=flowerIsKnown(name),kind=isFlower?"flower":"item",qty=state.qty(name);
+ return '<div class="flower-ingredient">'+flowerImageHTML(name,kind,"flower-ingredient-img")+
+  '<span class="flower-ingredient-name">'+esc(name)+'</span><b>×'+fmt(amount)+'</b>'+
+  (state.farm?'<small class="'+(qty>=amount?"owned":"missing")+'">'+fmt(qty)+" en granja</small>":"")+'</div>';
+}
+function flowerCardHTML(item,usedBy,state){
+ const favorites=flowerFavorites(item.name),used=usedBy.get(item.name)||[],seed=FLOWER_DATA.seeds[item.seed]||{};
+ const points=flowerBasePoints(item),color=flowerColor(item),qty=state.qty(item.name),harvested=state.harvested(item.name);
+ const discovered=state.discoveredFlower(item.name)||harvested>0;
+ const recipeHTML=item.ingredients.map(([name,amount])=>flowerRecipeIngredientHTML(name,amount,state)).join("");
+ const favHTML=favorites.length?favorites.map(({npc,bonus})=>'<div class="flower-fav-row"><span>'+esc(npc)+'</span><b>+'+fmt(bonus)+' pts</b><small>'+fmt(points+bonus)+' base+favorite</small></div>').join(""):'<p class="help">No hay una preferencia especial registrada. Se aplican los puntos base.</p>';
+ const usesHTML=used.length?'<div class="flower-used-list">'+used.map(name=>'<span>'+flowerImageHTML(name,"flower","flower-mini-img")+esc(name)+'</span>').join("")+'</div>':'<p class="help">No aparece como ingrediente en otra receta de la lista comunitaria.</p>';
+ return '<article class="flower-card" data-flower="'+esc(item.name)+'">'+
+  '<header class="flower-card-head">'+flowerImageHTML(item.name,"flower","flower-main-img")+
+   '<div class="flower-card-title"><b>'+esc(item.name)+'</b><span class="flower-color">'+esc(color)+'</span></div>'+
+   '<div class="flower-base">'+fmt(points)+' <small>base points</small></div></header>'+
+  '<div class="flower-seed-row">'+flowerImageHTML(item.seed,"seed","flower-seed-img")+
+   '<div><b>'+esc(item.seed)+'</b><small>'+Math.round((seed.seconds||0)/86400)+' day'+(seed.seconds/86400===1?"":"s")+' to grow · '+(seed.seasons?.length===4?"All seasons":seed.seasons?.[0]||"Seasonal")+'</small></div>'+
+   '<small>'+fmt(state.qty(item.seed))+' seeds</small></div>'+
+  '<div class="flower-recipe-block"><div class="flower-recipe-caption">Plus one of these ingredients:</div><div class="flower-ingredients-list">'+recipeHTML+'</div></div>'+
+  '<details class="flower-detail"><summary>Favorite of '+favorites.length+' Bumpkin'+(favorites.length===1?"":"s")+'</summary><div class="flower-favorites">'+favHTML+'</div></details>'+
+  '<details class="flower-detail"><summary>Used in '+used.length+' other flower recipe'+(used.length===1?"":"s")+'</summary><div class="flower-used">'+usesHTML+'</div></details>'+
+  '<footer class="flower-card-footer">'+(state.farm?'<span class="flower-inventory">Inventory: <b>'+fmt(qty)+'</b> · Harvested: '+fmt(harvested)+'</span>':'<span class="flower-inventory">Connect farm to check inventory</span>')+
+  (state.farm?tag(discovered?"Discovered":"Not discovered",discovered?"good":""):"")+'</footer></article>';
+}
+function renderFlowerGroups(){
+ const host=$("#flowerGroups");if(!host)return;
+ const query=($("#flowerSearch")?.value||"").trim().toLowerCase(),seedFilter=$("#flowerSeedFilter")?.value||"",colorFilter=$("#flowerColorFilter")?.value||"",favoriteOnly=$("#flowerFavoriteOnly")?.checked||false,discoveredOnly=$("#flowerDiscoveredOnly")?.checked||false;
+ const state=flowerFarmState(),usedBy=flowerUseGraph();
+ const filtered=FLOWER_DATA.flowers.filter(item=>{
+  const favorites=flowerFavorites(item.name),discovered=state.discoveredFlower(item.name)||state.harvested(item.name)>0;
+  return (!query||(item.name+" "+item.seed+" "+item.ingredients.map(x=>x[0]).join(" ")).toLowerCase().includes(query))&&
+   (!seedFilter||item.seed===seedFilter)&&(!colorFilter||flowerColor(item)===colorFilter)&&
+   (!favoriteOnly||favorites.length>0)&&(!discoveredOnly||discovered);
+ });
+ $("#flowerResultCount").textContent=fmt(filtered.length)+" de "+fmt(FLOWER_DATA.flowers.length)+" flores";
+ host.innerHTML=FLOWER_DATA.seedOrder.filter(seed=>!seedFilter||seedFilter===seed).map(seed=>{
+  const items=filtered.filter(item=>item.seed===seed);if(!items.length)return "";
+  const meta=FLOWER_DATA.seeds[seed],seasonLabel=meta.seasons.length===4?"All seasons":meta.seasons[0][0].toUpperCase()+meta.seasons[0].slice(1);
+  return '<section class="flower-seed-section"><header class="flower-seed-heading">'+flowerImageHTML(seed,"seed","flower-seed-heading-img")+
+   '<div><div class="flower-seed-overline">FLOWER BED · '+esc(seasonLabel.toUpperCase())+'</div><h2>'+esc(seed)+'</h2><p>'+Math.round(meta.seconds/86400)+' day'+(meta.seconds/86400===1?"":"s")+' to grow · '+fmt(meta.coins)+' Coins · Bumpkin level '+fmt(meta.level)+'</p></div>'+
+   '<span class="flower-seed-count">'+fmt(items.length)+' flowers</span></header>'+
+   '<div class="flower-card-grid">'+items.map(item=>flowerCardHTML(item,usedBy,state)).join("")+'</div></section>';
+ }).join("")||emptyState("No hay flores con esos filtros","Cambia el texto de búsqueda o los filtros.");
+}
 function flowersPage(){
- return card("Flores, semillas y cruces","<p>Registra semillas, estación, duración, flor producida y coste de replantación por ciclo.</p>"+
- '<div class="grid grid-auto">'+field("Semilla","flowerSeed","Nombre")+field("Flor producida","flowerProduct","Nombre exacto")+selectField("Estación","flowerSeason",[["all","Todas"],["spring","Primavera"],["summer","Verano"],["autumn","Otoño"],["winter","Invierno"]])+field("Tiempo de crecimiento (s)","flowerTime","0")+field("Unidades por cosecha","flowerUnits","1","1")+field("Coste P2P semilla/ciclo","flowerSeedCost","0")+field("Precio P2P flor","flowerPrice","Auto si está en mercado")+'</div>'+
- actionButton("Calcular ciclo de semilla","flower-calc","btn btn-primary")+'<div id="flowerResult"></div>'+
- note("La referencia incluye 7 semillas y 53 flores. El resultado queda pendiente si no se confirma el rendimiento o el precio de venta de la flor."));
+ const state=flowerFarmState(),discovered=FLOWER_DATA.flowers.filter(item=>state.discoveredFlower(item.name)||state.harvested(item.name)>0).length;
+ const seedOptions=[["","All seeds"],...FLOWER_DATA.seedOrder.map(name=>[name,name])];
+ const colorOptions=[["","All colors"],...["Red","Yellow","Purple","White","Blue","Épica"].map(name=>[name,name])];
+ const npcOptions=Object.keys(FLOWER_DATA.giftBonuses).map(name=>[name,name]);
+ const flowerOptions=FLOWER_DATA.flowers.map(item=>[item.name,item.name]);
+ return '<section class="flower-page-hero"><div><div class="flower-eyebrow">SUNFLOWER LAND · FLOWERS & GIFTING</div><h2>Flower codex</h2><p>53 flowers, seed families, known crossbreeds and gift preferences. Flower seed prices, grow times and gift points come from game data; crossbreed outputs are community-reported.</p></div>'+
+  '<div class="flower-overview-stats"><div><b>'+FLOWER_DATA.flowers.length+'</b><span>Flowers</span></div><div><b>'+FLOWER_DATA.seedOrder.length+'</b><span>Seeds</span></div><div><b>'+fmt(discovered)+'</b><span>Discovered</span></div></div></section>'+
+  card("Browse flowers",'<div class="flower-filters">'+
+   '<label class="field"><span>Search</span><input id="flowerSearch" type="search" placeholder="Flower, seed or ingredient…"></label>'+
+   selectField("Seed","flowerSeedFilter",seedOptions)+selectField("Color","flowerColorFilter",colorOptions)+
+   '<label class="flower-check"><input id="flowerFavoriteOnly" type="checkbox"><span>Favorites only</span></label>'+
+   (state.farm?'<label class="flower-check"><input id="flowerDiscoveredOnly" type="checkbox"><span>My discovered flowers</span></label>':'')+
+   '</div><div class="flower-result-line"><b id="flowerResultCount">'+FLOWER_DATA.flowers.length+' de '+FLOWER_DATA.flowers.length+' flores</b><span>Click a section to expand favorites and recipe uses.</span></div><div id="flowerGroups"></div>')+
+  card("Flower gifting calculator",'<div class="flower-gift-controls">'+selectField("Flower","flowerGiftFlower",flowerOptions,"Red Pansy")+selectField("Bumpkin","flowerGiftNPC",npcOptions,"betty")+'</div><div id="flowerGiftResult"></div>'+
+   '<p class="help">Total = flower base points + the Bumpkin favorite bonus + Blossom Bonding skill. The favorite bonus is not multiplied by market prices.</p>')+
+  '<p class="flower-source-note">Crossbreed combinations are a community-maintained reference, not a complete official game endpoint. Seed details and gifting bonuses are read from the public game rules. Image files first load from ChuckFresco and fall back to the game artwork repository.</p>';
+}
+function bindFlowers(){
+ renderFlowerGroups();renderFlowerGiftResult();
+ ["flowerSearch","flowerSeedFilter","flowerColorFilter","flowerFavoriteOnly","flowerDiscoveredOnly"].forEach(id=>{
+  const element=$("#"+id);if(!element)return;
+  const event=element.type==="checkbox"||element.tagName==="SELECT"?"change":"input";
+  element.addEventListener(event,debounce(renderFlowerGroups,80));
+ });
+ ["flowerGiftFlower","flowerGiftNPC"].forEach(id=>{const element=$("#"+id);if(element)element.addEventListener("change",renderFlowerGiftResult);});
 }
 function marketPage(){
  return card("Mercado P2P y Sequence","<p>El precio de referencia P2P usa el floor de los listings para recursos comerciables y la última venta completada para los demás objetos. Floor, mejor oferta y venta completada permanecen separados. Sequence se muestra en una pestaña independiente y nunca sustituye las cotizaciones P2P.</p>"+
@@ -1041,6 +1187,7 @@ function bindPage(){
  if(state.page==="alerts")renderAlarms();
  if(state.page==="inventory")renderInventoryCompare();
  if(state.page==="guide")renderChecklist();
+ if(state.page==="flowers")bindFlowers();
  if(state.page==="factions"){renderFactionItems();loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de marks");}
  if(state.page==="chapter"){renderChapterItems();loadCommunityLeaderboard("ticketLeaderboard","ticketLeaderboard","ranking de tickets");}
  if(state.page==="statistics")loadCommunityLeaderboard("statsLeaderboard","statsLeaderboard","estadísticas globales");
