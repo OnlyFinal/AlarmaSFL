@@ -27,13 +27,6 @@ Proyecto Android Studio (Kotlin) que convierte la lógica de Alarma SFL en una a
 - Este proyecto es código fuente para compilar en Android Studio; no es un APK ya compilado.
 - Antes de usarlo para decisiones financieras, verifica los precios en la fuente oficial. No se garantiza que las alertas lleguen puntualmente.
 
-## Guía de pesca (ChuckFresco)
-- Se añadió una pantalla nativa de consulta para los 38 peces de la Fishing Guide de ChuckFresco.
-- Permite buscar por nombre del pez, objetos que le gustan o cebo de mercado, y filtrar por temporada y cebo de captura.
-- Cada ficha muestra temporadas, cebos permitidos, objetos que le gustan y cebo de mercado tal como aparecen en la fuente.
-- Se añadieron los ocho nombres de Marine Marvels. La fuente enviada no incluye sus probabilidades, fuentes de piezas ni recetas; esos datos quedan pendientes de las páginas específicas.
-- Fuente: https://chuckfresco.com/sfl/fishing
-
 ## Próximas mejoras recomendadas
 - Confirmar el formato JSON actual de la API en una ejecución real; el lector ya contempla búsquedas recursivas y valores numéricos o cadenas numéricas.
 - Añadir botón de actualización manual en el widget mediante un receiver.
