@@ -20,5 +20,9 @@ jobs:
           node --check web/core.js
           node --check web/app.js
           node --check web/fishing.js
+          node --experimental-strip-types --check backend/src/index.ts
+      - name: Backend regression tests
+        run: npm test
+        working-directory: backend
       - name: Contract and calculation tests
         run: node --test web/tests/*.test.cjs
