@@ -144,6 +144,8 @@ let MAP_SELECTED=null;
 let FLOWER_RULES_DATA=null;
 let CHAPTER_CALENDAR_DATA=null;
 let FACTION_ECONOMY_DATA=null;
+let AUCTION_DATA_CACHE=null;
+let AUCTION_DATA_UPDATED_AT=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
@@ -2287,7 +2289,16 @@ function setSkillRank(name,rank){
 
 
 function eventsPage(){return card("Eventos y bonificaciones","<p>Consulta anuncios y eventos temporales. Las bonificaciones se aplican al simulador solo cuando se introduce su efecto y vigencia confirmados.</p>"+actionButton("Actualizar anuncios","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
-function auctionsPage(){return card("Calendario de subastas","<p>La Community API documenta el calendario de subastas y resultados. Si el Worker no los sirve todavía, la sección lo indica como fuente pendiente.</p>"+actionButton("Consultar calendario","load-auctions","btn btn-primary")+'<div id="auctionRows"></div>');}
+function auctionsPage(){
+ return card("Subastas · lotes y calendario",
+  '<p>Consulta lotes de Community API. Los registros se separan en próximos, en curso y finalizados usando fechas y estados explícitos. Los lotes sin fecha final no se presentan como activos confirmados.</p>'+
+  '<div class="toolbar">'+
+   selectField("Estado","auctionStatusFilter",[["","Todos"],["active","En curso"],["upcoming","Próximas"],["finished","Finalizadas"],["unknown","Sin fecha confirmada"]],"")+
+   field("Buscar lote, objeto o vendedor","auctionSearch","Buscar")+
+   actionButton("Actualizar subastas","load-auctions","btn btn-primary")+
+  '</div>'+
+  '<div id="auctionRows">'+emptyState("Subastas no cargadas","Pulsa «Actualizar subastas» para consultar Community API.")+'</div>');
+}
 function buildingDurationLabel(seconds){
  if(seconds===null||seconds===undefined)return "Pendiente";
  if(seconds===0)return "Al instante";
@@ -3493,6 +3504,7 @@ function bindPage(){
  if(state.page==="inventory")renderInventoryCompare();
  if(state.page==="guide"){renderChecklist();renderGuideProgression();$("#guideExpansionCount")?.addEventListener("input",renderGuideProgression);$("#guideIsland")?.addEventListener("change",renderGuideProgression);}
  if(state.page==="factions")bindFactionEconomy();
+ if(state.page==="auctions")bindAuctionsAdvanced();
  if(state.page==="flowers")bindFlowers();
  if(state.page==="fishing")bindFishingGuide();
  if(state.page==="factions"){renderFactionItems();loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de marks");}
@@ -3907,12 +3919,18 @@ async function loadAnnouncements(showToastMessage=true){
  }catch(error){host.innerHTML=note("El Worker todavía no expone el proxy de anuncios: "+esc(error.message));if(showToastMessage)showToast("Anuncios no disponibles.");}
 }
 async function loadAuctions(){
- const host=$("#auctionRows");if(!host)return;host.innerHTML='<div class="loading">Consultando subastas…</div>';
+ const host=$("#auctionRows");if(!host)return;
+ host.innerHTML=note("Cargando lotes de subasta…");
  try{
   const data=await api("/v1/community-data?type=auctions");
-  const rows=data.auctions||data.data||data.items||[];
-  host.innerHTML=Array.isArray(rows)&&rows.length?table(["Subasta","Inicio","Moneda","Cantidad","Coste"],rows.map(x=>[esc(x.name||x.item||x.id),esc(timestamp(x.startAt||x.startTime)),esc(x.currency||x.payment||"—"),fmt(x.supply||x.quantity),fmt(x.cost||x.price)])):emptyState("Sin subastas","La Community API no devolvió subastas.");
- }catch(error){host.innerHTML=note("No se pudo consultar el endpoint de subastas: "+esc(error.message));}
+  AUCTION_DATA_CACHE=auctionExtractRows(data);
+  AUCTION_DATA_UPDATED_AT=Date.now();
+  renderAuctionsAdvanced();
+  showToast("Subastas actualizadas: "+AUCTION_DATA_CACHE.length+" lotes.");
+ }catch(error){
+  host.innerHTML=emptyState("No se pudieron cargar las subastas",esc(error?.message||"Error de Community API")+
+   " El resto de AlarmaSFL sigue disponible.");
+ }
 }
 function normalizeLeaderboardRows(payload){
  let rows=payload?.leaderboard||payload?.rankings||payload?.entries||payload?.players||payload?.farms||payload?.results||payload?.items||payload?.data||payload;
@@ -4811,7 +4829,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-22").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-23").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
