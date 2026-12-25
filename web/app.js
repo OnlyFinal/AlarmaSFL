@@ -140,7 +140,6 @@ let PRODUCTION_DATA=null;
 let AGING_SHED_DATA=null;
 let EXPANSIONS_DATA=null;
 let FLOWER_RULES_DATA=null;
-let FLOWER_RULES_DATA=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
