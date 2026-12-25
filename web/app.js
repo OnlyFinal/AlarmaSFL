@@ -1118,6 +1118,37 @@ function animalFeedQuote(name,fallbackCost){
  const floor=marketBuyPrice(name);
  return floor!==null?{price:floor,source:"Floor P2P actual"}:{price:number(fallbackCost),source:"Coste de referencia guardado"};
 }
+function animalNextFeedPlan(animal,raw){
+ if(!animal||!raw)return {level:null,xpNeeded:null,stage:null,best:null,candidates:[]};
+ const type=raw.type||({"Gallina":"Chicken","Vaca":"Cow","Oveja":"Sheep","Cerdo":"Pig"}[animal.name]);
+ const progression=animalLevelFromXP(type,raw.experience);
+ if(progression.level===null)return {level:null,xpNeeded:null,stage:null,best:null,candidates:[]};
+ const loop=progression.level>=15;
+ const nextLevel=loop?15:progression.level+1;
+ const xpNeeded=loop?animal.loopXP:progression.next;
+ const stageIndex=animal.stages.findIndex(stage=>nextLevel>=stage.from&&nextLevel<=stage.to);
+ const stage=stageIndex>=0?animal.stages[stageIndex]:null;
+ if(!stage||xpNeeded===null)return {level:progression.level,xpNeeded,stage,best:null,candidates:[],loop};
+ const candidates=[];
+ const add=(name,xpPerServing,fallbackCost,whole=false)=>{
+  if(!(xpPerServing>0))return;
+  const quote=animalFeedQuote(name,fallbackCost);
+  if(quote.price===null)return;
+  const servings=whole?Math.ceil(xpNeeded/xpPerServing):xpNeeded/xpPerServing;
+  candidates.push({name,servings,total:servings*quote.price,source:quote.source,whole,favorite:name===stage.food});
+ };
+ const animalIndex=animal.name==="Gallina"?0:animal.name==="Vaca"?1:animal.name==="Oveja"?2:-1;
+ if(animalIndex>=0){
+  STANDARD_FEED_DATA.forEach(feed=>add(feed.name,feed.xp[animalIndex],feed.cost[animalIndex]));
+ }else{
+  PIG_FEED_DATA.forEach(feed=>add(feed.name,feed.xp[stageIndex],feed.cost));
+ }
+ BEETLES.forEach(beetle=>add(beetle.name,beetle.xp,null,true));
+ const p2pCandidates=candidates.filter(candidate=>candidate.source==="Floor P2P actual");
+ const bestPool=p2pCandidates.length?p2pCandidates:candidates;
+ bestPool.sort((a,b)=>a.total-b.total);
+ return {level:progression.level,xpNeeded,stage,best:bestPool[0]||null,candidates,loop,comparisonSource:p2pCandidates.length?"P2P":"Referencia"};
+}
 function animalFeedComparisonRows(){
  const beetles=BEETLES.map(beetle=>({name:beetle.name,xp:beetle.xp,price:marketBuyPrice(beetle.name)}));
  const rows=[];
@@ -1156,7 +1187,9 @@ function animalFeedComparisonRows(){
     const servings=Math.ceil(xpRequired/beetle.xp),total=servings*beetle.price;
     candidates.push({name:beetle.name,per1k:total/xpRequired*1000,total,servings,source:"Floor P2P por escarabajo"});
    });
-   const ordered=candidates.filter(item=>item.per1k!==null).sort((x,y)=>x.per1k-y.per1k);
+   const available=candidates.filter(item=>item.per1k!==null);
+   const p2pAvailable=available.filter(item=>String(item.source||"").toLowerCase().includes("p2p"));
+   const ordered=(p2pAvailable.length?p2pAvailable:available).sort((x,y)=>x.per1k-y.per1k);
    const best=ordered[0]||null;
    const allBeetlesPriced=beetles.every(item=>item.price!==null);
    const foodCells=[
@@ -1240,7 +1273,7 @@ function myAnimalsPage(){
  const groups=farmAnimalGroups();
  const roster=groups.flatMap(({animal,entries})=>entries.map(([id,raw])=>{
   const level=animalLevelFromXP(raw.type||({"Gallina":"Chicken","Vaca":"Cow","Oveja":"Sheep","Cerdo":"Pig"}[animal.name]),raw.experience);
-  return {building:animal.building,animal:raw.type||animal.name,id:String(raw.id||id),
+  return {building:animal.building,animal:animal.name,animalType:raw.type||({"Gallina":"Chicken","Vaca":"Cow","Oveja":"Sheep","Cerdo":"Pig"}[animal.name]),id:String(raw.id||id),
    xp:number(raw.experience),level:level.level,toNext:level.next,state:String(raw.state||"—"),
    awakeAt:number(raw.awakeAt),asleepAt:number(raw.asleepAt),loves:number(raw.lovesThisSleep),
    feedBuff:raw.feedBuff?.name||"—",feedBuffRemaining:raw.feedBuff?.harvestsRemaining??null,
@@ -1265,6 +1298,16 @@ function myAnimalsPage(){
    (item.mud!==null?" · barro "+fmt(item.mud):"")+
    (item.loves!==null?" · cariños "+fmt(item.loves):"")
  ]);
+ const feedingRows=roster.map(item=>{
+  const animal=ANIMALS.find(entry=>entry.name===item.animal);
+  const plan=animalNextFeedPlan(animal,{type:item.animalType,experience:item.xp});
+  if(plan.level===null)return [esc(item.animal),esc(item.id),"—","XP no disponible","Pendiente","—","—"];
+  if(!plan.best)return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),"Sin cotización P2P disponible","—",plan.loop?"Bucle de nivel 15":"Siguiente nivel"];
+  const qty=fmt(plan.best.servings)+(plan.best.whole?" unidades":" raciones");
+  return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),esc(plan.best.name)+" · "+qty+" · "+flower(plan.best.total),
+   tag(plan.best.source==="Floor P2P actual"?"Floor P2P":"Referencia",plan.best.source==="Floor P2P actual"?"good":"warn"),
+   plan.loop?"Bucle de nivel 15":"Siguiente nivel"];
+ });
  const commonRows=petData.common.map(pet=>[
   esc(pet.name),esc(pet.id),fmt(pet.xp),fmt(pet.energy),
   pet.placedCount?tag("Colocada ×"+pet.placedCount,"good"):tag("No colocada"),
@@ -1288,6 +1331,8 @@ function myAnimalsPage(){
   '</div>'+
   table(["Edificio","Tipos","Nivel","Animales","Capacidad base","Bonus detectados","Capacidad total","Huecos","Estado","Sin tipo"],buildingRows,"No se recibieron edificios de animales.")+
   table(["Corral","Tipo","ID","Nivel","XP","XP al siguiente","Estado","Despierta","Mejora activa"],animalRows,"No se han encontrado animales en los corrales del perfil.")+
+  table(["Animal","ID","Nivel actual","XP hasta el objetivo","Mejor alimento disponible","Fuente","Objetivo"],feedingRows,"No hay animales para planificar.")+
+  note("La alimentación estima el coste para el siguiente nivel o la vuelta de nivel 15. Las comidas normales/slops conservan raciones fraccionarias; los escarabajos se compran y consumen en unidades completas. Se elige el mejor coste solo entre cotizaciones P2P disponibles; si no existe ninguna, se usa la referencia y se etiqueta. Nunca se mezcla P2P con referencia para escoger ganador. No se aplican aún boosts no verificados.")+
   note("Capacidad base oficial: Hen House/Barn = 10 + 5 × (nivel − 1); Pigpen = 3/6/9. Chicken Coop y Barn Blueprint añaden +5 por nivel cuando están colocados, listos y no usados. Solo se aplican esos bonus si el perfil incluye su colocación.") )+
  card("Mascotas de tu granja",
   '<div class="grid grid-auto">'+
@@ -5589,7 +5634,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-35").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-37").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
