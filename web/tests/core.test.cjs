@@ -8,6 +8,67 @@ test("blank and malformed inputs stay missing", () => {
   assert.equal(C.number("not-a-number"), null);
 });
 
+test("marketplace profile normalization uses official seller/buyer semantics and preserves profile metrics", () => {
+  const fulfilledAt = 1800000000;
+  const profile = C.normalizeMarketplaceProfile({
+    id: 123,
+    username: "OnlyFinal",
+    level: 50,
+    ascension: 1,
+    totalTrades: 345,
+    profit: 987.65,
+    weeklyFlowerSpent: 12.5,
+    weeklyFlowerEarned: 18.75,
+    friends: [{ id: 456, username: "Trader", trades: 7 }],
+    listings: [{ id: "listing-1", sfl: 4, quantity: 2 }],
+    offers: [{ tradeId: "offer-1", sfl: 3, quantity: 1 }],
+    trades: [
+      {
+        id: "sale-listing",
+        sfl: 10,
+        quantity: 2,
+        fulfilledAt,
+        source: "listing",
+        itemId: 99,
+        collection: "collectibles",
+        fulfilledBy: { id: 456, username: "Buyer" },
+        initiatedBy: { id: 123, username: "OnlyFinal" }
+      },
+      {
+        id: "sale-offer",
+        sfl: 6,
+        quantity: 3,
+        fulfilledAt,
+        source: "offer",
+        itemId: 100,
+        collection: "wearables",
+        fulfilledBy: { id: 789, username: "Seller" },
+        initiatedBy: { id: 123, username: "OnlyFinal" }
+      }
+    ]
+  }, 123);
+
+  assert.equal(profile.farmId, "123");
+  assert.equal(profile.totalTrades, 345);
+  assert.equal(profile.profit, 987.65);
+  assert.equal(profile.weeklyFlowerSpent, 12.5);
+  assert.equal(profile.weeklyFlowerEarned, 18.75);
+  assert.equal(profile.friends.length, 1);
+  assert.equal(profile.listings.length, 1);
+  assert.equal(profile.offers.length, 1);
+  assert.equal(profile.trades[0].type, "sell");
+  assert.equal(profile.trades[0].counterparty, "Buyer");
+  assert.equal(profile.trades[0].unitPrice, 5);
+  assert.equal(profile.trades[1].type, "buy");
+  assert.equal(profile.trades[1].counterparty, "Seller");
+  assert.equal(profile.trades[1].unitPrice, 2);
+  assert.equal(profile.trades[0].date, new Date(fulfilledAt * 1000).toISOString().slice(0, 10));
+});
+
+test("marketplace profile normalizer rejects malformed payloads", () => {
+  assert.throws(() => C.normalizeMarketplaceProfile(null, 123), /must be an object/i);
+});
+
 test("continuous crop model counts full cycles and immediate replanting", () => {
   const result = C.crop24h({
     growthSeconds: 3600, unitsPerHarvest: 5, seedCostPerCycle: 0.02,
