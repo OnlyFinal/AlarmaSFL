@@ -1105,24 +1105,27 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Chewed Bone",
-          3,
-          200
+          3
         ],
         [
           "Ribbon",
-          7,
-          200
+          7
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ]
+      ],
+      "nftOnly": false,
+      "nft": false,
+      "commonNames": [
+        "Barkley",
+        "Biscuit",
+        "Cloudy"
       ]
     },
     "Cat": {
@@ -1138,24 +1141,27 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Ribbon",
-          3,
-          200
+          3
         ],
         [
           "Heart leaf",
-          7,
-          200
+          7
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ]
+      ],
+      "nftOnly": false,
+      "nft": false,
+      "commonNames": [
+        "Meowchi",
+        "Butters",
+        "Smokey"
       ]
     },
     "Owl": {
@@ -1171,24 +1177,27 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Heart leaf",
-          3,
-          200
+          3
         ],
         [
           "Dewberry",
-          7,
-          200
+          7
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ]
+      ],
+      "nftOnly": false,
+      "nft": false,
+      "commonNames": [
+        "Twizzle",
+        "Flicker",
+        "Pippin"
       ]
     },
     "Horse": {
@@ -1205,24 +1214,28 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Ruffroot",
-          3,
-          200
+          3
         ],
         [
           "Wild Grass",
-          7,
-          200
+          7
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ]
+      ],
+      "nftOnly": false,
+      "nft": false,
+      "commonNames": [
+        "Burro",
+        "Pinto",
+        "Roan",
+        "Stallion"
       ]
     },
     "Bull": {
@@ -1238,24 +1251,27 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Wild Grass",
-          3,
-          200
+          3
         ],
         [
           "Frost Pebble",
-          7,
-          200
+          7
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ]
+      ],
+      "nftOnly": false,
+      "nft": false,
+      "commonNames": [
+        "Mudhorn",
+        "Bison",
+        "Oxen"
       ]
     },
     "Hamster": {
@@ -1270,24 +1286,26 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Dewberry",
-          3,
-          200
+          3
         ],
         [
           "Chewed Bone",
-          7,
-          200
+          7
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ]
+      ],
+      "nftOnly": false,
+      "nft": false,
+      "commonNames": [
+        "Nibbles",
+        "Peanuts"
       ]
     },
     "Penguin": {
@@ -1303,24 +1321,27 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Frost Pebble",
-          3,
-          200
+          3
         ],
         [
           "Ruffroot",
-          7,
-          200
+          7
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ]
+      ],
+      "nftOnly": false,
+      "nft": false,
+      "commonNames": [
+        "Waddles",
+        "Pip",
+        "Skipper"
       ]
     },
     "Ram": {
@@ -1334,34 +1355,32 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Ribbon",
-          3,
-          200
+          3
         ],
         [
           "Ruffroot",
-          7,
-          200
+          7
         ],
         [
           "Moonfur",
-          12,
-          1000
+          12
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ],
         [
           "Heart leaf",
-          25,
-          200
+          25
         ]
+      ],
+      "nftOnly": false,
+      "commonNames": [
+        "Ramsey"
       ]
     },
     "Dragon": {
@@ -1375,35 +1394,31 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Frost Pebble",
-          3,
-          200
+          3
         ],
         [
           "Chewed Bone",
-          7,
-          200
+          7
         ],
         [
           "Moonfur",
-          12,
-          1000
+          12
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ],
         [
           "Ruffroot",
-          25,
-          200
+          25
         ]
-      ]
+      ],
+      "nftOnly": true,
+      "commonNames": []
     },
     "Phoenix": {
       "nft": true,
@@ -1416,35 +1431,31 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Heart leaf",
-          3,
-          200
+          3
         ],
         [
           "Wild Grass",
-          7,
-          200
+          7
         ],
         [
           "Moonfur",
-          12,
-          1000
+          12
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ],
         [
           "Chewed Bone",
-          25,
-          200
+          25
         ]
-      ]
+      ],
+      "nftOnly": true,
+      "commonNames": []
     },
     "Griffin": {
       "nft": true,
@@ -1457,35 +1468,31 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Ruffroot",
-          3,
-          200
+          3
         ],
         [
           "Dewberry",
-          7,
-          200
+          7
         ],
         [
           "Moonfur",
-          12,
-          1000
+          12
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ],
         [
           "Wild Grass",
-          25,
-          200
+          25
         ]
-      ]
+      ],
+      "nftOnly": true,
+      "commonNames": []
     },
     "Warthog": {
       "nft": true,
@@ -1498,35 +1505,31 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Wild Grass",
-          3,
-          200
+          3
         ],
         [
           "Frost Pebble",
-          7,
-          200
+          7
         ],
         [
           "Moonfur",
-          12,
-          1000
+          12
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ],
         [
           "Ribbon",
-          25,
-          200
+          25
         ]
-      ]
+      ],
+      "nftOnly": true,
+      "commonNames": []
     },
     "Wolf": {
       "nft": true,
@@ -1539,35 +1542,31 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Chewed Bone",
-          3,
-          200
+          3
         ],
         [
           "Ribbon",
-          7,
-          200
+          7
         ],
         [
           "Moonfur",
-          12,
-          1000
+          12
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ],
         [
           "Dewberry",
-          25,
-          200
+          25
         ]
-      ]
+      ],
+      "nftOnly": true,
+      "commonNames": []
     },
     "Bear": {
       "nft": true,
@@ -1580,35 +1579,31 @@
       "fetches": [
         [
           "Acorn",
-          1,
-          100
+          1
         ],
         [
           "Dewberry",
-          3,
-          200
+          3
         ],
         [
           "Heart leaf",
-          7,
-          200
+          7
         ],
         [
           "Moonfur",
-          12,
-          1000
+          12
         ],
         [
           "Fossil Shell",
-          20,
-          300
+          20
         ],
         [
           "Frost Pebble",
-          25,
-          200
+          25
         ]
-      ]
+      ],
+      "nftOnly": true,
+      "commonNames": []
     }
   },
   "levels": [
