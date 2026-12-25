@@ -1144,8 +1144,10 @@ function animalNextFeedPlan(animal,raw){
   PIG_FEED_DATA.forEach(feed=>add(feed.name,feed.xp[stageIndex],feed.cost));
  }
  BEETLES.forEach(beetle=>add(beetle.name,beetle.xp,null,true));
- candidates.sort((a,b)=>a.total-b.total);
- return {level:progression.level,xpNeeded,stage,best:candidates[0]||null,candidates,loop};
+ const p2pCandidates=candidates.filter(candidate=>candidate.source==="Floor P2P actual");
+ const bestPool=p2pCandidates.length?p2pCandidates:candidates;
+ bestPool.sort((a,b)=>a.total-b.total);
+ return {level:progression.level,xpNeeded,stage,best:bestPool[0]||null,candidates,loop,comparisonSource:p2pCandidates.length?"P2P":"Referencia"};
 }
 function animalFeedComparisonRows(){
  const beetles=BEETLES.map(beetle=>({name:beetle.name,xp:beetle.xp,price:marketBuyPrice(beetle.name)}));
@@ -1185,7 +1187,9 @@ function animalFeedComparisonRows(){
     const servings=Math.ceil(xpRequired/beetle.xp),total=servings*beetle.price;
     candidates.push({name:beetle.name,per1k:total/xpRequired*1000,total,servings,source:"Floor P2P por escarabajo"});
    });
-   const ordered=candidates.filter(item=>item.per1k!==null).sort((x,y)=>x.per1k-y.per1k);
+   const available=candidates.filter(item=>item.per1k!==null);
+   const p2pAvailable=available.filter(item=>String(item.source||"").toLowerCase().includes("p2p"));
+   const ordered=(p2pAvailable.length?p2pAvailable:available).sort((x,y)=>x.per1k-y.per1k);
    const best=ordered[0]||null;
    const allBeetlesPriced=beetles.every(item=>item.price!==null);
    const foodCells=[
@@ -1328,7 +1332,7 @@ function myAnimalsPage(){
   table(["Edificio","Tipos","Nivel","Animales","Capacidad base","Bonus detectados","Capacidad total","Huecos","Estado","Sin tipo"],buildingRows,"No se recibieron edificios de animales.")+
   table(["Corral","Tipo","ID","Nivel","XP","XP al siguiente","Estado","Despierta","Mejora activa"],animalRows,"No se han encontrado animales en los corrales del perfil.")+
   table(["Animal","ID","Nivel actual","XP hasta el objetivo","Mejor alimento disponible","Fuente","Objetivo"],feedingRows,"No hay animales para planificar.")+
-  note("La alimentación estima el coste para el siguiente nivel o la vuelta de nivel 15. Las comidas normales/slops conservan raciones fraccionarias; los escarabajos se compran y consumen en unidades completas. Se usa floor P2P y, cuando falta, se etiqueta el coste de referencia. No se aplican aún boosts no verificados.")+
+  note("La alimentación estima el coste para el siguiente nivel o la vuelta de nivel 15. Las comidas normales/slops conservan raciones fraccionarias; los escarabajos se compran y consumen en unidades completas. Se elige el mejor coste solo entre cotizaciones P2P disponibles; si no existe ninguna, se usa la referencia y se etiqueta. Nunca se mezcla P2P con referencia para escoger ganador. No se aplican aún boosts no verificados.")+
   note("Capacidad base oficial: Hen House/Barn = 10 + 5 × (nivel − 1); Pigpen = 3/6/9. Chicken Coop y Barn Blueprint añaden +5 por nivel cuando están colocados, listos y no usados. Solo se aplican esos bonus si el perfil incluye su colocación.") )+
  card("Mascotas de tu granja",
   '<div class="grid grid-auto">'+
