@@ -1,0 +1,2023 @@
+{
+  "schema": "alarmasfl-chest-rewards-v1",
+  "updatedAt": "2026-12-25",
+  "source": "Sunflower Land official source code",
+  "bbToGemRatio": 20,
+  "chestMultiplier": 900,
+  "miningChests": {
+    "Basic Chest": [
+      {
+        "weighting": 90000,
+        "coins": 1600
+      },
+      {
+        "weighting": 45000,
+        "coins": 3200
+      },
+      {
+        "weighting": 18000,
+        "coins": 8000
+      },
+      {
+        "weighting": 90000,
+        "items": {
+          "Gem": 20
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Gem": 40
+        }
+      },
+      {
+        "weighting": 18000,
+        "items": {
+          "Gem": 100
+        }
+      },
+      {
+        "weighting": 4500,
+        "items": {
+          "Gem": 200
+        }
+      },
+      {
+        "weighting": 90000,
+        "items": {
+          "Axe": 5,
+          "Pickaxe": 5,
+          "Stone Pickaxe": 5
+        }
+      },
+      {
+        "weighting": 9000,
+        "items": {
+          "Iron Pickaxe": 10
+        }
+      },
+      {
+        "weighting": 18000,
+        "items": {
+          "Rod": 10
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Rapid Root": 10,
+          "Sprout Mix": 10
+        }
+      },
+      {
+        "weighting": 9000,
+        "items": {
+          "Fishing Lure": 10
+        }
+      },
+      {
+        "weighting": 4500,
+        "items": {
+          "Honey Cake": 5
+        }
+      },
+      {
+        "weighting": 18000,
+        "items": {
+          "Rice Bun": 2
+        }
+      },
+      {
+        "weighting": 27000,
+        "items": {
+          "Caprese Salad": 2
+        }
+      },
+      {
+        "weighting": 36000,
+        "items": {
+          "Grape Juice": 3
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Sauerkraut": 3
+        }
+      },
+      {
+        "weighting": 90000,
+        "items": {
+          "Fancy Fries": 3
+        }
+      },
+      {
+        "weighting": 22500,
+        "items": {
+          "Rug": 1
+        }
+      },
+      {
+        "weighting": 4500,
+        "items": {
+          "Prize Ticket": 1
+        }
+      }
+    ],
+    "Rare Chest": [
+      {
+        "weighting": 90000,
+        "coins": 1600
+      },
+      {
+        "weighting": 45000,
+        "coins": 3200
+      },
+      {
+        "weighting": 45000,
+        "coins": 8000
+      },
+      {
+        "weighting": 18000,
+        "coins": 16000
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Gem": 20
+        }
+      },
+      {
+        "weighting": 90000,
+        "items": {
+          "Gem": 40
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Gem": 100
+        }
+      },
+      {
+        "weighting": 18000,
+        "items": {
+          "Gem": 200
+        }
+      },
+      {
+        "weighting": 9000,
+        "items": {
+          "Gem": 500
+        }
+      },
+      {
+        "weighting": 4500,
+        "items": {
+          "Gem": 1000
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Axe": 15,
+          "Pickaxe": 15,
+          "Stone Pickaxe": 15
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Gold Pickaxe": 3
+        }
+      },
+      {
+        "weighting": 22500,
+        "items": {
+          "Oil Drill": 3
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Rod": 5,
+          "Earthworm": 5,
+          "Red Wiggler": 5,
+          "Grub": 5
+        }
+      },
+      {
+        "weighting": 22500,
+        "items": {
+          "Fishing Lure": 25
+        }
+      },
+      {
+        "weighting": 27000,
+        "items": {
+          "Honey Cake": 5
+        }
+      },
+      {
+        "weighting": 18000,
+        "items": {
+          "Rice Bun": 3
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Caprese Salad": 2
+        }
+      },
+      {
+        "weighting": 36000,
+        "items": {
+          "Grape Juice": 3
+        }
+      },
+      {
+        "weighting": 13500,
+        "items": {
+          "Sunstone": 1
+        }
+      },
+      {
+        "weighting": 18000,
+        "items": {
+          "Prize Ticket": 1
+        }
+      }
+    ],
+    "Luxury Chest": [
+      {
+        "weighting": 90000,
+        "coins": 3200
+      },
+      {
+        "weighting": 45000,
+        "coins": 8000
+      },
+      {
+        "weighting": 45000,
+        "coins": 16000
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Gem": 100
+        }
+      },
+      {
+        "weighting": 90000,
+        "items": {
+          "Gem": 200
+        }
+      },
+      {
+        "weighting": 22500,
+        "items": {
+          "Gem": 500
+        }
+      },
+      {
+        "weighting": 9000,
+        "items": {
+          "Gem": 1000
+        }
+      },
+      {
+        "weighting": 67500,
+        "items": {
+          "Gold Pickaxe": 10
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Oil Drill": 5
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Rod": 10,
+          "Earthworm": 10,
+          "Red Wiggler": 10,
+          "Grub": 10
+        }
+      },
+      {
+        "weighting": 22500,
+        "items": {
+          "Fishing Lure": 25
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Honey Cake": 10
+        }
+      },
+      {
+        "weighting": 22500,
+        "items": {
+          "Caprese Salad": 5
+        }
+      },
+      {
+        "weighting": 22500,
+        "items": {
+          "Grape Juice": 10
+        }
+      },
+      {
+        "weighting": 22500,
+        "items": {
+          "Sunstone": 3
+        }
+      },
+      {
+        "weighting": 45000,
+        "items": {
+          "Prize Ticket": 1
+        }
+      },
+      {
+        "wearables": {
+          "Fish Trap": 1
+        },
+        "weighting": 4500
+      }
+    ],
+    "Bud Box": [
+      {
+        "weighting": 15,
+        "items": {
+          "Stone Pickaxe": 15
+        }
+      },
+      {
+        "weighting": 8,
+        "items": {
+          "Iron Pickaxe": 10
+        }
+      },
+      {
+        "weighting": 3,
+        "items": {
+          "Gold Pickaxe": 5
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Fishing Lure": 10
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Pirate Cake": 3
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Red Lavender": 1,
+          "White Lavender": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Blue Clover": 1,
+          "Yellow Clover": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Red Edelweiss": 1,
+          "Purple Edelweiss": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Blue Gladiolus": 1,
+          "Yellow Gladiolus": 1
+        }
+      },
+      {
+        "weighting": 1,
+        "wearables": {
+          "Seedling Hat": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Prize Ticket": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Oil Drill": 3
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Pizza Margherita": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Spaghetti al Limone": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Beetroot Blaze": 1,
+          "Rapid Roast": 1,
+          "Shroom Syrup": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "White Carrot": 1,
+          "Warty Goblin Pumpkin": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Adirondack Potato": 1,
+          "Purple Cauliflower": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Chiogga": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Rapid Root": 30,
+          "Sprout Mix": 30
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Doll": 5
+        }
+      },
+      {
+        "weighting": 3,
+        "items": {
+          "Time Warp Totem": 1
+        }
+      },
+      {
+        "weighting": 1,
+        "items": {
+          "Luxury Key": 1
+        }
+      }
+    ],
+    "Gift Giver": [
+      {
+        "weighting": 15,
+        "items": {
+          "Radish Cake": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Pirate Cake": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Fishing Lure": 3
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Grub": 3,
+          "Earthworm": 3,
+          "Red Wiggler": 3
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Carrot Cake": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Cabbage Cake": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Cauliflower Cake": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Rod": 3
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Pickaxe": 3,
+          "Stone Pickaxe": 2
+        }
+      }
+    ],
+    "Pirate Chest": [
+      {
+        "weighting": 20,
+        "items": {
+          "Sand Shovel": 5
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Grub": 5
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Earthworm": 5
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Sand Shovel": 10
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Sand Drill": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Seaweed": 3
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Orange": 5
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Orange Cake": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Sand": 20
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Hieroglyph": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Pirate Cake": 1
+        }
+      }
+    ],
+    "Basic Desert Streak (1–3 days)": [
+      {
+        "weighting": 20,
+        "items": {
+          "Clam Shell": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Pipi": 1
+        }
+      },
+      {
+        "weighting": 15,
+        "items": {
+          "Sand Shovel": 10
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Sand Drill": 2
+        }
+      },
+      {
+        "weighting": 15,
+        "items": {
+          "Radish Cake": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Wheat Cake": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Treasure Key": 1
+        }
+      }
+    ],
+    "Advanced Desert Streak (4–10 days)": [
+      {
+        "weighting": 10,
+        "items": {
+          "Clam Shell": 2
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Treasure Key": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Pirate Cake": 1
+        }
+      },
+      {
+        "weighting": 15,
+        "items": {
+          "Sand Shovel": 10
+        }
+      },
+      {
+        "weighting": 15,
+        "items": {
+          "Sand Drill": 2
+        }
+      },
+      {
+        "weighting": 1,
+        "items": {
+          "Prize Ticket": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Pearl": 1
+        }
+      }
+    ],
+    "Expert Desert Streak (11+ days)": [
+      {
+        "weighting": 5,
+        "items": {
+          "Pirate Bounty": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Pearl": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Prize Ticket": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Rare Key": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Sand Shovel": 15
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Sand Drill": 3
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Pirate Cake": 1
+        }
+      },
+      {
+        "weighting": 1,
+        "items": {
+          "Shroom Syrup": 1
+        }
+      }
+    ],
+    "Maneki Neko": [
+      {
+        "weighting": 50,
+        "items": {
+          "Pumpkin Soup": 1
+        }
+      },
+      {
+        "weighting": 35,
+        "items": {
+          "Cauliflower Burger": 1
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Mashed Potato": 1
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Boiled Eggs": 1
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Bumpkin Broth": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Sunflower Crunch": 1
+        }
+      },
+      {
+        "weighting": 15,
+        "items": {
+          "Bumpkin Salad": 1
+        }
+      },
+      {
+        "weighting": 15,
+        "items": {
+          "Goblin's Treat": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Kale Stew": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Sunflower Cake": 1
+        }
+      }
+    ],
+    "Festive Tree": [
+      {
+        "weighting": 20,
+        "items": {
+          "Treasure Key": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Bronze Food Box": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Bronze Love Box": 1
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Bronze Tool Box": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Rare Key": 1
+        }
+      },
+      {
+        "weighting": 1,
+        "wearables": {
+          "Candy Halbred": 1
+        }
+      },
+      {
+        "weighting": 1,
+        "wearables": {
+          "Cookie Shield": 1
+        }
+      },
+      {
+        "weighting": 1,
+        "wearables": {
+          "Cozy Reindeer Onesie": 1
+        }
+      }
+    ]
+  },
+  "rewardBoxes": {
+    "Basic Love Box": [
+      {
+        "weighting": 5,
+        "coins": 25
+      },
+      {
+        "weighting": 5,
+        "coins": 50
+      },
+      {
+        "weighting": 5,
+        "coins": 100
+      },
+      {
+        "weighting": 2,
+        "items": {
+          "Pumpkin Soup": 1
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Sunflower Cake": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Love Charm": 2
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Love Charm": 5
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Love Charm": 10
+        }
+      }
+    ],
+    "Basic Farming Pack": [
+      {
+        "weighting": 50,
+        "items": {
+          "Sunflower Seed": 50
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Potato Seed": 20
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Rhubarb Seed": 20
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Pumpkin Seed": 20
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Carrot Seed": 20
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Zucchini Seed": 20
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Yam Seed": 20
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Sprout Mix": 5
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Rapid Root": 5
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Beetroot Seed": 20
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Cauliflower Seed": 20
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Wheat Seed": 10
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Kale Seed": 10
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Barley Seed": 10
+        }
+      }
+    ],
+    "Basic Food Box": [
+      {
+        "weighting": 50,
+        "items": {
+          "Boiled Eggs": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Bumpkin Broth": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Fried Tofu": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Mushroom Soup": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Sunflower Cake": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Apple Pie": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Kale & Mushroom Pie": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Wheat Cake": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Pirate Cake": 1
+        }
+      }
+    ],
+    "Weekly Mega Box": [
+      {
+        "weighting": 100,
+        "coins": 1000
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Fishing Lure": 5
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Gem": 30
+        },
+        "vip": true
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Gem": 50
+        },
+        "vip": true
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Gem": 75
+        },
+        "vip": true
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Gem": 250
+        },
+        "vip": true
+      }
+    ],
+    "Fossil Shell": [
+      {
+        "weighting": 50,
+        "items": {
+          "Acorn": 3
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Acorn": 2
+        }
+      },
+      {
+        "weighting": 200,
+        "items": {
+          "Acorn": 1
+        }
+      },
+      {
+        "weighting": 35,
+        "items": {
+          "Ruffroot": 1
+        }
+      },
+      {
+        "weighting": 35,
+        "items": {
+          "Heart leaf": 1
+        }
+      },
+      {
+        "weighting": 35,
+        "items": {
+          "Chewed Bone": 1
+        }
+      },
+      {
+        "weighting": 35,
+        "items": {
+          "Ribbon": 1
+        }
+      },
+      {
+        "weighting": 35,
+        "items": {
+          "Wild Grass": 1
+        }
+      },
+      {
+        "weighting": 35,
+        "items": {
+          "Frost Pebble": 1
+        }
+      },
+      {
+        "weighting": 35,
+        "items": {
+          "Dewberry": 1
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Ruffroot": 2
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Heart leaf": 2
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Chewed Bone": 2
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Ribbon": 2
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Wild Grass": 2
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Frost Pebble": 2
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Dewberry": 2
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Moonfur": 1
+        }
+      }
+    ],
+    "Pet Egg": [
+      {
+        "weighting": 100,
+        "items": {
+          "Barkley": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Biscuit": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Cloudy": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Meowchi": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Butters": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Smokey": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Twizzle": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Flicker": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Pippin": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Burro": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Pinto": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Roan": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Stallion": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Mudhorn": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Bison": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Oxen": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Nibbles": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Peanuts": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Waddles": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Pip": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Skipper": 1
+        }
+      }
+    ],
+    "Test Box": [
+      {
+        "weighting": 100,
+        "coins": 100
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Sunflower": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "wearables": {
+          "Red Farmer Shirt": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "vipDays": 1
+      },
+      {
+        "weighting": 100,
+        "flower": 1
+      }
+    ],
+    "Bronze Love Box": [
+      {
+        "weighting": 100,
+        "coins": 100
+      },
+      {
+        "weighting": 100,
+        "coins": 250
+      },
+      {
+        "weighting": 50,
+        "coins": 500
+      },
+      {
+        "weighting": 50,
+        "coins": 1000
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Love Charm": 50
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Love Charm": 100
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Pirate Cake": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Fishing Lure": 5
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Axe": 5
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Pickaxe": 5
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Gem": 25
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Time Warp Totem": 1
+        }
+      }
+    ],
+    "Silver Love Box": [
+      {
+        "weighting": 100,
+        "coins": 500
+      },
+      {
+        "weighting": 100,
+        "coins": 1250
+      },
+      {
+        "weighting": 50,
+        "coins": 2500
+      },
+      {
+        "weighting": 25,
+        "coins": 5000
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Love Charm": 250
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Love Charm": 500
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Pizza Margherita": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Fishing Lure": 10
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Iron Pickaxe": 5
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Gem": 50
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Gem": 100
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Time Warp Totem": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "vipDays": 3
+      }
+    ],
+    "Gold Love Box": [
+      {
+        "weighting": 15,
+        "items": {
+          "Love Charm": 250
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Love Charm": 500
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Love Charm": 1000
+        }
+      },
+      {
+        "weighting": 15,
+        "coins": 10000
+      },
+      {
+        "weighting": 15,
+        "items": {
+          "Pizza Margherita": 3
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Fishing Lure": 50
+        }
+      },
+      {
+        "weighting": 10,
+        "items": {
+          "Gem": 200
+        }
+      },
+      {
+        "weighting": 10,
+        "vipDays": 7
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Gem": 500
+        }
+      },
+      {
+        "weighting": 5,
+        "items": {
+          "Super Totem": 1
+        }
+      }
+    ],
+    "Bronze Flower Box": [
+      {
+        "weighting": 100,
+        "flower": 5
+      },
+      {
+        "weighting": 100,
+        "flower": 10
+      },
+      {
+        "weighting": 75,
+        "flower": 15
+      },
+      {
+        "weighting": 50,
+        "flower": 20
+      },
+      {
+        "weighting": 30,
+        "flower": 25
+      },
+      {
+        "weighting": 20,
+        "flower": 30
+      },
+      {
+        "weighting": 10,
+        "flower": 35
+      },
+      {
+        "weighting": 5,
+        "flower": 40
+      },
+      {
+        "weighting": 3,
+        "flower": 45
+      },
+      {
+        "weighting": 1,
+        "flower": 50
+      }
+    ],
+    "Silver Flower Box": [
+      {
+        "weighting": 100,
+        "flower": 15
+      },
+      {
+        "weighting": 100,
+        "flower": 25
+      },
+      {
+        "weighting": 50,
+        "flower": 35
+      },
+      {
+        "weighting": 40,
+        "flower": 50
+      },
+      {
+        "weighting": 30,
+        "flower": 60
+      },
+      {
+        "weighting": 20,
+        "flower": 70
+      },
+      {
+        "weighting": 10,
+        "flower": 80
+      },
+      {
+        "weighting": 5,
+        "flower": 90
+      },
+      {
+        "weighting": 3,
+        "flower": 100
+      },
+      {
+        "weighting": 1,
+        "flower": 150
+      }
+    ],
+    "Gold Flower Box": [
+      {
+        "weighting": 100,
+        "flower": 50
+      },
+      {
+        "weighting": 100,
+        "flower": 75
+      },
+      {
+        "weighting": 50,
+        "flower": 100
+      },
+      {
+        "weighting": 40,
+        "flower": 125
+      },
+      {
+        "weighting": 30,
+        "flower": 150
+      },
+      {
+        "weighting": 20,
+        "flower": 160
+      },
+      {
+        "weighting": 15,
+        "flower": 170
+      },
+      {
+        "weighting": 10,
+        "flower": 180
+      },
+      {
+        "weighting": 5,
+        "flower": 190
+      },
+      {
+        "weighting": 4,
+        "flower": 200
+      },
+      {
+        "weighting": 3,
+        "flower": 250
+      },
+      {
+        "weighting": 2,
+        "flower": 300
+      },
+      {
+        "weighting": 1,
+        "flower": 500
+      }
+    ],
+    "Bronze Tool Box": [
+      {
+        "weighting": 100,
+        "items": {
+          "Axe": 20
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Axe": 50
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Pickaxe": 10
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Pickaxe": 20
+        }
+      },
+      {
+        "weighting": 25,
+        "items": {
+          "Sand Shovel": 10
+        }
+      },
+      {
+        "weighting": 25,
+        "items": {
+          "Rod": 10
+        }
+      },
+      {
+        "weighting": 25,
+        "items": {
+          "Fishing Lure": 3
+        }
+      },
+      {
+        "weighting": 25,
+        "items": {
+          "Omnifeed": 5
+        }
+      }
+    ],
+    "Silver Tool Box": [
+      {
+        "weighting": 100,
+        "items": {
+          "Axe": 100
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Pickaxe": 50
+        }
+      },
+      {
+        "weighting": 70,
+        "items": {
+          "Stone Pickaxe": 25
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Iron Pickaxe": 10
+        }
+      },
+      {
+        "weighting": 40,
+        "items": {
+          "Gold Pickaxe": 5
+        }
+      },
+      {
+        "weighting": 40,
+        "items": {
+          "Omnifeed": 20
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Rod": 100
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Sand Shovel": 100
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Barn Delight": 10
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Oil Drill": 5
+        }
+      },
+      {
+        "weighting": 20,
+        "items": {
+          "Fishing Lure": 10
+        }
+      }
+    ],
+    "Gold Tool Box": [
+      {
+        "weighting": 100,
+        "items": {
+          "Stone Pickaxe": 50
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Iron Pickaxe": 50
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Gold Pickaxe": 20
+        }
+      },
+      {
+        "weighting": 75,
+        "items": {
+          "Omnifeed": 100
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Fishing Lure": 100
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Barn Delight": 25
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Oil Drill": 20
+        }
+      }
+    ],
+    "Bronze Food Box": [
+      {
+        "weighting": 100,
+        "items": {
+          "Sunflower Cake": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Apple Pie": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Kale & Mushroom Pie": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Wheat Cake": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Cabbage Cake": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Fermented Fish": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Pirate Cake": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Honey Cake": 1
+        }
+      }
+    ],
+    "Silver Food Box": [
+      {
+        "weighting": 50,
+        "items": {
+          "Pirate Cake": 1
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Honey Cake": 1
+        }
+      },
+      {
+        "weighting": 75,
+        "items": {
+          "Blue Cheese": 1
+        }
+      },
+      {
+        "weighting": 75,
+        "items": {
+          "Fermented Fish": 1
+        }
+      },
+      {
+        "weighting": 75,
+        "items": {
+          "Shroom Syrup": 1
+        }
+      },
+      {
+        "weighting": 50,
+        "items": {
+          "Honey Cheddar": 1
+        }
+      },
+      {
+        "weighting": 30,
+        "items": {
+          "Pizza Margherita": 1
+        }
+      }
+    ],
+    "Gold Food Box": [
+      {
+        "weighting": 100,
+        "items": {
+          "Shroom Syrup": 3
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Honey Cheddar": 3
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Lemon Cheesecake": 3
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Pizza Margherita": 3
+        }
+      },
+      {
+        "weighting": 100,
+        "items": {
+          "Pizza Margherita": 5
+        }
+      }
+    ]
+  },
+  "rewardBoxRules": {
+    "opensOneBox": true,
+    "source": "openRewardBox.ts",
+    "vipPoolRule": "If a box includes VIP rewards, full verified VIP receives only vip:true rows; all other players receive only non-vip rows.",
+    "petEggRule": "Pet Egg pool excludes pet categories the player already owns; after all categories are represented, it falls back to pets not already owned.",
+    "bronzeSilverFoodRule": "Fermented Fish reward is changed to Surimi Rice Bowl in Bronze and Silver Food Boxes.",
+    "unclaimedPrizeRule": "Cannot open a new box while a previous prize from that box remains unclaimed."
+  },
+  "currentChapter": {
+    "name": "Cave Dwellers",
+    "start": "2026-11-02T00:00:00.000Z",
+    "end": "2027-02-01T00:00:00.000Z",
+    "chapterTrackRewards": [],
+    "chapterMegastoreRewards": [],
+    "luxuryExclusiveRewards": [
+      {
+        "wearables": {
+          "Fish Trap": 1
+        },
+        "weighting": 4500
+      }
+    ],
+    "note": "Cave Dwellers disables chapter-track and megastore additions to mining chests; Luxury adds Fish Trap."
+  },
+  "notes": [
+    "Raw weighting is kept. Probability = reward weighting divided by total active pool weight.",
+    "CHEST_MULTIPLIER applies to all three mining chest tables and does not alter their probabilities.",
+    "Coins, Gems, FLOWER and VIP days are reported separately; no exchange is assumed.",
+    "P2P expected value is calculated only for rewards with an available last-sale and fee quote.",
+    "RewardBox opening consumes one box itself, not a universal key. Other chest entry costs remain separate if supplied."
+  ],
+  "sources": [
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/chests.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/rewardBoxes.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/events/landExpansion/openRewardBox.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/chapters.ts"
+  ]
+}

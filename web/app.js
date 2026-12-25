@@ -145,6 +145,8 @@ let FLOWER_RULES_DATA=null;
 let CHAPTER_CALENDAR_DATA=null;
 let FACTION_ECONOMY_DATA=null;
 let SHOP_CATALOG_DATA=null;
+let CHEST_REWARDS_DATA=null;
+let CHEST_REWARDS_DATA=null;
 let AUCTION_DATA_CACHE=null;
 let AUCTION_DATA_UPDATED_AT=null;
 let AUCTION_DATA_PAYLOAD=null;
@@ -2493,7 +2495,169 @@ function bumpkinPage(){
   note("Desde la ascensión 1, cada banda contiene 50 niveles. El coste de cada banda crece ×1,45 y se redondea al múltiplo de 5.000.000 XP; los 49 saltos siguen la ponderación oficial 1 + 0,03 × nivel.")
  );
 }
+function chestSelectedPool(){
+ if(!CHEST_REWARDS_DATA)return null;
+ const selected=$("#chestPool")?.value||readLocal("sfl_chest_pool","pool:Basic Chest");
+ if(selected.startsWith("box:")){
+  const name=selected.slice(4),rewards=CHEST_REWARDS_DATA.rewardBoxes[name];
+  return rewards?{name,category:"RewardBox",rewards}:null;
+ }
+ if(selected.startsWith("pool:")){
+  const name=selected.slice(5),rewards=CHEST_REWARDS_DATA.miningChests[name];
+  return rewards?{name,category:"Cofre / evento",rewards}:null;
+ }
+ return null;
+}
+function chestActiveRewards(pool,vipMode){
+ const rows=pool?.rewards||[];
+ if(!rows.some(row=>row.vip===true))return rows;
+ return rows.filter(row=>vipMode==="verified_vip"?row.vip===true:row.vip!==true);
+}
+function chestRewardText(row){
+ const parts=[];
+ if(row.coins)parts.push(fmt(row.coins)+" Coins");
+ if(row.flower)parts.push(flower(row.flower));
+ if(row.vipDays)parts.push(fmt(row.vipDays)+" días VIP");
+ for(const [name,qty] of Object.entries(row.items||{}))parts.push(fmt(qty)+" "+name);
+ for(const [name,qty] of Object.entries(row.wearables||{}))parts.push(fmt(qty)+" wearable "+name);
+ return parts.join(" · ")||"Sin detalle";
+}
+function chestExpectedValue(pool,rows,openCount,entryCost){
+ const totalWeight=rows.reduce((sum,row)=>sum+Number(row.weighting||0),0);
+ const expectedItems={},expectedWearables={};
+ let expectedCoins=0,expectedFlower=0,expectedVipDays=0,expectedGem=0;
+ if(totalWeight<=0)return null;
+ for(const row of rows){
+  const probability=row.weighting/totalWeight;
+  expectedCoins+=(row.coins||0)*probability;
+  expectedFlower+=(row.flower||0)*probability;
+  expectedVipDays+=(row.vipDays||0)*probability;
+  for(const [name,qty] of Object.entries(row.items||{})){
+   expectedItems[name]=(expectedItems[name]||0)+qty*probability;
+   if(name==="Gem")expectedGem+=qty*probability;
+  }
+  for(const [name,qty] of Object.entries(row.wearables||{}))
+   expectedWearables[name]=(expectedWearables[name]||0)+qty*probability;
+ }
+ let expectedP2P=0;const missingQuotes=[],breakdown=[];
+ for(const [kind,items] of [["item",expectedItems],["wearable",expectedWearables]]){
+  for(const [name,expected] of Object.entries(items)){
+   const price=marketPrice(name),fee=currentFee(name);
+   const value=price!==null&&fee!==null?expected*price*(1-fee):null;
+   if(value===null)missingQuotes.push(name);else expectedP2P+=value;
+   breakdown.push({name,kind,expected,price,fee,expectedValue:value});
+  }
+ }
+ const knownFlowerPerOpen=expectedFlower+expectedP2P;
+ const totalKnownFlower=knownFlowerPerOpen*openCount;
+ const entryTotal=entryCost===null?null:entryCost*openCount;
+ const net=entryTotal===null?null:totalKnownFlower-entryTotal;
+ return {totalWeight,expectedCoins,expectedFlower,expectedVipDays,expectedGem,expectedP2P,
+  knownFlowerPerOpen,totalKnownFlower,entryTotal,net,
+  roi:entryTotal!==null&&entryTotal>0?net/entryTotal*100:null,missingQuotes,breakdown,
+  outcomes:rows.map(row=>({row,probability:row.weighting/totalWeight})).sort((a,b)=>b.probability-a.probability)};
+}
+function chestPoolOptions(){
+ if(!CHEST_REWARDS_DATA)return [];
+ return [
+  ...Object.keys(CHEST_REWARDS_DATA.miningChests).map(name=>["pool:"+name,name+" · Cofre/evento"]),
+  ...Object.keys(CHEST_REWARDS_DATA.rewardBoxes).map(name=>["box:"+name,name+" · RewardBox"])
+ ];
+}
+function renderChestExpected(){
+ const pool=chestSelectedPool(),host=$("#chestResult");
+ if(!host)return;
+ if(!pool){host.innerHTML=note("Selecciona un cofre o una caja del catálogo oficial.","warn");return;}
+ const vipMode=$("#chestVipMode")?.value||"normal";
+ const rows=chestActiveRewards(pool,vipMode);
+ if(!rows.length){host.innerHTML=note("Este modo de acceso no tiene premios en el pool seleccionado.","warn");return;}
+ const openCount=Math.max(1,Math.floor(number($("#chestOpenCount")?.value)||1));
+ const entryCost=number($("#chestCost")?.value);
+ const result=chestExpectedValue(pool,rows,openCount,entryCost);
+ const itemRows=result.breakdown.slice().sort((a,b)=>b.expected-a.expected).map(item=>[
+  marketItemCell(item.name),item.kind,fmt(item.expected*openCount),
+  item.price===null?"Sin venta":flower(item.price),
+  item.fee===null?"Sin comisión":fmt(item.fee*100)+"%",
+  item.expectedValue===null?"Pendiente":flower(item.expectedValue*openCount)
+ ]);
+ const outcomeRows=result.outcomes.slice(0,80).map(({row,probability})=>[
+  esc(chestRewardText(row)),fmt(row.weighting),fmt(probability*100)+"%",
+  row.coins?fmt(row.coins)+" Coins":"—",row.flower?flower(row.flower):"—"
+ ]);
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Peso total del pool",fmt(result.totalWeight),"Después de filtro VIP")+
+  metric("Resultados posibles",fmt(rows.length),"Pool ponderado")+
+  metric("FLOWER esperado",flower(result.expectedFlower*openCount),"Recompensa directa")+
+  metric("Coins esperadas",fmt(result.expectedCoins*openCount)+" Coins","Sin conversión")+
+  metric("Gems esperadas",fmt(result.expectedGem*openCount),"Cantidad de Gem")+
+  metric("Valor P2P neto conocido",flower(result.expectedP2P*openCount),"Solo premios con precio y comisión")+
+  metric("Valor FLOWER conocido",flower(result.totalKnownFlower),"FLOWER directo + P2P neto")+
+  metric("Coste de entrada",result.entryTotal===null?"No indicado":flower(result.entryTotal),"Coste opcional por apertura")+
+  metric("Resultado neto conocido",result.net===null?"Pendiente":flower(result.net),
+   result.roi===null?"Indica coste de entrada":fmt(result.roi)+"% ROI conocido")+
+ '</div>'+
+ (itemRows.length?table(["Premio","Tipo","Unidades esperadas","Última venta","Comisión","Valor neto esperado"],itemRows):note("Este pool no entrega objetos cotizables; solo monedas/FLOWER."))+
+ table(["Resultado posible","Peso oficial","Probabilidad","Coins","FLOWER"],outcomeRows)+
+ note(result.missingQuotes.length?"EV P2P parcial: faltan precio o comisión para "+result.missingQuotes.join(", ")+". Esos premios se mantienen en la probabilidad, pero no se valorizan.":"Todas las recompensas de objetos de este pool tienen precio y comisión P2P.",result.missingQuotes.length?"warn":"green")+
+ note(pool.name==="Pet Egg"?"Pet Egg tiene un filtro dinámico: excluye categorías de mascotas que ya posees. La tabla refleja el pool base, por lo que puede variar con tu inventario.":
+  pool.name==="Weekly Mega Box"?"Weekly Mega Box separa las recompensas VIP, que requieren acceso VIP completo y cuenta verificada. Se ha aplicado el modo seleccionado.":
+  pool.name==="Basic Farming Pack"?"La fuente mantiene un TODO para no filtrar las semillas fuera de temporada; el cálculo refleja el pool oficial actual.":"");
+ addAudit("Cofres",pool.name+" · "+vipMode,[pool.name,vipMode,openCount,entryCost,result.totalWeight,...rows.map(row=>JSON.stringify(row))],
+  ["Probabilidad = peso de cada premio / suma de los pesos activos.",
+   "Unidades esperadas = probabilidad × cantidad por premio.",
+   "Valor P2P neto = unidades esperadas × última venta × (1 − comisión).",
+   "FLOWER directo y Coins/Gems/VIP se mantienen en unidades separadas.",
+   "Resultado neto conocido = FLOWER directo + P2P conocido − coste de entrada."],
+  "FLOWER directo "+flower(result.expectedFlower*openCount)+" · P2P "+flower(result.expectedP2P*openCount)+
+  " · Coins "+fmt(result.expectedCoins*openCount)+" · Gems "+fmt(result.expectedGem*openCount)+" · Neto "+flower(result.net),
+  [...result.missingQuotes.map(name=>"Falta precio o comisión P2P de "+name),
+   ...(entryCost===null?["Coste de entrada no indicado; no se calcula beneficio neto."]:[]),
+   ...(pool.name==="Pet Egg"?["El resultado real depende de las categorías de mascotas que ya posees."]:[])]);
+}
+async function loadChestRewardsData(){
+ if(CHEST_REWARDS_DATA)return CHEST_REWARDS_DATA;
+ try{
+  const response=await fetch("./data/chest-rewards.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-chest-rewards-v1"||
+   Object.keys(data.miningChests||{}).length!==11||Object.keys(data.rewardBoxes||{}).length!==19||
+   Object.values(data.miningChests).some(rows=>!Array.isArray(rows)||!rows.length)||
+   Object.values(data.rewardBoxes).some(rows=>!Array.isArray(rows)||!rows.length))
+   throw new Error("Chest rewards catalog incomplete.");
+  CHEST_REWARDS_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo oficial de cofres:",error);return null;}
+}
+function bindChests(){
+ for(const [id,key] of [["chestPool","sfl_chest_pool"],["chestVipMode","sfl_chest_vip_mode"],
+  ["chestOpenCount","sfl_chest_open_count"],["chestCost","sfl_chest_cost"]]){
+  const node=$("#"+id);if(node)node.addEventListener("change",()=>writeLocal(key,node.value));
+ }
+}
+function chestOfficialPage(){
+ if(!CHEST_REWARDS_DATA)return card("Cofres y recompensas",emptyState("Catálogo no disponible","No se pudo cargar el catálogo oficial de cofres."));
+ const options=chestPoolOptions(),selected=String(readLocal("sfl_chest_pool","pool:Basic Chest"));
+ const vipMode=String(readLocal("sfl_chest_vip_mode","normal")),chapter=CHEST_REWARDS_DATA.currentChapter;
+ return card("Cofres y cajas · probabilidades oficiales",
+  '<p>Los resultados se calculan con las ponderaciones del código oficial. La probabilidad es el peso del premio dividido por el peso total del pool activo. El valor P2P solo incluye premios con última venta y comisión conocidas; Coins, Gems, FLOWER y VIP permanecen separados.</p>'+
+  '<div class="toolbar">'+
+   selectField("Cofre / caja","chestPool",options,options.some(x=>x[0]===selected)?selected:options[0]?.[0])+
+   selectField("Acceso de cuenta","chestVipMode",[["normal","Sin VIP completo verificado"],["verified_vip","VIP completo verificado"]],vipMode)+
+   field("Aperturas simuladas","chestOpenCount","1",String(readLocal("sfl_chest_open_count",1)),"number")+
+   field("Coste de entrada por apertura (FLOWER, opcional)","chestCost","Solo si aplica",String(readLocal("sfl_chest_cost","")),"number")+
+  '</div>'+
+  '<div class="grid grid-auto">'+
+   metric("Pools de cofres/eventos",fmt(Object.keys(CHEST_REWARDS_DATA.miningChests).length),"Cofres, regalos, rachas y eventos")+
+   metric("RewardBoxes",fmt(Object.keys(CHEST_REWARDS_DATA.rewardBoxes).length),"Clases oficiales")+
+   metric("Capítulo actual",esc(chapter.name),chapterDateLabel(chapter.start)+" – "+chapterDateLabel(chapter.end))+
+   metric("Ratio BB/Gem","1 Gem = "+fmt(CHEST_REWARDS_DATA.bbToGemRatio)+" BB","Cantidad oficial, no precio")+
+  '</div>'+
+  actionButton("Calcular valor esperado","chest-calc","btn btn-primary")+'<div id="chestResult"></div>'+
+  '<p class="help">RewardBoxes consumen una caja del inventario, no una llave universal. El coste de entrada es opcional para modelar una llave o coste equivalente cuando corresponda. Pet Egg filtra por mascotas ya poseídas; Weekly Mega Box requiere VIP completo y cuenta verificada para su pool VIP.</p>');
+}
 function chestsPage(){
+ return chestOfficialPage();
+}
  return card("Cofres y recompensas","<p>Introduce una tabla de premios de un cofre y sus probabilidades. Se calcula valor esperado y retorno frente al coste de llave. Si las probabilidades no suman 100%, el resultado se marca inválido.</p>"+
  '<div class="toolbar">'+field("Cofre","chestName","Nombre")+field("Coste de la llave FLOWER","chestCost","0")+'</div>'+
  '<label class="field" style="width:100%">Premios (una línea por premio: valor FLOWER, probabilidad %)<textarea id="chestOutcomes" placeholder="0.5,50&#10;1.2,30&#10;5,20"></textarea></label>'+
@@ -3706,6 +3870,7 @@ function bindPage(){
  if(state.page==="guide"){renderChecklist();renderGuideProgression();$("#guideExpansionCount")?.addEventListener("input",renderGuideProgression);$("#guideIsland")?.addEventListener("change",renderGuideProgression);}
  if(state.page==="factions")bindFactionEconomy();
  if(state.page==="shops")bindShops();
+ if(state.page==="chests")bindChests();
  if(state.page==="auctions")bindAuctionsAdvanced();
  if(state.page==="flowers")bindFlowers();
  if(state.page==="fishing")bindFishingGuide();
@@ -4663,12 +4828,7 @@ function pageActions(action){
   addAudit("Nivel Bumpkin","Proyección oficial",[result.experience,result.ascension,result.targetAscension,result.targetLevel,result.dailyXP],["Nivel y progreso calculados con LEVEL_EXPERIENCE y bandas oficiales de ascensión.","XP restante = max(0, XP objetivo − XP acumulada).","Días = XP restante / XP diaria."],"Nivel "+result.level+" · A"+result.ascension+" · XP restante "+fmt(result.remainingXP),result.daysToTarget===null?["Introduce una XP diaria positiva para estimar los días."]:[]);
   render();return;
  }
- if(action==="chest-calc"){
-  const outcomes=text("chestOutcomes").split(/\r?\n/).filter(Boolean).map(line=>{const [v,p]=line.split(",");return {value:number(v),probability:number(p)};});
-  const result=CORE.expectedValue(outcomes),cost=value("chestCost"),net=result.expected!==null&&cost!==null?result.expected-cost:null;
-  $("#chestResult").innerHTML=note("Probabilidad total: "+fmt(result.sumProbability)+"% · Valor esperado: "+flower(result.expected)+" · Diferencia: "+flower(net),result.status==="complete"?"green":"red");
-  addAudit("Cofres",text("chestName"),outcomes.map(x=>fmt(x.value)+" FLOWER · "+fmt(x.probability)+"%"),["Valor esperado = suma(valor × probabilidad)","Beneficio esperado = valor esperado − coste de llave"],"EV "+flower(result.expected)+" · neto "+flower(net),result.status==="complete"?[]:["La suma de probabilidades no es 100% o faltan valores."]);
- }
+ if(action==="chest-calc"){renderChestExpected();return;}
  if(action==="coin-convert"||action==="coin-reverse"){
   const amount=action==="coin-convert"?value("coinFlower"):value("coinAmount"),rate=action==="coin-convert"?value("coinRate"):value("coinReverseRate");
   const result=amount!==null&&rate!==null?(action==="coin-convert"?amount*rate:amount*rate/1000):null;
@@ -5145,7 +5305,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-26").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-27").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
@@ -5158,6 +5318,7 @@ async function init(){
   await loadChapterCalendar();
   await loadFactionEconomyData();
   await loadShopCatalog();
+  await loadChestRewardsData();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
