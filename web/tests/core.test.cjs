@@ -96,6 +96,49 @@ test("skill planner calculates rank point and shard costs and per-tree tier unlo
   assert.ok(invalid.errors.some(message => message.includes("Shards")));
 });
 
+
+test("pet level and daily request rules match official thresholds", () => {
+  assert.equal(C.petXPForLevel(1), 0);
+  assert.equal(C.petXPForLevel(3), 300);
+  assert.equal(C.petLevelFromXP(43500), 30);
+  assert.deepEqual(C.petDailyRequests("Dog", 9), { easy: 1, medium: 1, hard: 0 });
+  assert.deepEqual(C.petDailyRequests("Dog", 10), { easy: 1, medium: 1, hard: 1 });
+  assert.deepEqual(C.petDailyRequests("Wolf", 29), { easy: 1, medium: 1, hard: 1 });
+  assert.deepEqual(C.petDailyRequests("Wolf", 30), { easy: 1, medium: 2, hard: 1 });
+  assert.deepEqual(C.petDailyRequests("Wolf", 200), { easy: 1, medium: 2, hard: 2 });
+});
+test("pet search yield modifiers are cumulative and exclude Fossil Shell", () => {
+  assert.equal(C.petSearchYield("Dog", 15, "Ribbon"), 1.1);
+  assert.equal(C.petSearchYield("Dog", 18, "Acorn"), 2.1);
+  assert.equal(C.petSearchYield("Dog", 50, "Ribbon"), 1.15);
+  assert.equal(C.petSearchYield("Wolf", 60, "Ribbon"), 2.15);
+  assert.equal(C.petSearchYield("Wolf", 150, "Moonfur"), 1.5);
+  assert.equal(C.petSearchYield("Wolf", 200, "Fossil Shell"), 1);
+});
+test("pet plan computes meal averages, XP/energy boosts, recipe costs and search profit", () => {
+  const catalog = {
+    foodXP: { easy: { Soup: 10 }, medium: { Cake: 50 }, hard: { Pie: 100 } },
+    recipes: {
+      Soup: { building: "Fire Pit", ingredients: { Potato: 2 } },
+      Cake: { building: "Bakery", ingredients: { Wheat: 3 } },
+      Pie: { building: "Bakery", ingredients: { Egg: 2 } }
+    },
+    petTypes: { Dog: { fetches: [["Acorn", 1, 100], ["Chewed Bone", 3, 200]] } }
+  };
+  const plan = C.petPlan(catalog, {
+    petType: "Dog", level: 10, currentXP: 0, targetLevel: 3,
+    selectedFoods: { Soup: true, Cake: true, Pie: true },
+    prices: { Potato: 2, Wheat: 3, Egg: 4, "Chewed Bone": 10 },
+    boosts: { walrusOnesie: true, houndShrine: true, petBowls: true }
+  });
+  assert.equal(plan.requests.hard, 1);
+  assert.equal(plan.dailyXP, 10 + 50 + 100 + 3 * 110); // base meals + hound/pet bowls bonuses
+  assert.equal(plan.dailyEnergy, 10 + 5 + 50 + 5 + 100 + 5);
+  assert.equal(plan.dailyCost, 2 * 2 + 3 * 3 + 2 * 4);
+  assert.equal(plan.fetches[1].marketValue, 10);
+  assert.equal(plan.costKnown, true);
+});
+
 test("skill planner reports point over-allocation instead of hiding it", () => {
   const catalog = {
     categories: ["Trees"], upgradePointsByTier: { 1: 1, 2: 3, 3: 6 },
