@@ -1340,7 +1340,7 @@ test("simulator lists live profile skills and official numerical rankEffects/ran
   assert.ok(app.includes("function simulatorProfileSkills(tree)"));
   assert.ok(app.includes("function simulatorEffectGroups(skills)"));
   assert.ok(app.includes("function simulatorProfileSkillPanel()"));
-  assert.ok(app.includes("if(state.page==="+"simulator"+")bindSimulatorSkills();"));
+  assert.match(app,/if\(state\.page==="simulator"\)bindSimulatorSkills\(\);/);
   assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v49";'));
   assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-32")'));
 });
