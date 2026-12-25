@@ -59,6 +59,20 @@ test("Finance section is included with a local P2P ledger and portfolio snapshot
   assert.doesNotMatch(app, /SFL_COMMUNITY_API_KEY/);
 });
 
+test("official skill planner ships all 168 current skill definitions and works offline", () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/bumpkin-skills.json"), "utf8"));
+  assert.equal(catalog.schema, "alarmasfl-official-bumpkin-skills-v1");
+  assert.equal(catalog.skills.length, 168);
+  assert.equal(catalog.categories.length, 13);
+  assert.match(app, /async function loadSkillCatalog\(\)/);
+  assert.match(app, /function setSkillRank\(name,rank\)/);
+  assert.match(app, /data-skill-rank=/);
+  assert.match(app, /skill-save-inputs/);
+  assert.match(worker, /marketplaceProfile/);
+  const sw = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
+  assert.match(sw, /\.\/data\/bumpkin-skills\.json/);
+  assert.match(sw, /alarmasfl-shell-v19/);
+});
 test("all declared action buttons have a dispatcher branch", () => {
   const actions = [...new Set(
     [...app.matchAll(/actionButton\([^,]+,\s*"([^"]+)"/g)].map(match => match[1])
