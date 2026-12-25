@@ -27,7 +27,7 @@ test("every navigation destination has a page renderer", () => {
   const ids = navIds();
   const cases = new Set(pageCases());
   const missing = ids.filter(id => !cases.has(id));
-  assert.equal(ids.length, 38, "expected 35 PrimerasCripto pages plus 3 AlarmaSFL tools");
+  assert.equal(ids.length, 39, "expected 36 PrimerasCripto pages plus 3 AlarmaSFL tools");
   assert.deepEqual(missing, []);
 });
 
@@ -39,9 +39,15 @@ test("application initializes state before reading its persisted page", () => {
     "state must exist before page validation runs");
 });
 
-test("Finance section is intentionally excluded", () => {
+test("Finance section is included with a local P2P ledger and portfolio snapshots", () => {
   const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)\n\];/);
-  assert.doesNotMatch(match[1], /finanzas|finance/i);
+  assert.match(match[1], /\["finance","Finanzas"/);
+  assert.match(app, /case"finance":return financePage\(\)/);
+  assert.match(app, /function financePage\(\)/);
+  assert.match(app, /function captureFinanceSnapshot\(\)/);
+  assert.match(app, /sfl_finance_transactions/);
+  assert.match(app, /sfl_finance_snapshots/);
+  assert.match(app, /El perfil público no entrega un historial completo de operaciones P2P/);
 });
 
 test("all declared action buttons have a dispatcher branch", () => {
