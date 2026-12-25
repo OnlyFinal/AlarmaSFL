@@ -1212,7 +1212,7 @@ function animalPageContent(showFarm){
   const feed=allStagesLivePriced?liveStageCosts.reduce((sum,value)=>sum+value,0):(feedCostConsistent?animal.feed:null);
   const netBalance=netRevenue!==null&&feed!==null?netRevenue-feed:null;
   const feedAuditNote=allStagesLivePriced?"Calculado con floor P2P actual de cada comida favorita.":feedCostConsistent?"Referencia guardada; faltan floors P2P actuales de una o más comidas.":"Inconsistencia: total registrado "+fmt(animal.feed)+" vs suma de etapas "+fmt(stageFeedTotal)+" FLOWER."; 
-  return card(animal.name+" · "+animal.building,
+  return '<div class="animal-reference-entry" data-animal-reference="'+esc(animal.name)+'">'+card(animal.name+" · "+animal.building,
    '<div class="statline">'+tag("Desbloqueo nivel "+animal.unlock)+' '+tag("Compra "+animal.coins+" Coins")+' '+tag("Ración ×"+animal.ration)+'</div>'+
    '<p class="muted small">XP exacta por nivel. El coste se calcula con el floor P2P actual de la comida favorita cuando existe; si no hay floor, se muestra el coste de referencia guardado, marcado como tal. Los productos se valoran con ventas P2P y sus impuestos, sin asumir boosts.</p>'+
    table(["Nivel","XP del nivel","XP acumulada","Comida favorita","Coste feed (P2P/ref.)","Fuente","Productos por nivel"],levelRows)+
@@ -1221,7 +1221,7 @@ function animalPageContent(showFarm){
    metric("Valor neto tras impuestos",flower(netRevenue),production.missingTax.length?"Falta impuesto de: "+production.missingTax.join(", "):"Impuesto aplicado por tipo de producto e isla")+
    metric("Balance total 1–15",flower(netBalance),allStagesLivePriced?"Producción neta total − coste feed P2P actual":feedCostConsistent?"Balance contra coste de referencia guardado; no es precio actual":"Pendiente por discrepancia en los costes de comida")+'</div>'+
    '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta. El cálculo de rentabilidad no incluye construcción, Coins ni buffs aún no conectados.</p>"+
-   '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>');
+   '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>')+'</div>';
  }).join("");
  if(!showFarm)return card("Referencia de animales","<p>Consulta por nivel y compara el coste de la comida favorita con los escarabajos. Las raciones normales conservan cantidades fraccionarias y se valoran con floor P2P cuando existe; si no, se indica el coste de referencia guardado. Los escarabajos se consumen por unidades completas y usan el floor de compra P2P.</p>"+
  '<div class="toolbar">'+selectField("Comparación de alimentación","animalMode",[["favorite","Comida favorita"],["profitable","Comida más rentable"]],state.animalMode)+'</div>'+
@@ -5589,7 +5589,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-33").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-34").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();

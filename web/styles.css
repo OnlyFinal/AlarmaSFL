@@ -431,3 +431,8 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 .animal-boost-title span{font-size:.75rem;color:var(--muted,#6d6256);text-align:right}
 .animal-boost-card p{margin:9px 0;font-size:.9rem;line-height:1.45}
 @media(max-width:620px){.animal-sim-tabs{gap:5px}.animal-sim-tab{padding:8px 10px;font-size:.88rem}.animal-data-card{padding:12px}.animal-level-heading{align-items:flex-start;flex-direction:column}}
+
+
+.animal-reference-picker{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:10px 12px;border:1px solid var(--border,#ddd4c5);border-radius:11px;background:var(--surface,#fff)}
+.animal-reference-picker>b{width:100%;font-size:.82rem;color:var(--muted,#6d6256)}
+.animal-reference-entry[hidden]{display:none!important}
