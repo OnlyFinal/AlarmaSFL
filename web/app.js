@@ -2307,11 +2307,90 @@ function financePage(){
  marketplaceProfilePanel();
 }
 
+function simulatorFarmSkillRank(skill){
+ const raw=farmObject()?.bumpkin?.skills?.[skill.name];
+ const parsed=number(raw?.level??raw?.rank??raw);
+ const fallback=number(state.skillRanks?.[skill.name]);
+ return Math.max(0,Math.min(Number(skill.maxLevel||3),Math.floor(parsed??fallback??0)));
+}
+function simulatorRankEffect(skill,rank){
+ if(rank<=0)return null;
+ const idx=rank-1;
+ if(Array.isArray(skill.rankEffects))return skill.rankEffects[idx]??null;
+ if(skill.rankFields&&typeof skill.rankFields==="object"){
+  const fields={};
+  for(const [key,values] of Object.entries(skill.rankFields)){
+   if(Array.isArray(values))fields[key]=values[idx]??null;
+  }
+  return Object.keys(fields).length?fields:null;
+ }
+ return null;
+}
+function simulatorProfileSkills(tree){
+ const catalog=state.skillCatalog;
+ if(!catalog?.skills)return [];
+ return catalog.skills.filter(skill=>tree==="all"||skill.tree===tree).map(skill=>{
+  const rank=simulatorFarmSkillRank(skill);
+  return {...skill,profileRank:rank,profileEffect:simulatorRankEffect(skill,rank)};
+ }).filter(skill=>skill.profileRank>0);
+}
+function simulatorEffectGroups(skills){
+ const groups={};
+ for(const skill of skills){
+  const kind=skill.effectKind||"unknown";
+  (groups[kind]||(groups[kind]=[])).push(skill);
+ }
+ return Object.entries(groups).map(([kind,rows])=>({
+  kind,count:rows.length,names:rows.map(skill=>skill.name),values:rows.map(skill=>skill.profileEffect)
+ }));
+}
+function simulatorSkillEffectText(skill){
+ const value=skill.profileEffect;
+ if(value===null||value===undefined)return "Sin valor numérico por rango";
+ if(typeof value==="object")return Object.entries(value).map(([key,v])=>key+": "+String(v)).join(" · ");
+ return String(value);
+}
+function simulatorProfileSkillPanel(){
+ const catalog=state.skillCatalog,farm=farmObject();
+ if(!catalog)return card("Skills activas del perfil",note("El catálogo oficial de Skills no está disponible."));
+ const tree=String(readLocal("sfl_sim_skill_tree","all"));
+ const selected=simulatorProfileSkills(tree),groups=simulatorEffectGroups(selected);
+ const detected=selected.length;
+ const profileSkills=farm?.bumpkin?.skills||{};
+ const manual=selected.filter(skill=>profileSkills[skill.name]===undefined&&number(state.skillRanks?.[skill.name])>0).length;
+ const rows=selected.map(skill=>[
+  esc(skill.name),esc(skill.tree),fmt(skill.profileRank)+"/"+fmt(skill.maxLevel),
+  esc(skill.effectKind||"Sin tipo"),esc(simulatorSkillEffectText(skill)),
+  esc(skill.description||"—"),esc(skill.debuff||"—"),
+  skill.disabled?tag("Deshabilitada","warn"):skill.power?tag("Power/cooldown"):tag("Activa")
+ ]);
+ const summaries=groups.map(group=>[
+  esc(group.kind),fmt(group.count),esc(group.names.join(", ")),
+  esc(group.values.map(value=>typeof value==="object"?JSON.stringify(value):String(value)).join(" · "))
+ ]);
+ const options=[["all","Todos los árboles"],...(catalog.categories||[]).map(name=>[name,skillTreeName(name)])];
+ return card("Skills y efectos detectados del perfil",
+  '<p>Se leen los rangos actuales del perfil (bumpkin.skills). Los valores de rankEffects/rankFields proceden del catálogo oficial. Se agrupan por tipo de efecto, pero no se combinan entre categorías ni se convierten en un único multiplicador cuando el alcance depende de cultivos, edificios, objetos colocados o cooldowns.</p>'+
+  '<div class="toolbar">'+selectField("Árbol de Skills","simSkillTree",options,tree)+'</div>'+
+  '<div class="grid grid-auto">'+
+   metric("Skills con rango",fmt(detected),"Árbol seleccionado")+
+   metric("Tipos de efecto",fmt(groups.length),"Agrupaciones detectadas")+
+   metric("Rangos de build local",fmt(manual),"Respaldo si el perfil no los expone")+
+  '</div>'+
+  (summaries.length?table(["Tipo de efecto","Skills","Nombres","Valores por rango"],summaries):note("No se han detectado Skills activas para este árbol."))+
+  (rows.length?table(["Skill","Árbol","Rango","EffectKind","Valor del rango","Descripción oficial","Debuff","Estado"],rows):"")+
+  '<p class="help">Los efectos especiales (AOE, dropChance, yieldWithDebuff, cooldown, requisitos y condiciones contextuales) se muestran como referencia, no se aplican automáticamente al ROI hasta modelar sus condiciones. Los valores numéricos no representan stacking universal.</p>');
+}
+function bindSimulatorSkills(){
+ const select=$("#simSkillTree");
+ if(select)select.addEventListener("change",()=>{writeLocal("sfl_sim_skill_tree",select.value);render();});
+}
 function simulatorPage(){
  return card("Simulador de mejoras, NFTs y wearables","<p>Activa una mejora por efecto y compara el rendimiento antes y después. No se suman porcentajes de categorías diferentes automáticamente: introduce el multiplicador final validado por cada cálculo.</p>"+
  '<div class="grid grid-auto">'+field("FLOWER base / día","simBase","0")+field("Multiplicador actual","simCurrent","1","1")+field("Multiplicador con mejora","simNext","1","1")+field("Coste de compra P2P","simCost","0")+field("Valor de reventa P2P","simResale","0")+field("Días de uso previstos","simDays","30","30")+'</div>'+
  actionButton("Comparar escenario","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
- card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>'));
+ card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>')+
+ simulatorProfileSkillPanel();
 }
 
 async function loadSkillCatalog(){
@@ -4064,6 +4143,7 @@ function bindPage(){
  if(state.page==="resource-nodes")bindResourceNodes();
  if(state.page==="expansions")bindExpansions();
  if(state.page==="skills")bindSkills();
+ if(state.page==="simulator")bindSimulatorSkills();
  if(state.page==="production")bindProduction();
  if(state.page==="market")bindMarket();
  if(state.page==="collectibles"){bindCollectibles();renderCollectibles();}
@@ -5509,7 +5589,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-31").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-32").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
