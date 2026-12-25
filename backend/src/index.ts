@@ -972,7 +972,9 @@ async function getCommunityData(env: Env, type: string, farmId?: string): Promis
   if (!response.ok) {
     const upstreamMessage = (await response.text()).slice(0, 1200);
     const message = response.status === 401
-      ? "Community API rechazó la clave del servidor"
+      ? "Community API rechazó la clave del servidor. Verifica que la clave siga vigente y que la cuenta cumpla los requisitos de acceso (VIP y Bumpkin nivel 50 o superior)."
+      : response.status === 403
+        ? "Community API denegó el acceso a este conjunto de datos para la clave configurada."
       : response.status === 404
         ? "La Community API no reconoce el conjunto de datos: " + type
         : response.status === 429
