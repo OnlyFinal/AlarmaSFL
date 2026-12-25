@@ -136,6 +136,7 @@ const PIG_FEED_DATA=[
 const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed",...PIG_FEED_DATA.map(x=>x.name),...BEETLES.map(x=>x.name)];
 let CRAFTING_DATA=null;
 let BUILDINGS_DATA=null;
+let PRODUCTION_DATA=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
@@ -1018,21 +1019,140 @@ function chapterPage(){
  actionButton("Cargar ranking oficial","load-ticket-leaderboard","btn btn-soft")+'<div id="ticketLeaderboard"></div>')+
  card("Elementos de Stella","<div class=\"toolbar\">"+field("Artículo","chapterItem","Nombre")+field("Precio en tickets","chapterItemCost","0")+'</div>'+actionButton("Guardar objetivo","chapter-item","btn btn-soft")+'<div id="chapterItems"></div>');
 }
-function productionPage(){
- const cropRows=CROPS.map(([name,group,seconds])=>{
-  const cycles=CORE.cyclesPerDay(seconds),p=marketPrice(name);
-  return [marketItemCell(name),group,fmt(seconds)+" s",fmt(cycles),fmt(86400-cycles*seconds)+" s",flower(p),"Pendiente","<button class=\"btn btn-sm btn-soft\" data-crop-audit=\""+esc(name)+"\">Auditar</button>"];
- });
- const fruitRows=FRUITS.map(name=>[marketItemCell(name),"Pendiente","Pendiente",flower(marketPrice(name)),"Pendiente"]);
- const greenhouseRows=GREENHOUSE.map(f=>[marketItemCell(f.name),f.seconds===null?"Pendiente":fmt(f.seconds)+" s",f.seconds===null?"—":fmt(CORE.cyclesPerDay(f.seconds)),flower(marketPrice(f.name)),"Pendiente"]);
- return card("Cultivos · ciclo continuo de 24 h","<p>La simulación considera replantación inmediata después de cada cosecha y solo ciclos completos en 86.400 segundos. Se muestra el ciclo verificable aunque no se conozcan todavía rendimiento y coste de semilla.</p>"+
- '<div class="toolbar">'+selectField("Grupo","cropGroup",[["","Todos"],["B","Básicos"],["M","Medios"],["A","Avanzados"]])+selectField("Ordenar","cropSort",[["name","Nombre"],["time","Tiempo"],["cycles","Cosechas/24h"]])+field("Buscar","cropSearch","Cultivo")+'</div>'+
- '<div id="cropTable">'+table(["Cultivo","Grupo","Crecimiento","Cosechas/24h","Tiempo sobrante","P2P/unidad","Beneficio/24h",""],cropRows)+'</div>'+
- note("Faltan las unidades exactas por cosecha y el coste P2P de las semillas para la mayoría de cultivos. No se calcula una ganancia ficticia.") )+
- card("Frutas y árboles","<p>El ciclo completo debe incluir semilla, todas las recolecciones, tiempos entre cosechas y la madera recuperada al talar el árbol. No se compara solo la primera fruta.</p>"+table(["Fruta","Tiempo","Colectas","P2P/unidad","Rentabilidad ciclo completo"],fruitRows))+
- card("Invernadero","<p>Los tiempos de Rice y Olive proceden de la base actual de producción; el tiempo de Grape sigue pendiente de una referencia confirmada.</p>"+table(["Cultivo","Tiempo","Ciclos/24h","P2P/unidad","Beneficio"],greenhouseRows))+
- card("Auditoría de producción",'<p>La tabla de nodos y herramientas está en su apartado específico.</p>'+pageLink("resource-nodes","Abrir nodos de recursos","btn btn-soft"));
+function productionDuration(seconds){
+ if(seconds===null||seconds===undefined)return "Pendiente";
+ if(seconds<60)return seconds+" s";
+ if(seconds%86400===0)return (seconds/86400)+" d";
+ if(seconds%3600===0)return (seconds/3600)+" h";
+ if(seconds%60===0)return (seconds/60)+" min";
+ return (seconds/3600).toFixed(1)+" h";
 }
+function productionProfileCounts(){
+ const farm=farmObject();
+ const count=value=>!value||typeof value!=="object"?0:Array.isArray(value)?value.length:Object.keys(value).length;
+ const crops=count(farm?.crops),fruitPatches=count(farm?.fruitPatches);
+ const greenhousePots=count(farm?.greenhouse?.pots);
+ const machines=Array.isArray(farm?.buildings?.["Crop Machine"])?farm.buildings["Crop Machine"]:
+  Array.isArray(farm?.["Crop Machine"])?farm["Crop Machine"]:[];
+ const machinePacks=machines.flatMap(machine=>Array.isArray(machine?.queue)?machine.queue:[]);
+ return {connected:!!farm,crops,fruitPatches,greenhousePots,machines:machines.length,machinePacks,
+  machineSeeds:machinePacks.reduce((sum,pack)=>sum+(number(pack?.seeds)||0),0)};
+}
+function productionEconomy(item,harvests,plots,seedRate){
+ const units=harvests*plots*(number(item.baseYieldPerHarvest)??1);
+ const sale=marketPrice(item.name),fee=currentFee(item.name);
+ const gross=sale!==null?units*sale:null;
+ const netRevenue=gross!==null&&fee!==null?gross*(1-fee):null;
+ const seedRequired=Math.max(0,seedRate*plots);
+ const stock=inventoryAmount(farmInventory()[item.seedName]);
+ const seedFromStock=Math.min(seedRequired,stock);
+ const missingSeeds=Math.max(0,seedRequired-seedFromStock);
+ const seedFloor=marketBuyPrice(item.seedName);
+ const seedCashCost=missingSeeds===0?0:seedFloor!==null?missingSeeds*seedFloor:null;
+ const profit=netRevenue!==null&&seedCashCost!==null?netRevenue-seedCashCost:null;
+ return {units,sale,fee,gross,netRevenue,seedRequired,stock,seedFromStock,missingSeeds,seedFloor,seedCashCost,profit};
+}
+function cropProductionRows(){
+ const plots=Math.max(1,Math.floor(number($("#productionPlots")?.value)||1));
+ const query=($("#cropSearch")?.value||"").trim().toLocaleLowerCase("es");
+ const group=$("#cropGroup")?.value||"",sort=$("#cropSort")?.value||"name";
+ const source=(PRODUCTION_DATA?.crops||[]).filter(item=>
+  (!query||item.name.toLocaleLowerCase("es").includes(query))&&(!group||item.group===group));
+ source.sort((a,b)=>sort==="time"?a.growthSeconds-b.growthSeconds:
+  sort==="cycles"?b.harvestCyclesPerDay-a.harvestCyclesPerDay:a.name.localeCompare(b.name,"es"));
+ return source.map(item=>{
+  const cycles=CORE.cyclesPerDay(item.growthSeconds);
+  const economics=productionEconomy(item,cycles,plots,cycles);
+  return [marketItemCell(item.name),PRODUCTION_DATA.cropGroups[item.group]||item.group,
+   productionDuration(item.growthSeconds),fmt(cycles),fmt(economics.units),
+   flower(economics.sale),flower(economics.netRevenue),fmt(economics.seedRequired),
+   economics.missingSeeds===0?flower(0):flower(economics.seedCashCost),
+   flower(economics.profit),
+   '<button class="btn btn-sm btn-soft" data-crop-audit="'+esc(item.name)+'">Auditar</button>'];
+ });
+}
+function fruitProductionRows(){
+ const plots=Math.max(1,Math.floor(number($("#productionFruitPatches")?.value)||1));
+ return (PRODUCTION_DATA?.fruits||[]).map(item=>{
+  const harvests=CORE.cyclesPerDay(item.growthSeconds);
+  const expectedSeeds=harvests/item.expectedHarvestsPerPlant;
+  const economics=productionEconomy(item,harvests,plots,expectedSeeds);
+  return [marketItemCell(item.name),productionDuration(item.growthSeconds),fmt(harvests),fmt(item.minHarvestsPerPlant)+"–"+fmt(item.maxHarvestsPerPlant),
+   fmt(economics.seedRequired),flower(economics.sale),flower(economics.netRevenue),
+   economics.missingSeeds===0?flower(0):flower(economics.seedCashCost),flower(economics.profit)];
+ });
+}
+function greenhouseProductionRows(){
+ const pots=Math.max(1,Math.floor(number($("#productionGreenhousePots")?.value)||1));
+ return (PRODUCTION_DATA?.greenhouse||[]).map(item=>{
+  const cycles=CORE.cyclesPerDay(item.growthSeconds);
+  const economics=productionEconomy(item,cycles,pots,cycles);
+  return [marketItemCell(item.name),productionDuration(item.growthSeconds),fmt(cycles),fmt(economics.units),
+   flower(economics.sale),flower(economics.netRevenue),fmt(economics.seedRequired),
+   economics.missingSeeds===0?flower(0):flower(economics.seedCashCost),flower(economics.profit)];
+ });
+}
+function cropMachineProductionCard(){
+ const profile=productionProfileCounts();
+ const packs=profile.machinePacks;
+ const rows=packs.map(pack=>{
+  const seeds=number(pack.seeds)||0,crop=String(pack.crop||"Desconocido"),known=(PRODUCTION_DATA?.crops||[]).find(item=>item.name===crop);
+  const actual=number(pack.amount),base=actual!==null?actual:seeds*(known?.baseYieldPerHarvest||1);
+  return [esc(crop),fmt(seeds),actual!==null?fmt(actual):fmt(base)+" base",pack.readyAt?new Date(Number(pack.readyAt)).toLocaleString("es-ES"):"Tiempo según cola"];
+ });
+ return card("Crop Machine · cola real del perfil",
+  '<p>La máquina calcula el rendimiento de cada semilla usando las mismas reglas de cosecha del juego. La proyección no inventa su tiempo de proceso: muestra los paquetes presentes en el perfil y su rendimiento base antes de boosts cuando el perfil no entrega una cantidad calculada.</p>'+
+  '<div class="grid grid-auto">'+metric("Máquinas detectadas",fmt(profile.machines))+
+   metric("Paquetes en cola",fmt(packs.length))+
+   metric("Semillas en cola",fmt(profile.machineSeeds))+
+   metric("Rendimiento base",fmt(packs.reduce((sum,pack)=>sum+(number(pack.amount)??(number(pack.seeds)||0)),0)),"Antes de boosts no serializados en el perfil")+'</div>'+
+  table(["Cultivo","Semillas","Rendimiento","Estado / listo"],rows)+
+  (profile.connected?note("La cola se lee del perfil conectado. Los boosts, el combustible y el tiempo restante dependen del estado completo de la máquina."):"")+
+  (!profile.connected?note("Conecta una granja para consultar la cola actual de la Crop Machine."):""));
+}
+function productionPage(){
+ if(!PRODUCTION_DATA)return card("Producción",emptyState("Catálogo no disponible","No se pudo cargar el catálogo oficial de tiempos. No se estimarán cosechas con datos incompletos."));
+ const counts=productionProfileCounts();
+ const cropPlots=counts.crops||1,fruitPatches=counts.fruitPatches||1,greenhousePots=counts.greenhousePots||1;
+ const cropRows=cropProductionRows(),fruitRows=fruitProductionRows(),greenRows=greenhouseProductionRows();
+ return card("Producción · cultivos en ciclo continuo de 24 h",
+  '<p>Se cuentan ciclos completos en 86.400 segundos y se supone replantación inmediata. Rendimiento base: 1 unidad por cosecha y parcela, antes de skills, NFTs, wearables, fertilizantes, buds, clima y eventos. Los ingresos usan última venta P2P; la compra de semillas usa floor P2P de AlarmaSFL. Nunca se utilizan precios NPC.</p>'+
+  '<div class="grid grid-auto">'+metric("Parcelas en perfil",counts.connected?fmt(counts.crops):"No conectada","El valor se propone como cantidad inicial")+
+   metric("Ciclos/24 h del cultivo más rápido",fmt(Math.max(...PRODUCTION_DATA.crops.map(item=>item.harvestCyclesPerDay))))+
+   metric("Cultivos catalogados",fmt(PRODUCTION_DATA.crops.length),"Tiempos y niveles oficiales")+
+   metric("Precios", "P2P AlarmaSFL","Ingresos netos después de comisión")+'</div>'+
+  '<div class="toolbar">'+field("Parcelas a simular","productionPlots","1",String(cropPlots),"number")+
+   selectField("Grupo","cropGroup",[["","Todos"],["B","Básicos"],["M","Medios"],["A","Avanzados"]])+
+   selectField("Ordenar","cropSort",[["name","Nombre"],["time","Tiempo"],["cycles","Cosechas/24h"]])+
+   field("Buscar","cropSearch","Cultivo")+'</div>'+
+  '<div id="cropTable">'+table(["Cultivo","Grupo","Crecimiento","Cosechas/24h/parcela","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Compra de faltantes P2P","Beneficio estimado",""],cropRows)+'</div>'+
+  note("El beneficio usa únicamente el coste P2P de las semillas que falten después de descontar el inventario. Si no existe floor P2P de la semilla, el beneficio queda pendiente; no se sustituye por un precio NPC."))+
+ card("Frutas y árboles · vida media de 4 cosechas",
+  '<p>El juego asigna aleatoriamente entre 3 y 5 cosechas por plantón. Para el coste de semilla se usa el promedio de 4, marcado como estimación; la cantidad real puede variar. Cada cosecha posterior vuelve a pasar por el tiempo de crecimiento de la semilla.</p>'+
+  '<div class="toolbar">'+field("Fruit Patches a simular","productionFruitPatches","1",String(fruitPatches),"number")+'</div>'+
+  '<div id="fruitProductionTable">'+table(["Fruta","Crecimiento/reposición","Cosechas/24h/parche","Cosechas por plantón","Plantones esperados","Última venta P2P","Ingreso neto P2P","Compra semillas faltantes","Beneficio estimado"],fruitRows)+'</div>'+
+  note("Los plantones esperados son una media estadística; los árboles individuales pueden dar 3, 4 o 5 cosechas. No se incluyen mejoras de crecimiento ni rendimiento."))+
+ card("Invernadero",
+  '<p>Datos base sin skills ni mejoras: Grape, Rice y Olive. El rendimiento base es 1 unidad por cosecha/pot. Las mejoras del invernadero se incorporarán desde el perfil cuando podamos validar todos sus efectos.</p>'+
+  '<div class="toolbar">'+field("Pots a simular","productionGreenhousePots","1",String(greenhousePots),"number")+'</div>'+
+  '<div id="greenhouseProductionTable">'+table(["Cultivo","Crecimiento","Cosechas/24h/pot","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Compra faltantes P2P","Beneficio estimado"],greenRows)+'</div>')+
+ cropMachineProductionCard()+
+ card("Auditoría de producción",'<p>Todos los cálculos pueden revisarse por cultivo desde el botón Auditar. La producción de nodos y herramientas se mantiene en su módulo independiente.</p>'+pageLink("resource-nodes","Abrir nodos de recursos","btn btn-soft"));
+}
+async function loadProductionData(){
+ if(PRODUCTION_DATA)return PRODUCTION_DATA;
+ try{
+  const response=await fetch("./data/production-catalog.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-production-catalog-v1"||data.crops?.length!==25||data.fruits?.length!==9||data.greenhouse?.length!==3)
+   throw new Error("Catálogo de producción incompleto.");
+  if(data.crops.some(item=>!item.name||!Number.isFinite(item.growthSeconds)||item.baseYieldPerHarvest!==1))
+   throw new Error("El catálogo de cultivos contiene datos incompletos.");
+  PRODUCTION_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo de producción:",error);return null;}
+}
+
 function recipeByName(name,kind=state.page){
  return kind==="crafting"?(CRAFTING_DATA?.recipes?.[name]||null):(state.petData?.recipes?.[name]||null);
 }
@@ -2247,15 +2367,15 @@ function bindSkills(){
 
 function bindProduction(){
  const draw=()=>{
-  const q=$("#cropSearch").value.toLowerCase(),g=$("#cropGroup").value,sort=$("#cropSort").value;
-  const list=CROPS.filter(item=>(!q||item[0].toLowerCase().includes(q))&&(!g||item[1]===g));
-  list.sort((a,b)=>sort==="time"?a[2]-b[2]:sort==="cycles"?CORE.cyclesPerDay(b[2])-CORE.cyclesPerDay(a[2]):a[0].localeCompare(b[0]));
-  $("#cropTable").innerHTML=table(["Cultivo","Grupo","Crecimiento","Cosechas/24h","Tiempo sobrante","P2P/unidad","Beneficio/24h",""],list.map(([name,group,seconds])=>{
-   const cycles=CORE.cyclesPerDay(seconds);
-   return [esc(name),group,seconds+" s",fmt(cycles),fmt(86400-cycles*seconds)+" s",flower(marketPrice(name)),"Pendiente",'<button class="btn btn-sm btn-soft" data-crop-audit="'+esc(name)+'">Auditar</button>'];
-  }));
+  $("#cropTable").innerHTML=table(["Cultivo","Grupo","Crecimiento","Cosechas/24h/parcela","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Compra de faltantes P2P","Beneficio estimado",""],cropProductionRows());
+  $("#fruitProductionTable").innerHTML=table(["Fruta","Crecimiento/reposición","Cosechas/24h/parche","Cosechas por plantón","Plantones esperados","Última venta P2P","Ingreso neto P2P","Compra semillas faltantes","Beneficio estimado"],fruitProductionRows());
+  $("#greenhouseProductionTable").innerHTML=table(["Cultivo","Crecimiento","Cosechas/24h/pot","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Compra faltantes P2P","Beneficio estimado"],greenhouseProductionRows());
  };
- $("#cropGroup").onchange=draw;$("#cropSort").onchange=draw;$("#cropSearch").oninput=draw;
+ for(const id of ["cropGroup","cropSort"]){const node=$("#"+id);if(node)node.addEventListener("change",draw);}
+ const search=$("#cropSearch");if(search)search.addEventListener("input",draw);
+ for(const id of ["productionPlots","productionFruitPatches","productionGreenhousePots"]){
+  const node=$("#"+id);if(node)node.addEventListener("input",draw);
+ }
 }
 function priceWidgetOptionRows(market=state.marketSource){
  const source=market==="sequence"?dedupeResourceItems(state.sequenceItems):dedupeResourceItems(state.marketItems.filter(item=>isResourceItem(item)));
@@ -3292,6 +3412,7 @@ async function init(){
   await loadPetData();
   await loadCraftingData();
   await loadBuildingsData();
+  await loadProductionData();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);

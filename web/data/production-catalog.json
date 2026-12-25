@@ -1,0 +1,470 @@
+{
+  "schema": "alarmasfl-production-catalog-v1",
+  "updatedAt": "2026-12-25",
+  "source": "Sunflower Land official game source",
+  "sources": [
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/crops.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/fruits.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/seeds.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/events/landExpansion/fruitPlanted.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/events/landExpansion/fruitHarvested.ts"
+  ],
+  "assumptions": [
+    "Crop, fruit and greenhouse baseline output is 1 unit per harvest before farm-specific skills, NFTs, wearables, fertilisers, buds, seasonal and random effects.",
+    "Crop 24-hour counts use only complete cycles in 86,400 seconds, with immediate replanting.",
+    "Fruit patch yields are random between 3 and 5 harvests per planting in the game; 4 is used only as an expected value for seed-consumption estimates.",
+    "Greenhouse baseline output is one unit per harvest before profile-specific boosts.",
+    "No NPC sell prices or seed-shop NPC prices are included. Output revenue uses AlarmaSFL's P2P completed-sale feed; input costs use AlarmaSFL's P2P floor feed. Missing quotes remain pending."
+  ],
+  "cropGroups": {
+    "B": "Básico",
+    "M": "Medio",
+    "A": "Avanzado"
+  },
+  "crops": [
+    {
+      "name": "Sunflower",
+      "group": "B",
+      "growthSeconds": 60,
+      "bumpkinLevel": 1,
+      "seasons": [
+        "Spring",
+        "Summer"
+      ],
+      "seedName": "Sunflower Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 1440
+    },
+    {
+      "name": "Potato",
+      "group": "B",
+      "growthSeconds": 300,
+      "bumpkinLevel": 1,
+      "seasons": [
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "seedName": "Potato Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 288
+    },
+    {
+      "name": "Rhubarb",
+      "group": "B",
+      "growthSeconds": 600,
+      "bumpkinLevel": 1,
+      "seasons": [
+        "Spring"
+      ],
+      "seedName": "Rhubarb Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 144
+    },
+    {
+      "name": "Pumpkin",
+      "group": "B",
+      "growthSeconds": 1800,
+      "bumpkinLevel": 2,
+      "seasons": [
+        "Autumn"
+      ],
+      "seedName": "Pumpkin Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 48
+    },
+    {
+      "name": "Zucchini",
+      "group": "B",
+      "growthSeconds": 1800,
+      "bumpkinLevel": 2,
+      "seasons": [
+        "Summer"
+      ],
+      "seedName": "Zucchini Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 48
+    },
+    {
+      "name": "Carrot",
+      "group": "B",
+      "growthSeconds": 3600,
+      "bumpkinLevel": 2,
+      "seasons": [
+        "Spring",
+        "Autumn"
+      ],
+      "seedName": "Carrot Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 24
+    },
+    {
+      "name": "Yam",
+      "group": "B",
+      "growthSeconds": 3600,
+      "bumpkinLevel": 2,
+      "seasons": [
+        "Autumn"
+      ],
+      "seedName": "Yam Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 24
+    },
+    {
+      "name": "Cabbage",
+      "group": "M",
+      "growthSeconds": 7200,
+      "bumpkinLevel": 3,
+      "seasons": [
+        "Spring",
+        "Winter"
+      ],
+      "seedName": "Cabbage Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 12
+    },
+    {
+      "name": "Broccoli",
+      "group": "M",
+      "growthSeconds": 7200,
+      "bumpkinLevel": 3,
+      "seasons": [
+        "Autumn"
+      ],
+      "seedName": "Broccoli Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 12
+    },
+    {
+      "name": "Soybean",
+      "group": "M",
+      "growthSeconds": 10800,
+      "bumpkinLevel": 3,
+      "seasons": [
+        "Spring",
+        "Autumn"
+      ],
+      "seedName": "Soybean Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 8
+    },
+    {
+      "name": "Beetroot",
+      "group": "M",
+      "growthSeconds": 14400,
+      "bumpkinLevel": 3,
+      "seasons": [
+        "Summer",
+        "Winter"
+      ],
+      "seedName": "Beetroot Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 6
+    },
+    {
+      "name": "Pepper",
+      "group": "M",
+      "growthSeconds": 14400,
+      "bumpkinLevel": 3,
+      "seasons": [
+        "Summer"
+      ],
+      "seedName": "Pepper Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 6
+    },
+    {
+      "name": "Cauliflower",
+      "group": "M",
+      "growthSeconds": 28800,
+      "bumpkinLevel": 4,
+      "seasons": [
+        "Summer",
+        "Winter"
+      ],
+      "seedName": "Cauliflower Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 3
+    },
+    {
+      "name": "Parsnip",
+      "group": "M",
+      "growthSeconds": 43200,
+      "bumpkinLevel": 4,
+      "seasons": [
+        "Winter"
+      ],
+      "seedName": "Parsnip Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 2
+    },
+    {
+      "name": "Saltwort",
+      "group": "M",
+      "growthSeconds": 43200,
+      "bumpkinLevel": 1,
+      "seasons": [
+        "Event"
+      ],
+      "seedName": "Saltwort Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 2
+    },
+    {
+      "name": "Eggplant",
+      "group": "A",
+      "growthSeconds": 57600,
+      "bumpkinLevel": 5,
+      "seasons": [
+        "Summer"
+      ],
+      "seedName": "Eggplant Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 1
+    },
+    {
+      "name": "Corn",
+      "group": "A",
+      "growthSeconds": 72000,
+      "bumpkinLevel": 5,
+      "seasons": [
+        "Spring"
+      ],
+      "seedName": "Corn Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 1
+    },
+    {
+      "name": "Onion",
+      "group": "A",
+      "growthSeconds": 72000,
+      "bumpkinLevel": 5,
+      "seasons": [
+        "Winter"
+      ],
+      "seedName": "Onion Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 1
+    },
+    {
+      "name": "Radish",
+      "group": "A",
+      "growthSeconds": 86400,
+      "bumpkinLevel": 5,
+      "seasons": [
+        "Summer"
+      ],
+      "seedName": "Radish Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 1
+    },
+    {
+      "name": "Wheat",
+      "group": "A",
+      "growthSeconds": 86400,
+      "bumpkinLevel": 5,
+      "seasons": [
+        "Spring",
+        "Summer",
+        "Autumn",
+        "Winter"
+      ],
+      "seedName": "Wheat Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 1
+    },
+    {
+      "name": "Turnip",
+      "group": "A",
+      "growthSeconds": 86400,
+      "bumpkinLevel": 6,
+      "seasons": [
+        "Winter"
+      ],
+      "seedName": "Turnip Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 1
+    },
+    {
+      "name": "Crystal Leaf",
+      "group": "A",
+      "growthSeconds": 86400,
+      "bumpkinLevel": 1,
+      "seasons": [
+        "Event"
+      ],
+      "seedName": "Crystal Leaf Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 1
+    },
+    {
+      "name": "Kale",
+      "group": "A",
+      "growthSeconds": 129600,
+      "bumpkinLevel": 7,
+      "seasons": [
+        "Spring",
+        "Winter"
+      ],
+      "seedName": "Kale Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 0
+    },
+    {
+      "name": "Artichoke",
+      "group": "A",
+      "growthSeconds": 129600,
+      "bumpkinLevel": 8,
+      "seasons": [
+        "Autumn"
+      ],
+      "seedName": "Artichoke Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 0
+    },
+    {
+      "name": "Barley",
+      "group": "A",
+      "growthSeconds": 172800,
+      "bumpkinLevel": 14,
+      "seasons": [
+        "Spring",
+        "Autumn"
+      ],
+      "seedName": "Barley Seed",
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 0
+    }
+  ],
+  "fruits": [
+    {
+      "name": "Tomato",
+      "seedName": "Tomato Seed",
+      "growthSeconds": 7200,
+      "bumpkinLevel": 13,
+      "baseYieldPerHarvest": 1,
+      "minHarvestsPerPlant": 3,
+      "maxHarvestsPerPlant": 5,
+      "expectedHarvestsPerPlant": 4,
+      "expectedHarvestsPerDay": 12
+    },
+    {
+      "name": "Lemon",
+      "seedName": "Lemon Seed",
+      "growthSeconds": 14400,
+      "bumpkinLevel": 12,
+      "baseYieldPerHarvest": 1,
+      "minHarvestsPerPlant": 3,
+      "maxHarvestsPerPlant": 5,
+      "expectedHarvestsPerPlant": 4,
+      "expectedHarvestsPerDay": 6
+    },
+    {
+      "name": "Blueberry",
+      "seedName": "Blueberry Seed",
+      "growthSeconds": 21600,
+      "bumpkinLevel": 13,
+      "baseYieldPerHarvest": 1,
+      "minHarvestsPerPlant": 3,
+      "maxHarvestsPerPlant": 5,
+      "expectedHarvestsPerPlant": 4,
+      "expectedHarvestsPerDay": 4
+    },
+    {
+      "name": "Orange",
+      "seedName": "Orange Seed",
+      "growthSeconds": 28800,
+      "bumpkinLevel": 14,
+      "baseYieldPerHarvest": 1,
+      "minHarvestsPerPlant": 3,
+      "maxHarvestsPerPlant": 5,
+      "expectedHarvestsPerPlant": 4,
+      "expectedHarvestsPerDay": 3
+    },
+    {
+      "name": "Apple",
+      "seedName": "Apple Seed",
+      "growthSeconds": 43200,
+      "bumpkinLevel": 15,
+      "baseYieldPerHarvest": 1,
+      "minHarvestsPerPlant": 3,
+      "maxHarvestsPerPlant": 5,
+      "expectedHarvestsPerPlant": 4,
+      "expectedHarvestsPerDay": 2
+    },
+    {
+      "name": "Banana",
+      "seedName": "Banana Plant",
+      "growthSeconds": 43200,
+      "bumpkinLevel": 16,
+      "baseYieldPerHarvest": 1,
+      "minHarvestsPerPlant": 3,
+      "maxHarvestsPerPlant": 5,
+      "expectedHarvestsPerPlant": 4,
+      "expectedHarvestsPerDay": 2
+    },
+    {
+      "name": "Celestine",
+      "seedName": "Celestine Seed",
+      "growthSeconds": 21600,
+      "bumpkinLevel": 12,
+      "baseYieldPerHarvest": 1,
+      "minHarvestsPerPlant": 3,
+      "maxHarvestsPerPlant": 5,
+      "expectedHarvestsPerPlant": 4,
+      "expectedHarvestsPerDay": 4
+    },
+    {
+      "name": "Lunara",
+      "seedName": "Lunara Seed",
+      "growthSeconds": 43200,
+      "bumpkinLevel": 12,
+      "baseYieldPerHarvest": 1,
+      "minHarvestsPerPlant": 3,
+      "maxHarvestsPerPlant": 5,
+      "expectedHarvestsPerPlant": 4,
+      "expectedHarvestsPerDay": 2
+    },
+    {
+      "name": "Duskberry",
+      "seedName": "Duskberry Seed",
+      "growthSeconds": 86400,
+      "bumpkinLevel": 12,
+      "baseYieldPerHarvest": 1,
+      "minHarvestsPerPlant": 3,
+      "maxHarvestsPerPlant": 5,
+      "expectedHarvestsPerPlant": 4,
+      "expectedHarvestsPerDay": 1
+    }
+  ],
+  "greenhouse": [
+    {
+      "name": "Grape",
+      "seedName": "Grape Seed",
+      "growthSeconds": 43200,
+      "bumpkinLevel": 40,
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 2
+    },
+    {
+      "name": "Rice",
+      "seedName": "Rice Seed",
+      "growthSeconds": 115200,
+      "bumpkinLevel": 40,
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 0
+    },
+    {
+      "name": "Olive",
+      "seedName": "Olive Seed",
+      "growthSeconds": 158400,
+      "bumpkinLevel": 40,
+      "baseYieldPerHarvest": 1,
+      "harvestCyclesPerDay": 0
+    }
+  ],
+  "cropMachine": {
+    "outputRule": "One yield calculation per seed, using the same crop-yield rules as an ordinary crop.",
+    "note": "The crop machine also depends on its queue, fuel, supply capacity and active boosts. It is not projected as a fixed daily cycle without those farm inputs."
+  }
+}
