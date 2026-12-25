@@ -1229,20 +1229,84 @@ function recipePage(kind){
   actionButton("Calcular "+(isCrafting?"crafteo":"receta"),"recipe-calc","btn btn-primary")+'<div id="recipeResult"></div>'+
   actionButton("Guardar "+(isCrafting?"receta":"plato"),"recipe-save","btn btn-soft")+'<div id="recipeSaved"></div>');
 }
-function resourceNodesPage(){
- const rows=RESOURCE_MATERIALS.map(item=>{
-  const cycles=CORE.cyclesPerDay(item.seconds),qty=item.yield!==null&&item.nodes!==null?cycles*item.yield*item.nodes:null;
-  const prices=item.recipe.map(([name])=>marketBuyPrice(name));
-  const recipeCost=item.recipe.length===0?0:prices.every(price=>price!==null)?item.recipe.reduce((sum,[name,count])=>sum+count*marketBuyPrice(name),0):null;
-  const p=marketPrice(item.name),gross=qty!==null&&p!==null?qty*p:null,fee=currentFee(item.name);
-  const netListed=gross!==null&&fee!==null?gross*(1-fee):null;
-  return [marketItemCell(item),item.seconds?fmt(item.seconds/3600)+" h":"Pendiente",fmt(cycles),qty===null?"Pendiente":fmt(qty),flower(p),flower(gross),flower(netListed),flower(recipeCost),item.recipe.length?item.recipe.map(x=>x[1]+" "+x[0]).join(" + "):"Sin receta",item.tool+" · "+item.coins+" Coins",item.stock+" · +"+item.restock+"/día"];
- });
- return card("Nodos, herramientas y costes","<p>Para los recursos el precio de referencia es el floor de los listings; el valor es indicativo, no una venta realizada. El impuesto se calcula por isla, VIP y Trading Shrine. La receta de herramienta se valora al floor P2P. La ganancia neta final queda pendiente hasta confirmar usos/durabilidad por herramienta.</p>"+
- table(["Recurso","Tiempo","Ciclos/24h","Unidades/24h","Floor P2P/unidad","Valor bruto indicado/24h","Valor neto indicado/24h","Coste compra receta","Receta","Herramienta","Stock / reposición"],rows)+
- note("El stock indicado es stock de herramientas de tienda, no unidades de material. No se calcula un beneficio neto final hasta validar durabilidad, usos por herramienta y costes Coins por uso.")+
- actionButton("Auditar toda la tabla","audit-nodes","btn btn-primary"));
+function nodeToolScenario(){
+ const inventory=farmInventory(),logger=inventoryAmount(inventory.Logger)>=1;
+ return {
+  foremanBeaver:readLocal("sfl_node_foreman_beaver",false)===true,
+  quarry:readLocal("sfl_node_quarry",false)===true,
+  crimstoneSpikes:readLocal("sfl_node_crimstone_spikes",false)===true,
+  logger,
+  inventory
+ };
 }
+function nodeToolUseFactor(item,scenario){
+ if(item.name==="Wood")return scenario.foremanBeaver?0:scenario.logger?0.5:1;
+ if(item.name==="Stone"&&scenario.quarry)return 0;
+ if(item.name==="Crimstone"&&scenario.crimstoneSpikes)return 0;
+ return 1;
+}
+function nodeEconomy(item){
+ const cycles=CORE.cyclesPerDay(item.seconds);
+ const quantity=item.yield!==null&&item.nodes!==null?cycles*item.yield*item.nodes:null;
+ const attempts=cycles!==null&&item.nodes!==null?cycles*item.nodes:null;
+ const scenario=nodeToolScenario(),factor=nodeToolUseFactor(item,scenario);
+ const requiredTools=attempts!==null?attempts*factor:null;
+ const inventoryKnown=!!farmObject();
+ const ownedTools=inventoryKnown?inventoryAmount(scenario.inventory[item.tool]):null;
+ const missingTools=requiredTools===null||ownedTools===null?null:Math.max(0,requiredTools-ownedTools);
+ const recipeLines=item.recipe.map(([name,count])=>({name,quantity:missingTools===null?null:missingTools*count}));
+ const fullRecipeLines=item.recipe.map(([name,count])=>({name,quantity:requiredTools===null?null:requiredTools*count}));
+ const zeroCost={buyTotal:0,opportunityTotal:0,missingBuy:[],missingOpportunity:[],missingOpportunityTax:[]};
+ const pendingCost={buyTotal:null,opportunityTotal:null,missingBuy:item.recipe.map(([name])=>name),missingOpportunity:item.recipe.map(([name])=>name),missingOpportunityTax:[]};
+ const buy=item.recipe.length===0?zeroCost:missingTools===null?pendingCost:missingTools===0?zeroCost:calcIngredientCost(recipeLines);
+ const full=item.recipe.length===0?zeroCost:requiredTools===null?pendingCost:requiredTools===0?zeroCost:calcIngredientCost(fullRecipeLines);
+ const coins=missingTools===null?null:missingTools*item.coins;
+ const fullCoins=requiredTools===null?null:requiredTools*item.coins;
+ const price=marketPrice(item.name),fee=currentFee(item.name);
+ const gross=quantity!==null&&price!==null?quantity*price:null;
+ const net=gross!==null&&fee!==null?gross*(1-fee):null;
+ const cashBeforeCoins=net!==null&&buy.buyTotal!==null?net-buy.buyTotal:null;
+ const economicBeforeCoins=net!==null&&full.opportunityTotal!==null?net-full.opportunityTotal:null;
+ return {cycles,quantity,attempts,requiredTools,ownedTools,missingTools,coins,fullCoins,
+  recipeBuy:buy.buyTotal,recipeOpportunity:full.opportunityTotal,missingBuy:buy.missingBuy,
+  missingOpportunity:full.missingOpportunity,missingOpportunityTax:full.missingOpportunityTax,
+  price,fee,gross,net,cashBeforeCoins,economicBeforeCoins,scenario,factor};
+}
+function resourceNodeRows(){
+ return RESOURCE_MATERIALS.map(item=>{
+  const e=nodeEconomy(item);
+  const recipe=item.recipe.length?item.recipe.map(([name,count])=>count+" "+name).join(" + "):"Sin materiales";
+  return [marketItemCell(item.name),item.seconds?fmt(item.seconds/3600)+" h":"Pendiente",fmt(e.cycles),
+   e.quantity===null?"Pendiente":fmt(e.quantity),flower(e.price),flower(e.gross),flower(e.net),
+   e.requiredTools===null?"Pendiente":fmt(e.requiredTools),e.ownedTools===null?"No conectada":fmt(e.ownedTools),
+   e.missingTools===null?"Pendiente":fmt(e.missingTools),flower(e.recipeBuy),
+   e.coins===null?"Pendiente":fmt(e.coins)+" Coins",flower(e.cashBeforeCoins),
+   flower(e.economicBeforeCoins),recipe,item.tool+" · "+item.coins+" Coins",
+   item.stock+" · +"+item.restock+"/día"];
+ });
+}
+function bindResourceNodes(){
+ for(const [id,key] of [["nodeForemanBeaver","sfl_node_foreman_beaver"],["nodeQuarry","sfl_node_quarry"],["nodeCrimstoneSpikes","sfl_node_crimstone_spikes"]]){
+  const node=$("#"+id);if(node)node.addEventListener("change",()=>{writeLocal(key,node.checked);render();});
+ }
+}
+function resourceNodesPage(){
+ const scenario=nodeToolScenario();
+ const checkbox=(id,label,checked)=>'<label class="field"><span>'+esc(label)+'</span><input type="checkbox" id="'+id+'" '+(checked?"checked":"")+'></label>';
+ return card("Nodos, herramientas y costes",
+  '<p>Proyección base de 24 horas con herramientas consumidas por acción. La salida usa última venta P2P neta de comisión; los ingredientes de las herramientas usan floor P2P. Los Coins de tienda permanecen separados de FLOWER, por lo que el resultado FLOWER se muestra antes de Coins.</p>'+
+  '<div class="toolbar">'+
+   checkbox("nodeForemanBeaver","Foreman Beaver activo · Axe gratis",scenario.foremanBeaver)+
+   checkbox("nodeQuarry","Quarry activo · Pickaxe gratis",scenario.quarry)+
+   checkbox("nodeCrimstoneSpikes","Crimstone Spikes Hair activo · Gold Pickaxe gratis",scenario.crimstoneSpikes)+
+   metric("Logger",scenario.logger?"Detectado en inventario":"No detectado","Reduce Axe consumida por chop a 0,5")+
+  '</div>'+
+  table(["Recurso","Tiempo","Ciclos/24h","Unidades/24h","Última venta P2P","Valor bruto/24h","Venta neta/24h","Herramientas usadas/24h","En inventario","Faltan","Materiales P2P para faltantes","Coins faltantes","Caja FLOWER antes de Coins","Margen FLOWER de reposición","Receta por herramienta","Herramienta","Stock/reposición"],resourceNodeRows())+
+  note("Una acción consume una herramienta por nodo y ciclo, ajustada por multiplicador. Axe: Foreman Beaver = 0; Logger = 0,5. Stone/Pickaxe: Quarry = 0. Crimstone/Gold Pickaxe: Crimstone Spikes Hair = 0. Iron y Gold consumen el multiplicador del nodo. El gasto en Coins se informa aparte y no se convierte a FLOWER.")+
+  note("El valor de salida usa última venta P2P, no floor. El coste de compra de materiales usa floor P2P. Si no hay granja conectada, el inventario de herramientas es desconocido y la compra inmediata queda pendiente.")+
+  actionButton("Auditar toda la tabla","audit-nodes","btn btn-primary"));
+}
+
 function agingDurationLabel(seconds){
  if(seconds===null||seconds===undefined)return "Pendiente";
  if(seconds===0)return "Instantáneo";
@@ -2399,13 +2463,14 @@ function marketTableRows(items){
 }
 function auditNodeTable(){
  const entries=RESOURCE_MATERIALS.map(item=>{
-  const cycles=CORE.cyclesPerDay(item.seconds),quantity=item.yield!==null&&item.nodes!==null?cycles*item.yield*item.nodes:null;
+  const e=nodeEconomy(item);
   const costParts=item.recipe.map(([name,count])=>({name,count,price:marketBuyPrice(name)}));
-  const recipeCost=item.recipe.length===0?0:costParts.every(x=>x.price!==null)?costParts.reduce((sum,x)=>sum+x.price*x.count,0):null;
-  const p=marketPrice(item.name),gross=quantity!==null&&p!==null?quantity*p:null;
   const details={
-   cycles,quantity,p,recipeCost,gross,uses:cycles!==null&&item.nodes!==null?cycles*item.nodes:null,
-   stock:item.stock,restock:item.restock,tool:item.tool,coins:item.coins
+   cycles:e.cycles,quantity:e.quantity,p:e.price,gross:e.gross,net:e.net,
+   uses:e.requiredTools,ownedTools:e.ownedTools,missingTools:e.missingTools,
+   recipeCost:e.recipeBuy,recipeOpportunity:e.recipeOpportunity,coins:e.coins,
+   stock:item.stock,restock:item.restock,tool:item.tool,scenario:e.scenario,factor:e.factor,
+   cashBeforeCoins:e.cashBeforeCoins,economicBeforeCoins:e.economicBeforeCoins
   };
   return {item,details,costParts};
  });
@@ -2465,6 +2530,7 @@ function bindPage(){
  if(state.page==="pets")bindPets();
  if(state.page==="buildings")bindBuildings();
  if(state.page==="aging-shed")bindAgingShed();
+ if(state.page==="resource-nodes")bindResourceNodes();
  if(state.page==="skills")bindSkills();
  if(state.page==="production")bindProduction();
  if(state.page==="market")bindMarket();
@@ -2933,23 +2999,31 @@ async function showSequenceHistory(name){
 
 function renderReferenceIfCurrent(){if($("#referenceRows"))$("#referenceRows").innerHTML=referenceRows(state.page,state.references[state.page]||[]);}
 function renderAuditNodeReport(){
- const entries=auditNodeTable();const inputs=[],steps=[],warnings=[];
+ const entries=auditNodeTable(),inputs=[],steps=[],warnings=[];
  entries.forEach(({item,details,costParts})=>{
-  inputs.push(item.name+": tiempo "+item.seconds+"s; nodos "+item.nodes+"; rendimiento "+item.yield);
+  inputs.push(item.name+": tiempo "+item.seconds+"s; nodos "+item.nodes+"; rendimiento "+item.yield+
+   "; herramienta "+item.tool+"; multiplicador de uso "+details.factor);
   steps.push(item.name+": ciclos = floor(86400 / tiempo) = "+details.cycles+
-    "; unidades = ciclos × nodos × rendimiento = "+details.quantity+
-    "; valor bruto = unidades × última venta P2P = "+details.gross+
-    "; receta/herramienta = "+details.recipeCost+" FLOWER; stock tienda = "+details.stock+
-    "; usos requeridos desconocidos.");
-  if(details.recipeCost===null)warnings.push(item.name+": faltan precios P2P de los ingredientes: "+costParts.filter(x=>x.price===null).map(x=>x.name).join(", "));
+   "; acciones = ciclos × nodos = "+details.uses+
+   "; unidades = ciclos × nodos × rendimiento = "+details.quantity+
+   "; venta bruta = unidades × última venta P2P = "+details.gross+
+   "; venta neta = venta bruta × (1 − comisión) = "+details.net+
+   "; herramientas propias = "+details.ownedTools+
+   "; herramientas a comprar = "+details.missingTools+
+   "; materiales de herramienta a floor P2P = "+details.recipeCost+
+   "; Coins de tienda = "+details.coins+
+   "; caja FLOWER antes de Coins = "+details.cashBeforeCoins+
+   "; margen de reposición antes de Coins = "+details.economicBeforeCoins);
   if(details.quantity===null)warnings.push(item.name+": falta rendimiento validado por nodo.");
+  if(details.recipeCost===null)warnings.push(item.name+": faltan precios P2P de materiales de herramienta: "+costParts.filter(x=>x.price===null).map(x=>x.name).join(", "));
+  if(details.missingTools===null)warnings.push(item.name+": inventario de herramientas desconocido; no hay granja conectada.");
+  if(details.net===null)warnings.push(item.name+": falta última venta P2P o comisión de salida.");
  });
- warnings.push("El stock de tienda es stock de herramientas y no se interpreta como unidades de material.");
- warnings.push("No se calcula beneficio neto sin durabilidad/usos por herramienta. No se resta la receta por unidad minada.");
- addAudit("Nodos","Auditoría de recursos",inputs,steps,"Se calcularon producción y valor bruto cuando hay datos. Ganancia neta pendiente.",warnings);
+ warnings.push("Coins se mantienen en su moneda; no se convierten a FLOWER.");
+ warnings.push("Los escenarios Foreman Beaver, Quarry y Crimstone Spikes se muestran como casillas manuales; Logger se detecta en inventario.");
+ addAudit("Nodos","Auditoría de recursos",inputs,steps,"Caja y margen FLOWER antes de Coins; no hay conversión supuesta de Coins.",warnings);
  showToast("Auditoría de nodos guardada.");
 }
-
 function safeIngredientLines(text){
  return String(text||"").split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{
   const [name,quantity]=line.split(",").map(v=>v.trim());
@@ -3694,7 +3768,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-10").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-11").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
