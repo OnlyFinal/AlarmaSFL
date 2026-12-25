@@ -159,6 +159,8 @@ const state={
  snapshots:parseStored("sfl_inventory_snapshots",[]),
  financeTransactions:parseStored("sfl_finance_transactions",[]),
  financeSnapshots:parseStored("sfl_finance_snapshots",[]),
+ profileTrades:parseStored("sfl_finance_profile_trades",[]),
+ profileSnapshots:parseStored("sfl_finance_profile_snapshots",[]),
  marketplaceProfile:parseStored("sfl_marketplace_profile",null),
  marketplaceProfileUpdatedAt:number(readLocal("sfl_marketplace_profile_updated",0))||0,
  marketplaceProfileLoading:false,
@@ -192,7 +194,7 @@ function saveLocal(){
  store("sfl_web_alarms",state.alarms);store("sfl_web_audit",state.audit);store("sfl_sequence_price_history",state.sequencePriceHistory);store("sfl_price_widget_items",state.priceWidgetItems);writeLocal("sfl_price_widget_period",state.priceWidgetPeriod);writeLocal("sfl_market_source",state.marketSource);
  store("sfl_watch",[...state.watch]);store("sfl_reference_tables",state.references);
  store("sfl_inventory_snapshots",state.snapshots);
- store("sfl_finance_transactions",state.financeTransactions);store("sfl_finance_snapshots",state.financeSnapshots);store("sfl_marketplace_profile",state.marketplaceProfile);writeLocal("sfl_marketplace_profile_updated",state.marketplaceProfileUpdatedAt);
+ store("sfl_finance_transactions",state.financeTransactions);store("sfl_finance_snapshots",state.financeSnapshots);store("sfl_finance_profile_trades",state.profileTrades);store("sfl_finance_profile_snapshots",state.profileSnapshots);store("sfl_marketplace_profile",state.marketplaceProfile);writeLocal("sfl_marketplace_profile_updated",state.marketplaceProfileUpdatedAt);
 }
 function addAudit(module,title,inputs,steps,result,warnings=[]){
  const plain=value=>String(value??"").replace(/<[^>]*>/g,"").trim();
@@ -1056,40 +1058,77 @@ function captureFinanceSnapshot(){
  store("sfl_finance_snapshots",state.financeSnapshots);return snapshot;
 }
 
-function marketplaceProfileArrays(root,wanted,depth=0){
- if(!root||typeof root!=="object"||depth>7||Array.isArray(root))return [];
- const found=[];
- for(const [key,value] of Object.entries(root)){
-  const normalized=key.replace(/[^a-z0-9]/gi,"").toLowerCase();
-  if(wanted.includes(normalized)&&Array.isArray(value))found.push(...value);
-  else if(value&&typeof value==="object")found.push(...marketplaceProfileArrays(value,wanted,depth+1));
- }
- return found;
-}
-function marketplaceProfileValue(root,wanted,depth=0){
- if(!root||typeof root!=="object"||depth>7||Array.isArray(root))return null;
- for(const [key,value] of Object.entries(root)){
-  const normalized=key.replace(/[^a-z0-9]/gi,"").toLowerCase();
-  if(wanted.includes(normalized)&&value!==null&&value!==undefined&&typeof value!=="object")return value;
- }
- for(const value of Object.values(root)){
-  if(value&&typeof value==="object"){const found=marketplaceProfileValue(value,wanted,depth+1);if(found!==null)return found;}
- }
- return null;
+
+function normalizeMarketplaceProfile(data){
+ const profile=data?.profile||data?.data||data;
+ if(!profile||typeof profile!=="object"||Array.isArray(profile))throw new Error("La Community API devolvió un perfil de mercado vacío o no válido.");
+ const trades=Array.isArray(profile.trades)?profile.trades:[];
+ const friends=Array.isArray(profile.friends)?profile.friends:[];
+ const listings=Array.isArray(profile.listings)?profile.listings:[];
+ const offers=Array.isArray(profile.offers)?profile.offers:[];
+ const farmId=String(profile.id??state.farmId??"");
+ const normalizedTrades=trades.filter(sale=>sale&&typeof sale==="object").map(sale=>{
+  const source=String(sale.source||"");
+  const seller=source==="listing"?sale.initiatedBy:sale.fulfilledBy;
+  const buyer=source==="listing"?sale.fulfilledBy:sale.initiatedBy;
+  const sellerId=String(seller?.id??"");
+  const buyerId=String(buyer?.id??"");
+  const type=sellerId===farmId?"sell":buyerId===farmId?"buy":"other";
+  const quantity=number(sale.quantity),total=number(sale.sfl);
+  return {
+   id:String(sale.id??[sale.fulfilledAt,sale.itemId,sellerId,buyerId].join(":")),
+   farmId,type,total,quantity,unitPrice:quantity&&total!==null?total/quantity:null,
+   date:timestamp(sale.fulfilledAt),at:number(sale.fulfilledAt),
+   item:String(sale.collection||"item")+" #"+String(sale.itemId??"?"),
+   itemId:sale.itemId,collection:sale.collection,source,
+   counterparty:type==="sell"?(buyer?.username||buyerId):type==="buy"?(seller?.username||sellerId):"—",
+   seller:seller?.username||sellerId,buyer:buyer?.username||buyerId,
+   raw:sale
+  };
+ });
+ return {
+  ...profile,farmId,trades:normalizedTrades,friends,listings,offers,
+  totalTrades:number(profile.totalTrades),
+  profit:number(profile.profit),
+  weeklyFlowerSpent:number(profile.weeklyFlowerSpent),
+  weeklyFlowerEarned:number(profile.weeklyFlowerEarned)
+ };
 }
 async function loadMarketplaceProfile(force=false){
  if(!state.farmId){showToast("Conecta primero tu granja para consultar su perfil de mercado.");return;}
  if(state.marketplaceProfileLoading)return;
  if(!force&&state.marketplaceProfile&&Date.now()-state.marketplaceProfileUpdatedAt<5*60*1000){renderIfCurrent(["finance"]);return;}
  state.marketplaceProfileLoading=true;
- const host=$("#financeMarketProfile");if(host)host.innerHTML='<p class="loading">Consultando historial y contrapartes…</p>';
+ const host=$("#financeMarketProfile");if(host)host.innerHTML='<p class="loading">Consultando historial, actividad y contrapartes…</p>';
  try{
   const data=await api("/v1/community-data?type=marketplaceProfile&farmId="+encodeURIComponent(state.farmId));
+  const profile=normalizeMarketplaceProfile(data);
+  if(profile.farmId!==String(state.farmId))throw new Error("El perfil recibido no coincide con el Farm ID conectado.");
   state.marketplaceProfile=data;state.marketplaceProfileUpdatedAt=Date.now();
-  store("sfl_marketplace_profile",data);writeLocal("sfl_marketplace_profile_updated",state.marketplaceProfileUpdatedAt);
+  const merged=new Map(state.profileTrades.map(tx=>[tx.id,tx]));
+  profile.trades.forEach(tx=>merged.set(tx.id,tx));
+  state.profileTrades=[...merged.values()].sort((a,b)=>Number(a.at||0)-Number(b.at||0)).slice(-10000);
+  const snapshot={
+   id:state.farmId+":"+state.marketplaceProfileUpdatedAt,
+   farmId:String(state.farmId),capturedAt:state.marketplaceProfileUpdatedAt,
+   date:financeDateKey(state.marketplaceProfileUpdatedAt),
+   username:String(profile.username||""),
+   level:number(profile.level),ascension:number(profile.ascension),
+   totalTrades:profile.totalTrades,profit:profile.profit,
+   weeklyFlowerSpent:profile.weeklyFlowerSpent,
+   weeklyFlowerEarned:profile.weeklyFlowerEarned,
+   friendsCount:profile.friends.length,listingsCount:profile.listings.length,offersCount:profile.offers.length
+  };
+  const last=state.profileSnapshots[state.profileSnapshots.length-1];
+  if(!last||last.farmId!==snapshot.farmId||snapshot.capturedAt-Number(last.capturedAt||0)>=10*60*1000)state.profileSnapshots.push(snapshot);
+  state.profileSnapshots=state.profileSnapshots.slice(-1000);
+  store("sfl_marketplace_profile",data);
+  writeLocal("sfl_marketplace_profile_updated",state.marketplaceProfileUpdatedAt);
+  store("sfl_finance_profile_trades",state.profileTrades);
+  store("sfl_finance_profile_snapshots",state.profileSnapshots);
   addAudit("Finanzas","Sincronización del perfil P2P",["Farm ID: "+state.farmId],
    ["GET /v1/community-data?type=marketplaceProfile&farmId={id}","Proxy del Worker propio de AlarmaSFL; la clave Community API permanece en el servidor."],
-   "Respuesta del perfil de mercado recibida.",[]);
+   "Perfil de mercado recibido: "+profile.trades.length+" operaciones históricas, "+profile.friends.length+" contrapartes.",[]);
   setStatus("Perfil de mercado actualizado","ok");showToast("Historial de mercado sincronizado.");renderIfCurrent(["finance"]);
  }catch(error){
   setStatus("Perfil P2P sin actualizar","warn");
@@ -1098,54 +1137,65 @@ async function loadMarketplaceProfile(force=false){
  }finally{state.marketplaceProfileLoading=false;}
 }
 function marketplaceProfilePanel(){
- const data=state.marketplaceProfile;
- if(!data){
-  return card("Historial P2P oficial",
-   '<p>La Community API de Sunflower Land ofrece el perfil de mercado de una granja: historial de trading, operaciones abiertas y contrapartes.</p>'+
-   '<p class="help">La consulta pasa por el Worker de AlarmaSFL; tu clave nunca se expone al navegador.</p>'+
-   (state.farmId?actionButton("Sincronizar actividad P2P","load-marketplace-profile","btn btn-primary"):pageLink("overview","Conectar granja primero","btn btn-primary"))+
-   '<div id="financeMarketProfile">'+emptyState("Sin sincronizar","Conecta tu granja y consulta el perfil P2P.")+'</div>');
+ const rawData=state.marketplaceProfile;
+ if(!rawData){
+  return card("Actividad de mercado de tu granja",
+   '<p>La Community API oficial puede proporcionar estadísticas de mercado, últimas ventas, ofertas abiertas y contrapartes.</p>'+
+   '<p class="help">La consulta pasa por el Worker propio de AlarmaSFL; la clave permanece en el servidor.</p>'+
+   (state.farmId?actionButton("Sincronizar actividad P2P","load-marketplace-profile","btn btn-primary"):emptyState("Conecta una granja","Después podrás consultar su perfil de mercado."))+
+   '<div id="financeMarketProfile"></div>');
  }
- const root=data.data||data.profile||data;
- const trades=marketplaceProfileArrays(root,["trades","transactions","tradinghistory","listinghistory","sales","purchases"]);
- const partners=marketplaceProfileArrays(root,["partners","tradingpartners","topfriends","counterparties"]);
- const openTrades=marketplaceProfileArrays(root,["opentrades","activeoffers","openlistings","listings","offers"]);
- const totalTrades=marketplaceProfileValue(root,["totaltrades","tradecount","tradescount"]);
- const flowerTraded=marketplaceProfileValue(root,["flowertraded","totalflowertraded","totalvolume","volume"]);
- const raw=JSON.stringify(data,null,2);
- const partnerRows=partners.slice(0,50).map(p=>[
-  esc(typeof p==="string"?p:p.name||p.player||p.farmId||p.id||JSON.stringify(p)),
-  fmt(p.totalTrades??p.trades??p.count),flower(p.flowerTraded??p.volume??p.total??null)
+ let profile;
+ try{profile=normalizeMarketplaceProfile(rawData);}catch(error){return card("Actividad de mercado",note(esc(error.message),"red"));}
+ const fmtMaybe=value=>value===null||value===undefined?"—":fmt(value);
+ const flowerMaybe=value=>value===null||value===undefined?"—":flower(value);
+ const friendRows=profile.friends.slice().sort((a,b)=>Number(b.trades||0)-Number(a.trades||0)).slice(0,50).map(friend=>[
+  esc(friend.username||"Jugador "+friend.id),fmt(friend.trades),esc(String(friend.id||"—"))
  ]);
- const tradeRows=trades.slice(0,100).map(t=>[
-  esc(t.date||t.timestamp||t.createdAt||t.time||"—"),
-  esc(t.side||t.type||t.action||"—"),esc(t.itemName||t.name||t.item||t.collection||"—"),
-  fmt(t.quantity??t.amount??t.count),flower(t.price??t.sfl??t.flower??t.totalPrice??null),
-  esc(t.counterparty||t.partner||t.buyer||t.seller||t.from||t.to||"—")
+ const listings=profile.listings.slice(0,100).map(listing=>[
+  esc(listing.listedBy?.username||"—"),esc(listing.type||"—"),fmt(listing.quantity),
+  flowerMaybe(listing.sfl),esc(timestamp(listing.listedAt))
  ]);
- const openRows=openTrades.slice(0,100).map(t=>[
-  esc(t.type||t.side||"—"),esc(t.itemName||t.name||t.item||"—"),
-  fmt(t.quantity??t.amount??1),flower(t.price??t.sfl??t.pricePerUnit??null)
+ const offers=profile.offers.slice(0,100).map(offer=>[
+  esc(offer.offeredBy?.username||"—"),esc(offer.type||"—"),fmt(offer.quantity),
+  flowerMaybe(offer.sfl),esc(timestamp(offer.offeredAt))
  ]);
- return card("Historial P2P oficial",
-  '<div class="grid grid-auto">'+metric("Operaciones totales",totalTrades===null?(trades.length?fmt(trades.length):"—"):fmt(totalTrades),"Dato del perfil")+
-   metric("FLOWER negociado",flowerTraded===null?"—":flower(flowerTraded),"Dato del perfil")+
-   metric("Operaciones listadas",fmt(trades.length),"Historial devuelto")+
-   metric("Contrapartes",fmt(partners.length),"Socios de trading")+
-   metric("Operaciones abiertas",fmt(openTrades.length),"Ofertas y listings")+'</div>'+
-  '<p class="help">Actualizado: '+esc(timestamp(state.marketplaceProfileUpdatedAt))+'</p>'+
-  actionButton("Actualizar historial P2P","load-marketplace-profile","btn btn-soft")+
+ const sales=profile.trades.slice().sort((a,b)=>Number(b.at||0)-Number(a.at||0));
+ const saleRows=sales.slice(0,150).map(tx=>[
+  esc(tx.date||"—"),tx.type==="sell"?"Venta":tx.type==="buy"?"Compra":"Actividad",
+  esc(tx.item),fmtMaybe(tx.quantity),flowerMaybe(tx.unitPrice),
+  flowerMaybe(tx.total),esc(tx.counterparty||"—"),esc(tx.source||"—")
+ ]);
+ const snaps=state.profileSnapshots.filter(x=>x.farmId===String(state.farmId)).slice().sort((a,b)=>Number(b.capturedAt)-Number(a.capturedAt));
+ const snapRows=snaps.slice(0,100).map(s=>[
+  esc(timestamp(s.capturedAt)),esc(s.username||"—"),fmtMaybe(s.totalTrades),
+  flowerMaybe(s.profit),flowerMaybe(s.weeklyFlowerSpent),flowerMaybe(s.weeklyFlowerEarned)
+ ]);
+ const raw=JSON.stringify(rawData,null,2);
+ return card("Actividad de mercado de tu granja",
+  '<div class="grid grid-auto">'+
+   metric("Total de operaciones",fmtMaybe(profile.totalTrades),"Contador de toda la vida de la granja")+
+   metric("Profit informado",flowerMaybe(profile.profit),"Valor que informa el perfil oficial")+
+   metric("FLOWER gastado · 7 días",flowerMaybe(profile.weeklyFlowerSpent),"Dato oficial del perfil")+
+   metric("FLOWER ganado · 7 días",flowerMaybe(profile.weeklyFlowerEarned),"Dato oficial del perfil")+
+   metric("Contrapartes",fmt(profile.friends.length),"Socios de trading")+
+   metric("Ofertas / anuncios",fmt(profile.offers.length)+" / "+fmt(profile.listings.length),"Actividad abierta actual")+
+  '</div>'+
+  '<p class="help">'+esc(profile.username||"Granja "+profile.farmId)+' · Nivel '+esc(String(profile.level??"—"))+
+   ' · Ascensión '+esc(String(profile.ascension??"—"))+' · Actualizado '+esc(timestamp(state.marketplaceProfileUpdatedAt))+'</p>'+
+  actionButton("Actualizar actividad P2P","load-marketplace-profile","btn btn-soft")+
   '<div id="financeMarketProfile">'+
-   (trades.length?card("Operaciones",table(["Fecha","Tipo","Objeto","Cantidad","FLOWER","Contraparte"],tradeRows)):"")+
-   (partners.length?card("Contrapartes",table(["Jugador","Operaciones","FLOWER"],partnerRows)):"")+
-   (openTrades.length?card("Operaciones abiertas",table(["Tipo","Objeto","Cantidad","Precio"],openRows)):"")+
-   (!trades.length&&!partners.length&&!openTrades.length?note("Se recibió el perfil, pero su estructura aún no coincide con los campos conocidos. La respuesta íntegra queda disponible debajo.",""):"")+
-   '<details class="details"><summary>Respuesta íntegra de la Community API</summary><pre class="api-debug">'+esc(raw.slice(0,30000))+(raw.length>30000?"\n… respuesta recortada a 30.000 caracteres":"")+'</pre></details>'+
+   card("Historial de operaciones completadas",table(["Fecha","Tipo","Objeto","Cantidad","FLOWER/u","Total FLOWER","Contraparte","Origen"],saleRows,"La API no devolvió ventas en el historial."))+
+   card("Contrapartes principales",table(["Jugador","Operaciones","Farm ID"],friendRows,"El perfil no informó contrapartes."))+
+   card("Anuncios abiertos",table(["Vendedor","Tipo","Cantidad","FLOWER","Fecha"],listings,"No hay anuncios abiertos."))+
+   card("Ofertas abiertas",table(["Jugador","Tipo","Cantidad","FLOWER","Fecha"],offers,"No hay ofertas abiertas."))+
+   card("Historial guardado por AlarmaSFL",'<p>Se conserva una instantánea del perfil en cada sincronización (con un intervalo mínimo de 10 minutos), para mantener evolución aunque la API actualice solo el estado reciente.</p>'+
+    table(["Captura","Granja","Operaciones","Profit","Gastado 7d","Ganado 7d"],snapRows,"Todavía no hay capturas guardadas."))+
+   '<details class="details"><summary>Respuesta íntegra recibida de la Community API</summary><pre class="api-debug">'+esc(raw.slice(0,30000))+(raw.length>30000?"\n… respuesta recortada a 30.000 caracteres":"")+'</pre></details>'+
   '</div>');
 }
-
 function financePage(){
- const txs=[...state.financeTransactions].filter(x=>!x.farmId||!state.farmId||x.farmId===state.farmId)
+ const txs=[...state.profileTrades.filter(x=>x.type==="buy"||x.type==="sell"),...state.financeTransactions].filter(x=>!x.farmId||!state.farmId||x.farmId===state.farmId)
   .sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.at)-Number(a.at));
  const buys=txs.filter(x=>x.type==="buy"),sales=txs.filter(x=>x.type==="sell");
  const spent=buys.reduce((s,x)=>s+Number(x.total||0),0);
@@ -1200,7 +1250,7 @@ function financePage(){
  card("Contrapartes",table(["Jugador","Operaciones","Compras","Ventas","Volumen"],peopleRows,"Añade contrapartes al registrar las operaciones."))+
  card("Historial de cartera",'<p>Se guarda una valoración local de inventario por cada actualización disponible. Los totales parciales excluyen objetos sin precio o comisión verificable.</p>'+
   table(["Captura","Tipos","Precios","Valor bruto","Valor neto"],snapRows,"Conecta una granja y actualiza los precios para generar la primera captura."))+
- note("Las operaciones de por vida se consultan en marketplaceProfile cuando la Community API las devuelve. El libro manual y las capturas locales se conservan en este navegador; puedes exportarlos para respaldarlos.")+marketplaceProfilePanel();
+ note("El perfil oficial entrega total de operaciones, profit, FLOWER gastado/ganado en los últimos 7 días, historial de ventas y contrapartes. AlarmaSFL conserva capturas entre visitas para formar su propio historial. Las compras/ventas introducidas manualmente se mantienen separadas de los datos oficiales.")+marketplaceProfilePanel();
 }
 
 function simulatorPage(){
