@@ -52,7 +52,7 @@ test("Finance section is included with a local P2P ledger and portfolio snapshot
   assert.match(app, /profile\.weeklyFlowerEarned/);
   assert.match(app, /profile\.totalTrades/);
   assert.match(app, /profile\.friends/);
-  assert.match(app, /const seller=source.*sale\.initiatedBy:sale\.fulfilledBy/);
+  assert.match(app, /CORE\.normalizeMarketplaceProfile\(data,state\.farmId\)/);
   assert.match(app, /sfl_finance_profile_trades/);
   assert.match(app, /sfl_finance_profile_snapshots/);
   assert.match(app, /marketplaceProfile&farmId=/);
