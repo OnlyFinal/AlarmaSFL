@@ -2390,7 +2390,7 @@ function simulatorPage(){
  '<div class="grid grid-auto">'+field("FLOWER base / día","simBase","0")+field("Multiplicador actual","simCurrent","1","1")+field("Multiplicador con mejora","simNext","1","1")+field("Coste de compra P2P","simCost","0")+field("Valor de reventa P2P","simResale","0")+field("Días de uso previstos","simDays","30","30")+'</div>'+
  actionButton("Comparar escenario","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
  card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>')+
- simulatorProfileSkillPanel();
+ simulatorProfileSkillPanel());
 }
 
 async function loadSkillCatalog(){
