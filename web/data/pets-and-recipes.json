@@ -1,0 +1,1951 @@
+{
+  "schema": "alarmasfl-official-pet-and-recipe-data-v1",
+  "sourceRepository": "sunflower-land/sunflower-land",
+  "sourceRef": "main",
+  "sourceFiles": [
+    "src/features/game/types/pets.ts",
+    "src/features/game/types/consumables.ts",
+    "src/features/game/events/pets/feedPet.ts"
+  ],
+  "sourceFileShas": {
+    "pets": "d315c22704dcbc6154fb98c5c11513ef666edfc3",
+    "consumables": "5dbe7aa3d3c4ce20d7e3547bd13ad9d5df2e86ee"
+  },
+  "extractedAt": "2026-12-25",
+  "foodXP": {
+    "easy": {
+      "Mashed Potato": 10,
+      "Rhubarb Tart": 10,
+      "Pumpkin Soup": 10,
+      "Reindeer Carrot": 15,
+      "Bumpkin Broth": 20,
+      "Popcorn": 30,
+      "Sunflower Crunch": 15,
+      "Roast Veggies": 25,
+      "Club Sandwich": 25,
+      "Fruit Salad": 30,
+      "Cheese": 10,
+      "Quick Juice": 20,
+      "Carrot Juice": 30,
+      "Purple Smoothie": 30
+    },
+    "medium": {
+      "Boiled Eggs": 50,
+      "Cabbers n Mash": 65,
+      "Fried Tofu": 85,
+      "Kale Stew": 85,
+      "Cauliflower Burger": 65,
+      "Bumpkin Salad": 70,
+      "Goblin's Treat": 95,
+      "Pancakes": 135,
+      "Bumpkin ganoush": 135,
+      "Tofu Scramble": 130,
+      "Sunflower Cake": 95,
+      "Cornbread": 105,
+      "Pumpkin Cake": 105,
+      "Potato Cake": 105,
+      "Apple Pie": 110,
+      "Orange Cake": 115,
+      "Carrot Cake": 115,
+      "Fermented Carrots": 65,
+      "Blueberry Jam": 95,
+      "Sauerkraut": 95,
+      "Fancy Fries": 130,
+      "Orange Juice": 80,
+      "Apple Juice": 95,
+      "Power Smoothie": 115,
+      "Bumpkin Detox": 130,
+      "Sour Shake": 130
+    },
+    "hard": {
+      "Kale Omelette": 175,
+      "Rice Bun": 255,
+      "Antipasto": 275,
+      "Pizza Margherita": 515,
+      "Bumpkin Roast": 250,
+      "Goblin Brunch": 250,
+      "Steamed Red Rice": 275,
+      "Caprese Salad": 385,
+      "Spaghetti al Limone": 515,
+      "Cabbage Cake": 150,
+      "Wheat Cake": 165,
+      "Cauliflower Cake": 170,
+      "Radish Cake": 175,
+      "Beetroot Cake": 175,
+      "Parsnip Cake": 180,
+      "Eggplant Cake": 185,
+      "Honey Cake": 315,
+      "Lemon Cheesecake": 515,
+      "Blue Cheese": 385,
+      "Honey Cheddar": 515,
+      "Banana Blast": 175,
+      "Grape Juice": 285,
+      "Slow Juice": 430,
+      "The Lot": 195,
+      "Ember-Roasted Truffle Potatoes": 160,
+      "Truffle Cake": 515,
+      "Creamy Truffle Risotto": 515
+    }
+  },
+  "recipes": {
+    "Furikake Sprinkle": {
+      "name": "Furikake Sprinkle",
+      "building": "Fire Pit",
+      "cookingSeconds": 0,
+      "experience": 1000,
+      "ingredients": {
+        "Fish Flake": 1,
+        "Seaweed": 1
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Mashed Potato": {
+      "name": "Mashed Potato",
+      "building": "Fire Pit",
+      "cookingSeconds": 30,
+      "experience": 3,
+      "ingredients": {
+        "Potato": 8
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Pumpkin Soup": {
+      "name": "Pumpkin Soup",
+      "building": "Fire Pit",
+      "cookingSeconds": 180,
+      "experience": 24,
+      "ingredients": {
+        "Pumpkin": 10
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Reindeer Carrot": {
+      "name": "Reindeer Carrot",
+      "building": "Fire Pit",
+      "cookingSeconds": 300,
+      "experience": 36,
+      "ingredients": {
+        "Carrot": 5
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Mushroom Soup": {
+      "name": "Mushroom Soup",
+      "building": "Fire Pit",
+      "cookingSeconds": 600,
+      "experience": 56,
+      "ingredients": {
+        "Wild Mushroom": 5
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Popcorn": {
+      "name": "Popcorn",
+      "building": "Fire Pit",
+      "cookingSeconds": 720,
+      "experience": 200,
+      "ingredients": {
+        "Sunflower": 100,
+        "Corn": 5
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Bumpkin Broth": {
+      "name": "Bumpkin Broth",
+      "building": "Fire Pit",
+      "cookingSeconds": 1200,
+      "experience": 96,
+      "ingredients": {
+        "Carrot": 10,
+        "Cabbage": 5
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Cabbers n Mash": {
+      "name": "Cabbers n Mash",
+      "building": "Fire Pit",
+      "cookingSeconds": 2400,
+      "experience": 250,
+      "ingredients": {
+        "Mashed Potato": 10,
+        "Cabbage": 20
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Boiled Eggs": {
+      "name": "Boiled Eggs",
+      "building": "Fire Pit",
+      "cookingSeconds": 3600,
+      "experience": 90,
+      "ingredients": {
+        "Egg": 10
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Kale Stew": {
+      "name": "Kale Stew",
+      "building": "Fire Pit",
+      "cookingSeconds": 7200,
+      "experience": 400,
+      "ingredients": {
+        "Kale": 10
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Kale Omelette": {
+      "name": "Kale Omelette",
+      "building": "Fire Pit",
+      "cookingSeconds": 12600,
+      "experience": 1250,
+      "ingredients": {
+        "Egg": 40,
+        "Kale": 5
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Gumbo": {
+      "name": "Gumbo",
+      "building": "Fire Pit",
+      "cookingSeconds": 14400,
+      "experience": 600,
+      "ingredients": {
+        "Potato": 50,
+        "Pumpkin": 30,
+        "Carrot": 20,
+        "Red Snapper": 3
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Rapid Roast": {
+      "name": "Rapid Roast",
+      "building": "Fire Pit",
+      "cookingSeconds": 10,
+      "experience": 300,
+      "ingredients": {
+        "Magic Mushroom": 1,
+        "Pumpkin": 40
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Saltbite": {
+      "name": "Saltbite",
+      "building": "Fire Pit",
+      "cookingSeconds": 14400,
+      "experience": 3000,
+      "ingredients": {
+        "Saltwort": 10
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Crystal Cookie": {
+      "name": "Crystal Cookie",
+      "building": "Fire Pit",
+      "cookingSeconds": 14400,
+      "experience": 6000,
+      "ingredients": {
+        "Crystal Leaf": 10
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Fried Tofu": {
+      "name": "Fried Tofu",
+      "building": "Fire Pit",
+      "cookingSeconds": 5400,
+      "experience": 400,
+      "ingredients": {
+        "Soybean": 15,
+        "Sunflower": 200
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Rice Bun": {
+      "name": "Rice Bun",
+      "building": "Fire Pit",
+      "cookingSeconds": 18000,
+      "experience": 2600,
+      "ingredients": {
+        "Rice": 2,
+        "Wheat": 50
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Antipasto": {
+      "name": "Antipasto",
+      "building": "Fire Pit",
+      "cookingSeconds": 10800,
+      "experience": 3000,
+      "ingredients": {
+        "Olive": 2,
+        "Grape": 2
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Pizza Margherita": {
+      "name": "Pizza Margherita",
+      "building": "Fire Pit",
+      "cookingSeconds": 72000,
+      "experience": 25000,
+      "ingredients": {
+        "Tomato": 30,
+        "Cheese": 5,
+        "Wheat": 20
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Rhubarb Tart": {
+      "name": "Rhubarb Tart",
+      "building": "Fire Pit",
+      "cookingSeconds": 60,
+      "experience": 5,
+      "ingredients": {
+        "Rhubarb": 3
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Ember-Roasted Truffle Potatoes": {
+      "name": "Ember-Roasted Truffle Potatoes",
+      "building": "Fire Pit",
+      "cookingSeconds": 3600,
+      "experience": 1000,
+      "ingredients": {
+        "Truffle": 1,
+        "Potato": 30
+      },
+      "source": "FIRE_PIT_COOKABLES"
+    },
+    "Surimi Rice Bowl": {
+      "name": "Surimi Rice Bowl",
+      "building": "Kitchen",
+      "cookingSeconds": 0,
+      "experience": 3000,
+      "ingredients": {
+        "Fish Stick": 1,
+        "Rice": 1,
+        "Onion": 1
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Creamy Crab Bite": {
+      "name": "Creamy Crab Bite",
+      "building": "Kitchen",
+      "cookingSeconds": 0,
+      "experience": 10000,
+      "ingredients": {
+        "Crab Stick": 1,
+        "Cheese": 3
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Crimstone Infused Fish Oil": {
+      "name": "Crimstone Infused Fish Oil",
+      "building": "Kitchen",
+      "cookingSeconds": 0,
+      "experience": 18000,
+      "ingredients": {
+        "Fish Oil": 1,
+        "Crimstone": 1
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Sunflower Crunch": {
+      "name": "Sunflower Crunch",
+      "building": "Kitchen",
+      "cookingSeconds": 600,
+      "experience": 50,
+      "ingredients": {
+        "Sunflower": 300
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Mushroom Jacket Potatoes": {
+      "name": "Mushroom Jacket Potatoes",
+      "building": "Kitchen",
+      "cookingSeconds": 600,
+      "experience": 240,
+      "ingredients": {
+        "Wild Mushroom": 10,
+        "Potato": 5
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Fruit Salad": {
+      "name": "Fruit Salad",
+      "building": "Kitchen",
+      "cookingSeconds": 1800,
+      "experience": 225,
+      "ingredients": {
+        "Apple": 1,
+        "Orange": 1,
+        "Blueberry": 1
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Pancakes": {
+      "name": "Pancakes",
+      "building": "Kitchen",
+      "cookingSeconds": 3600,
+      "experience": 1000,
+      "ingredients": {
+        "Wheat": 10,
+        "Egg": 10,
+        "Honey": 6
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Roast Veggies": {
+      "name": "Roast Veggies",
+      "building": "Kitchen",
+      "cookingSeconds": 7200,
+      "experience": 170,
+      "ingredients": {
+        "Cauliflower": 15,
+        "Carrot": 10
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Cauliflower Burger": {
+      "name": "Cauliflower Burger",
+      "building": "Kitchen",
+      "cookingSeconds": 10800,
+      "experience": 255,
+      "ingredients": {
+        "Cauliflower": 15,
+        "Wheat": 5
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Club Sandwich": {
+      "name": "Club Sandwich",
+      "building": "Kitchen",
+      "cookingSeconds": 10800,
+      "experience": 170,
+      "ingredients": {
+        "Sunflower": 100,
+        "Carrot": 25,
+        "Wheat": 5
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Bumpkin Salad": {
+      "name": "Bumpkin Salad",
+      "building": "Kitchen",
+      "cookingSeconds": 12600,
+      "experience": 290,
+      "ingredients": {
+        "Beetroot": 20,
+        "Parsnip": 10
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Bumpkin ganoush": {
+      "name": "Bumpkin ganoush",
+      "building": "Kitchen",
+      "cookingSeconds": 18000,
+      "experience": 1000,
+      "ingredients": {
+        "Eggplant": 30,
+        "Potato": 50,
+        "Parsnip": 10
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Goblin's Treat": {
+      "name": "Goblin's Treat",
+      "building": "Kitchen",
+      "cookingSeconds": 21600,
+      "experience": 500,
+      "ingredients": {
+        "Pumpkin": 10,
+        "Radish": 20,
+        "Cabbage": 10
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Chowder": {
+      "name": "Chowder",
+      "building": "Kitchen",
+      "cookingSeconds": 28800,
+      "experience": 1000,
+      "ingredients": {
+        "Beetroot": 10,
+        "Wheat": 10,
+        "Parsnip": 5,
+        "Anchovy": 3
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Bumpkin Roast": {
+      "name": "Bumpkin Roast",
+      "building": "Kitchen",
+      "cookingSeconds": 43200,
+      "experience": 2500,
+      "ingredients": {
+        "Mashed Potato": 20,
+        "Roast Veggies": 5
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Goblin Brunch": {
+      "name": "Goblin Brunch",
+      "building": "Kitchen",
+      "cookingSeconds": 43200,
+      "experience": 2500,
+      "ingredients": {
+        "Boiled Eggs": 5,
+        "Goblin's Treat": 1
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Beetroot Blaze": {
+      "name": "Beetroot Blaze",
+      "building": "Kitchen",
+      "cookingSeconds": 30,
+      "experience": 2000,
+      "ingredients": {
+        "Magic Mushroom": 2,
+        "Beetroot": 50
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Steamed Red Rice": {
+      "name": "Steamed Red Rice",
+      "building": "Kitchen",
+      "cookingSeconds": 14400,
+      "experience": 3000,
+      "ingredients": {
+        "Rice": 3,
+        "Beetroot": 50
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Tofu Scramble": {
+      "name": "Tofu Scramble",
+      "building": "Kitchen",
+      "cookingSeconds": 10800,
+      "experience": 1000,
+      "ingredients": {
+        "Soybean": 20,
+        "Egg": 20,
+        "Cauliflower": 10
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Fried Calamari": {
+      "name": "Fried Calamari",
+      "building": "Kitchen",
+      "cookingSeconds": 18000,
+      "experience": 1500,
+      "ingredients": {
+        "Sunflower": 200,
+        "Wheat": 15,
+        "Squid": 1
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Fish Burger": {
+      "name": "Fish Burger",
+      "building": "Kitchen",
+      "cookingSeconds": 7200,
+      "experience": 1300,
+      "ingredients": {
+        "Beetroot": 10,
+        "Wheat": 10,
+        "Horse Mackerel": 1
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Fish Omelette": {
+      "name": "Fish Omelette",
+      "building": "Kitchen",
+      "cookingSeconds": 18000,
+      "experience": 1500,
+      "ingredients": {
+        "Egg": 40,
+        "Surgeonfish": 1,
+        "Butterflyfish": 2
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Ocean's Olive": {
+      "name": "Ocean's Olive",
+      "building": "Kitchen",
+      "cookingSeconds": 7200,
+      "experience": 2000,
+      "ingredients": {
+        "Olive Flounder": 1,
+        "Olive": 2
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Seafood Basket": {
+      "name": "Seafood Basket",
+      "building": "Kitchen",
+      "cookingSeconds": 18000,
+      "experience": 2200,
+      "ingredients": {
+        "Blowfish": 2,
+        "Napoleanfish": 2,
+        "Sunfish": 2
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Fish n Chips": {
+      "name": "Fish n Chips",
+      "building": "Kitchen",
+      "cookingSeconds": 14400,
+      "experience": 2000,
+      "ingredients": {
+        "Fancy Fries": 1,
+        "Halibut": 1
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Sushi Roll": {
+      "name": "Sushi Roll",
+      "building": "Kitchen",
+      "cookingSeconds": 3600,
+      "experience": 2000,
+      "ingredients": {
+        "Angelfish": 1,
+        "Seaweed": 1,
+        "Rice": 2
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Caprese Salad": {
+      "name": "Caprese Salad",
+      "building": "Kitchen",
+      "cookingSeconds": 10800,
+      "experience": 6000,
+      "ingredients": {
+        "Cheese": 1,
+        "Tomato": 25,
+        "Kale": 20
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Spaghetti al Limone": {
+      "name": "Spaghetti al Limone",
+      "building": "Kitchen",
+      "cookingSeconds": 54000,
+      "experience": 15000,
+      "ingredients": {
+        "Wheat": 10,
+        "Lemon": 15,
+        "Cheese": 3
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Creamy Truffle Risotto": {
+      "name": "Creamy Truffle Risotto",
+      "building": "Kitchen",
+      "cookingSeconds": 172800,
+      "experience": 32000,
+      "ingredients": {
+        "Truffle": 8,
+        "Rice": 3,
+        "Wild Mushroom": 5
+      },
+      "source": "KITCHEN_COOKABLES"
+    },
+    "Apple Pie": {
+      "name": "Apple Pie",
+      "building": "Bakery",
+      "cookingSeconds": 14400,
+      "experience": 720,
+      "ingredients": {
+        "Apple": 5,
+        "Wheat": 10,
+        "Egg": 20
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Orange Cake": {
+      "name": "Orange Cake",
+      "building": "Bakery",
+      "cookingSeconds": 14400,
+      "experience": 730,
+      "ingredients": {
+        "Orange": 5,
+        "Egg": 30,
+        "Wheat": 10
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Kale & Mushroom Pie": {
+      "name": "Kale & Mushroom Pie",
+      "building": "Bakery",
+      "cookingSeconds": 14400,
+      "experience": 720,
+      "ingredients": {
+        "Wild Mushroom": 10,
+        "Kale": 5,
+        "Wheat": 5
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Sunflower Cake": {
+      "name": "Sunflower Cake",
+      "building": "Bakery",
+      "cookingSeconds": 23400,
+      "experience": 525,
+      "ingredients": {
+        "Sunflower": 1000,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Honey Cake": {
+      "name": "Honey Cake",
+      "building": "Bakery",
+      "cookingSeconds": 28800,
+      "experience": 4000,
+      "ingredients": {
+        "Honey": 10,
+        "Wheat": 10,
+        "Egg": 20
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Potato Cake": {
+      "name": "Potato Cake",
+      "building": "Bakery",
+      "cookingSeconds": 37800,
+      "experience": 650,
+      "ingredients": {
+        "Potato": 500,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Pumpkin Cake": {
+      "name": "Pumpkin Cake",
+      "building": "Bakery",
+      "cookingSeconds": 37800,
+      "experience": 625,
+      "ingredients": {
+        "Pumpkin": 130,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Cornbread": {
+      "name": "Cornbread",
+      "building": "Bakery",
+      "cookingSeconds": 43200,
+      "experience": 600,
+      "ingredients": {
+        "Corn": 15,
+        "Wheat": 5,
+        "Egg": 10
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Carrot Cake": {
+      "name": "Carrot Cake",
+      "building": "Bakery",
+      "cookingSeconds": 46800,
+      "experience": 750,
+      "ingredients": {
+        "Carrot": 120,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Cabbage Cake": {
+      "name": "Cabbage Cake",
+      "building": "Bakery",
+      "cookingSeconds": 54000,
+      "experience": 860,
+      "ingredients": {
+        "Cabbage": 90,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Beetroot Cake": {
+      "name": "Beetroot Cake",
+      "building": "Bakery",
+      "cookingSeconds": 79200,
+      "experience": 1250,
+      "ingredients": {
+        "Beetroot": 100,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Cauliflower Cake": {
+      "name": "Cauliflower Cake",
+      "building": "Bakery",
+      "cookingSeconds": 79200,
+      "experience": 1190,
+      "ingredients": {
+        "Cauliflower": 60,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Parsnip Cake": {
+      "name": "Parsnip Cake",
+      "building": "Bakery",
+      "cookingSeconds": 86400,
+      "experience": 1300,
+      "ingredients": {
+        "Parsnip": 45,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Eggplant Cake": {
+      "name": "Eggplant Cake",
+      "building": "Bakery",
+      "cookingSeconds": 86400,
+      "experience": 1400,
+      "ingredients": {
+        "Eggplant": 30,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Radish Cake": {
+      "name": "Radish Cake",
+      "building": "Bakery",
+      "cookingSeconds": 86400,
+      "experience": 1200,
+      "ingredients": {
+        "Radish": 25,
+        "Wheat": 10,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Wheat Cake": {
+      "name": "Wheat Cake",
+      "building": "Bakery",
+      "cookingSeconds": 86400,
+      "experience": 1100,
+      "ingredients": {
+        "Wheat": 35,
+        "Egg": 30
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Lemon Cheesecake": {
+      "name": "Lemon Cheesecake",
+      "building": "Bakery",
+      "cookingSeconds": 108000,
+      "experience": 30000,
+      "ingredients": {
+        "Lemon": 20,
+        "Cheese": 5,
+        "Egg": 40
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Truffle Cake": {
+      "name": "Truffle Cake",
+      "building": "Bakery",
+      "cookingSeconds": 93600,
+      "experience": 30000,
+      "ingredients": {
+        "Truffle": 15,
+        "Wheat": 30,
+        "Egg": 30,
+        "Honey": 5
+      },
+      "source": "BAKERY_COOKABLES"
+    },
+    "Blueberry Jam": {
+      "name": "Blueberry Jam",
+      "building": "Deli",
+      "cookingSeconds": 43200,
+      "experience": 500,
+      "ingredients": {
+        "Blueberry": 5
+      },
+      "source": "DELI_COOKABLES"
+    },
+    "Fermented Carrots": {
+      "name": "Fermented Carrots",
+      "building": "Deli",
+      "cookingSeconds": 86400,
+      "experience": 250,
+      "ingredients": {
+        "Carrot": 20
+      },
+      "source": "DELI_COOKABLES"
+    },
+    "Sauerkraut": {
+      "name": "Sauerkraut",
+      "building": "Deli",
+      "cookingSeconds": 86400,
+      "experience": 500,
+      "ingredients": {
+        "Cabbage": 20
+      },
+      "source": "DELI_COOKABLES"
+    },
+    "Fancy Fries": {
+      "name": "Fancy Fries",
+      "building": "Deli",
+      "cookingSeconds": 86400,
+      "experience": 1000,
+      "ingredients": {
+        "Sunflower": 500,
+        "Potato": 500
+      },
+      "source": "DELI_COOKABLES"
+    },
+    "Fermented Fish": {
+      "name": "Fermented Fish",
+      "building": "Deli",
+      "cookingSeconds": 86400,
+      "experience": 3000,
+      "ingredients": {
+        "Tuna": 6
+      },
+      "source": "DELI_COOKABLES"
+    },
+    "Shroom Syrup": {
+      "name": "Shroom Syrup",
+      "building": "Deli",
+      "cookingSeconds": 10,
+      "experience": 10000,
+      "ingredients": {
+        "Magic Mushroom": 3,
+        "Honey": 20
+      },
+      "source": "DELI_COOKABLES"
+    },
+    "Cheese": {
+      "name": "Cheese",
+      "building": "Deli",
+      "cookingSeconds": 1200,
+      "experience": 1,
+      "ingredients": {
+        "Milk": 3
+      },
+      "source": "DELI_COOKABLES"
+    },
+    "Blue Cheese": {
+      "name": "Blue Cheese",
+      "building": "Deli",
+      "cookingSeconds": 10800,
+      "experience": 6000,
+      "ingredients": {
+        "Cheese": 2,
+        "Blueberry": 10
+      },
+      "source": "DELI_COOKABLES"
+    },
+    "Honey Cheddar": {
+      "name": "Honey Cheddar",
+      "building": "Deli",
+      "cookingSeconds": 43200,
+      "experience": 15000,
+      "ingredients": {
+        "Cheese": 3,
+        "Honey": 5
+      },
+      "source": "DELI_COOKABLES"
+    },
+    "Purple Smoothie": {
+      "name": "Purple Smoothie",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 1800,
+      "experience": 310,
+      "ingredients": {
+        "Blueberry": 5,
+        "Cabbage": 10
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Orange Juice": {
+      "name": "Orange Juice",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 2700,
+      "experience": 375,
+      "ingredients": {
+        "Orange": 5
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Apple Juice": {
+      "name": "Apple Juice",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 3600,
+      "experience": 500,
+      "ingredients": {
+        "Apple": 5
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Power Smoothie": {
+      "name": "Power Smoothie",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 5400,
+      "experience": 775,
+      "ingredients": {
+        "Blueberry": 10,
+        "Kale": 5
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Bumpkin Detox": {
+      "name": "Bumpkin Detox",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 7200,
+      "experience": 975,
+      "ingredients": {
+        "Apple": 5,
+        "Orange": 5,
+        "Carrot": 10
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Banana Blast": {
+      "name": "Banana Blast",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 10800,
+      "experience": 1200,
+      "ingredients": {
+        "Banana": 10,
+        "Egg": 10
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Grape Juice": {
+      "name": "Grape Juice",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 10800,
+      "experience": 3300,
+      "ingredients": {
+        "Grape": 5,
+        "Radish": 20
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "The Lot": {
+      "name": "The Lot",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 12600,
+      "experience": 1500,
+      "ingredients": {
+        "Blueberry": 1,
+        "Orange": 1,
+        "Grape": 1,
+        "Apple": 1,
+        "Banana": 1
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Carrot Juice": {
+      "name": "Carrot Juice",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 3600,
+      "experience": 200,
+      "ingredients": {
+        "Carrot": 30
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Quick Juice": {
+      "name": "Quick Juice",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 1800,
+      "experience": 100,
+      "ingredients": {
+        "Sunflower": 50,
+        "Pumpkin": 40
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Slow Juice": {
+      "name": "Slow Juice",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 86400,
+      "experience": 7500,
+      "ingredients": {
+        "Grape": 10,
+        "Kale": 100
+      },
+      "source": "JUICE_COOKABLES"
+    },
+    "Sour Shake": {
+      "name": "Sour Shake",
+      "building": "Smoothie Shack",
+      "cookingSeconds": 3600,
+      "experience": 1000,
+      "ingredients": {
+        "Lemon": 20
+      },
+      "source": "JUICE_COOKABLES"
+    }
+  },
+  "petTypes": {
+    "Dog": {
+      "names": [
+        "Barkley",
+        "Biscuit",
+        "Cloudy"
+      ],
+      "categories": [
+        "Guardian",
+        "Hunter"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Chewed Bone",
+          3,
+          200
+        ],
+        [
+          "Ribbon",
+          7,
+          200
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ]
+      ]
+    },
+    "Cat": {
+      "names": [
+        "Meowchi",
+        "Butters",
+        "Smokey"
+      ],
+      "categories": [
+        "Hunter",
+        "Moonkin"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Ribbon",
+          3,
+          200
+        ],
+        [
+          "Heart leaf",
+          7,
+          200
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ]
+      ]
+    },
+    "Owl": {
+      "names": [
+        "Twizzle",
+        "Flicker",
+        "Pippin"
+      ],
+      "categories": [
+        "Moonkin",
+        "Forager"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Heart leaf",
+          3,
+          200
+        ],
+        [
+          "Dewberry",
+          7,
+          200
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ]
+      ]
+    },
+    "Horse": {
+      "names": [
+        "Burro",
+        "Pinto",
+        "Roan",
+        "Stallion"
+      ],
+      "categories": [
+        "Voyager",
+        "Beast"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Ruffroot",
+          3,
+          200
+        ],
+        [
+          "Wild Grass",
+          7,
+          200
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ]
+      ]
+    },
+    "Bull": {
+      "names": [
+        "Mudhorn",
+        "Bison",
+        "Oxen"
+      ],
+      "categories": [
+        "Beast",
+        "Snowkin"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Wild Grass",
+          3,
+          200
+        ],
+        [
+          "Frost Pebble",
+          7,
+          200
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ]
+      ]
+    },
+    "Hamster": {
+      "names": [
+        "Nibbles",
+        "Peanuts"
+      ],
+      "categories": [
+        "Forager",
+        "Guardian"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Dewberry",
+          3,
+          200
+        ],
+        [
+          "Chewed Bone",
+          7,
+          200
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ]
+      ]
+    },
+    "Penguin": {
+      "names": [
+        "Waddles",
+        "Pip",
+        "Skipper"
+      ],
+      "categories": [
+        "Snowkin",
+        "Voyager"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Frost Pebble",
+          3,
+          200
+        ],
+        [
+          "Ruffroot",
+          7,
+          200
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ]
+      ]
+    },
+    "Ram": {
+      "nft": true,
+      "amount": 450,
+      "categories": [
+        "Hunter",
+        "Voyager",
+        "Moonkin"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Ribbon",
+          3,
+          200
+        ],
+        [
+          "Ruffroot",
+          7,
+          200
+        ],
+        [
+          "Moonfur",
+          12,
+          1000
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ],
+        [
+          "Heart leaf",
+          25,
+          200
+        ]
+      ]
+    },
+    "Dragon": {
+      "nft": true,
+      "amount": 300,
+      "categories": [
+        "Snowkin",
+        "Guardian",
+        "Voyager"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Frost Pebble",
+          3,
+          200
+        ],
+        [
+          "Chewed Bone",
+          7,
+          200
+        ],
+        [
+          "Moonfur",
+          12,
+          1000
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ],
+        [
+          "Ruffroot",
+          25,
+          200
+        ]
+      ]
+    },
+    "Phoenix": {
+      "nft": true,
+      "amount": 450,
+      "categories": [
+        "Moonkin",
+        "Beast",
+        "Guardian"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Heart leaf",
+          3,
+          200
+        ],
+        [
+          "Wild Grass",
+          7,
+          200
+        ],
+        [
+          "Moonfur",
+          12,
+          1000
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ],
+        [
+          "Chewed Bone",
+          25,
+          200
+        ]
+      ]
+    },
+    "Griffin": {
+      "nft": true,
+      "amount": 450,
+      "categories": [
+        "Voyager",
+        "Forager",
+        "Beast"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Ruffroot",
+          3,
+          200
+        ],
+        [
+          "Dewberry",
+          7,
+          200
+        ],
+        [
+          "Moonfur",
+          12,
+          1000
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ],
+        [
+          "Wild Grass",
+          25,
+          200
+        ]
+      ]
+    },
+    "Warthog": {
+      "nft": true,
+      "amount": 450,
+      "categories": [
+        "Beast",
+        "Snowkin",
+        "Hunter"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Wild Grass",
+          3,
+          200
+        ],
+        [
+          "Frost Pebble",
+          7,
+          200
+        ],
+        [
+          "Moonfur",
+          12,
+          1000
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ],
+        [
+          "Ribbon",
+          25,
+          200
+        ]
+      ]
+    },
+    "Wolf": {
+      "nft": true,
+      "amount": 450,
+      "categories": [
+        "Guardian",
+        "Hunter",
+        "Forager"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Chewed Bone",
+          3,
+          200
+        ],
+        [
+          "Ribbon",
+          7,
+          200
+        ],
+        [
+          "Moonfur",
+          12,
+          1000
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ],
+        [
+          "Dewberry",
+          25,
+          200
+        ]
+      ]
+    },
+    "Bear": {
+      "nft": true,
+      "amount": 450,
+      "categories": [
+        "Forager",
+        "Moonkin",
+        "Snowkin"
+      ],
+      "fetches": [
+        [
+          "Acorn",
+          1,
+          100
+        ],
+        [
+          "Dewberry",
+          3,
+          200
+        ],
+        [
+          "Heart leaf",
+          7,
+          200
+        ],
+        [
+          "Moonfur",
+          12,
+          1000
+        ],
+        [
+          "Fossil Shell",
+          20,
+          300
+        ],
+        [
+          "Frost Pebble",
+          25,
+          200
+        ]
+      ]
+    }
+  },
+  "levels": [
+    {
+      "level": 1,
+      "xp": 0,
+      "perk": "Acorn (100 energy)"
+    },
+    {
+      "level": 3,
+      "xp": 300,
+      "perk": "Primary category resource (200 energy)"
+    },
+    {
+      "level": 5,
+      "xp": 1000,
+      "perk": "+5 feeding energy"
+    },
+    {
+      "level": 7,
+      "xp": 2100,
+      "perk": "Secondary category resource (200 energy)"
+    },
+    {
+      "level": 10,
+      "xp": 4500,
+      "perk": "Hard food request (common pets)"
+    },
+    {
+      "level": 12,
+      "xp": 6600,
+      "perk": "Moonfur (NFT only)"
+    },
+    {
+      "level": 15,
+      "xp": 10500,
+      "perk": "+0.10 resource/search except Fossil Shell"
+    },
+    {
+      "level": 18,
+      "xp": 15300,
+      "perk": "+1 Acorn/search"
+    },
+    {
+      "level": 20,
+      "xp": 19000,
+      "perk": "Fossil Shell (300 energy)"
+    },
+    {
+      "level": 25,
+      "xp": 30000,
+      "perk": "Tertiary category resource (NFT only)"
+    },
+    {
+      "level": 27,
+      "xp": 35100,
+      "perk": "+10% feeding XP"
+    },
+    {
+      "level": 30,
+      "xp": 43500,
+      "perk": "Second medium request (NFT only)"
+    },
+    {
+      "level": 35,
+      "xp": 59500,
+      "perk": "+5 feeding energy"
+    },
+    {
+      "level": 40,
+      "xp": 78000,
+      "perk": "+15% feeding XP (NFT)"
+    },
+    {
+      "level": 50,
+      "xp": 122500,
+      "perk": "+0.05 resource/search except Fossil Shell"
+    },
+    {
+      "level": 60,
+      "xp": 177000,
+      "perk": "+1 resource/search except Acorn and Moonfur (NFT)"
+    },
+    {
+      "level": 75,
+      "xp": 277500,
+      "perk": "+5 feeding energy"
+    },
+    {
+      "level": 85,
+      "xp": 357000,
+      "perk": "+25% feeding XP (NFT)"
+    },
+    {
+      "level": 100,
+      "xp": 495000,
+      "perk": "+0.10 resource/search except Fossil Shell"
+    },
+    {
+      "level": 150,
+      "xp": 1117500,
+      "perk": "+0.25 Moonfur/search (NFT)"
+    },
+    {
+      "level": 200,
+      "xp": 1990000,
+      "perk": "Second hard request (NFT only)"
+    }
+  ],
+  "boosts": {
+    "energy": [
+      {
+        "name": "Walrus Onesie",
+        "value": 5
+      },
+      {
+        "name": "Pet level 5",
+        "value": 5
+      },
+      {
+        "name": "Pet level 35",
+        "value": 5
+      },
+      {
+        "name": "Pet level 75",
+        "value": 5
+      }
+    ],
+    "xp": [
+      {
+        "name": "Hound Shrine",
+        "value": 100
+      },
+      {
+        "name": "Pet Bowls",
+        "value": 10
+      },
+      {
+        "name": "Beast Shoes medium",
+        "value": 100
+      },
+      {
+        "name": "Beast Shoes hard",
+        "value": 250
+      },
+      {
+        "name": "Level 27",
+        "value": 0.1
+      },
+      {
+        "name": "NFT level 40",
+        "value": 0.15
+      },
+      {
+        "name": "NFT level 85",
+        "value": 0.25
+      }
+    ],
+    "utility": [
+      {
+        "name": "Paw Aura",
+        "value": "free feeding"
+      },
+      {
+        "name": "Victoria's Apron",
+        "value": "33% chance next reset is free"
+      }
+    ]
+  },
+  "resources": {
+    "Acorn": 100,
+    "Ruffroot": 200,
+    "Chewed Bone": 200,
+    "Heart leaf": 200,
+    "Frost Pebble": 200,
+    "Wild Grass": 200,
+    "Ribbon": 200,
+    "Dewberry": 200,
+    "Fossil Shell": 300,
+    "Moonfur": 1000
+  },
+  "shrines": [
+    {
+      "name": "Boar Shrine",
+      "durationHours": 168,
+      "effect": "Cooking time ×0.8",
+      "ingredients": {
+        "Acorn": 15
+      }
+    },
+    {
+      "name": "Hound Shrine",
+      "durationHours": 168,
+      "effect": "+100 pet XP per food request",
+      "ingredients": {
+        "Acorn": 50
+      }
+    },
+    {
+      "name": "Sparrow Shrine",
+      "durationHours": 168,
+      "effect": "Crop growth ×0.75",
+      "ingredients": {
+        "Acorn": 15,
+        "Wild Grass": 10,
+        "Ruffroot": 10
+      }
+    },
+    {
+      "name": "Fox Shrine",
+      "durationHours": 168,
+      "effect": "Crafting box time ×0.75; 10% instant craft chance",
+      "ingredients": {
+        "Acorn": 15,
+        "Chewed Bone": 10,
+        "Ribbon": 10
+      }
+    },
+    {
+      "name": "Toucan Shrine",
+      "durationHours": 168,
+      "effect": "Fruit patch growth ×0.75",
+      "ingredients": {
+        "Acorn": 15,
+        "Heart leaf": 10,
+        "Frost Pebble": 10
+      }
+    },
+    {
+      "name": "Collie Shrine",
+      "durationHours": 168,
+      "effect": "Cow/sheep sleep ×0.75; feed cost ×0.95",
+      "ingredients": {
+        "Acorn": 15,
+        "Frost Pebble": 10,
+        "Chewed Bone": 10
+      }
+    },
+    {
+      "name": "Moth Shrine",
+      "durationHours": 168,
+      "effect": "Flower growth ×0.75; 20% chance +1 Flower",
+      "ingredients": {
+        "Acorn": 15,
+        "Frost Pebble": 10,
+        "Ribbon": 10
+      }
+    },
+    {
+      "name": "Badger Shrine",
+      "durationHours": 168,
+      "effect": "Tree/stone recovery ×0.75",
+      "ingredients": {
+        "Acorn": 15,
+        "Dewberry": 10,
+        "Heart leaf": 10
+      }
+    },
+    {
+      "name": "Mole Shrine",
+      "durationHours": 168,
+      "effect": "Iron/gold/crimstone recovery ×0.75",
+      "ingredients": {
+        "Acorn": 15,
+        "Dewberry": 10,
+        "Ribbon": 10
+      }
+    },
+    {
+      "name": "Tortoise Shrine",
+      "durationHours": 168,
+      "effect": "Greenhouse growth ×0.67; Crop Machine ×0.9",
+      "ingredients": {
+        "Acorn": 15,
+        "Wild Grass": 10,
+        "Chewed Bone": 10
+      }
+    },
+    {
+      "name": "Stag Shrine",
+      "durationHours": 168,
+      "effect": "Oil recovery ×0.75; +15 Oil every 3rd drill",
+      "ingredients": {
+        "Acorn": 15,
+        "Heart leaf": 10,
+        "Wild Grass": 10
+      }
+    },
+    {
+      "name": "Bear Shrine",
+      "durationHours": 168,
+      "effect": "+0.5 Honey production speed; +20% bee swarm chance",
+      "ingredients": {
+        "Acorn": 15,
+        "Chewed Bone": 10,
+        "Ruffroot": 10
+      }
+    },
+    {
+      "name": "Bantam Shrine",
+      "durationHours": 168,
+      "effect": "Chicken sleep ×0.75; feed cost ×0.95",
+      "ingredients": {
+        "Acorn": 15,
+        "Ruffroot": 10,
+        "Dewberry": 10
+      }
+    },
+    {
+      "name": "Legendary Shrine",
+      "durationHours": 24,
+      "effect": "+1 Crop/Fruit/Wood/Stone/Flower; cooking time ×0.5",
+      "ingredients": {
+        "Obsidian": 1,
+        "Moonfur": 10,
+        "Acorn": 15
+      }
+    },
+    {
+      "name": "Trading Shrine",
+      "durationHours": 720,
+      "effect": "Resource tax −2.5%",
+      "ingredients": {
+        "Acorn": 15,
+        "Moonfur": 5,
+        "Obsidian": 3
+      }
+    },
+    {
+      "name": "Obsidian Shrine",
+      "durationHours": 336,
+      "effect": "Bulk harvest, plant and fertilise crops, fruit and greenhouse",
+      "ingredients": {
+        "Obsidian": 1,
+        "Moonfur": 3,
+        "Acorn": 15
+      }
+    }
+  ]
+}
