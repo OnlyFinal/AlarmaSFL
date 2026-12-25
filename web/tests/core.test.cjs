@@ -103,16 +103,23 @@ test("pet level and daily request rules match official thresholds", () => {
   assert.equal(C.petLevelFromXP(43500), 30);
   assert.deepEqual(C.petDailyRequests("Dog", 9), { easy: 1, medium: 1, hard: 0 });
   assert.deepEqual(C.petDailyRequests("Dog", 10), { easy: 1, medium: 1, hard: 1 });
-  assert.deepEqual(C.petDailyRequests("Wolf", 29), { easy: 1, medium: 1, hard: 1 });
-  assert.deepEqual(C.petDailyRequests("Wolf", 30), { easy: 1, medium: 2, hard: 1 });
-  assert.deepEqual(C.petDailyRequests("Wolf", 200), { easy: 1, medium: 2, hard: 2 });
+  assert.deepEqual(C.petDailyRequests("Wolf", 29, true), { easy: 1, medium: 1, hard: 1 });
+  assert.deepEqual(C.petDailyRequests("Wolf", 30, true), { easy: 1, medium: 2, hard: 1 });
+  assert.deepEqual(C.petDailyRequests("Wolf", 200, true), { easy: 1, medium: 2, hard: 2 });
 });
-test("pet search yield modifiers are cumulative and exclude Fossil Shell", () => {
+
+test("Ram common pet and Ram NFT use different official food request rules", () => {
+  assert.deepEqual(C.petDailyRequests("Ram", 9, false), { easy: 1, medium: 1, hard: 0 });
+  assert.deepEqual(C.petDailyRequests("Ram", 29, true), { easy: 1, medium: 1, hard: 1 });
+  assert.equal(C.petSearchYield("Ram", 60, "Ruffroot", false), 1.15);
+  assert.equal(C.petSearchYield("Ram", 60, "Ruffroot", true), 2.15);
+});
+\ntest("pet search yield modifiers are cumulative and exclude Fossil Shell", () => {
   assert.equal(C.petSearchYield("Dog", 15, "Ribbon"), 1.1);
   assert.equal(C.petSearchYield("Dog", 18, "Acorn"), 2.1);
   assert.equal(C.petSearchYield("Dog", 50, "Ribbon"), 1.15);
-  assert.equal(C.petSearchYield("Wolf", 60, "Ribbon"), 2.15);
-  assert.equal(C.petSearchYield("Wolf", 150, "Moonfur"), 1.5);
+  assert.equal(C.petSearchYield("Wolf", 60, "Ribbon", true), 2.15);
+  assert.equal(C.petSearchYield("Wolf", 150, "Moonfur", true), 1.5);
   assert.equal(C.petSearchYield("Wolf", 200, "Fossil Shell"), 1);
 });
 test("pet plan computes meal averages, XP/energy boosts, recipe costs and search profit", () => {
