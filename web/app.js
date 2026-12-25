@@ -883,13 +883,26 @@ function guidePage(){
   pageLink("expansions","Abrir planificador completo","btn btn-soft"))+
  card("Checklist diaria",'<div id="guideChecklist"></div><p class="help">La lista es local a este navegador; la progresión y los requisitos de expansión se calculan con los datos oficiales disponibles.</p>');
 }
+const MAP_GROUP_LABELS={
+ crops:"Cultivos",trees:"Árboles",stones:"Piedra",iron:"Hierro",gold:"Oro",
+ crimstones:"Crimstone",sunstones:"Sunstone",ascensionCrystals:"Cristales de ascensión",
+ oilReserves:"Reservas de petróleo",fruitPatches:"Frutas",flowers:"Flores",beehives:"Colmenas",
+ greenhouse:"Invernadero",buildings:"Edificios",collectibles:"Coleccionables en granja",
+ homeCollectibles:"Coleccionables en casa",interiorGround:"Coleccionables · interior suelo",
+ interiorLevelOne:"Coleccionables · interior nivel 1",buds:"Buds",petHousePets:"Mascotas colocadas",
+ petNfts:"Mascotas NFT"
+};
 function collectPlaced(farm){
  const sources=[
   ["crops",farm?.crops],["trees",farm?.trees],["stones",farm?.stones],["iron",farm?.iron],
   ["gold",farm?.gold],["crimstones",farm?.crimstones],["sunstones",farm?.sunstones],
   ["ascensionCrystals",farm?.ascensionCrystals],["oilReserves",farm?.oilReserves],
   ["fruitPatches",farm?.fruitPatches],["flowers",farm?.flowers?.flowerBeds??farm?.flowers],
-  ["beehives",farm?.beehives],["greenhouse",farm?.greenhouse?.pots],["buildings",farm?.buildings]
+  ["beehives",farm?.beehives],["greenhouse",farm?.greenhouse?.pots],["buildings",farm?.buildings],
+  ["collectibles",farm?.collectibles],["homeCollectibles",farm?.home?.collectibles],
+  ["interiorGround",farm?.interior?.ground?.collectibles],
+  ["interiorLevelOne",farm?.interior?.level_one?.collectibles],
+  ["buds",farm?.buds],["petHousePets",farm?.petHouse?.pets],["petNfts",farm?.pets?.nfts]
  ];
  const placed=[];
  const positionOf=(raw,obj)=>{
@@ -909,14 +922,17 @@ function collectPlaced(farm){
   const position=positionOf(raw,obj);
   if(position){
    const cropName=obj.crop?.name||obj.crop?.crop||obj.fruit?.name||obj.fruit?.fruit;
+   const pathName=id.split(".")[0];
    const name=obj.name||obj.type||cropName||obj.itemName||
-    (group==="buildings"?id.split(".")[0]:MAP_GROUP_LABELS[group]||group);
+    (["buildings","collectibles","homeCollectibles","interiorGround","interiorLevelOne","buds","petHousePets","petNfts"].includes(group)?pathName:(MAP_GROUP_LABELS[group]||group));
    const details={
     amount:number(obj.amount??obj.crop?.amount??obj.fruit?.amount),
     plantedAt:number(obj.crop?.plantedAt??obj.fruit?.plantedAt),
     createdAt:number(obj.createdAt??raw.createdAt),
     readyAt:number(obj.readyAt??obj.crop?.readyAt??obj.fruit?.readyAt),
-    removedAt:number(obj.removedAt??raw.removedAt)
+    removedAt:number(obj.removedAt??raw.removedAt),
+    used:obj.used===true||raw.used===true,
+    state:String(obj.state??raw.state??"")
    };
    placed.push({id:String(id),name:String(name),x:position.x,y:position.y,group,details,raw:obj});
    return;
@@ -963,9 +979,11 @@ function renderFarmMap(){
  const detail=$("#farmMapDetails");if(!detail)return;
  const selected=MAP_SELECTED?grouped.get(MAP_SELECTED):null;
  detail.innerHTML=selected
-  ?'<h4>Casilla '+esc(MAP_SELECTED)+'</h4>'+table(["Objeto","Capa","ID","Cantidad","Listo a"],selected.map(item=>[
+  ?'<h4>Casilla '+esc(MAP_SELECTED)+'</h4>'+table(["Objeto","Capa","ID","Cantidad","Listo a","Estado","Creado"],selected.map(item=>[
     esc(item.name),esc(MAP_GROUP_LABELS[item.group]||item.group),esc(item.id),item.details.amount===null?"—":fmt(item.details.amount),
-    item.details.readyAt===null?"—":new Date(item.details.readyAt).toLocaleString("es-ES")
+    item.details.readyAt===null?"—":new Date(item.details.readyAt).toLocaleString("es-ES"),
+    item.details.used?"Usado":esc(item.details.state||"Colocado"),
+    item.details.createdAt===null?"—":new Date(item.details.createdAt).toLocaleString("es-ES")
    ]))
   :'<p class="help">Selecciona una casilla para ver los objetos que comparten esa coordenada.</p>';
 }
@@ -5491,7 +5509,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-30").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-31").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
