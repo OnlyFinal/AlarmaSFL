@@ -1931,16 +1931,6 @@
         "Moonfur": 5,
         "Obsidian": 3
       }
-    },
-    {
-      "name": "Obsidian Shrine",
-      "durationHours": 336,
-      "effect": "Bulk harvest, plant and fertilise crops, fruit and greenhouse",
-      "ingredients": {
-        "Obsidian": 1,
-        "Moonfur": 3,
-        "Acorn": 15
-      }
     }
   ]
 }
