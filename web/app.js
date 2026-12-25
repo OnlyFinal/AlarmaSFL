@@ -1854,17 +1854,16 @@ function bindAgingShed(){
 }
 
 function factionWeekKey(date=new Date()){
- const source=FACTION_ECONOMY_DATA.competition.startDate;
- const start=new Date(source+"T00:00:00Z");
+ const source=FACTION_ECONOMY_DATA.competition.startDate,start=new Date(source+"T00:00:00Z");
  const day=Math.floor((Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate())-start.getTime())/86400000);
  const offset=Math.floor(day/7);
  return {weekNumber:offset+1,start:new Date(start.getTime()+offset*7*86400000).toISOString().slice(0,10)};
 }
 function factionCurrentMarks(){
- const inv=farmInventory(),fromInventory=Object.prototype.hasOwnProperty.call(inv,"Mark")?inventoryAmount(inv.Mark):null;
- const farm=farmObject(),faction=farm?.faction||{};
- const raw=number(faction.marks??faction.currentMarks??faction.balance);
- return fromInventory??raw;
+ const inventory=farmInventory();
+ const fromInventory=Object.prototype.hasOwnProperty.call(inventory,"Mark")?inventoryAmount(inventory.Mark):null;
+ const faction=farmObject()?.faction||{};
+ return fromInventory??number(faction.marks??faction.currentMarks??faction.balance);
 }
 function factionWeeklyPrize(rank,bonus){
  const table=FACTION_ECONOMY_DATA?.competition?.weeklyPrizeTables?.[bonus?"bonus":"standard"];
@@ -1881,21 +1880,20 @@ function factionPage(){
  const marks=factionCurrentMarks(),faction=String(farm?.faction?.name??farm?.faction?.faction??farm?.factions?.active??"");
  const items=FACTION_ECONOMY_DATA.shopItems;
  const shopItems=items.filter(item=>!item.faction||!faction||item.faction===faction);
- const defaultItem=shopItems[0];
- const rank=Number(readLocal("sfl_faction_rank",1));
+ const defaultItem=shopItems[0],rank=Math.max(1,Math.min(100,Math.floor(number(readLocal("sfl_faction_rank",1))||1)));
  const prize=factionWeeklyPrize(rank,bonus);
  const rewardText=prize?[
   prize.coins?fmt(prize.coins)+" Coins":null,
   prize.sfl?fmt(prize.sfl)+" SFL":null,
   ...Object.entries(prize.items||{}).map(([name,qty])=>fmt(qty)+" "+name)
  ].filter(Boolean).join(" + "):"Sin premio catalogado";
- return card("Facciones · marks, rango y competición",
-  '<p>El calendario semanal empieza el lunes. La semana se clasifica como bonus únicamente cuando la fecha coincide con la lista oficial. Los premios se separan por moneda y los artículos de Eldric se compran con Marks.</p>'+
+ return card("Facciones · marks y competición",
+  '<p>La competición usa semanas UTC de siete días desde el calendario oficial. La tienda de Eldric se paga con Marks. Los premios se muestran por moneda y artículo, sin convertirlos a FLOWER.</p>'+
   '<div class="grid grid-auto">'+
    metric("Facción del perfil",faction?esc(faction):"No detectada","No se supone una facción")+
-   metric("Marks actuales",marks===null?"No disponibles":fmt(marks),farm?"Inventario del perfil":"Conecta una granja")+
+   metric("Marks actuales",marks===null?"No disponibles":fmt(marks),farm?"Inventario del perfil":"Saldo manual disponible")+
    metric("Semana",String(week.weekNumber),week.start+" · "+(bonus?"Semana bonus":"Semana normal"))+
-   metric("Artículos de tienda",fmt(items.length),"85 artículos oficiales · 4 facciones")+
+   metric("Artículos",fmt(items.length),"Catálogo oficial de Eldric")+
   '</div>'+
   '<div class="toolbar">'+
    field("Marks actuales (manual si el perfil no los da)","marksCurrent","0",marks===null?"":String(marks),"number")+
@@ -1904,38 +1902,38 @@ function factionPage(){
    field("Días de proyección","marksDays","7","7","number")+
    field("Puesto semanal","factionRank","1",String(rank),"number")+
   '</div>'+
-  actionButton("Calcular proyección","faction-calc","btn btn-primary")+'<div id="factionResult"></div>'+
-  card("Premio semanal por posición",
-   '<div class="grid grid-auto">'+
-    metric("Tipo de semana",bonus?"Bonus":"Normal",week.start)+
-    metric("Puesto seleccionado",fmt(rank))+
-    metric("Premio oficial",rewardText,"Coins, SFL y artículos separados")+
-   '</div>'+
-   '<p class="help">La tabla oficial de puestos 1–100 cambia en semanas bonus. Solo se muestran los premios del puesto seleccionado; no se convierten Coins a FLOWER ni keys a valor P2P.</p>'+
-   table(["Puesto","Coins","SFL","Artículos"],[1,2,3,4,5,6,7,8,9,10,11,15,25,26,50,51,100].map(pos=>{
-    const p=factionWeeklyPrize(pos,bonus);
-    return [pos,fmt(p?.coins??0),fmt(p?.sfl??0),Object.entries(p?.items||{}).map(([name,qty])=>fmt(qty)+" "+name).join(" · ")];
-   }))),
-  card("Tienda de Eldric · catálogo oficial",
-   '<div class="toolbar">'+
-    selectField("Categoría","factionShopType",[["","Todas"],["collectible","Collectibles"],["wearable","Wearables"],["food","Comida"],["keys","Keys"]],"")+
-    field("Buscar artículo","factionShopSearch","Nombre del artículo")+
-   '</div>'+
-   '<div id="factionShopRows">'+table(["Artículo","Tipo","Facción","Precio","Requisito","Límite"],shopItems.map(item=>[
-    marketItemCell(item.name),item.type,item.faction||"General",fmt(item.price)+" Marks",item.requires||"—",item.limit===null?"Sin límite":fmt(item.limit)
-   ]))+'</div>'+
-   '<div class="toolbar">'+
-    selectField("Artículo a planificar","factionShopItem",shopItems.map(item=>[item.name,item.name+" · "+fmt(item.price)+" Marks"]),defaultItem?.name)+
-    field("Cantidad","factionShopQuantity","1","1","number")+
-   '</div>'+
-   actionButton("Calcular coste en Marks","faction-shop-calc","btn btn-primary")+'<div id="factionShopResult"></div>'+
-   '<p class="help">Los precios y requisitos se extraen de FACTION_SHOP_ITEMS/KEYS. Los artículos con faction se filtran según el perfil cuando el nombre de la facción está disponible; «General» se comparte entre todas.</p>')+
-  card("Ranking global de Marks",
-   '<p class="muted small">Los datos globales siguen viniendo de Community API; se mantiene independiente de las marcas locales y los premios por puesto.</p>'+
-   actionButton("Cargar ranking de marks","load-marks-leaderboard","btn btn-soft")+'<div id="marksLeaderboard"></div>')+
-  card("Registro manual de artículos",
-   '<div class="toolbar">'+field("Artículo","factionItem","Nombre")+field("Precio en Marks","factionItemCost","0")+'</div>'+
-   actionButton("Guardar artículo","faction-save-item","btn btn-soft")+'<div id="factionItems"></div>');
+  actionButton("Calcular proyección","faction-calc","btn btn-primary")+'<div id="factionResult"></div>')+
+ card("Premio semanal por posición",
+  '<div class="grid grid-auto">'+
+   metric("Tipo de semana",bonus?"Bonus":"Normal",week.start)+
+   metric("Puesto seleccionado",fmt(rank))+
+   metric("Premio oficial",rewardText,"Coins, SFL y artículos separados")+
+  '</div>'+
+  '<p class="help">La tabla oficial cubre posiciones 1–100 y cambia en semanas bonus. No convierte Coins a FLOWER ni asigna precio a Keys.</p>'+
+  table(["Puesto","Coins","SFL","Artículos"],[1,2,3,4,5,6,7,8,9,10,11,15,25,26,50,51,100].map(pos=>{
+   const p=factionWeeklyPrize(pos,bonus);
+   return [pos,fmt(p?.coins??0),fmt(p?.sfl??0),Object.entries(p?.items||{}).map(([name,qty])=>fmt(qty)+" "+name).join(" · ")];
+  })))+
+ card("Tienda de Eldric · catálogo oficial",
+  '<div class="toolbar">'+
+   selectField("Categoría","factionShopType",[["","Todas"],["collectible","Collectibles"],["wearable","Wearables"],["food","Comida"],["keys","Keys"]],"")+
+   field("Buscar artículo","factionShopSearch","Nombre del artículo")+
+  '</div>'+
+  '<div id="factionShopRows">'+table(["Artículo","Tipo","Facción","Precio","Requisito","Límite"],shopItems.map(item=>[
+   marketItemCell(item.name),item.type,item.faction||"General",fmt(item.price)+" Marks",item.requires||"—",item.limit===null?"Sin límite":fmt(item.limit)
+  ]))+'</div>'+
+  '<div class="toolbar">'+
+   selectField("Artículo a planificar","factionShopItem",shopItems.map(item=>[item.name,item.name+" · "+fmt(item.price)+" Marks"]),defaultItem?.name)+
+   field("Cantidad","factionShopQuantity","1","1","number")+
+  '</div>'+
+  actionButton("Calcular coste en Marks","faction-shop-calc","btn btn-primary")+'<div id="factionShopResult"></div>'+
+  '<p class="help">Los requisitos adicionales se muestran como condiciones. La tienda no se filtra por una facción que el perfil no permita identificar.</p>')+
+ card("Ranking global de Marks",
+  '<p class="muted small">Los datos globales proceden de Community API y permanecen separados del saldo local y la tabla de recompensas.</p>'+
+  actionButton("Cargar ranking de marks","load-marks-leaderboard","btn btn-soft")+'<div id="marksLeaderboard"></div>')+
+ card("Registro manual de artículos",
+  '<div class="toolbar">'+field("Artículo","factionItem","Nombre")+field("Precio en Marks","factionItemCost","0")+'</div>'+
+  actionButton("Guardar artículo","faction-save-item","btn btn-soft")+'<div id="factionItems"></div>');
 }
 async function loadFactionEconomyData(){
  if(FACTION_ECONOMY_DATA)return FACTION_ECONOMY_DATA;
@@ -1966,14 +1964,7 @@ function renderFactionShopRows(){
   marketItemCell(item.name),item.type,item.faction||"General",fmt(item.price)+" Marks",item.requires||"—",item.limit===null?"Sin límite":fmt(item.limit)
  ]));
 }
-function factionPage(){
- const farm=farmObject(),faction=farm?.faction||farm?.factions||{};
- return card("Marks, rango y tienda de Eldric","<p>Proyecta cuánto falta para cada recompensa al ritmo de marks que consigues. Los datos de perfil se rellenan cuando existen en la respuesta; las cifras no presentes son editables.</p>"+
- '<div class="grid grid-auto">'+field("Marks actuales","marksCurrent","0",faction.marks??"")+field("Marks por día","marksDaily","0")+field("Objetivo de marks","marksTarget","0")+field("Días de proyección","marksDays","7","7")+'</div>'+actionButton("Calcular proyección","faction-calc","btn btn-primary")+'<div id="factionResult"></div>')+
- card("Ranking oficial de facciones",'<p class="muted small">Datos globales proporcionados por Community API; el perfil local se mantiene separado.</p>'+
- actionButton("Cargar ranking de marks","load-marks-leaderboard","btn btn-soft")+'<div id="marksLeaderboard"></div>')+
- card("Simulador de compra en tienda","<div class=\"toolbar\">"+field("Artículo","factionItem","Nombre")+field("Precio en marks","factionItemCost","0")+'</div>'+actionButton("Guardar artículo","faction-save-item","btn btn-soft")+'<div id="factionItems"></div>');
-}
+
 function inventoryPage(){
  const farm=farmObject();if(!farm)return card("Inventario",emptyState("Necesitas conectar una granja","Las páginas P2P funcionan sin perfil, pero el inventario necesita el Farm ID.",pageLink("overview","Conectar granja","btn btn-primary")));
  const inv=farmInventory(),rows=Object.entries(inv).map(([name,value])=>{
