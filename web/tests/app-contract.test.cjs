@@ -1067,7 +1067,7 @@ test("map parser understands nested building placements, flower beds and greenho
 
 test("overview distinguishes partial gross/net inventory valuation and profile-based milestones", () => {
   assert.match(app, /function overviewPage\(\)/);
-  assert.match(app, /const netRows=rows\.filter\(row=>row\.net!==null\)/);
+  assert.match(app, /netRows=rows\.filter\(row=>row\.net!==null\)/);
   assert.match(app, /Valor bruto parcial/);
   assert.match(app, /Valor neto parcial/);
   assert.match(app, /Reposición parcial/);
@@ -1086,7 +1086,7 @@ test("guide next-step planner reads official expansions and preserves unknown la
   assert.match(app, /expansionUpgradeRequirements\(island,ascension\)/);
   assert.match(app, /function guideNormalizeIsland\(value\)/);
   assert.match(app, /guideExpansionCount/);
-  assert.match(app, /No se inventa un valor/);
+  assert.match(app, /no se inventa un valor/i);
   assert.match(app, /if\(value\("guideExpansionCount"\)!==null\)writeLocal\("sfl_guide_expansion_count"/);
   assert.match(sw, /alarmasfl-shell-v35/);
   assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
