@@ -72,7 +72,7 @@ test("official skill planner ships all 168 current skill definitions and works o
   assert.match(worker, /marketplaceProfile/);
   const sw = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
   assert.match(sw, /\.\/data\/bumpkin-skills\.json/);
-  assert.match(sw, /alarmasfl-shell-v35/);
+  assert.match(sw, /alarmasfl-shell-v36/);
   assert.match(sw, /\.\/data\/pets-and-recipes\.json/);
   assert.match(sw, /\.\/data\/bumpkin-progression\.json/);
   const bumpkin = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/bumpkin-progression.json"), "utf8"));
@@ -107,7 +107,7 @@ test("profile connection is asynchronous before using await", () => {
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css(?:\?[^"]*)?"/);
   const coreIndex = html.indexOf('<script src="core.js"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-18"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-19"></script>');
   assert.ok(coreIndex >= 0 && appIndex > coreIndex);
   assert.match(app, /const CORE = window\.AlarmSFLCore/);
   assert.match(core, /root\.AlarmSFLCore = api/);
@@ -310,7 +310,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-18")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-19")'));
 });
 
 
@@ -323,7 +323,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v35"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v36"/);
 });
 
 
@@ -448,16 +448,16 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 });
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
-  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261225-parity-18"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-18"></script>');
+  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261225-parity-19"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-19"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.ok(sw.includes('"./fishing.js?v=20261225-parity-18"'));
-  assert.ok(sw.includes('"./app.js?v=20261225-parity-18"'));
+  assert.ok(sw.includes('"./fishing.js?v=20261225-parity-19"'));
+  assert.ok(sw.includes('"./app.js?v=20261225-parity-19"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-18")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-19")'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
@@ -835,7 +835,7 @@ test("cooking catalogue includes all five official cooking stations including Sm
   assert.equal(counts["Deli"], 9);
   assert.equal(counts["Smoothie Shack"], 12);
   assert.match(sw, /\.\/data\/crafting-recipes\.json/);
-  assert.match(sw, /alarmasfl-shell-v35/);
+  assert.match(sw, /alarmasfl-shell-v36/);
 });
 
 
@@ -861,8 +861,8 @@ test("buildings catalogue covers 21 buildings with level requirements and separa
   assert.match(app, /action==="composter-calc"/);
   assert.match(app, /action==="lava-calc"/);
   assert.match(sw, /\.\/data\/buildings-economy\.json/);
-  assert.match(sw, /alarmasfl-shell-v35/);
-  assert.match(app, /sw\.js\?v=20261225-parity-18/);
+  assert.match(sw, /alarmasfl-shell-v36/);
+  assert.match(app, /sw\.js\?v=20261225-parity-19/);
 });
 
 
@@ -872,8 +872,8 @@ test("animal feeding preserves fractional servings while beetles remain whole P2
   assert.match(app, /const liveFeedPrice=stage\?marketBuyPrice\(stage\.food\):null/);
   assert.match(app, /Floor P2P actual/);
   assert.match(app, /Coste de referencia guardado/);
-  assert.match(sw, /alarmasfl-shell-v35/);
-  assert.match(app, /sw\.js\?v=20261225-parity-18/);
+  assert.match(sw, /alarmasfl-shell-v36/);
+  assert.match(app, /sw\.js\?v=20261225-parity-19/);
 });
 
 
@@ -901,12 +901,12 @@ test("production catalogue has official crop, fruit and greenhouse growth metada
   assert.match(app, /seedReplacementCost/);
   assert.match(app, /economicMargin/);
   assert.match(app, /cashResult/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
   assert.match(app, /async function loadProductionData\(\)/);
   assert.match(app, /function cropMachineProductionCard\(\)/);
   assert.match(sw, /\.\/data\/production-catalog\.json/);
-  assert.match(sw, /alarmasfl-shell-v35/);
-  assert.match(app, /sw\.js\?v=20261225-parity-18/);
+  assert.match(sw, /alarmasfl-shell-v36/);
+  assert.match(app, /sw\.js\?v=20261225-parity-19/);
 });
 
 
@@ -941,8 +941,8 @@ test("Aging Shed official catalogue includes 38 fish, active fermentation varian
   assert.match(app, /action==="aging-spice-calc"/);
   assert.match(app, /getPrimeAgedChance|primeChance/);
   assert.match(sw, /\.\/data\/aging-shed\.json/);
-  assert.match(sw, /alarmasfl-shell-v35/);
-  assert.match(app, /sw\.js\?v=20261225-parity-18/);
+  assert.match(sw, /alarmasfl-shell-v36/);
+  assert.match(app, /sw\.js\?v=20261225-parity-19/);
 });
 
 
@@ -954,8 +954,8 @@ test("resource nodes price consumed tool use, material recipes and Coins separat
   assert.match(app, /const coins=missingTools===null\?null:missingTools\*item\.coins/);
   assert.match(app, /cashBeforeCoins/);
   assert.match(app, /Coins de tienda/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
-  assert.match(sw, /alarmasfl-shell-v35/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
+  assert.match(sw, /alarmasfl-shell-v36/);
 });
 
 
@@ -988,8 +988,8 @@ test("expansion catalogue has current island caps, legacy rows and ascension for
   assert.match(app, /action==="expansion-plan-calc"/);
   assert.match(app, /async function loadExpansionsData\(\)/);
   assert.match(sw, /\.\/data\/expansion-requirements\.json/);
-  assert.match(sw, /alarmasfl-shell-v35/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
+  assert.match(sw, /alarmasfl-shell-v36/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
 });
 
 
@@ -1021,8 +1021,8 @@ test("Aging Shed queue display and finish projection account for occupied rack s
   assert.match(app, /agingQueuePanel\(agingQueue,"aging"\)/);
   assert.match(app, /agingQueuePanel\(fermentationQueue,"fermentation"\)/);
   assert.match(app, /agingQueuePanel\(spiceQueue,"spice"\)/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
-  assert.match(sw, /alarmasfl-shell-v35/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
+  assert.match(sw, /alarmasfl-shell-v36/);
 });
 
 
@@ -1046,8 +1046,8 @@ test("flower planting planner uses official seasonal seeds, deterministic crossb
   assert.match(app, /action==="flower-plan-calc"/);
   assert.match(app, /flowerPlanDiscovery\(seedName,crossbreed,state\)/);
   assert.match(sw, /\.\/data\/flower-breeding\.json/);
-  assert.match(sw, /alarmasfl-shell-v35/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
+  assert.match(sw, /alarmasfl-shell-v36/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
 });
 
 
@@ -1060,8 +1060,8 @@ test("map parser understands nested building placements, flower beds and greenho
   assert.match(app, /data-map-cell/);
   assert.match(app, /function bindMap\(\)/);
   assert.match(app, /MAP_ITEMS\.length/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
-  assert.match(sw, /alarmasfl-shell-v35/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
+  assert.match(sw, /alarmasfl-shell-v36/);
 });
 
 
@@ -1074,8 +1074,8 @@ test("overview distinguishes partial gross/net inventory valuation and profile-b
   assert.match(app, /const nextLand=landCount!==null&&cap!==null&&landCount<cap\?landCount\+1:null/);
   assert.match(app, /Siguiente hito detectado/);
   assert.match(app, /Un perfil desconectado no se considera una granja vacía/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
-  assert.match(sw, /alarmasfl-shell-v35/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
+  assert.match(sw, /alarmasfl-shell-v36/);
 });
 
 
@@ -1088,6 +1088,19 @@ test("guide next-step planner reads official expansions and preserves unknown la
   assert.match(app, /guideExpansionCount/);
   assert.match(app, /no se inventa un valor/i);
   assert.match(app, /if\(value\("guideExpansionCount"\)!==null\)writeLocal\("sfl_guide_expansion_count"/);
-  assert.match(sw, /alarmasfl-shell-v35/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
+  assert.match(sw, /alarmasfl-shell-v36/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
+});
+
+
+test("farm deliveries value item rewards using net P2P while keeping Coins separate", () => {
+  assert.match(app, /const rewardItemRows=Object\.entries\(reward\.items\|\|\{\}\)/);
+  assert.match(app, /const rewardItemsComplete=rewardItemRows\.every\(item=>item\.net!==null\)/);
+  assert.match(app, /const rewardItemValue=rewardItemRows\.length&&rewardItemsComplete\?/);
+  assert.match(app, /const flowerEquivalentReward=\(rewardSfl!==null\|\|rewardItemRows\.length>0\)&&rewardItemsComplete/);
+  assert.match(app, /const sflOnlyMargin=rewardSfl!==null&&cost!==null\?rewardSfl-cost:null/);
+  assert.match(app, /Valor neto P2P de objetos recompensa/);
+  assert.match(app, /Coins y tickets permanecen en su moneda; no se convierten/);
+  assert.match(sw, /alarmasfl-shell-v36/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
 });

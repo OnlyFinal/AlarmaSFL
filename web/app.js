@@ -1190,15 +1190,26 @@ function deliveryOrderValue(order){
  const complete=valued.every(item=>item.opportunity!==null);
  const cost=complete?valued.reduce((sum,item)=>sum+item.opportunity,0):null;
  const reward=order?.reward||{};
- const rewardItems=Object.entries(reward.items||{}).filter(([,qty])=>number(qty)>0).map(([name,qty])=>fmt(qty)+" "+name);
+ const rewardItemRows=Object.entries(reward.items||{}).map(([name,raw])=>{
+  const quantity=number(raw),price=marketPrice(name),fee=currentFee(name);
+  return {name,quantity,price,fee,net:quantity!==null&&price!==null&&fee!==null?quantity*price*(1-fee):null};
+ }).filter(item=>item.quantity!==null&&item.quantity>0);
+ const rewardItems=rewardItemRows.map(item=>fmt(item.quantity)+" "+item.name);
+ const rewardSfl=number(reward.sfl),rewardCoins=number(reward.coins);
  const rewardParts=[];
- if(number(reward.sfl)!==null)rewardParts.push(flower(number(reward.sfl)));
- if(number(reward.coins)!==null)rewardParts.push(fmt(reward.coins)+" Coins");
+ if(rewardSfl!==null)rewardParts.push(flower(rewardSfl));
+ if(rewardCoins!==null)rewardParts.push(fmt(rewardCoins)+" Coins");
  rewardParts.push(...rewardItems);
- const margin=number(reward.sfl)!==null&&cost!==null?number(reward.sfl)-cost:null;
+ const rewardItemsComplete=rewardItemRows.every(item=>item.net!==null);
+ const rewardItemValue=rewardItemRows.length&&rewardItemsComplete?rewardItemRows.reduce((sum,item)=>sum+item.net,0):rewardItemRows.length?null:0;
+ const flowerEquivalentReward=(rewardSfl!==null||rewardItemRows.length>0)&&rewardItemsComplete
+  ?(rewardSfl??0)+rewardItemValue:null;
+ const margin=flowerEquivalentReward!==null&&cost!==null?flowerEquivalentReward-cost:null;
+ const sflOnlyMargin=rewardSfl!==null&&cost!==null?rewardSfl-cost:null;
  const now=Date.now(),readyAt=number(order.readyAt),completedAt=number(order.completedAt);
  const status=completedAt!==null?"Entregada":readyAt!==null&&readyAt>now?"En preparación":"Lista";
- return {required,valued,cost,margin,rewardText:rewardParts.join(" + ")||"Recompensa no expuesta",status,readyAt,createdAt:number(order.createdAt),completedAt};
+ return {required,valued,cost,margin,sflOnlyMargin,rewardItemRows,rewardItemValue,flowerEquivalentReward,
+  rewardText:rewardParts.join(" + ")||"Recompensa no expuesta",status,readyAt,createdAt:number(order.createdAt),completedAt};
 }
 function renderFarmOrders(){
  const farm=farmObject();if(!farm)return emptyState("Conecta tu granja","Los pedidos actuales se leen del campo delivery.orders de tu perfil.",pageLink("overview","Conectar granja","btn btn-primary"));
@@ -1210,7 +1221,7 @@ function renderFarmOrders(){
  const rows=reports.sort((a,b)=>(a.report.readyAt||0)-(b.report.readyAt||0)).map(({order,report})=>{
   const inputs=report.required.map(item=>fmt(item.quantity)+" "+item.name).join(" · ")||"Sin ingredientes";
   const costNote=report.cost===null?"Valor de ingredientes incompleto":flower(report.cost);
-  return [esc(order.from||"NPC"),esc(inputs),esc(report.rewardText),costNote,flower(report.margin),
+  return [esc(order.from||"NPC"),esc(inputs),esc(report.rewardText),flower(report.rewardItemValue),costNote,flower(report.margin),
    tag(report.status,report.status==="Lista"?"good":report.status==="Entregada"?"":"warn"),
    esc(report.readyAt?timestamp(report.readyAt):"—")];
  });
@@ -1218,8 +1229,8 @@ function renderFarmOrders(){
   metric("Listos",fmt(ready),"readyAt alcanzado")+
   metric("Entregados",fmt(completed),"completedAt presente")+
   metric("Programados",fmt(orders.length-ready-completed),"Aún no disponibles")+'</div>'+
-  table(["NPC","Ingredientes pedidos","Recompensa del perfil","Coste oportunidad P2P","Diferencia FLOWER","Estado","Disponibles"],rows)+
-  '<p class="help">El coste oportunidad usa el precio de referencia P2P y la comisión de cada ingrediente. Coins y objetos se muestran en su unidad original; no se convierten a FLOWER sin una tasa confirmada.</p>';
+  table(["NPC","Ingredientes pedidos","Recompensa del perfil","Valor neto P2P de objetos recompensa","Coste oportunidad P2P","Diferencia FLOWER completa","Estado","Disponibles"],rows)+
+  '<p class="help">Los objetos de recompensa se valoran con última venta P2P neta de comisión. La diferencia FLOWER suma esa valoración y la recompensa SFL, pero queda pendiente si algún objeto no tiene precio o comisión. Coins y tickets permanecen en su moneda; no se convierten.</p>';
 }
 function deliveryPage(farmDelivery){
  const title=farmDelivery?"Entregas actuales de tu granja":"Pedidos de NPC · tu granja";
@@ -4532,7 +4543,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-18").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-19").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
