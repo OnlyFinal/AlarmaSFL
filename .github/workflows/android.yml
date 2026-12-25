@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/calculation-audit-test
+      - feature/alarmasfl-apk-test
 
 jobs:
   build:
