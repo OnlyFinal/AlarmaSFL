@@ -359,3 +359,24 @@ test("crab clue cells are already known empty and cannot be suggested as treasur
   assert.equal(result.safe.includes(4), false);
   assert.equal(result.treasure.includes(4), false);
 });
+
+test("official Bumpkin progression covers legacy levels and ascension bands", () => {
+  const data = {
+    preAscensionMaxLevel: 3,
+    levels: {1:0,2:10,3:30},
+    ascension: {levelsPerAscension:3,baseBandXP:100, growth:1.45,rounding:5,totalWeight:4.09,weightPerLevel:0.03,levelUpsPerBand:2}
+  };
+  const legacy = C.bumpkinProgress(data,{experience:20,ascension:0,targetAscension:0,targetLevel:3,dailyXP:5});
+  assert.equal(legacy.level,2);
+  assert.equal(legacy.experienceToNextLevel,20);
+  assert.equal(legacy.remainingXP,10);
+  assert.equal(legacy.daysToTarget,2);
+  assert.equal(C.bumpkinBandXP(data,1),100);
+  assert.equal(C.bumpkinAscensionBaseline(data,1),30);
+  const ascended = C.bumpkinProgress(data,{experience:30,ascension:1,targetAscension:1,targetLevel:2,dailyXP:10});
+  assert.equal(ascended.level,1);
+  assert.ok(ascended.targetXP>30);
+  const ready = C.bumpkinProgress(data,{experience:130,ascension:1,targetAscension:1,targetLevel:3});
+  assert.equal(ready.level,3);
+  assert.equal(ready.readyToAscend,true);
+});
