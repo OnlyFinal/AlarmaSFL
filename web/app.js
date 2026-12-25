@@ -1059,41 +1059,8 @@ function captureFinanceSnapshot(){
 }
 
 
-function normalizeMarketplaceProfile(data){
- const profile=data?.profile||data?.data||data;
- if(!profile||typeof profile!=="object"||Array.isArray(profile))throw new Error("La Community API devolvió un perfil de mercado vacío o no válido.");
- const trades=Array.isArray(profile.trades)?profile.trades:[];
- const friends=Array.isArray(profile.friends)?profile.friends:[];
- const listings=Array.isArray(profile.listings)?profile.listings:[];
- const offers=Array.isArray(profile.offers)?profile.offers:[];
- const farmId=String(profile.id??state.farmId??"");
- const normalizedTrades=trades.filter(sale=>sale&&typeof sale==="object").map(sale=>{
-  const source=String(sale.source||"");
-  const seller=source==="listing"?sale.initiatedBy:sale.fulfilledBy;
-  const buyer=source==="listing"?sale.fulfilledBy:sale.initiatedBy;
-  const sellerId=String(seller?.id??"");
-  const buyerId=String(buyer?.id??"");
-  const type=sellerId===farmId?"sell":buyerId===farmId?"buy":"other";
-  const quantity=number(sale.quantity),total=number(sale.sfl);
-  return {
-   id:String(sale.id??[sale.fulfilledAt,sale.itemId,sellerId,buyerId].join(":")),
-   farmId,type,total,quantity,unitPrice:quantity&&total!==null?total/quantity:null,
-   date:(()=>{const n=number(sale.fulfilledAt),d=n===null?new Date(NaN):new Date(n<1e12?n*1000:n);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);})(),at:number(sale.fulfilledAt),
-   item:String(sale.collection||"item")+" #"+String(sale.itemId??"?"),
-   itemId:sale.itemId,collection:sale.collection,source,
-   counterparty:type==="sell"?(buyer?.username||buyerId):type==="buy"?(seller?.username||sellerId):"—",
-   seller:seller?.username||sellerId,buyer:buyer?.username||buyerId,
-   raw:sale
-  };
- });
- return {
-  ...profile,farmId,trades:normalizedTrades,friends,listings,offers,
-  totalTrades:number(profile.totalTrades),
-  profit:number(profile.profit),
-  weeklyFlowerSpent:number(profile.weeklyFlowerSpent),
-  weeklyFlowerEarned:number(profile.weeklyFlowerEarned)
- };
-}
+function normalizeMarketplaceProfile(data){return CORE.normalizeMarketplaceProfile(data,state.farmId);}
+
 async function loadMarketplaceProfile(force=false){
  if(!state.farmId){showToast("Conecta primero tu granja para consultar su perfil de mercado.");return;}
  if(state.marketplaceProfileLoading)return;
