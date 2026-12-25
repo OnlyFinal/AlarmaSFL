@@ -64,6 +64,90 @@
       errors
     };
   }
+  function bumpkinBandXP(data, ascension) {
+    const cfg = data?.ascension;
+    if (!cfg) return null;
+    const a = Math.max(1, Math.floor(number(ascension) ?? 1));
+    const raw = cfg.baseBandXP * Math.pow(cfg.growth, a - 1);
+    return Math.floor(raw / cfg.rounding + 0.5) * cfg.rounding;
+  }
+
+  function bumpkinAscensionBaseline(data, ascension) {
+    const levels = data?.levels || {};
+    const preCap = Number(data?.preAscensionMaxLevel || 150);
+    let xp = Number(levels[preCap]);
+    const a = Math.max(1, Math.floor(number(ascension) ?? 1));
+    for (let band = 1; band < a; band++) xp += bumpkinBandXP(data, band);
+    return xp;
+  }
+
+  function bumpkinLevelXP(data, ascension, level) {
+    const cfg = data?.ascension;
+    if (!cfg) return null;
+    const band = bumpkinBandXP(data, ascension);
+    const n = Math.min(cfg.levelUpsPerBand, Math.max(1, Math.floor(number(level) ?? 1)));
+    return band * (1 + cfg.weightPerLevel * n) / cfg.totalWeight;
+  }
+
+  function bumpkinXPAt(data, ascension, level) {
+    const a = Math.max(0, Math.floor(number(ascension) ?? 0));
+    const n = Math.max(0, Math.floor(number(level) ?? 1));
+    if (a === 0) return number(data?.levels?.[Math.min(150, Math.max(1, n))]);
+    let xp = bumpkinAscensionBaseline(data, a);
+    if (n >= 50) return xp + bumpkinBandXP(data, a);
+    for (let step = 1; step < n; step++) xp += bumpkinLevelXP(data, a, step);
+    return xp;
+  }
+
+  function bumpkinProgress(data, input = {}) {
+    if (!data?.levels || !data?.ascension) throw new TypeError("Bumpkin progression data is required.");
+    const experience = Math.max(0, number(input.experience) ?? 0);
+    const ascension = Math.max(0, Math.floor(number(input.ascension) ?? 0));
+    const targetAscension = Math.max(0, Math.floor(number(input.targetAscension) ?? ascension));
+    const targetLevel = Math.max(1, Math.floor(number(input.targetLevel) ?? 1));
+    const preCap = Number(data.preAscensionMaxLevel || 150);
+    let level = 1, currentStart = 0, xpToNext = 0, readyToAscend = false;
+    if (ascension === 0) {
+      const levels = data.levels;
+      for (let n = 1; n <= preCap; n++) {
+        const threshold = Number(levels[n]);
+        if (experience >= threshold) { level = n; currentStart = threshold; }
+        else break;
+      }
+      readyToAscend = experience >= Number(levels[preCap]);
+      xpToNext = readyToAscend ? Number(levels[preCap]) - Number(levels[preCap - 1]) : Number(levels[level + 1]) - currentStart;
+    } else {
+      const baseline = bumpkinAscensionBaseline(data, ascension);
+      const bandXP = bumpkinBandXP(data, ascension);
+      if (experience < baseline) {
+        level = 0; currentStart = experience; xpToNext = baseline - experience;
+      } else if (experience >= baseline + bandXP) {
+        level = 50; currentStart = baseline + bandXP - bumpkinLevelXP(data, ascension, 49);
+        xpToNext = bumpkinLevelXP(data, ascension, 49); readyToAscend = true;
+      } else {
+        level = 1; currentStart = baseline;
+        for (let n = 1; n < 49; n++) {
+          const nextStart = currentStart + bumpkinLevelXP(data, ascension, n);
+          if (experience >= nextStart) { level = n + 1; currentStart = nextStart; }
+          else break;
+        }
+        xpToNext = bumpkinLevelXP(data, ascension, level);
+      }
+    }
+    const totalLevel = ascension >= 1 ? preCap + (ascension - 1) * 50 + level : level;
+    const targetXP = bumpkinXPAt(data, targetAscension, targetLevel);
+    const remainingXP = targetXP === null ? null : Math.max(0, targetXP - experience);
+    const dailyXP = number(input.dailyXP);
+    return {
+      experience, ascension, level, totalLevel, currentStart,
+      currentExperienceProgress: Math.max(0, experience - currentStart),
+      experienceToNextLevel: xpToNext, readyToAscend,
+      nextLevelXP: Math.max(0, xpToNext - (experience - currentStart)),
+      targetAscension, targetLevel, targetXP, remainingXP,
+      daysToTarget: dailyXP !== null && dailyXP > 0 && remainingXP !== null ? remainingXP / dailyXP : null
+    };
+  }
+
   function petXPForLevel(level) {
     const n = Math.max(1, Math.floor(number(level) ?? 1));
     return 50 * (n - 1) * n;
@@ -412,5 +496,5 @@
     if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
   function inventoryValue(quantity,price,feeRate){const q=number(quantity),p=number(price),fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate);
     if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,normalizeMarketplaceProfile,skillPlanSummary,petXPForLevel,petLevelFromXP,petDailyRequests,petSearchYield,petPlan};
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,normalizeMarketplaceProfile,skillPlanSummary,petXPForLevel,petLevelFromXP,petDailyRequests,petSearchYield,petPlan,bumpkinBandXP,bumpkinAscensionBaseline,bumpkinLevelXP,bumpkinXPAt,bumpkinProgress};
 });
