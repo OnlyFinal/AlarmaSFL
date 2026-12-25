@@ -2,14 +2,14 @@ const CACHE_NAME = "alarmasfl-shell-v19";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261224-market-9",
+  "./styles.css?v=20261225-parity-2",
   "./core.js",
   "./app.js?v=20261225-parity-2",
   "./data/bumpkin-skills.json",
   "./catalog.json",
   "./assets/flower-token.webp",
   "./flowers.js",
-  "./fishing.js?v=20261224-market-9",
+  "./fishing.js?v=20261225-parity-2",
   "./manifest.json",
   "./icon.svg"
 ];
