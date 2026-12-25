@@ -20,6 +20,7 @@ jobs:
           node --check web/core.js
           node --check web/app.js
           node --check web/fishing.js
+          node --check web/animal-simulator.js
           node --experimental-strip-types --check backend/src/index.ts
       - name: Backend regression tests
         run: npm test
