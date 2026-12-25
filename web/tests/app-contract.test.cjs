@@ -72,7 +72,7 @@ test("official skill planner ships all 168 current skill definitions and works o
   assert.match(worker, /marketplaceProfile/);
   const sw = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
   assert.match(sw, /\.\/data\/bumpkin-skills\.json/);
-  assert.match(sw, /alarmasfl-shell-v22/);
+  assert.match(sw, /alarmasfl-shell-v23/);
   assert.match(sw, /\.\/data\/pets-and-recipes\.json/);
   assert.match(sw, /\.\/data\/bumpkin-progression\.json/);
   const bumpkin = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/bumpkin-progression.json"), "utf8"));
@@ -107,7 +107,7 @@ test("profile connection is asynchronous before using await", () => {
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css(?:\?[^"]*)?"/);
   const coreIndex = html.indexOf('<script src="core.js"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-5"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-6"></script>');
   assert.ok(coreIndex >= 0 && appIndex > coreIndex);
   assert.match(app, /const CORE = window\.AlarmSFLCore/);
   assert.match(core, /root\.AlarmSFLCore = api/);
@@ -310,7 +310,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-5")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-6")'));
 });
 
 
@@ -323,7 +323,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v22"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v23"/);
 });
 
 
@@ -448,12 +448,12 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 });
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
-  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261225-parity-5"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-5"></script>');
+  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261225-parity-6"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-6"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.ok(sw.includes('"./fishing.js?v=20261225-parity-5"'));
-  assert.ok(sw.includes('"./app.js?v=20261225-parity-5"'));
+  assert.ok(sw.includes('"./fishing.js?v=20261225-parity-6"'));
+  assert.ok(sw.includes('"./app.js?v=20261225-parity-6"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
@@ -835,5 +835,32 @@ test("cooking catalogue includes all five official cooking stations including Sm
   assert.equal(counts["Deli"], 9);
   assert.equal(counts["Smoothie Shack"], 12);
   assert.match(sw, /\.\/data\/crafting-recipes\.json/);
-  assert.match(sw, /alarmasfl-shell-v22/);
+  assert.match(sw, /alarmasfl-shell-v23/);
+});
+
+
+test("buildings catalogue covers 21 buildings with level requirements and separate currencies", () => {
+  const data = JSON.parse(fs.readFileSync(path.join(root, "data/buildings-economy.json"), "utf8"));
+  assert.equal(data.schema, "alarmasfl-buildings-economy-v1");
+  assert.equal(data.buildings.length, 21);
+  for (const building of data.buildings) {
+    assert.ok(building.name && building.maxLevel === building.steps.length);
+    for (let i = 0; i < building.steps.length; i++) {
+      assert.equal(building.steps[i].level, i + 1);
+      assert.ok(Number.isFinite(building.steps[i].coins));
+      assert.ok(building.steps[i].materials && typeof building.steps[i].materials === "object");
+    }
+  }
+  assert.equal(data.buildings.find(x => x.name === "Cave").routeBuildSeconds.Marble, 172800);
+  assert.equal(data.composters.length, 3);
+  assert.deepEqual(Object.keys(data.lavaWell.seasons).sort(), ["Autumn", "Spring", "Summer", "Winter"]);
+  assert.equal(data.lavaWell.seasons.Winter.swimwearIngredients["Merino Wool"], 75);
+  assert.match(app, /async function loadBuildingsData\(\)/);
+  assert.match(app, /function renderBuildingLevelDetails\(\)/);
+  assert.match(app, /action==="building-plan-calc"/);
+  assert.match(app, /action==="composter-calc"/);
+  assert.match(app, /action==="lava-calc"/);
+  assert.match(sw, /\.\/data\/buildings-economy\.json/);
+  assert.match(sw, /alarmasfl-shell-v23/);
+  assert.match(app, /sw\.js\?v=20261225-parity-6/);
 });

@@ -1,0 +1,875 @@
+{
+  "schema": "alarmasfl-buildings-economy-v1",
+  "source": "Public functional reference",
+  "sourceUrl": "https://primerascripto.com/es/sunflower-land/edificios/",
+  "extractedAt": "2026-12-25",
+  "notes": [
+    "Construction and upgrade requirements transcribed from the public reference and versioned here as data.",
+    "Coin costs are kept in Coins; they are never converted to FLOWER without a separately verified rate.",
+    "Material costs use AlarmaSFL's own P2P buy-price feed only; missing quotes remain pending.",
+    "Upgrade times are null where the public reference does not supply a separate time.",
+    "Composter and Lava Well inputs are seasonal. Worm value and non-tradable inputs are not invented."
+  ],
+  "buildings": [
+    {
+      "name": "Aging Shed",
+      "maxLevel": 6,
+      "bumpkinLevel": null,
+      "buildSeconds": 0,
+      "timeLabel": "Al instante",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 200,
+          "materials": {
+            "Wood": 30
+          },
+          "timeSeconds": 0
+        },
+        {
+          "level": 2,
+          "coins": 3000,
+          "materials": {
+            "Stone": 100,
+            "Gold": 20
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 3,
+          "coins": 4000,
+          "materials": {
+            "Wood": 500,
+            "Stone": 500
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 4,
+          "coins": 10000,
+          "materials": {
+            "Gold": 100
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 5,
+          "coins": 20000,
+          "materials": {
+            "Crimstone": 10
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 6,
+          "coins": 100000,
+          "materials": {},
+          "timeSeconds": null
+        }
+      ]
+    },
+    {
+      "name": "Pet House",
+      "maxLevel": 3,
+      "bumpkinLevel": null,
+      "buildSeconds": 7200,
+      "timeLabel": "2 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 5000,
+          "materials": {
+            "Wood": 200,
+            "Stone": 100
+          },
+          "timeSeconds": 7200
+        },
+        {
+          "level": 2,
+          "coins": 0,
+          "materials": {
+            "Chewed Bone": 1,
+            "Ribbon": 1,
+            "Ruffroot": 1,
+            "Wild Grass": 1,
+            "Heart leaf": 1,
+            "Frost Pebble": 1,
+            "Dewberry": 1,
+            "Acorn": 10,
+            "Wood": 250
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 3,
+          "coins": 0,
+          "materials": {
+            "Chewed Bone": 5,
+            "Ribbon": 5,
+            "Ruffroot": 5,
+            "Wild Grass": 5,
+            "Heart leaf": 5,
+            "Frost Pebble": 5,
+            "Dewberry": 5,
+            "Moonfur": 10,
+            "Acorn": 25,
+            "Stone": 200
+          },
+          "timeSeconds": null
+        }
+      ]
+    },
+    {
+      "name": "Salt Farm",
+      "maxLevel": 4,
+      "bumpkinLevel": null,
+      "buildSeconds": 0,
+      "timeLabel": "Al instante",
+      "saltRacksByLevel": [
+        1,
+        1,
+        2,
+        2
+      ],
+      "steps": [
+        {
+          "level": 1,
+          "coins": 200,
+          "materials": {
+            "Wood": 30,
+            "Stone": 20
+          },
+          "timeSeconds": 0
+        },
+        {
+          "level": 2,
+          "coins": 1000,
+          "materials": {
+            "Stone": 15,
+            "Iron": 5,
+            "Salt": 100
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 3,
+          "coins": 4000,
+          "materials": {
+            "Wood": 500,
+            "Gold": 40,
+            "Salt": 200
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 4,
+          "coins": 12000,
+          "materials": {
+            "Gold": 100,
+            "Salt": 1000
+          },
+          "timeSeconds": null
+        }
+      ]
+    },
+    {
+      "name": "Water Well",
+      "maxLevel": 4,
+      "bumpkinLevel": 2,
+      "buildSeconds": 300,
+      "timeLabel": "5 min",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 100,
+          "materials": {
+            "Wood": 5
+          },
+          "timeSeconds": 300
+        },
+        {
+          "level": 2,
+          "coins": 200,
+          "materials": {
+            "Wood": 5,
+            "Stone": 2
+          },
+          "timeSeconds": 3600
+        },
+        {
+          "level": 3,
+          "coins": 400,
+          "materials": {
+            "Wood": 5,
+            "Stone": 5
+          },
+          "timeSeconds": 7200
+        },
+        {
+          "level": 4,
+          "coins": 800,
+          "materials": {
+            "Wood": 10,
+            "Stone": 10
+          },
+          "timeSeconds": 14400
+        }
+      ]
+    },
+    {
+      "name": "Kitchen",
+      "maxLevel": 1,
+      "bumpkinLevel": 5,
+      "buildSeconds": 1800,
+      "timeLabel": "30 min",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 10,
+          "materials": {
+            "Wood": 30,
+            "Stone": 5
+          },
+          "timeSeconds": 1800
+        }
+      ]
+    },
+    {
+      "name": "Crafting Box",
+      "maxLevel": 1,
+      "bumpkinLevel": 6,
+      "buildSeconds": 3600,
+      "timeLabel": "1 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 0,
+          "materials": {
+            "Wood": 100,
+            "Stone": 5
+          },
+          "timeSeconds": 3600
+        }
+      ]
+    },
+    {
+      "name": "Hen House",
+      "maxLevel": 3,
+      "bumpkinLevel": 6,
+      "buildSeconds": 7200,
+      "timeLabel": "2 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 100,
+          "materials": {
+            "Wood": 30,
+            "Iron": 5,
+            "Gold": 5
+          },
+          "timeSeconds": 7200
+        },
+        {
+          "level": 2,
+          "coins": 7500,
+          "materials": {
+            "Wood": 500,
+            "Iron": 50,
+            "Gold": 40,
+            "Crimstone": 10
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 3,
+          "coins": 50000,
+          "materials": {
+            "Wood": 2500,
+            "Iron": 150,
+            "Gold": 100,
+            "Crimstone": 50,
+            "Oil": 100
+          },
+          "timeSeconds": null
+        }
+      ]
+    },
+    {
+      "name": "Compost Bin",
+      "maxLevel": 1,
+      "bumpkinLevel": 7,
+      "buildSeconds": 3600,
+      "timeLabel": "1 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 0,
+          "materials": {
+            "Wood": 5,
+            "Stone": 5
+          },
+          "timeSeconds": 3600
+        }
+      ]
+    },
+    {
+      "name": "Bakery",
+      "maxLevel": 1,
+      "bumpkinLevel": 8,
+      "buildSeconds": 14400,
+      "timeLabel": "4 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 200,
+          "materials": {
+            "Wood": 50,
+            "Stone": 20,
+            "Gold": 5
+          },
+          "timeSeconds": 14400
+        }
+      ]
+    },
+    {
+      "name": "Fish Market",
+      "maxLevel": 1,
+      "bumpkinLevel": 10,
+      "buildSeconds": 3600,
+      "timeLabel": "1 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 0,
+          "materials": {
+            "Wood": 50,
+            "Iron": 10,
+            "Gold": 5
+          },
+          "timeSeconds": 3600
+        }
+      ]
+    },
+    {
+      "name": "Cave",
+      "maxLevel": 8,
+      "bumpkinLevel": 11,
+      "buildSeconds": null,
+      "timeLabel": "Depende de la ruta",
+      "routeBuildSeconds": {
+        "Petal Paradise": 3600,
+        "Desert": 7200,
+        "Volcano": 14400,
+        "Swamp": 28800,
+        "Spooky": 43200,
+        "Crystal": 86400,
+        "Galaxy": 129600,
+        "Marble": 172800
+      },
+      "steps": [
+        {
+          "level": 1,
+          "coins": 200,
+          "materials": {
+            "Wood": 20,
+            "Stone": 5
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 2,
+          "coins": 500,
+          "materials": {
+            "Mud": 80,
+            "Wood": 25,
+            "Stone": 10
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 3,
+          "coins": 1000,
+          "materials": {
+            "Mud": 160,
+            "Wood": 50,
+            "Stone": 25,
+            "Leather": 10
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 4,
+          "coins": 2500,
+          "materials": {
+            "Mud": 320,
+            "Wood": 75,
+            "Stone": 50,
+            "Leather": 15
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 5,
+          "coins": 5000,
+          "materials": {
+            "Mud": 640,
+            "Wood": 100,
+            "Stone": 75,
+            "Pig Bristles": 20
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 6,
+          "coins": 10000,
+          "materials": {
+            "Mud": 960,
+            "Wood": 150,
+            "Stone": 100,
+            "Pig Bristles": 30
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 7,
+          "coins": 20000,
+          "materials": {
+            "Mud": 1440,
+            "Wood": 200,
+            "Stone": 150,
+            "Pig Bristles": 40
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 8,
+          "coins": 40000,
+          "materials": {
+            "Mud": 2200,
+            "Wood": 250,
+            "Stone": 200,
+            "Pig Bristles": 50
+          },
+          "timeSeconds": null
+        }
+      ]
+    },
+    {
+      "name": "Turbo Composter",
+      "maxLevel": 1,
+      "bumpkinLevel": 12,
+      "buildSeconds": 7200,
+      "timeLabel": "2 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 0,
+          "materials": {
+            "Wood": 50,
+            "Stone": 25
+          },
+          "timeSeconds": 7200
+        }
+      ]
+    },
+    {
+      "name": "Deli",
+      "maxLevel": 1,
+      "bumpkinLevel": 16,
+      "buildSeconds": 43200,
+      "timeLabel": "12 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 300,
+          "materials": {
+            "Wood": 50,
+            "Stone": 50,
+            "Gold": 10
+          },
+          "timeSeconds": 43200
+        }
+      ]
+    },
+    {
+      "name": "Premium Composter",
+      "maxLevel": 1,
+      "bumpkinLevel": 18,
+      "buildSeconds": 14400,
+      "timeLabel": "4 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 0,
+          "materials": {
+            "Gold": 50
+          },
+          "timeSeconds": 14400
+        }
+      ]
+    },
+    {
+      "name": "Warehouse",
+      "maxLevel": 1,
+      "bumpkinLevel": 20,
+      "buildSeconds": 7200,
+      "timeLabel": "2 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 0,
+          "materials": {
+            "Wood": 250,
+            "Stone": 150,
+            "Potato": 5000,
+            "Pumpkin": 2000,
+            "Wheat": 500,
+            "Kale": 100
+          },
+          "timeSeconds": 7200
+        }
+      ]
+    },
+    {
+      "name": "Smoothie Shack",
+      "maxLevel": 1,
+      "bumpkinLevel": 23,
+      "buildSeconds": 43200,
+      "timeLabel": "12 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 0,
+          "materials": {
+            "Wood": 25,
+            "Stone": 25,
+            "Iron": 10
+          },
+          "timeSeconds": 43200
+        }
+      ]
+    },
+    {
+      "name": "Toolshed",
+      "maxLevel": 1,
+      "bumpkinLevel": 25,
+      "buildSeconds": 7200,
+      "timeLabel": "2 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 0,
+          "materials": {
+            "Wood": 500,
+            "Iron": 30,
+            "Gold": 25,
+            "Axe": 100,
+            "Pickaxe": 50
+          },
+          "timeSeconds": 7200
+        }
+      ]
+    },
+    {
+      "name": "Barn",
+      "maxLevel": 3,
+      "bumpkinLevel": 30,
+      "buildSeconds": 7200,
+      "timeLabel": "2 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 200,
+          "materials": {
+            "Wood": 150,
+            "Iron": 10,
+            "Gold": 10
+          },
+          "timeSeconds": 7200
+        },
+        {
+          "level": 2,
+          "coins": 10000,
+          "materials": {
+            "Wood": 1000,
+            "Iron": 100,
+            "Gold": 75,
+            "Crimstone": 30
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 3,
+          "coins": 75000,
+          "materials": {
+            "Wood": 5000,
+            "Iron": 300,
+            "Gold": 200,
+            "Crimstone": 125,
+            "Oil": 250
+          },
+          "timeSeconds": null
+        }
+      ]
+    },
+    {
+      "name": "Pigpen",
+      "maxLevel": 3,
+      "bumpkinLevel": 30,
+      "route": "Petal Paradise",
+      "buildSeconds": 7200,
+      "timeLabel": "2 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 200,
+          "materials": {
+            "Wood": 150,
+            "Iron": 10,
+            "Gold": 10,
+            "Mud": 10
+          },
+          "timeSeconds": 7200
+        },
+        {
+          "level": 2,
+          "coins": 5000,
+          "materials": {
+            "Wood": 450,
+            "Iron": 45,
+            "Gold": 35,
+            "Crimstone": 12,
+            "Mud": 25
+          },
+          "timeSeconds": null
+        },
+        {
+          "level": 3,
+          "coins": 37500,
+          "materials": {
+            "Wood": 2250,
+            "Iron": 135,
+            "Gold": 90,
+            "Crimstone": 50,
+            "Oil": 100,
+            "Mud": 100
+          },
+          "timeSeconds": null
+        }
+      ]
+    },
+    {
+      "name": "Crop Machine",
+      "maxLevel": 1,
+      "bumpkinLevel": 35,
+      "route": "Desert",
+      "buildSeconds": 7200,
+      "timeLabel": "2 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 8000,
+          "materials": {
+            "Wood": 1250,
+            "Iron": 125,
+            "Crimstone": 50
+          },
+          "timeSeconds": 7200
+        }
+      ]
+    },
+    {
+      "name": "Greenhouse",
+      "maxLevel": 1,
+      "bumpkinLevel": 46,
+      "route": "Desert",
+      "buildSeconds": 14400,
+      "timeLabel": "4 h",
+      "steps": [
+        {
+          "level": 1,
+          "coins": 4800,
+          "materials": {
+            "Wood": 500,
+            "Stone": 100,
+            "Crimstone": 25,
+            "Oil": 100
+          },
+          "timeSeconds": 14400
+        }
+      ]
+    }
+  ],
+  "composters": [
+    {
+      "name": "Compost Bin",
+      "bumpkinLevel": 7,
+      "output": "Sprout Mix",
+      "outputUnits": 10,
+      "durationSeconds": 21600,
+      "worm": "Earthworm",
+      "recipes": {
+        "Spring": {
+          "Rhubarb": 10,
+          "Carrot": 5
+        },
+        "Summer": {
+          "Zucchini": 10,
+          "Pepper": 2
+        },
+        "Autumn": {
+          "Yam": 15
+        },
+        "Winter": {
+          "Potato": 10,
+          "Cabbage": 3
+        }
+      }
+    },
+    {
+      "name": "Turbo Composter",
+      "bumpkinLevel": 12,
+      "output": "Fruitful Blend",
+      "outputUnits": 3,
+      "durationSeconds": 28800,
+      "worm": "Grub",
+      "recipes": {
+        "Spring": {
+          "Soybean": 5,
+          "Corn": 3
+        },
+        "Summer": {
+          "Cauliflower": 4,
+          "Eggplant": 3
+        },
+        "Autumn": {
+          "Broccoli": 10,
+          "Artichoke": 2
+        },
+        "Winter": {
+          "Onion": 5,
+          "Turnip": 2
+        }
+      }
+    },
+    {
+      "name": "Premium Composter",
+      "bumpkinLevel": 18,
+      "output": "Rapid Root",
+      "outputUnits": 10,
+      "durationSeconds": 43200,
+      "worm": "Red Wiggler",
+      "recipes": {
+        "Spring": {
+          "Blueberry": 8,
+          "Egg": 5
+        },
+        "Summer": {
+          "Banana": 3,
+          "Egg": 5
+        },
+        "Autumn": {
+          "Apple": 4,
+          "Tomato": 5
+        },
+        "Winter": {
+          "Lemon": 3,
+          "Apple": 3
+        }
+      }
+    }
+  ],
+  "lavaWell": {
+    "location": "Volcano",
+    "durationSeconds": 259200,
+    "swimwear": "Lava Swimwear",
+    "seasons": {
+      "Spring": {
+        "ingredients": {
+          "Celestine": 2,
+          "Lunara": 2,
+          "Duskberry": 2,
+          "Rhubarb": 2000,
+          "Crimstone": 10
+        },
+        "swimwearIngredients": {
+          "Celestine": 1,
+          "Lunara": 1,
+          "Duskberry": 1,
+          "Rhubarb": 1000,
+          "Crimstone": 5
+        },
+        "sunstoneIngredients": {
+          "Celestine": 6,
+          "Lunara": 6,
+          "Duskberry": 6,
+          "Rhubarb": 6000,
+          "Crimstone": 30
+        }
+      },
+      "Summer": {
+        "ingredients": {
+          "Oil": 70,
+          "Pepper": 750,
+          "Zucchini": 1000,
+          "Crimstone": 4
+        },
+        "swimwearIngredients": {
+          "Oil": 35,
+          "Pepper": 375,
+          "Zucchini": 500,
+          "Crimstone": 2
+        },
+        "sunstoneIngredients": {
+          "Oil": 210,
+          "Pepper": 2250,
+          "Zucchini": 3000,
+          "Crimstone": 12
+        }
+      },
+      "Autumn": {
+        "ingredients": {
+          "Artichoke": 30,
+          "Broccoli": 750,
+          "Yam": 1000,
+          "Gold": 5,
+          "Crimstone": 6
+        },
+        "swimwearIngredients": {
+          "Artichoke": 15,
+          "Broccoli": 375,
+          "Yam": 500,
+          "Gold": 2.5,
+          "Crimstone": 3
+        },
+        "sunstoneIngredients": {
+          "Artichoke": 90,
+          "Broccoli": 2250,
+          "Yam": 3000,
+          "Gold": 15,
+          "Crimstone": 18
+        }
+      },
+      "Winter": {
+        "ingredients": {
+          "Merino Wool": 150,
+          "Onion": 400,
+          "Turnip": 200,
+          "Crimstone": 5
+        },
+        "swimwearIngredients": {
+          "Merino Wool": 75,
+          "Onion": 200,
+          "Turnip": 100,
+          "Crimstone": 2.5
+        },
+        "sunstoneIngredients": {
+          "Merino Wool": 450,
+          "Onion": 1200,
+          "Turnip": 600,
+          "Crimstone": 15
+        }
+      }
+    }
+  }
+}

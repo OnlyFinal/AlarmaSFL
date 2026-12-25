@@ -135,6 +135,7 @@ const PIG_FEED_DATA=[
 ];
 const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed",...PIG_FEED_DATA.map(x=>x.name),...BEETLES.map(x=>x.name)];
 let CRAFTING_DATA=null;
+let BUILDINGS_DATA=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
@@ -1431,12 +1432,140 @@ function setSkillRank(name,rank){
 
 function eventsPage(){return card("Eventos y bonificaciones","<p>Consulta anuncios y eventos temporales. Las bonificaciones se aplican al simulador solo cuando se introduce su efecto y vigencia confirmados.</p>"+actionButton("Actualizar anuncios","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
 function auctionsPage(){return card("Calendario de subastas","<p>La Community API documenta el calendario de subastas y resultados. Si el Worker no los sirve todavía, la sección lo indica como fuente pendiente.</p>"+actionButton("Consultar calendario","load-auctions","btn btn-primary")+'<div id="auctionRows"></div>');}
-function buildingsPage(){
- return card("Edificios, construcciones y mejoras","<p>Introduce los materiales y Coins requeridos para comparar la inversión con la cotización P2P de los ingredientes. No se convierte Coins a FLOWER sin tasa válida.</p>"+
- '<div class="grid grid-auto">'+field("Edificio","buildingName","Nombre")+field("Nivel objetivo","buildingLevel","Nivel")+field("Coins requeridos","buildingCoins","0")+field("Coste de tiempo (horas)","buildingHours","0")+'</div>'+
- '<label class="field" style="width:100%">Materiales y cantidades<textarea id="buildingMaterials" placeholder="Wood,150&#10;Stone,10&#10;Leather,10"></textarea></label>'+
- actionButton("Calcular coste P2P","building-calc","btn btn-primary")+'<div id="buildingResult"></div>');
+function buildingDurationLabel(seconds){
+ if(seconds===null||seconds===undefined)return "Pendiente";
+ if(seconds===0)return "Al instante";
+ if(seconds%86400===0)return (seconds/86400)+" d";
+ if(seconds%3600===0)return (seconds/3600)+" h";
+ if(seconds%60===0)return (seconds/60)+" min";
+ return seconds+" s";
 }
+function buildingRecord(name){return BUILDINGS_DATA?.buildings?.find(item=>item.name===name)||null;}
+function selectedBuildingRequirements(){
+ const name=$("#buildingName")?.value||BUILDINGS_DATA?.buildings?.[0]?.name;
+ const building=buildingRecord(name);
+ if(!building)return null;
+ const from=Math.max(0,Math.min(building.maxLevel,Math.floor(number($("#buildingCurrentLevel")?.value)??0)));
+ const to=Math.max(0,Math.min(building.maxLevel,Math.floor(number($("#buildingTargetLevel")?.value)??1)));
+ const route=$("#buildingRoute")?.value||"Petal Paradise";
+ const steps=building.steps.filter(step=>step.level>from&&step.level<=to);
+ return {building,from,to,route,steps};
+}
+function renderBuildingLevelDetails(){
+ const host=$("#buildingLevelDetails");if(!host||!BUILDINGS_DATA)return;
+ const selected=selectedBuildingRequirements();if(!selected)return;
+ const {building,from,to,route,steps}=selected;
+ const routeSeconds=building.name==="Cave"?(building.routeBuildSeconds?.[route]??null):null;
+ const totalCoin=steps.every(step=>Number.isFinite(step.coins))?steps.reduce((sum,step)=>sum+step.coins,0):null;
+ const materials={};for(const step of steps)for(const [name,qty] of Object.entries(step.materials||{}))materials[name]=(materials[name]||0)+qty;
+ const stepRows=steps.map(step=>{
+  const materialsText=Object.entries(step.materials||{}).map(([name,qty])=>qty+" "+name).join(" · ")||"Sin materiales";
+  const t=step.level===1&&building.name==="Cave"?routeSeconds:step.timeSeconds;
+  return ["Nivel "+step.level,fmt(step.coins)+" Coins",esc(materialsText),buildingDurationLabel(t)];
+ });
+ const times=steps.map(step=>step.level===1&&building.name==="Cave"?routeSeconds:step.timeSeconds);
+ const duration=times.every(x=>x!==null&&x!==undefined)?times.reduce((sum,x)=>sum+x,0):null;
+ const routeField=building.name==="Cave"?'<div class="metric-note">Ruta seleccionada: '+esc(route)+' · '+buildingDurationLabel(routeSeconds)+'</div>':"";
+ host.innerHTML=
+  '<div class="grid grid-auto">'+
+   metric("Nivel seleccionado",from+" → "+to,building.maxLevel+" niveles máximos")+
+   metric("Bumpkin requerido",building.bumpkinLevel===null?"No indicado":"Nivel "+building.bumpkinLevel,building.route?"Ruta: "+building.route:"")+
+   metric("Coins de los niveles",totalCoin===null?"Pendiente":fmt(totalCoin)+" Coins","Se mantiene separado de FLOWER")+
+   metric("Tiempo acumulado",buildingDurationLabel(duration),duration===null?"El tiempo de algunas mejoras no está publicado": "Solo tiempos documentados")+
+  '</div>'+routeField+
+  table(["Paso","Coins","Materiales requeridos","Tiempo publicado"],stepRows)+
+  (from===to?note("Elige un nivel objetivo superior al nivel actual para calcular los materiales pendientes."):"");
+}
+function buildingsPage(){
+ if(!BUILDINGS_DATA)return card("Edificios y producción estacional",emptyState("Catálogo no disponible","No se pudo cargar el catálogo local de edificios. El resto de AlarmaSFL sigue disponible."));
+ const selected=readLocal("sfl_building_selected","Aging Shed");
+ const options=BUILDINGS_DATA.buildings.map(item=>[item.name,item.name+" · "+(item.bumpkinLevel===null?"Nivel no indicado":"Bumpkin "+item.bumpkinLevel)]);
+ const building=buildingRecord(selected)||BUILDINGS_DATA.buildings[0];
+ const current=Number(readLocal("sfl_building_current",0)),target=Number(readLocal("sfl_building_target",1));
+ const currentOptions=Array.from({length:building.maxLevel+1},(_,i)=>[String(i),i===0?"No construido":"Nivel "+i]);
+ const targetOptions=Array.from({length:building.maxLevel},(_,i)=>[String(i+1),"Nivel "+(i+1)]);
+ const routeOptions=Object.keys(BUILDINGS_DATA.buildings.find(x=>x.name==="Cave")?.routeBuildSeconds||{}).map(name=>[name,name]);
+ const composterOptions=BUILDINGS_DATA.composters.map(item=>[item.name,item.name]);
+ const seasons=[["Spring","Primavera"],["Summer","Verano"],["Autumn","Otoño"],["Winter","Invierno"]];
+ return card("Planificador de edificios",
+  '<p>Catálogo de construcción y mejoras. Los materiales se valoran con el floor P2P de AlarmaSFL y se descuentan del inventario detectado. Los Coins se muestran aparte: no se convierten a FLOWER sin una tasa comprobada.</p>'+
+  '<div class="toolbar">'+selectField("Edificio","buildingName",options,building.name)+
+   selectField("Nivel actual","buildingCurrentLevel",currentOptions,String(Math.min(building.maxLevel,current)))+
+   selectField("Nivel objetivo","buildingTargetLevel",targetOptions,String(Math.min(building.maxLevel,Math.max(1,target))))+
+   (building.name==="Cave"?selectField("Ruta de la cueva","buildingRoute",routeOptions,readLocal("sfl_building_route","Petal Paradise")):"")+'</div>'+
+  '<div id="buildingLevelDetails"></div>'+
+  actionButton("Calcular materiales que faltan","building-plan-calc","btn btn-primary")+'<div id="buildingResult"></div>')+
+ card("Compostadores por estación",
+  '<p>Calcula el coste de una tanda, el coste por unidad de abono y el posible resultado P2P. Los gusanos se muestran como requisito secundario; no se inventa su valor si no hay cotización.</p>'+
+  '<div class="toolbar">'+selectField("Compostador","composterName",composterOptions,"Compost Bin")+
+   selectField("Estación","composterSeason",seasons,"Spring")+field("Tandas","composterBatches","1","1","number")+'</div>'+
+  '<div id="composterPreview"></div>'+
+  actionButton("Calcular coste y rendimiento","composter-calc","btn btn-primary")+'<div id="composterResult"></div>')+
+ card("Pozo de Lava · Obsidian y Sunstone",
+  '<p>Recetas estacionales oficiales. Una tanda de Obsidian tarda 72 horas. Lava Swimwear reduce a la mitad los ingredientes de Obsidian; la receta de Sunstone representa el canje de 3 Obsidian por 1 Sunstone. Los costes se valoran únicamente con P2P propio.</p>'+
+  '<div class="toolbar">'+selectField("Estación","lavaSeason",seasons,"Spring")+
+   selectField("Resultado","lavaProduct",[["Obsidian","1 Obsidian"],["Sunstone","1 Sunstone"]],"Obsidian")+
+   field("Tandas","lavaBatches","1","1","number")+
+   '<label class="field"><span>Lava Swimwear (solo Obsidian)</span><input id="lavaSwimwear" type="checkbox"></label></div>'+
+  '<div id="lavaPreview"></div>'+
+  actionButton("Calcular tanda(s)","lava-calc","btn btn-primary")+'<div id="lavaResult"></div>');
+}
+function renderComposterPreview(){
+ const host=$("#composterPreview");if(!host||!BUILDINGS_DATA)return;
+ const composter=BUILDINGS_DATA.composters.find(x=>x.name===$("#composterName")?.value)||BUILDINGS_DATA.composters[0];
+ const season=$("#composterSeason")?.value||"Spring",inputs=composter.recipes[season]||{};
+ const rows=Object.entries(inputs).map(([name,qty])=>[esc(name),fmt(qty),flower(marketBuyPrice(name)),flower(marketPrice(name))]);
+ host.innerHTML='<div class="grid grid-auto">'+metric("Producción por tanda",fmt(composter.outputUnits)+" "+esc(composter.output))+
+  metric("Duración",buildingDurationLabel(composter.durationSeconds),"Una tanda")+
+  metric("Gusano","1 "+esc(composter.worm),"No se incluye su coste si no hay receta/cotización")+
+  metric("Nivel Bumpkin","Nivel "+composter.bumpkinLevel,"Desbloqueo indicado en la referencia")+'</div>'+
+  table(["Ingrediente","Cantidad","Compra P2P/unidad","Última venta P2P/unidad"],rows);
+}
+function renderLavaPreview(){
+ const host=$("#lavaPreview");if(!host||!BUILDINGS_DATA)return;
+ const season=$("#lavaSeason")?.value||"Spring",product=$("#lavaProduct")?.value||"Obsidian",entry=BUILDINGS_DATA.lavaWell.seasons[season];
+ const swimwear=product==="Obsidian"&&$("#lavaSwimwear")?.checked;
+ const inputs=product==="Sunstone"?entry.sunstoneIngredients:(swimwear?entry.swimwearIngredients:entry.ingredients);
+ const rows=Object.entries(inputs||{}).map(([name,qty])=>[esc(name),fmt(qty),flower(marketBuyPrice(name)),flower(marketPrice(name))]);
+ host.innerHTML='<div class="grid grid-auto">'+metric("Resultado por tanda","1 "+product,product==="Obsidian"?"72 h de proceso":"Canje equivalente a 3 Obsidian")+
+  metric("Lava Swimwear",swimwear?"Aplicado":"No aplicado",product==="Sunstone"?"No modifica la receta de Sunstone":"Reduce a la mitad los insumos de Obsidian")+
+  metric("Ubicación",BUILDINGS_DATA.lavaWell.location,"")+'</div>'+
+  table(["Ingrediente","Cantidad/tanda","Compra P2P/unidad","Última venta P2P/unidad"],rows);
+}
+function bindBuildings(){
+ const building=$("#buildingName");
+ if(building)building.addEventListener("change",()=>{
+  writeLocal("sfl_building_selected",building.value);
+  const item=buildingRecord(building.value);if(item){writeLocal("sfl_building_current","0");writeLocal("sfl_building_target",String(Math.min(1,item.maxLevel)));}
+  render();
+ });
+ for(const id of ["buildingCurrentLevel","buildingTargetLevel","buildingRoute"]){
+  const node=$("#"+id);if(node)node.addEventListener("change",()=>{
+   writeLocal(id==="buildingCurrentLevel"?"sfl_building_current":id==="buildingTargetLevel"?"sfl_building_target":"sfl_building_route",node.value);
+   renderBuildingLevelDetails();
+  });
+ }
+ for(const id of ["composterName","composterSeason"]){const node=$("#"+id);if(node)node.addEventListener("change",renderComposterPreview);}
+ for(const id of ["lavaSeason","lavaProduct","lavaSwimwear"]){const node=$("#"+id);if(node)node.addEventListener("change",renderLavaPreview);}
+ renderBuildingLevelDetails();renderComposterPreview();renderLavaPreview();
+}
+async function loadBuildingsData(){
+ if(BUILDINGS_DATA)return BUILDINGS_DATA;
+ try{
+  const response=await fetch("./data/buildings-economy.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-buildings-economy-v1"||!Array.isArray(data.buildings)||data.buildings.length!==21||
+    !Array.isArray(data.composters)||data.composters.length!==3||Object.keys(data.lavaWell?.seasons||{}).length!==4)
+    throw new Error("Catálogo de edificios incompleto o no válido.");
+  for(const building of data.buildings){
+   if(!building.name||!Array.isArray(building.steps)||building.steps.length!==building.maxLevel)
+    throw new Error("Requisitos incompletos: "+(building.name||"edificio desconocido"));
+  }
+  BUILDINGS_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo de edificios:",error);return null;}
+}
+
 async function loadBumpkinData(){
  if(state.bumpkinData)return state.bumpkinData;
  try{
@@ -2049,6 +2178,7 @@ function bindRecipes(){
 }
 function bindPage(){
  if(state.page==="pets")bindPets();
+ if(state.page==="buildings")bindBuildings();
  if(state.page==="skills")bindSkills();
  if(state.page==="production")bindProduction();
  if(state.page==="market")bindMarket();
@@ -2718,7 +2848,88 @@ function pageActions(action){
     "Compra inputs: "+flower(cost.buyTotal)+" · Oportunidad inventario: "+flower(cost.opportunityTotal)+" · Venta bruta: "+flower(gross)+" · Venta neta: "+flower(saleNet)+" · Beneficio compra: "+flower(profitBuy)+" · Beneficio inventario: "+flower(profitOwn),
     [...cost.missingBuy.map(x=>"Falta floor P2P de "+x),...cost.missingOpportunity.map(x=>"Falta precio P2P de referencia de "+x),...cost.missingOpportunityTax.map(x=>"Falta impuesto de venta para valorar inventario propio: "+x),...(salePrice===null?["Falta precio P2P del producto de salida."]:[]),...(fee===null?["Impuesto de venta desconocido para el producto de salida."]:[])]);
  }
- if(action==="expansion-calc"||action==="building-calc"){
+ if(action==="building-plan-calc"){
+  const selected=selectedBuildingRequirements();
+  if(!selected){showToast("Selecciona un edificio.");return;}
+  const {building,from,to,route,steps}=selected;
+  if(to<=from){showToast("El nivel objetivo debe ser superior al nivel actual.");return;}
+  const coinKnown=steps.every(step=>Number.isFinite(step.coins));
+  const coinTotal=coinKnown?steps.reduce((sum,step)=>sum+step.coins,0):null;
+  const required={};for(const step of steps)for(const [name,qty] of Object.entries(step.materials||{}))required[name]=(required[name]||0)+qty;
+  const inv=farmInventory();
+  const rows=Object.entries(required).map(([name,qty])=>{
+   const owned=inventoryAmount(inv[name]),missing=Math.max(0,qty-owned),price=marketBuyPrice(name);
+   const cost=missing===0?0:price!==null?missing*price:null;
+   return {name,qty,owned,missing,price,cost};
+  });
+  const complete=rows.every(row=>row.cost!==null),buyTotal=complete?rows.reduce((sum,row)=>sum+row.cost,0):null;
+  const timeParts=steps.map(step=>step.level===1&&building.name==="Cave"?(building.routeBuildSeconds?.[route]??null):step.timeSeconds);
+  const timeTotal=timeParts.every(part=>part!==null&&part!==undefined)?timeParts.reduce((sum,part)=>sum+part,0):null;
+  $("#buildingResult").innerHTML='<div class="grid grid-auto">'+
+   metric("Coins requeridos",coinTotal===null?"Pendiente":fmt(coinTotal)+" Coins","Sin conversión a FLOWER")+
+   metric("Compra P2P de faltantes",flower(buyTotal),rows.some(row=>row.cost===null)?"Falta alguna cotización P2P":"Solo materiales que faltan")+
+   metric("Tiempo publicado",buildingDurationLabel(timeTotal),timeTotal===null?"La referencia no da el tiempo de todas las mejoras":"")+
+   metric("Ruta",esc(building.name==="Cave"?route:(building.route||"No aplica")),"")+'</div>'+
+   table(["Material","Total requerido","En granja","Falta comprar","Floor P2P/unidad","Coste faltante"],rows.map(row=>[
+    esc(row.name),fmt(row.qty),fmt(row.owned),fmt(row.missing),flower(row.price),row.cost===null?"Pendiente":flower(row.cost)
+   ]))+
+   note("Coins: "+(coinTotal===null?"pendiente":fmt(coinTotal))+" · Materiales comprables: "+flower(buyTotal)+". Los precios son floor P2P; no se utilizan precios NPC.",complete?"green":"");
+  addAudit("Edificios",building.name+" · "+from+" → "+to,
+   [building.name,from,to,route,...rows.map(row=>row.name+": "+row.qty+" requerido, "+row.owned+" en granja, "+row.missing+" faltante, floor "+row.price),coinTotal,timeTotal],
+   ["Se suman únicamente los pasos entre nivel actual y objetivo.","Faltante = máximo(0, material requerido − material en granja).","Coste P2P de compra = faltante × floor P2P.","Coins se suman y se mantienen en su propia moneda; no se convierten.","Tiempo total solo se informa si cada paso tiene duración documentada."],
+   "Coins "+(coinTotal===null?"pendiente":fmt(coinTotal))+" · Materiales "+flower(buyTotal)+" · Tiempo "+buildingDurationLabel(timeTotal),
+   [...rows.filter(row=>row.cost===null).map(row=>"Falta precio P2P para "+row.name),...(timeTotal===null?["La duración de todas las mejoras no está publicada."]:[]),
+    ...(building.bumpkinLevel!==null?["Requisito Bumpkin: nivel "+building.bumpkinLevel+"; confirma el nivel actual de la granja."]:[])]);
+  return;
+ }
+ if(action==="composter-calc"){
+  const name=text("composterName"),composter=BUILDINGS_DATA?.composters?.find(item=>item.name===name);
+  if(!composter){showToast("Selecciona un compostador válido.");return;}
+  const season=text("composterSeason"),batches=Math.max(1,Math.floor(value("composterBatches")||1)),inputs=composter.recipes[season]||{};
+  const lines=Object.entries(inputs).map(([name,quantity])=>({name,quantity:quantity*batches}));
+  const cost=calcIngredientCost(lines),outputUnits=composter.outputUnits*batches,outputPrice=marketPrice(composter.output),fee=currentFee(composter.output);
+  const revenue=outputPrice!==null&&fee!==null?outputUnits*outputPrice*(1-fee):null;
+  const profitBuy=revenue!==null&&cost.buyTotal!==null?revenue-cost.buyTotal:null;
+  const profitOwn=revenue!==null&&cost.opportunityTotal!==null?revenue-cost.opportunityTotal:null;
+  $("#composterResult").innerHTML='<div class="grid grid-auto">'+metric("Tandas",fmt(batches))+
+   metric("Producción",fmt(outputUnits)+" "+esc(composter.output))+
+   metric("Coste de compra P2P",flower(cost.buyTotal),cost.missingBuy.length?"Faltan: "+cost.missingBuy.join(", "):"")+
+   metric("Coste de oportunidad",flower(cost.opportunityTotal),"Valor neto del inventario, si hay cotización y comisión")+
+   metric("Venta neta estimada",flower(revenue),fee===null?"Falta comisión o venta P2P":"")+
+   metric("Resultado comprando inputs",flower(profitBuy))+
+   metric("Resultado usando inventario",flower(profitOwn))+'</div>'+
+   note("Incluye "+batches+" gusano(s) "+esc(composter.worm)+" como requisito no valorado. Un lote tarda "+buildingDurationLabel(composter.durationSeconds)+"; se excluye el valor de los gusanos mientras no exista una cotización/receta verificable.",profitBuy!==null?"green":"");
+  addAudit("Compostadores",name+" · "+season,[batches,...lines.map(item=>item.name+" × "+item.quantity),outputUnits,outputPrice,fee],
+   ["Coste P2P de compra = suma de cantidades × floor P2P.","Coste de oportunidad = suma de cantidades × última venta P2P neta de comisión.","Venta neta = unidades obtenidas × última venta del producto × (1 − comisión).","Resultado = venta neta − coste de inputs."],
+   "Compra "+flower(cost.buyTotal)+" · Oportunidad "+flower(cost.opportunityTotal)+" · Venta neta "+flower(revenue)+" · Beneficio compra "+flower(profitBuy),
+   [...cost.missingBuy.map(item=>"Falta floor P2P de "+item),...cost.missingOpportunity.map(item=>"Falta precio de venta P2P de "+item),...cost.missingOpportunityTax.map(item=>"Falta comisión para valorar "+item),...(fee===null?["Falta cotización/comisión del abono producido."]:[])]);
+  return;
+ }
+ if(action==="lava-calc"){
+  const season=text("lavaSeason"),product=text("lavaProduct"),batches=Math.max(1,Math.floor(value("lavaBatches")||1));
+  const seasonData=BUILDINGS_DATA?.lavaWell?.seasons?.[season];
+  if(!seasonData||!["Obsidian","Sunstone"].includes(product)){showToast("Selecciona una estación y resultado válidos.");return;}
+  const useSwimwear=product==="Obsidian"&&$("#lavaSwimwear")?.checked;
+  const recipe=product==="Sunstone"?seasonData.sunstoneIngredients:(useSwimwear?seasonData.swimwearIngredients:seasonData.ingredients);
+  const lines=Object.entries(recipe).map(([name,quantity])=>({name,quantity:quantity*batches}));
+  const cost=calcIngredientCost(lines),outputPrice=marketPrice(product),fee=currentFee(product);
+  const revenue=outputPrice!==null&&fee!==null?batches*outputPrice*(1-fee):null;
+  const profitBuy=revenue!==null&&cost.buyTotal!==null?revenue-cost.buyTotal:null;
+  const profitOwn=revenue!==null&&cost.opportunityTotal!==null?revenue-cost.opportunityTotal:null;
+  $("#lavaResult").innerHTML='<div class="grid grid-auto">'+metric("Resultado",fmt(batches)+" "+product,product==="Obsidian"?"72 h por tanda":"Canje equivalente a 3 Obsidian")+
+   metric("Coste compra P2P",flower(cost.buyTotal))+
+   metric("Coste oportunidad",flower(cost.opportunityTotal))+
+   metric("Venta neta estimada",flower(revenue),fee===null?"Falta cotización o comisión P2P":"")+
+   metric("Resultado comprando",flower(profitBuy))+
+   metric("Resultado con inventario",flower(profitOwn))+'</div>'+
+   note(product==="Sunstone"?"La receta equivale al lote de Sunstone publicado (3 Obsidian por 1 Sunstone); no se aplica Lava Swimwear a ese canje.":"Lava Swimwear: "+(useSwimwear?"aplicado":"no aplicado")+".",profitBuy!==null?"green":"");
+  addAudit("Pozo de Lava",product+" · "+season,[batches,useSwimwear,...lines.map(item=>item.name+" × "+item.quantity),outputPrice,fee],
+   ["Se toma la receta de la estación seleccionada.","El accesorio Lava Swimwear divide por dos los insumos solo para Obsidian.","Coste de compra = suma(cantidad × floor P2P).","Coste de oportunidad = suma(cantidad × última venta neta de comisión).","Venta neta = producción × última venta del resultado × (1 − comisión)."],
+   "Coste compra "+flower(cost.buyTotal)+" · Venta neta "+flower(revenue)+" · Resultado "+flower(profitBuy),
+   [...cost.missingBuy.map(item=>"Falta floor P2P de "+item),...cost.missingOpportunity.map(item=>"Falta venta P2P de "+item),...cost.missingOpportunityTax.map(item=>"Falta comisión para "+item),...(revenue===null?["No existe cotización y comisión verificable del producto de salida."]:[])]);
+  return;
+ }
+ if(action==="expansion-calc"){
   const isExpansion=action==="expansion-calc",lines=safeIngredientLines(text(isExpansion?"expansionMaterials":"buildingMaterials"));
   const inv=farmInventory(),result=lines.map(item=>{
    const required=item.quantity,owned=inventoryAmount(inv[item.name]),missing=required!==null?Math.max(0,required-owned):null,p=marketBuyPrice(item.name);
@@ -3053,11 +3264,12 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-3").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-6").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
   await loadCraftingData();
+  await loadBuildingsData();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
