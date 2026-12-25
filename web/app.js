@@ -166,6 +166,12 @@ const state={
  marketplaceProfileLoading:false,
  skillCatalog:null,
  petData:null,
+ bumpkinData:null,
+ bumpkinTotalXP:number(readLocal("sfl_bumpkin_total_xp",0))||0,
+ bumpkinAscension:number(readLocal("sfl_bumpkin_ascension",0))||0,
+ bumpkinTargetAscension:number(readLocal("sfl_bumpkin_target_ascension",0))||0,
+ bumpkinTargetLevel:number(readLocal("sfl_bumpkin_target_level",80))||80,
+ bumpkinDailyXP:number(readLocal("sfl_bumpkin_daily_xp",0))||0,
  petType:readLocal("sfl_pet_type","Dog"),
  petClass:readLocal("sfl_pet_class","common"),
  petCurrentXP:number(readLocal("sfl_pet_current_xp",0))||0,
@@ -1375,10 +1381,63 @@ function buildingsPage(){
  '<label class="field" style="width:100%">Materiales y cantidades<textarea id="buildingMaterials" placeholder="Wood,150&#10;Stone,10&#10;Leather,10"></textarea></label>'+
  actionButton("Calcular coste P2P","building-calc","btn btn-primary")+'<div id="buildingResult"></div>');
 }
+async function loadBumpkinData(){
+ if(state.bumpkinData)return state.bumpkinData;
+ try{
+  const response=await fetch("./data/bumpkin-progression.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-official-bumpkin-progression-v1"||Object.keys(data.levels||{}).length!==200)throw new Error("Tabla oficial de niveles no válida.");
+  state.bumpkinData=data;return data;
+ }catch(error){console.warn("No se pudo cargar progresión Bumpkin:",error);return null;}
+}
+function syncBumpkinFromFarm(force=false){
+ const farm=farmObject();if(!farm)return false;
+ const xp=number(farm.bumpkin?.experience),asc=number(farm.island?.ascensionLevel??farm.ascensionLevel);
+ if(xp===null)return false;
+ if(force||!state.bumpkinTotalXP){state.bumpkinTotalXP=xp;writeLocal("sfl_bumpkin_total_xp",xp);}
+ if(asc!==null&&(force||!state.bumpkinAscension)){state.bumpkinAscension=Math.max(0,asc);writeLocal("sfl_bumpkin_ascension",state.bumpkinAscension);}
+ return true;
+}
+function bumpkinTargetOptions(){
+ const asc=state.bumpkinAscension||0;
+ return asc===0?Array.from({length:150},(_,i)=>i+1):Array.from({length:50},(_,i)=>i+1);
+}
 function bumpkinPage(){
- return card("Nivel Bumpkin, experiencia y ascensión","<p>Calcula la experiencia restante con tus datos. La tabla de desbloqueos y el coste de cada ascensión deben estar sincronizados con la versión del juego; no se extrapolan niveles que la fuente no confirme.</p>"+
- '<div class="grid grid-auto">'+field("Nivel actual","bumpkinCurrent","0")+field("XP actual dentro del nivel","bumpkinXP","0")+field("Nivel objetivo","bumpkinTarget","0")+field("XP total objetivo","bumpkinTotalTarget","0")+field("XP ganada por día","bumpkinDaily","0")+'</div>'+
- actionButton("Calcular progreso","bumpkin-calc","btn btn-primary")+'<div id="bumpkinResult"></div>');
+ const data=state.bumpkinData;
+ if(!data)return card("Nivel Bumpkin, experiencia y ascensión",emptyState("Progresión no disponible","No se pudo cargar la tabla oficial; el resto de AlarmaSFL sigue disponible."));
+ syncBumpkinFromFarm(false);
+ const plan=CORE.bumpkinProgress(data,{experience:state.bumpkinTotalXP,ascension:state.bumpkinAscension,targetAscension:state.bumpkinTargetAscension,targetLevel:state.bumpkinTargetLevel,dailyXP:state.bumpkinDailyXP});
+ const levels=state.bumpkinAscension===0?150:50;
+ const targetOptions=Array.from({length:levels},(_,i)=>[String(i+1),"Nivel "+(i+1)]);
+ const targetAscOptions=Array.from({length:Math.max(4,state.bumpkinAscension+3)},(_,i)=>[String(i),"Ascensión "+i]);
+ return card("Nivel Bumpkin, experiencia y ascensión",
+  '<p>Progresión oficial del juego: tabla de XP de niveles 1–150 y bandas de ascensión de 50 niveles. La granja puede rellenar la experiencia y ascensión actuales; no se envían cambios al juego.</p>'+
+  '<div class="page-actions">'+actionButton("Importar datos de mi granja","bumpkin-import-farm","btn btn-soft")+
+   '<span class="help">Fuente: tabla oficial de LEVEL_EXPERIENCE y reglas de ascensión.</span></div>'+
+  '<div class="grid grid-auto">'+
+   field("Experiencia total acumulada","bumpkinTotalXP","0",String(state.bumpkinTotalXP),"number")+
+   selectField("Ascensión actual","bumpkinAscension",targetAscOptions,String(state.bumpkinAscension))+
+   selectField("Ascensión objetivo","bumpkinTargetAscension",targetAscOptions,String(state.bumpkinTargetAscension))+
+   selectField("Nivel objetivo","bumpkinTargetLevel",targetOptions,String(state.bumpkinTargetLevel))+
+   field("XP ganada por día","bumpkinDailyXP","Ej. 25000",String(state.bumpkinDailyXP),"number")+
+  '</div>'+
+  '<div class="grid grid-auto">'+
+   metric("Nivel actual",fmt(plan.level),"Ascensión "+plan.ascension+" · nivel total "+fmt(plan.totalLevel))+
+   metric("Progreso del nivel",fmt(plan.currentExperienceProgress)+" / "+fmt(plan.experienceToNextLevel),"XP de la banda actual")+
+   metric("XP para siguiente nivel",fmt(plan.nextLevelXP),plan.readyToAscend?"Listo para ascender": "Progreso oficial")+
+   metric("Estado de ascensión",plan.readyToAscend?"Listo para ascender":"En progreso",plan.readyToAscend?"Has completado la banda de XP":"")+
+   metric("XP para objetivo",fmt(plan.remainingXP), "Objetivo: A"+plan.targetAscension+" · Nivel "+plan.targetLevel)+
+   metric("Tiempo estimado",plan.daysToTarget===null?"—":fmt(plan.daysToTarget)+" días","Con la XP diaria indicada")+
+  '</div>'+
+  actionButton("Calcular progreso","bumpkin-calc","btn btn-primary")+
+  '<div id="bumpkinResult"></div>'+
+  card("Umbrales de XP de la granja básica",
+   table(["Nivel","XP total requerida","XP desde el nivel anterior"],Object.entries(data.levels).filter(([level])=>Number(level)<=150).map(([level,xp])=>[
+    level,fmt(xp),Number(level)===1?"—":fmt(Number(xp)-Number(data.levels[Number(level)-1]))
+   ])))+
+  note("Desde la ascensión 1, cada banda contiene 50 niveles. El coste de cada banda crece ×1,45 y se redondea al múltiplo de 5.000.000 XP; los 49 saltos siguen la ponderación oficial 1 + 0,03 × nivel.")
+ );
 }
 function chestsPage(){
  return card("Cofres y recompensas","<p>Introduce una tabla de premios de un cofre y sus probabilidades. Se calcula valor esperado y retorno frente al coste de llave. Si las probabilidades no suman 100%, el resultado se marca inválido.</p>"+
@@ -2536,10 +2595,13 @@ function pageActions(action){
   $("#skillsResult").innerHTML=note("Puntos totales previstos: "+fmt(total)+" · Disponibles: "+fmt(remaining)+" · En el árbol seleccionado: "+fmt(tree));
   addAudit("Skills","Presupuesto de puntos",[level,asc,spent,tree],["Puntos totales = nivel + ascensión (cuando cada nivel concede 1 punto)","Disponibles = total − gastados"],"Disponibles "+fmt(remaining),remaining!==null&&remaining<0?["Los puntos gastados superan el presupuesto indicado."]:[]);
  }
+ if(action==="bumpkin-import-farm"){if(!syncBumpkinFromFarm(true)){showToast("No se encontró la experiencia de tu Bumpkin en el perfil.");return;}render();showToast("XP y ascensión importadas de tu granja.");return;}
  if(action==="bumpkin-calc"){
-  const current=value("bumpkinXP"),target=value("bumpkinTotalTarget"),daily=value("bumpkinDaily"),remaining=current!==null&&target!==null?Math.max(0,target-current):null,days=CORE.estimateDays(current,target,daily);
-  $("#bumpkinResult").innerHTML=note("XP restante: "+fmt(remaining)+" · Días estimados: "+fmt(days));
-  addAudit("Nivel Bumpkin","Proyección XP",[value("bumpkinCurrent"),current,target,daily],["XP restante = objetivo − XP actual","Días = XP restante / XP diaria"],"XP restante "+fmt(remaining)+" · días "+fmt(days),days===null?["Falta XP diaria positiva."]:[]);
+  state.bumpkinTotalXP=Math.max(0,number(text("bumpkinTotalXP"))||0);state.bumpkinAscension=Math.max(0,Math.floor(number(text("bumpkinAscension"))||0));state.bumpkinTargetAscension=Math.max(0,Math.floor(number(text("bumpkinTargetAscension"))||0));state.bumpkinTargetLevel=Math.max(1,Math.floor(number(text("bumpkinTargetLevel"))||1));state.bumpkinDailyXP=Math.max(0,number(text("bumpkinDailyXP"))||0);
+  writeLocal("sfl_bumpkin_total_xp",state.bumpkinTotalXP);writeLocal("sfl_bumpkin_ascension",state.bumpkinAscension);writeLocal("sfl_bumpkin_target_ascension",state.bumpkinTargetAscension);writeLocal("sfl_bumpkin_target_level",state.bumpkinTargetLevel);writeLocal("sfl_bumpkin_daily_xp",state.bumpkinDailyXP);
+  const result=CORE.bumpkinProgress(state.bumpkinData,{experience:state.bumpkinTotalXP,ascension:state.bumpkinAscension,targetAscension:state.bumpkinTargetAscension,targetLevel:state.bumpkinTargetLevel,dailyXP:state.bumpkinDailyXP});
+  addAudit("Nivel Bumpkin","Proyección oficial",[result.experience,result.ascension,result.targetAscension,result.targetLevel,result.dailyXP],["Nivel y progreso calculados con LEVEL_EXPERIENCE y bandas oficiales de ascensión.","XP restante = max(0, XP objetivo − XP acumulada).","Días = XP restante / XP diaria."],"Nivel "+result.level+" · A"+result.ascension+" · XP restante "+fmt(result.remainingXP),result.daysToTarget===null?["Introduce una XP diaria positiva para estimar los días."]:[]);
+  render();return;
  }
  if(action==="chest-calc"){
   const outcomes=text("chestOutcomes").split(/\r?\n/).filter(Boolean).map(line=>{const [v,p]=line.split(",");return {value:number(v),probability:number(p)};});
@@ -2918,6 +2980,7 @@ async function init(){
   navRender();
   await loadSkillCatalog();
   await loadPetData();
+  await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
   const refresh=$("#refreshButton");
