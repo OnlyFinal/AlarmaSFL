@@ -164,6 +164,14 @@ const state={
  marketplaceProfile:parseStored("sfl_marketplace_profile",null),
  marketplaceProfileUpdatedAt:number(readLocal("sfl_marketplace_profile_updated",0))||0,
  marketplaceProfileLoading:false,
+ skillCatalog:null,
+ skillRanks:parseStored("sfl_skill_ranks",{}),
+ skillSlots:parseStored("sfl_skill_slots",Array(5).fill(null)),
+ skillTotalPoints:number(readLocal("sfl_skill_total_points",0))||0,
+ skillShards:number(readLocal("sfl_skill_shards",0))||0,
+ skillIsland:readLocal("sfl_skill_island","all"),
+ skillTree:readLocal("sfl_skill_tree","all"),
+ skillSearch:readLocal("sfl_skill_search",""),
  references:parseStored("sfl_reference_tables",{}),
  animalMode:readLocal("sfl_animal_mode","favorite"),
  currentHistory:null,
@@ -194,6 +202,7 @@ function saveLocal(){
  store("sfl_web_alarms",state.alarms);store("sfl_web_audit",state.audit);store("sfl_sequence_price_history",state.sequencePriceHistory);store("sfl_price_widget_items",state.priceWidgetItems);writeLocal("sfl_price_widget_period",state.priceWidgetPeriod);writeLocal("sfl_market_source",state.marketSource);
  store("sfl_watch",[...state.watch]);store("sfl_reference_tables",state.references);
  store("sfl_inventory_snapshots",state.snapshots);
+ store("sfl_skill_ranks",state.skillRanks);store("sfl_skill_slots",state.skillSlots);writeLocal("sfl_skill_total_points",state.skillTotalPoints);writeLocal("sfl_skill_shards",state.skillShards);writeLocal("sfl_skill_island",state.skillIsland);writeLocal("sfl_skill_tree",state.skillTree);writeLocal("sfl_skill_search",state.skillSearch);
  store("sfl_finance_transactions",state.financeTransactions);store("sfl_finance_snapshots",state.financeSnapshots);store("sfl_finance_profile_trades",state.profileTrades);store("sfl_finance_profile_snapshots",state.profileSnapshots);store("sfl_marketplace_profile",state.marketplaceProfile);writeLocal("sfl_marketplace_profile_updated",state.marketplaceProfileUpdatedAt);
 }
 function addAudit(module,title,inputs,steps,result,warnings=[]){
@@ -1245,13 +1254,101 @@ function simulatorPage(){
  actionButton("Comparar escenario","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
  card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>'));
 }
-function skillsPage(){
- return card("Planificador de puntos de skill","<p>La referencia distribuye un punto por nivel, incluyendo niveles de ascensión. Los tiers 2 y 3 se desbloquean con la inversión dentro de cada árbol. Este planificador ayuda a repartir el presupuesto antes de gastar puntos en el juego.</p>"+
- '<div class="grid grid-auto">'+field("Nivel actual","skillLevel","0")+field("Puntos adicionales de ascensión","skillAscension","0")+field("Puntos ya gastados","skillSpent","0")+'</div>'+
- '<div class="toolbar">'+selectField("Árbol","skillTree",[["farming","Farming"],["cooking","Cooking"],["fishing","Fishing"],["mining","Mining"],["foraging","Foraging"],["crafting","Crafting"],["composting","Composting"],["greenhouse","Greenhouse"]])+field("Puntos asignados a este árbol","skillTreePoints","0")+'</div>'+
- actionButton("Calcular puntos disponibles","skills-calc","btn btn-primary")+'<div id="skillsResult"></div>'+
- note("Todavía no he cargado las descripciones y prerequisitos completos de cada skill del juego en esta tabla. El presupuesto de puntos se calcula, pero no se valida un build hasta disponer del árbol oficial actualizado."));
+
+async function loadSkillCatalog(){
+ if(state.skillCatalog)return state.skillCatalog;
+ const response=await fetch("./data/bumpkin-skills.json",{cache:"force-cache"});
+ if(!response.ok)throw new Error("No se pudo cargar el catálogo oficial de skills (HTTP "+response.status+").");
+ const catalog=await response.json();
+ if(catalog.schema!=="alarmasfl-official-bumpkin-skills-v1"||!Array.isArray(catalog.skills)||catalog.skills.length<100)throw new Error("El catálogo de skills no superó la validación.");
+ state.skillCatalog=catalog;
+ return catalog;
 }
+function skillTreeName(name){
+ const map={"Crops":"Cultivos","Fruit Patch":"Parcela de frutas","Trees":"Árboles","Fishing":"Pesca","Animals":"Animales","Greenhouse":"Invernadero","Mining":"Minería","Cooking":"Cocina","Bees & Flowers":"Abejas y flores","Machinery":"Maquinaria","Compost":"Compost","Aging":"Aging Shed","Cave":"Cueva"};
+ return map[name]||name;
+}
+function skillIslandName(name){
+ return ({all:"Todas las islas",basic:"Granja básica",spring:"Isla de primavera",desert:"Desierto"})[name]||name;
+}
+function skillPlanStatus(){
+ return CORE.skillPlanSummary(state.skillCatalog,state.skillRanks,state.skillTotalPoints,state.skillShards);
+}
+function skillsPage(){
+ const catalog=state.skillCatalog;
+ if(!catalog)return card("Planificador de Skills",emptyState("Catálogo no disponible","No se pudo cargar el árbol oficial. Recarga la página cuando tengas conexión."));
+ const island=state.skillIsland,tree=state.skillTree,search=state.skillSearch.toLowerCase();
+ const visible=catalog.skills.filter(skill=>(island==="all"||skill.island===island)&&(tree==="all"||skill.tree===tree)&&
+  (!search||(skill.name+" "+skill.description+" "+skill.debuff).toLowerCase().includes(search)));
+ const plan=skillPlanStatus();
+ const groups=catalog.categories.filter(name=>tree==="all"||name===tree).map(name=>{
+  const rows=visible.filter(skill=>skill.tree===name);
+  if(!rows.length)return "";
+  const unlocked=plan.unlockedTiers[name]||1,spent=plan.treeSpent[name]||0,threshold=catalog.treeTierThresholds[name]||{};
+  return '<section class="card skill-tree-section"><div class="card-head"><div><h2>'+esc(skillTreeName(name))+'</h2><div class="metric-note">Puntos base: '+fmt(spent)+' · Tier disponible: '+unlocked+' · Tier 2: '+fmt(threshold[2])+' · Tier 3: '+fmt(threshold[3])+'</div></div></div>'+
+   '<div class="skill-grid">'+rows.map(skill=>{
+    const rank=Math.max(0,Math.min(Number(skill.maxLevel||1),Math.floor(number(state.skillRanks[skill.name])??0)));
+    const tier=Number(skill.tier),rankPoints=rank?Number(skill.points||0)+Math.max(0,rank-1)*Number(catalog.upgradePointsByTier[tier]||0):0;
+    const rankShards=rank>1?(rank-1)*Number(catalog.upgradeShardsByTier[tier]||0):0;
+    const canUnlock=unlocked>=tier,canNext=rank>0&&rank<Number(skill.maxLevel||1)&&unlocked>=Math.min(3,tier+rank);
+    const req=skill.requiredItems&&skill.requiredItems.length?" · Requisitos adicionales": "";
+    const effects=Array.isArray(skill.rankEffects)?'Efectos por rango: '+skill.rankEffects.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" / "):"";
+    return '<article class="skill-card '+(rank?"skill-selected":"")+'"><div class="skill-card-top"><div><strong>'+esc(skill.name)+'</strong><div class="skill-meta">Tier '+tier+' · '+esc(skillIslandName(skill.island))+' · '+fmt(skill.points)+' puntos iniciales'+req+'</div></div><span class="tag">'+rank+'/'+skill.maxLevel+'</span></div>'+
+     '<p>'+esc(skill.description||"Descripción oficial pendiente de traducción.")+'</p>'+
+     (skill.debuff?'<p class="skill-debuff">'+esc(skill.debuff)+'</p>':"")+
+     '<div class="skill-ranks">'+Array.from({length:Number(skill.maxLevel||1)+1},(_,r)=>'<button type="button" class="btn btn-sm '+(r===rank?"btn-primary":"btn-soft")+'" data-skill-rank="'+esc(skill.name)+'" data-rank="'+r+'">'+r+'</button>').join("")+'</div>'+
+     '<div class="skill-foot"><span>'+fmt(rankPoints)+' puntos · '+fmt(rankShards)+' Shards</span><span>'+(skill.disabled?"Temporalmente deshabilitada":!canUnlock&&rank===0?"Requiere Tier "+tier:rank>0&&rank<skill.maxLevel&&!canNext?"Siguiente rango bloqueado":"")+'</span></div>'+
+     (effects?'<details><summary>Detalles técnicos</summary><small>'+esc(effects)+'</small></details>':"")+
+    '</article>';
+   }).join("")+'</div></section>';
+ }).join("");
+ const slotButtons=state.skillSlots.map((slot,index)=>{
+  const name=slot?.name||"Ranura "+(index+1);
+  const active=slot?.active===true;
+  return '<button type="button" class="btn btn-sm '+(active?"btn-primary":"btn-soft")+'" data-skill-slot="'+index+'">'+esc(name)+'</button>';
+ }).join("");
+ return '<div class="grid grid-auto">'+
+  metric("Skills seleccionadas",fmt(plan.selected.length),"De 168 skills oficiales")+
+  metric("Puntos utilizados",fmt(plan.usedPoints),plan.totalPoints===null?"Presupuesto no indicado":fmt(plan.totalPoints)+" disponibles")+
+  metric("Puntos restantes",plan.availablePoints===null?"—":fmt(plan.availablePoints),"Costes iniciales y mejoras incluidos")+
+  metric("Ascension Shards",fmt(plan.usedShards),plan.availableShards===null?"Indica tu saldo para validar":fmt(plan.availableShards)+" disponibles")+
+  '</div>'+
+ card("Presupuesto y guardado",
+  '<div class="grid grid-auto">'+field("Puntos totales disponibles","skillTotalPoints","Ej. nivel total Bumpkin",String(state.skillTotalPoints),"number")+
+  field("Ascension Shards disponibles","skillShards","0",String(state.skillShards),"number")+
+  selectField("Isla","skillIsland",[['all','Todas las islas'],['basic','Granja básica'],['spring','Isla de primavera'],['desert','Desierto']],state.skillIsland)+
+  selectField("Árbol","skillTree",[['all','Todos los árboles'],...catalog.categories.map(name=>[name,skillTreeName(name)])],state.skillTree)+
+  field("Buscar skill","skillSearch","Nombre o efecto",state.skillSearch)+'</div>'+
+  '<div class="page-actions">'+actionButton("Guardar presupuesto","skill-save-inputs","btn btn-primary")+
+  actionButton("Importar skills de mi granja","skill-import-farm","btn")+
+  actionButton("Limpiar build","skill-reset","btn btn-danger")+
+  actionButton("Exportar build","skill-export","btn btn-soft")+
+  actionButton("Importar build","skill-import","btn")+
+  '<input id="skillFile" type="file" accept="application/json,.json" hidden></div>'+
+  '<div class="page-actions">'+slotButtons+'</div>'+
+  note("Reglas oficiales: el primer rango cuesta los puntos de requisito; cada mejora posterior cuesta "+catalog.upgradePointsByTier[1]+"/"+catalog.upgradePointsByTier[2]+"/"+catalog.upgradePointsByTier[3]+" puntos según Tier y "+catalog.upgradeShardsByTier[1]+"/"+catalog.upgradeShardsByTier[2]+"/"+catalog.upgradeShardsByTier[3]+" Shards. Los desbloqueos de Tier se calculan por árbol con la tabla oficial.")+
+  (plan.valid?note("Build válido con el presupuesto indicado.","green"):note(plan.errors.map(esc).join("<br>"),"red")))+
+  (groups||emptyState("No hay skills","Cambia los filtros de isla, árbol o búsqueda."));
+}
+function setSkillRank(name,rank){
+ const skill=state.skillCatalog?.skills?.find(item=>item.name===name);if(!skill)return;
+ const valueRank=Math.max(0,Math.min(Number(skill.maxLevel||1),Math.floor(Number(rank)||0)));
+ const next={...state.skillRanks};if(valueRank===0)delete next[name];else next[name]=valueRank;
+ // Drop skills and ranks that become inaccessible after removing Tier 1/2 investments.
+ let changed=true;
+ while(changed){
+  changed=false;
+  const summary=CORE.skillPlanSummary(state.skillCatalog,next,state.skillTotalPoints,state.skillShards);
+  for(const chosen of summary.selected){
+   const unlocked=summary.unlockedTiers[chosen.tree]||1;
+   const required=chosen.rank>1?Math.min(3,chosen.tier+chosen.rank-1):chosen.tier;
+   if(unlocked<required){delete next[chosen.name];changed=true;}
+  }
+ }
+ state.skillRanks=next;store("sfl_skill_ranks",state.skillRanks);render();
+}
+
+
 function eventsPage(){return card("Eventos y bonificaciones","<p>Consulta anuncios y eventos temporales. Las bonificaciones se aplican al simulador solo cuando se introduce su efecto y vigencia confirmados.</p>"+actionButton("Actualizar anuncios","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
 function auctionsPage(){return card("Calendario de subastas","<p>La Community API documenta el calendario de subastas y resultados. Si el Worker no los sirve todavía, la sección lo indica como fuente pendiente.</p>"+actionButton("Consultar calendario","load-auctions","btn btn-primary")+'<div id="auctionRows"></div>');}
 function buildingsPage(){
@@ -1642,6 +1739,7 @@ function renderAlarms(){
  if(market==="sequence"&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
 }
 function bindPage(){
+ if(state.page==="skills")bindSkills();
  if(state.page==="production")bindProduction();
  if(state.page==="market")bindMarket();
  if(state.page==="collectibles"){bindCollectibles();renderCollectibles();}
@@ -1663,6 +1761,16 @@ function bindPage(){
  if(state.page==="events"||state.page==="news")loadAnnouncements(false);
  if(state.page==="auctions")loadAuctions();
 }
+
+function bindSkills(){
+ const total=$("#skillTotalPoints"),shards=$("#skillShards"),island=$("#skillIsland"),tree=$("#skillTree"),search=$("#skillSearch");
+ if(total)total.addEventListener("change",()=>{state.skillTotalPoints=Math.max(0,Math.floor(number(total.value)||0));writeLocal("sfl_skill_total_points",state.skillTotalPoints);render();});
+ if(shards)shards.addEventListener("change",()=>{state.skillShards=Math.max(0,Math.floor(number(shards.value)||0));writeLocal("sfl_skill_shards",state.skillShards);render();});
+ if(island)island.addEventListener("change",()=>{state.skillIsland=island.value;writeLocal("sfl_skill_island",state.skillIsland);render();});
+ if(tree)tree.addEventListener("change",()=>{state.skillTree=tree.value;writeLocal("sfl_skill_tree",state.skillTree);render();});
+ if(search)search.addEventListener("input",()=>{state.skillSearch=search.value;writeLocal("sfl_skill_search",state.skillSearch);});
+}
+
 function bindProduction(){
  const draw=()=>{
   const q=$("#cropSearch").value.toLowerCase(),g=$("#cropGroup").value,sort=$("#cropSort").value;
@@ -2172,6 +2280,7 @@ function pageActions(action){
  if(action==="dig-clear"){state.digBoard=Array(state.digRows*state.digCols).fill("unknown");store("sfl_dig_board",state.digBoard);render();return;}
  if(action==="refresh-page"){render();return;}
  if(action==="load-marketplace-profile"){loadMarketplaceProfile(true);return;}
+ if(action.startsWith("skill-rank:")){const name=action.slice("skill-rank:".length);setSkillRank(name,Number(action.split(":")[2]));return;}
  if(action==="finance-add"){
   const type=text("financeType"),item=text("financeItem").trim(),quantity=value("financeQty"),unitPrice=value("financeUnitPrice"),date=text("financeDate")||financeDateKey(),counterparty=text("financeCounterparty").trim(),noteText=text("financeNote").trim();
   if(!["buy","sell"].includes(type)||!item||quantity===null||quantity<=0||unitPrice===null||unitPrice<0){showToast("Completa tipo, objeto, cantidad positiva y precio unitario válido.");return;}
@@ -2215,6 +2324,11 @@ function pageActions(action){
   $("#simulatorResult").innerHTML=note("Producción actual/día: "+flower(currentDaily)+" · Nueva/día: "+flower(nextDaily)+" · Incremento/día: "+flower(increment)+" · Recuperación: "+(payback===null?"No calculable":fmt(payback)+" días"));
   addAudit("Simulador","ROI de mejora",[base,current,next,cost,resale,days],["Producción actual = base × multiplicador actual","Producción nueva = base × nuevo multiplicador","Incremento diario = nueva − actual","Coste neto = precio compra − valor reventa","Recuperación = coste neto / incremento diario"],"Incremento "+flower(increment)+"; recuperación "+fmt(payback)+" días",increment===null||increment<=0?["El incremento diario debe ser mayor que cero."]:[]);
  }
+ if(action==="skill-save-inputs"){state.skillTotalPoints=Math.max(0,Math.floor(value("skillTotalPoints")||0));state.skillShards=Math.max(0,Math.floor(value("skillShards")||0));saveLocal();render();showToast("Presupuesto de skills guardado.");return;}
+ if(action==="skill-reset"){if(confirm("¿Borrar la build actual de skills?")){state.skillRanks={};saveLocal();render();}return;}
+ if(action==="skill-export"){const payload={schema:"alarmasfl-skill-build-v1",exportedAt:new Date().toISOString(),totalPoints:state.skillTotalPoints,shards:state.skillShards,ranks:state.skillRanks};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="AlarmaSFL-skills.json";a.click();URL.revokeObjectURL(url);return;}
+ if(action==="skill-import"){$("#skillFile")?.click();return;}
+ if(action==="skill-import-farm"){const skills=farmObject()?.bumpkin?.skills;if(!skills||typeof skills!=="object"){showToast("Conecta primero tu granja. El perfil no contiene skills.");return;}const next={};for(const [name,rank] of Object.entries(skills)){if(state.skillCatalog.skills.some(item=>item.name===name)){const valueRank=Math.max(0,Math.floor(Number(rank)||0));if(valueRank)next[name]=valueRank;}}state.skillRanks=next;saveLocal();render();showToast("Skills importadas desde el perfil: "+Object.keys(next).length+".");return;}
  if(action==="skills-calc"){
   const level=value("skillLevel"),asc=value("skillAscension")||0,spent=value("skillSpent")||0,tree=value("skillTreePoints")||0;
   const total=level!==null?level+asc:null,remaining=total!==null?total-spent:null;
@@ -2505,6 +2619,10 @@ function installGlobalEvents(){
   if(historyButton){showHistory(historyButton.dataset.history);return;}
   const sequenceHistoryButton=origin.closest("[data-sequence-history]");
   if(sequenceHistoryButton){showSequenceHistory(sequenceHistoryButton.dataset.sequenceHistory);return;}
+  const skillRankButton=origin.closest("[data-skill-rank]");
+  if(skillRankButton){setSkillRank(skillRankButton.dataset.skillRank,Number(skillRankButton.dataset.rank));return;}
+  const skillSlotButton=origin.closest("[data-skill-slot]");
+  if(skillSlotButton){const index=Number(skillSlotButton.dataset.skillSlot),slot=state.skillSlots[index];if(slot){state.skillRanks={...slot.ranks};state.skillTotalPoints=slot.totalPoints;state.skillShards=slot.shards;writeLocal("sfl_skill_total_points",state.skillTotalPoints);writeLocal("sfl_skill_shards",state.skillShards);saveLocal();render();showToast("Build cargada desde ranura "+(index+1)+".");}else{const name=prompt("Nombre para guardar esta build:","Build "+(index+1));if(name){state.skillSlots[index]={name,ranks:{...state.skillRanks},totalPoints:state.skillTotalPoints,shards:state.skillShards};saveLocal();render();showToast("Build guardada en ranura "+(index+1)+".");}}return;}
   const financeDelete=origin.closest("[data-finance-delete]");
   if(financeDelete){const id=financeDelete.dataset.financeDelete,index=state.financeTransactions.findIndex(x=>x.id===id);if(index>=0){state.financeTransactions.splice(index,1);saveLocal();render();showToast("Operación eliminada.");}return;}
   const alarmDelete=origin.closest("[data-alarm-delete]");
@@ -2543,6 +2661,7 @@ function installGlobalEvents(){
    const tasks=parseStored("sfl_guide_tasks",defaults),index=Number(target.dataset.guideTask);
    if(Number.isInteger(index)&&tasks[index]){tasks[index].done=target.checked;store("sfl_guide_tasks",tasks);}
   }
+  if(target instanceof HTMLInputElement&&target.id==="skillFile"&&target.files?.[0]){try{const parsed=JSON.parse(await target.files[0].text());if(parsed?.schema!=="alarmasfl-skill-build-v1"||!parsed.ranks||typeof parsed.ranks!=="object")throw new Error("Archivo de build no válido.");const valid={};for(const [name,rank] of Object.entries(parsed.ranks)){const skill=state.skillCatalog.skills.find(item=>item.name===name);if(skill){const r=Math.max(0,Math.min(skill.maxLevel,Math.floor(Number(rank)||0)));if(r)valid[name]=r;}}state.skillRanks=valid;if(Number.isFinite(Number(parsed.totalPoints)))state.skillTotalPoints=Math.max(0,Number(parsed.totalPoints));if(Number.isFinite(Number(parsed.shards)))state.skillShards=Math.max(0,Number(parsed.shards));saveLocal();showToast("Build importada: "+Object.keys(valid).length+" skills.");render();}catch(error){showToast("No se pudo importar: "+error.message);}finally{target.value="";}return;}
   if(target instanceof HTMLInputElement&&target.id==="financeFile"&&target.files?.[0]){
    const file=target.files[0];
    try{
@@ -2576,6 +2695,7 @@ async function init(){
   installGlobalEvents();
   if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-finance-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
+  await loadSkillCatalog();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
   const refresh=$("#refreshButton");
