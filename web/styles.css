@@ -371,3 +371,7 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 .skill-card details summary{cursor:pointer}
 .skill-tree-section .card-head{margin-bottom:12px}
 @media(max-width:620px){.skill-grid{grid-template-columns:1fr}.skill-card{padding:12px}.skill-foot{align-items:flex-start;flex-direction:column}}
+
+.skill-slots{display:flex;flex-direction:column;gap:7px}
+.skill-slot{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:7px 9px}
+.skill-slot>span{flex:1;font-size:12px;font-weight:650}
