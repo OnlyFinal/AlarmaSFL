@@ -74,7 +74,7 @@ test("skill planner calculates rank point and shard costs and per-tree tier unlo
     categories: ["Crops"],
     upgradePointsByTier: { 1: 1, 2: 3, 3: 6 },
     upgradeShardsByTier: { 1: 1, 2: 2, 3: 3 },
-    treeTierThresholds: { Crops: { 1: 0, 2: 2, 3: 4 } },
+    treeTierThresholds: { Crops: { 1: 0, 2: 2, 3: 5 } },
     skills: [
       { name: "A", tree: "Crops", island: "basic", tier: 1, points: 1, maxLevel: 3 },
       { name: "B", tree: "Crops", island: "basic", tier: 1, points: 1, maxLevel: 1 },
