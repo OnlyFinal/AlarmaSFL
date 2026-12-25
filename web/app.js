@@ -1088,19 +1088,6 @@ function farmPetRoster(farm=farmObject()){
  }
  return {common,nfts,placements,placedCommon:Object.values(placements).reduce((sum,value)=>sum+value,0)};
 }
-
- const farm=farmObject();if(!farm)return [];
- const gameTypes={"Gallina":"Chicken","Vaca":"Cow","Oveja":"Sheep","Cerdo":"Pig"};
- return ANIMALS.map(animal=>{
-  const building=farm?.[animal.key]||{};
-  const source=building?.animals&&typeof building.animals==="object"?building.animals:{};
-  const expected=gameTypes[animal.name];
-  const entries=Object.entries(source).filter(([,raw])=>
-   raw&&typeof raw==="object"&&String(raw.type||"").toLowerCase()===expected.toLowerCase()
-  );
-  return {animal,count:entries.length,entries,capacity:number(building.capacity??building.level??null),buildingLevel:number(building.level)};
- });
-}
 function animalMarketRevenue(animal){
  const names=Object.keys(animal.produce);
  const prices=Object.fromEntries(names.map(name=>[name,marketPrice(name)]));
