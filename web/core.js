@@ -173,7 +173,7 @@
       partialDailyCost: freeFeeding ? 0 : dailyCost, costKnown: freeFeeding || costKnown,
       costPerEnergy, freeFeeding, tiers: tierRows, foodRows: allFoodRows,
       fetches, unpricedFoodCount, usedRequests,
-      boostsApplied: { baseExperienceMultiplier, energyBaseBonus, auraMultiplier, bibBonus }
+      boostsApplied: { baseExperienceMultiplier, energyLevelBonus, auraMultiplier, bibBonus }
     };
   }
 
