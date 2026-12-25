@@ -211,173 +211,18 @@
   "buildings": [
     {
       "name": "Hen House",
-      "intro": "Con Chicken Coop puesto en la granja, el aforo sube otros 5 por cada nivel del edificio.",
-      "levels": [
-        {
-          "label": "Construir · Tarda 2h",
-          "capacity": "10 animales",
-          "resources": [
-            {
-              "name": "Coins",
-              "amount": 100
-            },
-            {
-              "name": "Wood",
-              "amount": 30
-            },
-            {
-              "name": "Iron",
-              "amount": 5
-            },
-            {
-              "name": "Gold",
-              "amount": 5
-            }
-          ]
-        },
-        {
-          "label": "Mejorar a nivel 2",
-          "capacity": "15 animales",
-          "resources": [
-            {
-              "name": "Coins",
-              "amount": 7500
-            },
-            {
-              "name": "Wood",
-              "amount": 500
-            },
-            {
-              "name": "Iron",
-              "amount": 50
-            },
-            {
-              "name": "Gold",
-              "amount": 40
-            },
-            {
-              "name": "Crimstone",
-              "amount": 10
-            }
-          ]
-        }
-      ]
+      "intro": "Se desbloquea en nivel 6",
+      "levels": []
     },
     {
       "name": "Barn",
-      "intro": "Con Barn Blueprint puesto en la granja, el aforo sube otros 5 por cada nivel del edificio.",
-      "levels": [
-        {
-          "label": "Construir · Tarda 2h",
-          "capacity": "10 animales",
-          "resources": [
-            {
-              "name": "Coins",
-              "amount": 200
-            },
-            {
-              "name": "Wood",
-              "amount": 150
-            },
-            {
-              "name": "Iron",
-              "amount": 10
-            },
-            {
-              "name": "Gold",
-              "amount": 10
-            }
-          ]
-        },
-        {
-          "label": "Mejorar a nivel 2",
-          "capacity": "15 animales",
-          "resources": [
-            {
-              "name": "Coins",
-              "amount": 10000
-            },
-            {
-              "name": "Wood",
-              "amount": 1000
-            },
-            {
-              "name": "Iron",
-              "amount": 100
-            },
-            {
-              "name": "Gold",
-              "amount": 75
-            },
-            {
-              "name": "Crimstone",
-              "amount": 30
-            }
-          ]
-        }
-      ]
+      "intro": "Se desbloquea en nivel 30",
+      "levels": []
     },
     {
       "name": "Pigpen",
-      "intro": "",
-      "levels": [
-        {
-          "label": "Construir · Tarda 2h",
-          "capacity": "3 animales",
-          "resources": [
-            {
-              "name": "Coins",
-              "amount": 200
-            },
-            {
-              "name": "Wood",
-              "amount": 150
-            },
-            {
-              "name": "Iron",
-              "amount": 10
-            },
-            {
-              "name": "Gold",
-              "amount": 10
-            },
-            {
-              "name": "Mud",
-              "amount": 10
-            }
-          ]
-        },
-        {
-          "label": "Mejorar a nivel 2",
-          "capacity": "6 animales",
-          "resources": [
-            {
-              "name": "Coins",
-              "amount": 5000
-            },
-            {
-              "name": "Wood",
-              "amount": 450
-            },
-            {
-              "name": "Iron",
-              "amount": 45
-            },
-            {
-              "name": "Gold",
-              "amount": 35
-            },
-            {
-              "name": "Crimstone",
-              "amount": 12
-            },
-            {
-              "name": "Mud",
-              "amount": 25
-            }
-          ]
-        }
-      ]
+      "intro": "Se desbloquea en nivel 30",
+      "levels": []
     }
   ],
   "loveRows": [
