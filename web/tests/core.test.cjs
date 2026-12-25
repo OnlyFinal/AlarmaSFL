@@ -114,7 +114,8 @@ test("Ram common pet and Ram NFT use different official food request rules", () 
   assert.equal(C.petSearchYield("Ram", 60, "Ruffroot", false), 1.15);
   assert.equal(C.petSearchYield("Ram", 60, "Ruffroot", true), 2.15);
 });
-\ntest("pet search yield modifiers are cumulative and exclude Fossil Shell", () => {
+
+test("pet search yield modifiers are cumulative and exclude Fossil Shell", () => {
   assert.equal(C.petSearchYield("Dog", 15, "Ribbon"), 1.1);
   assert.equal(C.petSearchYield("Dog", 18, "Acorn"), 2.1);
   assert.equal(C.petSearchYield("Dog", 50, "Ribbon"), 1.15);
