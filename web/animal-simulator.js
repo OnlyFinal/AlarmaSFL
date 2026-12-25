@@ -7,7 +7,7 @@
  const SCOPE_LABELS={yield:"Producción",feed:"Comida",sleep:"Sueño",xp:"XP",capacity:"Aforo",other:"Otros"};
  const ANIMAL_LABELS={Chicken:"Gallinas",Cow:"Vacas",Sheep:"Ovejas",Pig:"Cerdos"};
  const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const state={tab:"animals",scope:"all",animal:"all",kind:"all",query:""};
+ const state={tab:"animals",animalSelection:"Gallina",scope:"all",animal:"all",kind:"all",query:""};
  const chip=(label,attr,value,selected)=>'<button type="button" class="animal-filter-chip'+(selected?" is-active":"")+'" data-'+attr+'="'+esc(value)+'" aria-pressed="'+selected+'">'+esc(label)+'</button>';
  const tab=(id,label)=>'<button type="button" role="tab" class="animal-sim-tab'+(state.tab===id?" is-active":"")+'" data-animal-tab="'+id+'" aria-selected="'+(state.tab===id)+'">'+label+'</button>';
  function foodsPanel(){
@@ -33,17 +33,25 @@
   const shown=DATA.boosts.filter(b=>(state.scope==="all"||b.scope===state.scope)&&(state.kind==="all"||b.kind===state.kind)&&(state.animal==="all"||b.animals.includes(state.animal))&&(!state.query||(b.name+" "+b.effect+" "+b.kind+" "+b.tags.join(" ")).toLowerCase().includes(state.query)));
   return '<div class="animal-boost-controls"><label>Buscar boosts<input type="search" data-animal-boost-search placeholder="Nombre o efecto…" value="'+esc(state.query)+'"></label><div class="animal-filter-group"><b>Afecta a</b>'+scopes.map(v=>chip(v==="all"?"Todos":SCOPE_LABELS[v], "scope-filter",v,state.scope===v)).join("")+'</div><div class="animal-filter-group"><b>Animal</b>'+animals.map(v=>chip(v==="all"?"Todos":ANIMAL_LABELS[v],"animal-filter",v,state.animal===v)).join("")+'</div><div class="animal-filter-group"><b>Tipo</b>'+kinds.map(v=>chip(v==="all"?"Todos":v,"kind-filter",v,state.kind===v)).join("")+'</div><button type="button" class="btn btn-soft btn-sm" data-animal-filter-reset>Quitar filtros</button><span class="animal-boost-count">'+shown.length+' de '+DATA.boosts.length+' boosts</span></div><div class="animal-boost-grid">'+shown.map(b=>'<article class="animal-boost-card"><div class="animal-boost-title"><strong>'+esc(b.name)+'</strong><span>'+esc(b.kind)+'</span></div><p>'+esc(b.effect)+'</p><div class="animal-chip-list"><span>'+esc(SCOPE_LABELS[b.scope]||"Otros")+'</span>'+b.animals.map(a=>'<span>'+esc(ANIMAL_LABELS[a]||a)+'</span>').join("")+'</div></article>').join("")+'</div>'+(shown.length?"":'<p class="empty-state">No hay boosts que coincidan con esos filtros.</p>');
  }
+ function animalPicker(){
+  const choices=["Todos","Gallina","Vaca","Oveja","Cerdo"];
+  return '<div class="animal-reference-picker"><b>Animal</b>'+choices.map(name=>'<button type="button" class="animal-filter-chip'+(state.animalSelection===name?" is-active":"")+'" data-animal-select="'+esc(name)+'" aria-pressed="'+(state.animalSelection===name)+'">'+esc(name)+'</button>').join("")+'</div>';
+ }
  function render(referenceHtml){
-  return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel()+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
+  return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel()+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
  }
  function refreshBoosts(){
   const root=document.querySelector(".animal-sim-panel[data-animal-panel=boosts]");
   if(root)root.innerHTML=boostsPanel();
  }
  document.addEventListener("click",event=>{
-  const t=event.target.closest("[data-animal-tab],[data-scope-filter],[data-animal-filter],[data-kind-filter],[data-animal-filter-reset]");
+  const t=event.target.closest("[data-animal-tab],[data-animal-select],[data-scope-filter],[data-animal-filter],[data-kind-filter],[data-animal-filter-reset]");
   if(!t)return;
-  if(t.hasAttribute("data-animal-tab")){
+  if(t.hasAttribute("data-animal-select")){
+   state.animalSelection=t.dataset.animalSelect;
+   document.querySelectorAll("[data-animal-select]").forEach(x=>{const active=x===t;x.classList.toggle("is-active",active);x.setAttribute("aria-pressed",String(active));});
+   document.querySelectorAll("[data-animal-reference]").forEach(x=>x.hidden=state.animalSelection!=="Todos"&&x.dataset.animalReference!==state.animalSelection);
+  }else if(t.hasAttribute("data-animal-tab")){
    state.tab=t.dataset.animalTab;
    const root=t.closest(".animal-sim");if(!root)return;
    root.querySelectorAll("[data-animal-tab]").forEach(x=>{const active=x===t;x.classList.toggle("is-active",active);x.setAttribute("aria-selected",String(active));});
