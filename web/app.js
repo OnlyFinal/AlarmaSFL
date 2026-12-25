@@ -165,6 +165,13 @@ const state={
  marketplaceProfileUpdatedAt:number(readLocal("sfl_marketplace_profile_updated",0))||0,
  marketplaceProfileLoading:false,
  skillCatalog:null,
+ petData:null,
+ petType:readLocal("sfl_pet_type","Dog"),
+ petCurrentXP:number(readLocal("sfl_pet_current_xp",0))||0,
+ petTargetLevel:number(readLocal("sfl_pet_target_level",30))||30,
+ petBoosts:parseStored("sfl_pet_boosts",{}),
+ petFoods:parseStored("sfl_pet_foods",{}),
+ petCostLimit:readLocal("sfl_pet_cost_limit",""),
  skillRanks:parseStored("sfl_skill_ranks",{}),
  skillSlots:parseStored("sfl_skill_slots",Array(5).fill(null)),
  skillTotalPoints:number(readLocal("sfl_skill_total_points",0))||0,
@@ -1618,16 +1625,152 @@ function marketPage(){
  actionButton("Calcular rentabilidad","market-profit-calc","btn btn-primary")+'<div id="appTradeResult"></div>');
 }
 function newsPage(){return card("Novedades de Sunflower Land","<p>Utiliza anuncios de Discord publicados por el equipo del juego. La fuente debe devolver el dato y la fecha; no se crean noticias manuales como si fueran oficiales.</p>"+actionButton("Actualizar novedades","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
-function petsPage(){
- const farm=farmObject(),source=farm?.petHouse?.pets||{},pets=Object.entries(source).filter(([,pet])=>pet&&typeof pet==="object");
- const rows=pets.map(([id,pet])=>[esc(pet.type||pet.name||"Mascota"),esc(String(pet.id||id)),fmt(pet.experience),fmt(pet.level),fmt(pet.energy),esc(pet.state||"—")]);
- return card("Mascotas de tu granja",farm?table(["Mascota","ID","XP","Nivel","Energía","Estado"],rows,"La granja no tiene mascotas colocadas en petHouse.pets.")+
-  '<p class="help">La lista se alimenta del perfil Community API. Los campos que el juego no devuelve se dejan vacíos.</p>':emptyState("Conecta tu granja","Las mascotas se leen de petHouse.pets.",pageLink("overview","Conectar granja","btn btn-primary")))+
- card("Proyección de mascota",
-  '<div class="grid grid-auto">'+field("Raza / mascota","petName","Nombre")+field("Nivel","petLevel","1")+field("Coste de comida por día FLOWER","petFoodCost","0")+field("Energía diaria","petEnergy","0")+field("XP diaria","petXP","0")+field("Días de proyección","petDays","1")+'</div>'+
-  actionButton("Proyectar comida y nivel","pet-calc","btn btn-primary")+'<div id="petResult"></div>'+
-  note("La proyección manual no sustituye los perks ni la tabla de energía de cada raza. Esos valores solo se aplicarán cuando estén presentes en el perfil o en un catálogo verificado."));
+
+async function loadPetData(){
+ if(state.petData)return state.petData;
+ try{
+  const response=await fetch("./data/pets-and-recipes.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-official-pet-and-recipe-data-v1"||!data.foodXP||!data.petTypes)throw new Error("Catálogo de mascotas no válido");
+  state.petData=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo de mascotas:",error);return null;}
 }
+function petPriceMap(){
+ const data=state.petData;if(!data)return {};
+ const names=new Set(Object.keys(data.resources||{}));
+ for(const recipe of Object.values(data.recipes||{}))for(const ingredient of Object.keys(recipe.ingredients||{}))names.add(ingredient);
+ const out={};for(const name of names)out[name]=marketPrice(name);
+ return out;
+}
+function petCurrentLevel(){
+ return CORE.petLevelFromXP(state.petCurrentXP);
+}
+function petPlanNow(){
+ return CORE.petPlan(state.petData,{
+  petType:state.petType,level:petCurrentLevel(),currentXP:state.petCurrentXP,targetLevel:state.petTargetLevel,
+  selectedFoods:state.petFoods,prices:petPriceMap(),boosts:state.petBoosts
+ });
+}
+function petFarmList(){
+ const farm=farmObject();if(!farm)return [];
+ const rows=[];
+ const push=(source,nft=false)=>{
+  if(!source||typeof source!=="object")return;
+  for(const [key,pet] of Object.entries(source)){
+   if(!pet||typeof pet!=="object")continue;
+   const type=String(nft?(pet.traits?.type||pet.type||""):pet.type||pet.name||key);
+   if(!state.petData?.petTypes?.[type])continue;
+   rows.push({id:String(pet.id??key),name:String(pet.name||pet.traits?.name||type),type,nft,experience:number(pet.experience)||0,energy:number(pet.energy)||0,level:CORE.petLevelFromXP(number(pet.experience)||0),pet});
+  }
+ };
+ push(farm.pets?.common||farm.petHouse?.pets||{},false);
+ push(farm.pets?.nfts||{},true);
+ return rows;
+}
+function petRecipeCost(recipe,prices){
+ const rows=Object.entries(recipe?.ingredients||{});if(!rows.length)return {cost:null,missing:[]};
+ const missing=rows.filter(([name])=>number(prices[name])===null).map(([name])=>name);
+ return {cost:missing.length?null:rows.reduce((sum,[name,qty])=>sum+Number(qty)*Number(prices[name]),0),missing};
+}
+function petShrineRows(){
+ const data=state.petData,prices=petPriceMap();
+ return data.shrines.map(shrine=>{
+  const rows=Object.entries(shrine.ingredients),missing=rows.filter(([name])=>number(prices[name])===null);
+  const cost=missing.length?null:rows.reduce((sum,[name,qty])=>sum+qty*Number(prices[name]),0);
+  return [esc(shrine.name),esc(shrine.effect),esc(rows.map(([name,qty])=>qty+" "+name).join(", ")),
+   shrine.durationHours+" h",cost===null?"Datos P2P incompletos":flower(cost),cost===null?"—":flower(cost/(shrine.durationHours/24)),
+   '<span class="tag '+(missing.length?"":"positive")+'">'+(missing.length?"Faltan "+missing.length+" precios":"Calculado")+'</span>'];
+ });
+}
+function petsPage(){
+ const data=state.petData;
+ if(!data)return card("Mascotas y buscadores",emptyState("Catálogo pendiente","No se pudo cargar el catálogo oficial de mascotas y recetas. Los demás módulos siguen disponibles."));
+ const farmPets=petFarmList(),plan=petPlanNow(),prices=petPriceMap();
+ const petType=data.petTypes[state.petType]||data.petTypes.Dog;
+ const typeOptions=Object.entries(data.petTypes).map(([name,type])=>[name,name+(type.nft?" · NFT":" · Común")]);
+ const currentLevel=plan.level;
+ const petXpToNext=CORE.petXPForLevel(currentLevel+1)-state.petCurrentXP;
+ const selectedRows=plan.foodRows.map(food=>{
+  const cost=food.cost===null?"Sin cotización de ingredientes":flower(food.cost);
+  const efficiency=food.cost!==null&&food.energy>0?flower(food.cost/food.energy)+"/energía":"—";
+  const checked=state.petFoods[food.name]!==false?"checked":"";
+  const missing=food.missingIngredients.length?"Faltan: "+food.missingIngredients.join(", "):"";
+  return '<tr><td><label class="pet-food-check"><input type="checkbox" data-pet-food="'+esc(food.name)+'" data-pet-tier="'+food.tier+'" '+checked+'><span>'+esc(food.name)+'</span></label></td><td>'+food.baseXP+'</td><td>'+fmt(food.xp)+'</td><td>'+fmt(food.energy)+'</td><td>'+esc(food.building||"—")+'</td><td>'+cost+'</td><td>'+efficiency+'</td><td>'+esc(missing)+'</td></tr>';
+ }).join("");
+ const tierCards=["easy","medium","hard"].map(tier=>{
+  const t=plan.tiers[tier];
+  const label={easy:"Fácil",medium:"Media",hard:"Difícil"}[tier];
+  return metric(label,t.requestCount+" petición(es) al día",t.selectedCount+" comidas activas · "+(t.averageXP?fmt(t.averageXP)+" XP media":"sin selección"));
+ }).join("");
+ const fetchRows=plan.fetches.map(item=>{
+  const cost=item.costPerSearch===null?"—":flower(item.costPerSearch);
+  const value=item.marketValue===null?"No vendible / sin cotización":flower(item.marketValue);
+  const profit=item.profit===null?"—":(item.profit>=0?"+":"")+flower(item.profit);
+  return [esc(item.resource),fmt(item.levelRequired),fmt(item.energy),fmt(item.amount),cost,value,profit];
+ });
+ const petRows=farmPets.map(pet=>[
+  esc(pet.name),esc(pet.type),pet.nft?"NFT":"Común",fmt(pet.level),fmt(pet.experience),fmt(pet.energy),
+  '<button class="btn btn-sm btn-soft" data-pet-import="'+esc(pet.type)+'" data-pet-xp="'+pet.experience+'">Usar build</button>'
+ ]);
+ const requestCounts=plan.requests.easy+" fácil · "+plan.requests.medium+" media · "+plan.requests.hard+" difícil";
+ const estimatedCost=plan.costKnown?(plan.freeFeeding?flower(0):flower(plan.dailyCost)):"Parcial · faltan precios";
+ const days=plan.daysToTarget===null?"—":fmt(Math.ceil(plan.daysToTarget))+" días";
+ const boostLabels=[
+  ["walrusOnesie","Walrus Onesie (+5 energía)"],["houndShrine","Hound Shrine (+100 XP por comida)"],
+  ["petBowls","Pet Bowls (+10 XP por comida)"],["beastShoes","Beast Shoes (+100 media / +250 difícil)"],
+  ["pawAura","Paw Aura (alimentación gratis)"],["vipPawPrints","VIP durante Paw Prints (+5 energía)"]
+ ];
+ const boostHTML=boostLabels.map(([key,label])=>'<label class="pet-boost"><input type="checkbox" data-pet-boost="'+key+'" '+(state.petBoosts[key]?"checked":"")+'><span>'+label+'</span></label>').join("");
+ const categories=Object.entries(petType.fetches||{}).length;
+ const resourceInfo=petType.categories.map((cat,index)=>cat+" (desbloqueo "+(index===0?3:index===1?7:25)+")").join(" · ");
+ const foodLimit=field("Límite de coste por energía","petCostLimit","Ej. 0.0005",state.petCostLimit);
+ return card("Proyección de mascota y coste de alimentación",
+  '<p>Usa el XP total de la mascota y elige su especie. AlarmaSFL aplica los umbrales oficiales de alimentación diaria, energía y XP, incluyendo los boosts marcados. El coste de comida se calcula con las recetas oficiales y los precios P2P disponibles para cada ingrediente.</p>'+
+  '<div class="grid grid-auto">'+
+   selectField("Tipo de mascota","petType",typeOptions,state.petType)+
+   field("XP total actual","petCurrentXP","0",String(state.petCurrentXP),"number")+
+   field("Nivel objetivo","petTargetLevel","30",String(state.petTargetLevel),"number")+
+   metric("Nivel calculado",fmt(currentLevel),"Siguiente nivel en "+fmt(petXpToNext)+" XP")+
+  '</div>'+
+  '<div class="pet-boosts">'+boostHTML+
+   selectField("Aura NFT","petAura",[['none','Sin aura'],['common','Common Aura ×1.5'],['rare','Rare Aura ×2'],['mythic','Mythic Aura ×3']],state.petBoosts.aura||"none")+
+   selectField("Bib NFT","petBib",[['baby','Baby Bib (+0 XP)'],['collar','Collar (+5 XP)'],['gold','Gold Necklace (+10 XP)']],state.petBoosts.bib||"baby")+
+  '</div>'+
+  '<div class="grid grid-auto">'+
+   metric("XP diario estimado",fmt(plan.dailyXP),"Promedio de las comidas seleccionadas")+
+   metric("Energía diaria",fmt(plan.dailyEnergy),"Incluye nivel, aura y Walrus Onesie")+
+   metric("Coste diario",estimatedCost,plan.freeFeeding?"Paw Aura activo":plan.unpricedFoodCount+" comidas sin precio completo")+
+   metric("Coste por energía",plan.costPerEnergy===null?"—":fmt(plan.costPerEnergy),"FLOWER por punto de energía")+
+   metric("Tiempo al nivel objetivo",days,"Restan "+fmt(plan.xpRemaining)+" XP")+
+   metric("Peticiones diarias",requestCounts,petType.nft?"NFT":"Mascota común")+
+  '</div>'+
+  '<div class="grid grid-auto">'+tierCards+'</div>'+
+  '<div class="page-actions">'+actionButton("Todas las comidas","pet-food-all","btn btn-soft")+
+   actionButton("Ninguna comida","pet-food-none","btn btn-soft")+
+   actionButton("Aplicar límite de coste","pet-food-filter","btn btn-soft")+
+   actionButton("Exportar configuración","pet-export","btn")+
+   actionButton("Importar configuración","pet-import","btn")+
+   '<input id="petFile" type="file" accept="application/json,.json" hidden></div>'+
+  foodLimit+
+  card("Comidas por dificultad",'<p>Las mascotas piden una comida al azar de cada grupo desbloqueado. NFT: por debajo del nivel 30 pide 1/1/1; del 30 al 199, 1/2/1; desde el 200, 1/2/2. Mascotas comunes: 1 fácil y 1 media hasta el nivel 9; desde el 10 añaden una difícil.</p>'+
+   '<div class="table-wrap"><table><thead><tr><th>Comida</th><th>XP base</th><th>XP con boosts</th><th>Energía</th><th>Estación</th><th>Coste ingredientes</th><th>FLOWER/energía</th><th>Precios pendientes</th></tr></thead><tbody>'+selectedRows+'</tbody></table></div>')+
+  card("Recursos que puede buscar",'<p>Los recursos se desbloquean por nivel y categoría de mascota. La cantidad incluye los perks de nivel 15, 18, 50, 60, 100 y 150. El Acorn no tiene precio P2P; Fossil Shell entrega un recurso aleatorio.</p>'+
+   table(["Recurso","Nivel","Energía","Cantidad estimada","Coste por búsqueda","Valor P2P","Margen estimado"],fetchRows,"No hay recursos desbloqueados para este nivel."))+
+  card("Mascotas detectadas en tu granja",table(["Mascota","Tipo","Clase","Nivel","XP","Energía",""],petRows,"El perfil no incluye mascotas colocadas o el formato aún no se ha reconocido.")+
+   (farmPets.length?"":'<p class="help">Puedes seleccionar especie y XP manualmente. No se modifica la granja.</p>'))+
+  card("Razas, categorías y recursos",
+   table(["Tipo","Mascotas","Categorías","Recursos de búsqueda"],Object.entries(data.petTypes).map(([name,type])=>[
+    esc(name+(type.nft?" · NFT":" · común")),esc((type.names||[]).join(", ")),esc(type.categories.join(", ")),esc(type.fetches.map(x=>x[0]+" (nivel "+x[1]+")").join(" · "))
+   ])))+
+  card("Niveles y perks de mascota",table(["Nivel","XP total","Perk"],data.levels.map(x=>[fmt(x.level),fmt(x.xp),esc(x.perk)])))+
+  card("Santuarios y coste de activación",
+   '<p>El coste usa los precios P2P de sus materiales. Acorn no es comerciable, por lo que algunos santuarios quedan parciales y se deben valorar con el coste de energía de búsqueda.</p>'+
+   table(["Santuario","Efecto","Materiales","Duración","Coste conocido","Coste/día","Estado"],petShrineRows()))+
+  note("El huevo de mascota cuesta 150.000 Coins. La proyección muestra una media diaria porque los pedidos de comida son aleatorios. No incluye XP social, negligencia, siestas ni efectos temporales que no se hayan activado en los controles. Las ventas de Acorn y Fossil Shell no se calculan porque no son objetos vendibles.")
+ );
+}
+
 function petePage(){
  return card("Misiones de Pumpkin Pete","<p>Las misiones se reciben desde el bot oficial de Telegram vinculado a la cuenta. Puedes guardar preguntas y respuestas conocidas y evaluar el coste de los materiales con precios P2P.</p>"+
  '<div class="grid grid-auto">'+field("Pregunta / misión","peteQuestion","Pregunta")+field("Respuesta","peteAnswer","Respuesta")+field("Recompensa FLOWER","peteReward","0")+field("Coste de ingredientes P2P","peteCost","0")+'</div>'+
