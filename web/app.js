@@ -146,6 +146,7 @@ let CHAPTER_CALENDAR_DATA=null;
 let FACTION_ECONOMY_DATA=null;
 let SHOP_CATALOG_DATA=null;
 let CHEST_REWARDS_DATA=null;
+let COLLECTIBLE_LIFECYCLE_DATA=null;
 
 let AUCTION_DATA_CACHE=null;
 let AUCTION_DATA_UPDATED_AT=null;
@@ -2767,12 +2768,94 @@ function coinConverterPage(){
  actionButton("Convertir FLOWER a Coins","coin-convert","btn btn-primary")+'<div id="coinResult"></div>'+
  '<div class="grid grid-auto">'+field("Cantidad Coins","coinAmount","0")+field("FLOWER por 1.000 Coins","coinReverseRate","")+'</div>'+actionButton("Convertir Coins a FLOWER","coin-reverse","btn btn-soft"));
 }
+function collectibleProfilePlacements(farm=farmObject()){
+ if(!farm)return [];
+ const locations=[
+  ["Granja",farm?.collectibles],
+  ["Casa",farm?.home?.collectibles],
+  ["Interior · suelo",farm?.interior?.ground?.collectibles],
+  ["Interior · nivel 1",farm?.interior?.level_one?.collectibles]
+ ];
+ const rows=[],now=Date.now(),inventory=farmInventory();
+ for(const [location,items] of locations){
+  if(!items||typeof items!=="object")continue;
+  for(const [name,placedList] of Object.entries(items)){
+   if(!Array.isArray(placedList))continue;
+   placedList.forEach((placed,index)=>{
+    if(!placed||typeof placed!=="object")return;
+    const coordinates=placed.coordinates||null;
+    const readyAt=number(placed.readyAt),createdAt=number(placed.createdAt);
+    const extendedMs=number(placed.extendedMs)||0;
+    const cooldownMs=COLLECTIBLE_LIFECYCLE_DATA?.cooldownsMs?.[name]??null;
+    const expiryAt=cooldownMs!==null&&createdAt!==null?createdAt+cooldownMs+extendedMs:null;
+    const used=placed.used===true,hasCoordinates=!!coordinates;
+    const ready=hasCoordinates&&!used&&(readyAt===null||readyAt<=now);
+    const status=used?"Usado":!hasCoordinates?"Sin coordenadas":readyAt!==null&&readyAt>now?"En preparación":"Colocado y listo";
+    let coords="—";
+    if(Array.isArray(coordinates))coords=coordinates.join(", ");
+    else if(coordinates&&typeof coordinates==="object"){
+     const parts=[coordinates.x,coordinates.y,coordinates.layer].filter(x=>x!==null&&x!==undefined);
+     if(parts.length)coords=parts.join(", ");
+    }else if(coordinates!==null)coords=String(coordinates);
+    const market=marketPrice(name),fee=currentFee(name);
+    rows.push({name,location,index,id:placed.id??null,coordinates:coords,readyAt,createdAt,used,ready,status,
+     cooldownMs,expiryAt,inventory:inventoryAmount(inventory[name]),marketPrice:market,fee,
+     netValue:market!==null&&fee!==null?market*(1-fee):null});
+   });
+  }
+ }
+ return rows;
+}
+function collectibleExpiryLabel(row){
+ if(row.cooldownMs===null||row.expiryAt===null)return "No aplica / no publicado";
+ const remaining=row.expiryAt-Date.now();
+ return remaining>0?"Expira "+timestamp(row.expiryAt)+" · "+productionDuration(Math.ceil(remaining/1000)):
+  "Fecha de cooldown superada";
+}
+function renderCollectiblePlacements(){
+ const host=$("#collectiblePlacements");if(!host)return;
+ const farm=farmObject();
+ if(!farm){host.innerHTML=emptyState("Conecta tu granja","Para mostrar colocaciones se necesita el perfil real.");return;}
+ const rows=collectibleProfilePlacements(farm);
+ const placed=rows.filter(row=>!!row.coordinates&&row.coordinates!=="—").length;
+ const ready=rows.filter(row=>row.ready).length;
+ const temporary=rows.filter(row=>row.cooldownMs!==null).length;
+ const tableRows=rows.map(row=>[
+  marketItemCell(row.name),esc(row.location),esc(row.coordinates),
+  tag(row.status,row.ready?"good":row.used?"warn":""),
+  esc(row.readyAt?timestamp(row.readyAt):"—"),esc(collectibleExpiryLabel(row)),
+  fmt(row.inventory),flower(row.marketPrice),flower(row.netValue)
+ ]);
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Instancias detectadas",fmt(rows.length),"Farm, Home e Interiors")+
+  metric("Con coordenadas",fmt(placed),"Colocaciones registradas")+
+  metric("Listas/activas",fmt(ready),"readyAt alcanzado y no usadas")+
+  metric("Con cooldown conocido",fmt(temporary),"25 reglas oficiales")+
+ '</div>'+
+ (rows.length?table(["Coleccionable","Ubicación","Coordenadas","Estado","Ready at","Cooldown / vencimiento","En inventario","Última venta","Venta neta"],tableRows):
+  emptyState("Sin coleccionables colocados","No hay instancias en las ubicaciones del perfil."))+
+ '<p class="help">El estado «Colocado y listo» sigue la regla oficial: coordenadas presentes, readyAt alcanzado y used=false. El vencimiento se calcula solo para los temporales con cooldown publicado: createdAt + cooldown + extendedMs. El efecto numérico exacto de muchos coleccionables depende de skills, capítulos, parejas colocadas y ventanas; aquí no se infiere solo por el nombre.</p>';
+}
+async function loadCollectibleLifecycle(){
+ if(COLLECTIBLE_LIFECYCLE_DATA)return COLLECTIBLE_LIFECYCLE_DATA;
+ try{
+  const response=await fetch("./data/collectible-lifecycle.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-collectible-lifecycle-v1"||Object.keys(data.cooldownsMs||{}).length!==25||
+   data.locations?.length!==4)throw new Error("Collectible lifecycle catalog incomplete.");
+  COLLECTIBLE_LIFECYCLE_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo de cooldowns:",error);return null;}
+}
 function collectiblesPage(){
  const items=state.marketItems.filter(item=>["collectibles","wearables","buds","pets"].includes(String(item.collection).toLowerCase()));
  const rows=items.slice(0,300).map(item=>[marketItemCell(item),esc(item.collection),flower(number(item.latest??item.referencePrice)),fmt(item.floor),fmt(item.bestOffer),esc(priceStatus(item))]);
  return card("Coleccionables, wearables y NFTs","<p>Catálogo P2P disponible desde el Worker. El precio de venta verificada se separa de floor y mejor oferta. Los objetos sin venta completada no se usan para cálculos de rentabilidad.</p>"+
- '<div class="toolbar"><input id="collectibleSearch" class="control" placeholder="Buscar NFT o wearable…" style="max-width:250px">'+selectField("Tipo","collectibleType",[["","Todos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"]])+'</div>'+
- '<div id="collectibleRows">'+table(["Objeto","Colección","Última venta P2P","Floor","Mejor oferta","Estado"],rows)+'</div>');
+  '<div class="toolbar"><input id="collectibleSearch" class="control" placeholder="Buscar NFT o wearable…" style="max-width:250px">'+selectField("Tipo","collectibleType",[["","Todos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"]])+'</div>'+
+  '<div id="collectibleRows">'+table(["Objeto","Colección","Última venta P2P","Floor","Mejor oferta","Estado"],rows)+'</div>')+
+ card("Coleccionables colocados en tu granja",
+  '<p>Lee instancias reales en Farm, Home e Interiors. Distingue colocaciones listas, en preparación y usadas; añade cooldown/expiración solo para los boosters temporales definidos por el juego.</p>'+
+  '<div id="collectiblePlacements"></div>');
 }
 const EXPANSION_ISLANDS=[
  ["basic","Basic Island"],["spring","Petal Paradise"],["desert","Desert Island"],["volcano","Volcano Island"],
@@ -4297,6 +4380,7 @@ async function renderPriceWidget(){
 function bindCollectibles(){
  $("#collectibleSearch").oninput=renderCollectibles;
  $("#collectibleType").onchange=renderCollectibles;
+ renderCollectibles();renderCollectiblePlacements();
 }
 function renderCollectibles(){
  const q=$("#collectibleSearch").value.toLowerCase(),type=$("#collectibleType").value;
@@ -5407,7 +5491,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-29").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-30").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
@@ -5421,6 +5505,7 @@ async function init(){
   await loadFactionEconomyData();
   await loadShopCatalog();
   await loadChestRewardsData();
+  await loadCollectibleLifecycle();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
