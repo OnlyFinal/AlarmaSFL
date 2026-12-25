@@ -1297,8 +1297,8 @@ function myAnimalsPage(){
  const feedingRows=roster.map(item=>{
   const animal=ANIMALS.find(entry=>entry.name===item.animal);
   const plan=animalNextFeedPlan(animal,{type:item.animalType,experience:item.xp});
-  if(plan.level===null)return [esc(item.animal),esc(item.id),"—","XP no disponible","Pendiente"];
-  if(!plan.best)return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),"Sin cotización P2P disponible"];
+  if(plan.level===null)return [esc(item.animal),esc(item.id),"—","XP no disponible","Pendiente","—","—"];
+  if(!plan.best)return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),"Sin cotización P2P disponible","—",plan.loop?"Bucle de nivel 15":"Siguiente nivel"];
   const qty=fmt(plan.best.servings)+(plan.best.whole?" unidades":" raciones");
   return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),esc(plan.best.name)+" · "+qty+" · "+flower(plan.best.total),
    tag(plan.best.source==="Floor P2P actual"?"Floor P2P":"Referencia",plan.best.source==="Floor P2P actual"?"good":"warn"),
