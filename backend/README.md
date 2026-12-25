@@ -3,9 +3,9 @@
 Backend de Plaza (P2P) alimentado por **Sunflower Land Community API → Marketplace Activity + Tradeable**.
 
 ## Fuente y seguridad
-- Endpoint oficial: `https://api.sunflower-land.com/community/data?type=marketplaceActivity`.
+- Endpoints oficiales: `https://api.sunflower-land.com/community/data?type=marketplaceActivity`, `type=marketplaceProfile` y los conjuntos de datos permitidos documentados en Sunflower Land Community API.
 - Autenticación de servidor mediante la cabecera `x-api-key`.
-- La clave se guarda en Cloudflare como secreto `SFL_COMMUNITY_API_KEY`; nunca se incluye en el APK ni se devuelve en las respuestas.
+- La clave se guarda en Cloudflare como secreto `SFL_COMMUNITY_API_KEY`; nunca se incluye en el APK, GitHub Pages ni se devuelve en las respuestas. La Community API exige una cuenta con VIP y Bumpkin nivel 50 o superior; verifica los requisitos actuales en la documentación oficial antes de depender de un conjunto de datos.
 - El catálogo se captura cada 5 minutos. El escaneo de ventas individuales se ejecuta cada minuto y consulta hasta 3 objetos por ejecución, separando las solicitudes al menos 8 segundos para respetar el límite de Community API.
 - El estado de autenticación y el último error se exponen sin revelar la clave en `/v1/health`.
 
@@ -25,7 +25,8 @@ Backend de Plaza (P2P) alimentado por **Sunflower Land Community API → Marketp
 - `GET /v1/prices/current` — mapa compatible con la app Android; usa la última venta completada por unidad en FLOWER como precio de referencia.
 - `GET /v1/prices/history?crop=Pepper&range=24h` — conserva compatibilidad con el cliente Android.
 - `GET /v1/marketplace/current` — informe completo, incluyendo estadísticas y datos del libro de órdenes.
-- `GET /v1/marketplace/history?item=Pepper&metric=floor&range=24h` — historial por métrica. Métricas: `floor`, `bestOffer`, `latest`, `low`, `high`, `volume`, `trades`, `quantity`, `listingCount`, `offerCount`, `referencePrice`.
+- `GET /v1/marketplace/history?item=Pepper&metric=floor&range=24h` — historial por métrica.
+- `GET /v1/community-data?type=marketplaceProfile&farmId=123` — perfil de mercado de una granja, con historial de trades, anuncios, ofertas y contrapartes, si lo devuelve la Community API. Métricas: `floor`, `bestOffer`, `latest`, `low`, `high`, `volume`, `trades`, `quantity`, `listingCount`, `offerCount`, `referencePrice`.
 
 Rangos disponibles: `1h`, `6h`, `24h`, `7d`, `30d`, `1y`.
 
