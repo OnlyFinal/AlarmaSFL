@@ -494,9 +494,126 @@
       uncertain:values.map((v,i)=>v===null?i:null).filter(v=>v!==null),
       constraintsChecked:constraints.length,passes};
   }
-  function estimateDays(current,target,perDay){const now=number(current),goal=number(target),daily=number(perDay);
+  function analyzeDigging(rows,cols,board,maxSearchNodes=100000){
+    const base=solveDigging(rows,cols,board);
+    if(base.status!=="ok")return {...base,probabilities:Array.isArray(board)?Array(board.length).fill(null):[],
+      unconstrained:[],components:[],probabilityStatus:"unavailable",
+      probabilityNote:"El tablero no es válido o contiene pistas contradictorias."};
+    const r=Math.trunc(number(rows)),c=Math.trunc(number(cols)),size=board.length;
+    const neighbours=i=>{
+      const y=Math.floor(i/c),x=i%c,out=[];
+      if(y>0)out.push(i-c);if(y+1<r)out.push(i+c);
+      if(x>0)out.push(i-1);if(x+1<c)out.push(i+1);
+      return out;
+    };
+    const values=Array(size).fill(null);
+    board.forEach((value,index)=>{
+      if(value==="treasure")values[index]=1;
+      else if(value==="dug"||value==="sand"||value==="crab")values[index]=0;
+    });
+    base.safe.forEach(index=>{values[index]=0;});
+    base.treasure.forEach(index=>{values[index]=1;});
+    const uncertain=new Set(base.uncertain),rawRules=[];
+    for(let index=0;index<size;index++){
+      if(board[index]!=="crab"&&board[index]!=="sand")continue;
+      const cells=neighbours(index),fixedOnes=cells.filter(cell=>values[cell]===1).length;
+      const vars=cells.filter(cell=>values[cell]===null);
+      const minimum=board[index]==="crab"?1:0,maximum=board[index]==="crab"?Infinity:0;
+      if(fixedOnes>maximum||fixedOnes+vars.length<minimum){
+        return {...base,status:"contradiction",message:"Contradicción global alrededor de la casilla "+(index+1)+".",
+          probabilities:Array(size).fill(null),unconstrained:[],components:[],probabilityStatus:"unavailable"};
+      }
+      const min=Math.max(0,minimum-fixedOnes),max=maximum===Infinity?vars.length:maximum-fixedOnes;
+      // A clue already satisfied by a confirmed treasure adds no restriction to its remaining neighbours.
+      if(vars.length&&(min>0||max<vars.length))rawRules.push({clue:index,vars,min,max});
+    }
+    const variableRules=new Map();
+    rawRules.forEach((rule,ruleIndex)=>rule.vars.forEach(variable=>{
+      if(!variableRules.has(variable))variableRules.set(variable,[]);
+      variableRules.get(variable).push(ruleIndex);
+    }));
+    const components=[],seen=new Set();
+    for(const variable of uncertain){
+      if(seen.has(variable)||!variableRules.has(variable))continue;
+      const queue=[variable],variables=[],ruleSet=new Set();seen.add(variable);
+      while(queue.length){
+        const current=queue.pop();variables.push(current);
+        for(const ruleIndex of variableRules.get(current)||[]){
+          ruleSet.add(ruleIndex);
+          for(const neighbour of rawRules[ruleIndex].vars){
+            if(!seen.has(neighbour)){seen.add(neighbour);queue.push(neighbour);}
+          }
+        }
+      }
+      components.push({variables,ruleIndexes:[...ruleSet]});
+    }
+    const probabilities=Array(size).fill(null);
+    values.forEach((value,index)=>{if(value===0||value===1)probabilities[index]=value;});
+    const maxNodes=Math.max(1000,Math.floor(number(maxSearchNodes)||100000));
+    const componentResults=[];
+    let exactComponents=0,limitedComponents=0,globalContradiction=null;
+    for(const component of components){
+      const rules=component.ruleIndexes.map(index=>rawRules[index]);
+      const degree=new Map(component.variables.map(variable=>[variable,0]));
+      rules.forEach(rule=>rule.vars.forEach(variable=>degree.set(variable,(degree.get(variable)||0)+1)));
+      const order=[...component.variables].sort((a,b)=>(degree.get(b)||0)-(degree.get(a)||0)||a-b);
+      const assigned=new Int8Array(size);assigned.fill(-1);
+      const onesByVariable=new Map(component.variables.map(variable=>[variable,0]));
+      let models=0,visited=0,exhausted=false;
+      const feasible=()=>{
+        for(const rule of rules){
+          let ones=0,unassigned=0;
+          for(const variable of rule.vars){
+            const value=assigned[variable];
+            if(value===1)ones++;else if(value<0)unassigned++;
+          }
+          if(ones>rule.max||ones+unassigned<rule.min)return false;
+        }
+        return true;
+      };
+      const search=position=>{
+        if(exhausted)return;
+        visited++;
+        if(visited>maxNodes){exhausted=true;return;}
+        if(!feasible())return;
+        if(position===order.length){
+          models++;
+          component.variables.forEach(variable=>{if(assigned[variable]===1)onesByVariable.set(variable,onesByVariable.get(variable)+1);});
+          return;
+        }
+        const variable=order[position];
+        assigned[variable]=0;search(position+1);
+        if(exhausted){assigned[variable]=-1;return;}
+        assigned[variable]=1;search(position+1);
+        assigned[variable]=-1;
+      };
+      search(0);
+      if(!exhausted&&models===0){
+        globalContradiction="No existe una configuración compatible para el componente de pistas.";
+        break;
+      }
+      if(!exhausted){
+        exactComponents++;
+        component.variables.forEach(variable=>{probabilities[variable]=onesByVariable.get(variable)/models;});
+      }else limitedComponents++;
+      componentResults.push({cells:[...component.variables].sort((a,b)=>a-b),models:exhausted?null:models,
+        searchNodes:Math.min(visited,maxNodes),exact:!exhausted});
+    }
+    if(globalContradiction)return {...base,status:"contradiction",message:globalContradiction,
+      probabilities,unconstrained:[],components:componentResults,probabilityStatus:"unavailable"};
+    const safe=[...new Set([...base.safe,...uncertain].filter(cell=>probabilities[cell]===0))].sort((a,b)=>a-b);
+    const treasure=[...new Set([...base.treasure,...uncertain].filter(cell=>probabilities[cell]===1))].sort((a,b)=>a-b);
+    const uncertainRemaining=base.uncertain.filter(cell=>probabilities[cell]===null||(probabilities[cell]>0&&probabilities[cell]<1));
+    const unconstrained=base.uncertain.filter(cell=>!variableRules.has(cell));
+    const allCovered=uncertainRemaining.every(cell=>probabilities[cell]!==null);
+    const probabilityStatus=allCovered?"exact":exactComponents>0?"partial":"unavailable";
+    return {...base,safe,treasure,uncertain:uncertainRemaining,probabilities,unconstrained,components:componentResults,
+      probabilityStatus,exactComponents,limitedComponents,
+      probabilityNote:"Probabilidad lógica bajo peso uniforme de cada configuración válida en cada componente de pistas. No usa una tasa oficial ni un total global de tesoros."};
+  }
+function estimateDays(current,target,perDay){const now=number(current),goal=number(target),daily=number(perDay);
     if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
   function inventoryValue(quantity,price,feeRate){const q=number(quantity),p=number(price),fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate);
     if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,normalizeMarketplaceProfile,skillPlanSummary,petXPForLevel,petLevelFromXP,petDailyRequests,petSearchYield,petPlan,bumpkinBandXP,bumpkinAscensionBaseline,bumpkinLevelXP,bumpkinXPAt,bumpkinProgress};
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,analyzeDigging,estimateDays,inventoryValue,normalizeMarketplaceProfile,skillPlanSummary,petXPForLevel,petLevelFromXP,petDailyRequests,petSearchYield,petPlan,bumpkinBandXP,bumpkinAscensionBaseline,bumpkinLevelXP,bumpkinXPAt,bumpkinProgress};
 });

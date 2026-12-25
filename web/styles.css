@@ -390,3 +390,6 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 .craft-layout-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:420px;margin:12px 0}
 .craft-layout-cell{min-height:64px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:7px;border:1px solid var(--border,#d8d0bd);border-radius:10px;background:var(--surface,#fffdf7);text-align:center;font-size:12px;overflow-wrap:anywhere}
 .craft-slot{font-size:10px;color:var(--muted,#7b776c)}
+
+.dig-cell[data-hint="lowRisk"]{box-shadow:inset 0 0 0 2px #7d9d72;background:#eff4e9}
+.dig-cell[data-hint="highRisk"]{box-shadow:inset 0 0 0 2px #c28c48;background:#f5e6d2}

@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, "..");
 const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const core = fs.readFileSync(path.join(root, "core.js"), "utf8");
+const coreApi = require(path.join(root, "core.js"));
 const fishing = fs.readFileSync(path.join(root, "fishing.js"), "utf8");
 const worker = fs.readFileSync(path.resolve(root, "../backend/src/index.ts"), "utf8");
 const pricing = fs.readFileSync(path.resolve(root, "../backend/src/pricing.ts"), "utf8");
@@ -1093,14 +1094,34 @@ test("guide next-step planner reads official expansions and preserves unknown la
 });
 
 
-test("farm deliveries value item rewards using net P2P while keeping Coins separate", () => {
-  assert.match(app, /const rewardItemRows=Object\.entries\(reward\.items\|\|\{\}\)/);
-  assert.match(app, /const rewardItemsComplete=rewardItemRows\.every\(item=>item\.net!==null\)/);
-  assert.match(app, /const rewardItemValue=rewardItemRows\.length&&rewardItemsComplete\?/);
-  assert.match(app, /const flowerEquivalentReward=\(rewardSfl!==null\|\|rewardItemRows\.length>0\)&&rewardItemsComplete/);
-  assert.match(app, /const sflOnlyMargin=rewardSfl!==null&&cost!==null\?rewardSfl-cost:null/);
-  assert.match(app, /Valor neto P2P de objetos recompensa/);
-  assert.match(app, /Coins y tickets permanecen en su moneda; no se convierten/);
-  assert.match(sw, /alarmasfl-shell-v36/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-19"\)/);
+test("global excavation probabilities count all compatible logical boards in constrained components", () => {
+  const result = coreApi.analyzeDigging(1, 3, ["unknown", "crab", "unknown"]);
+  assert.equal(result.status, "ok");
+  assert.equal(result.probabilityStatus, "exact");
+  assert.equal(result.components.length, 1);
+  assert.equal(result.components[0].models, 3);
+  assert.ok(Math.abs(result.probabilities[0] - 2 / 3) < 1e-12);
+  assert.ok(Math.abs(result.probabilities[2] - 2 / 3) < 1e-12);
+  assert.deepEqual(result.safe, []);
+  assert.deepEqual(result.treasure, []);
+});
+
+test("sand clues prove neighbouring cells safe and unconstrained cells get no fabricated probability", () => {
+  const sand = coreApi.analyzeDigging(1, 3, ["unknown", "sand", "unknown"]);
+  assert.equal(sand.probabilities[0], 0);
+  assert.equal(sand.probabilities[2], 0);
+  assert.deepEqual(sand.safe, [0, 2]);
+  const open = coreApi.analyzeDigging(1, 1, ["unknown"]);
+  assert.equal(open.probabilities[0], null);
+  assert.deepEqual(open.unconstrained, [0]);
+  assert.equal(open.probabilityStatus, "unavailable");
+});
+
+test("excavation analysis bounds recursive search and labels probability assumptions", () => {
+  const result = coreApi.analyzeDigging(1, 3, ["unknown", "crab", "unknown"], 1000);
+  assert.equal(result.probabilityStatus, "exact");
+  assert.match(core, /function analyzeDigging\(rows,cols,board,maxSearchNodes=100000\)/);
+  assert.match(app, /CORE\.analyzeDigging\(/);
+  assert.match(app, /Probabilidad lógica de tesoro/);
+  assert.match(app, /no son tasas oficiales/);
 });

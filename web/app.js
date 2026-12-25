@@ -1190,26 +1190,15 @@ function deliveryOrderValue(order){
  const complete=valued.every(item=>item.opportunity!==null);
  const cost=complete?valued.reduce((sum,item)=>sum+item.opportunity,0):null;
  const reward=order?.reward||{};
- const rewardItemRows=Object.entries(reward.items||{}).map(([name,raw])=>{
-  const quantity=number(raw),price=marketPrice(name),fee=currentFee(name);
-  return {name,quantity,price,fee,net:quantity!==null&&price!==null&&fee!==null?quantity*price*(1-fee):null};
- }).filter(item=>item.quantity!==null&&item.quantity>0);
- const rewardItems=rewardItemRows.map(item=>fmt(item.quantity)+" "+item.name);
- const rewardSfl=number(reward.sfl),rewardCoins=number(reward.coins);
+ const rewardItems=Object.entries(reward.items||{}).filter(([,qty])=>number(qty)>0).map(([name,qty])=>fmt(qty)+" "+name);
  const rewardParts=[];
- if(rewardSfl!==null)rewardParts.push(flower(rewardSfl));
- if(rewardCoins!==null)rewardParts.push(fmt(rewardCoins)+" Coins");
+ if(number(reward.sfl)!==null)rewardParts.push(flower(number(reward.sfl)));
+ if(number(reward.coins)!==null)rewardParts.push(fmt(reward.coins)+" Coins");
  rewardParts.push(...rewardItems);
- const rewardItemsComplete=rewardItemRows.every(item=>item.net!==null);
- const rewardItemValue=rewardItemRows.length&&rewardItemsComplete?rewardItemRows.reduce((sum,item)=>sum+item.net,0):rewardItemRows.length?null:0;
- const flowerEquivalentReward=(rewardSfl!==null||rewardItemRows.length>0)&&rewardItemsComplete
-  ?(rewardSfl??0)+rewardItemValue:null;
- const margin=flowerEquivalentReward!==null&&cost!==null?flowerEquivalentReward-cost:null;
- const sflOnlyMargin=rewardSfl!==null&&cost!==null?rewardSfl-cost:null;
+ const margin=number(reward.sfl)!==null&&cost!==null?number(reward.sfl)-cost:null;
  const now=Date.now(),readyAt=number(order.readyAt),completedAt=number(order.completedAt);
  const status=completedAt!==null?"Entregada":readyAt!==null&&readyAt>now?"En preparación":"Lista";
- return {required,valued,cost,margin,sflOnlyMargin,rewardItemRows,rewardItemValue,flowerEquivalentReward,
-  rewardText:rewardParts.join(" + ")||"Recompensa no expuesta",status,readyAt,createdAt:number(order.createdAt),completedAt};
+ return {required,valued,cost,margin,rewardText:rewardParts.join(" + ")||"Recompensa no expuesta",status,readyAt,createdAt:number(order.createdAt),completedAt};
 }
 function renderFarmOrders(){
  const farm=farmObject();if(!farm)return emptyState("Conecta tu granja","Los pedidos actuales se leen del campo delivery.orders de tu perfil.",pageLink("overview","Conectar granja","btn btn-primary"));
@@ -1221,7 +1210,7 @@ function renderFarmOrders(){
  const rows=reports.sort((a,b)=>(a.report.readyAt||0)-(b.report.readyAt||0)).map(({order,report})=>{
   const inputs=report.required.map(item=>fmt(item.quantity)+" "+item.name).join(" · ")||"Sin ingredientes";
   const costNote=report.cost===null?"Valor de ingredientes incompleto":flower(report.cost);
-  return [esc(order.from||"NPC"),esc(inputs),esc(report.rewardText),flower(report.rewardItemValue),costNote,flower(report.margin),
+  return [esc(order.from||"NPC"),esc(inputs),esc(report.rewardText),costNote,flower(report.margin),
    tag(report.status,report.status==="Lista"?"good":report.status==="Entregada"?"":"warn"),
    esc(report.readyAt?timestamp(report.readyAt):"—")];
  });
@@ -1229,8 +1218,8 @@ function renderFarmOrders(){
   metric("Listos",fmt(ready),"readyAt alcanzado")+
   metric("Entregados",fmt(completed),"completedAt presente")+
   metric("Programados",fmt(orders.length-ready-completed),"Aún no disponibles")+'</div>'+
-  table(["NPC","Ingredientes pedidos","Recompensa del perfil","Valor neto P2P de objetos recompensa","Coste oportunidad P2P","Diferencia FLOWER completa","Estado","Disponibles"],rows)+
-  '<p class="help">Los objetos de recompensa se valoran con última venta P2P neta de comisión. La diferencia FLOWER suma esa valoración y la recompensa SFL, pero queda pendiente si algún objeto no tiene precio o comisión. Coins y tickets permanecen en su moneda; no se convierten.</p>';
+  table(["NPC","Ingredientes pedidos","Recompensa del perfil","Coste oportunidad P2P","Diferencia FLOWER","Estado","Disponibles"],rows)+
+  '<p class="help">El coste oportunidad usa el precio de referencia P2P y la comisión de cada ingrediente. Coins y objetos se muestran en su unidad original; no se convierten a FLOWER sin una tasa confirmada.</p>';
 }
 function deliveryPage(farmDelivery){
  const title=farmDelivery?"Entregas actuales de tu granja":"Pedidos de NPC · tu granja";
@@ -1256,31 +1245,60 @@ function diggingPage(){
    '<span class="dig-cell-coordinate">'+coord+'</span><span class="dig-cell-symbol">'+(symbol[mark]||"?")+'</span></button>';
  }).join("");
  return card("Solver de excavación · tablero interactivo",
-  '<p>Marca las pistas que ya encontraste. El solver actualiza automáticamente las casillas deducidas con la regla ortogonal: cangrejo = al menos un tesoro en sus cuatro vecinas; arena = ningún tesoro en esas cuatro. Las diagonales no cuentan.</p>'+
+  '<p>Marca las pistas que ya encontraste. El solver actualiza automáticamente las casillas deducidas con la regla ortogonal: cangrejo = al menos un tesoro en sus cuatro vecinas; arena = ningún tesoro en esas cuatro. Las diagonales no cuentan. Las probabilidades se muestran solo para componentes conectados por pistas y no son tasas oficiales del juego.</p>'+
   '<div class="toolbar dig-controls">'+
    '<label class="field"><span>Filas</span><input id="digRows" type="number" min="1" max="10" step="1" value="'+rows+'"></label>'+
    '<label class="field"><span>Columnas</span><input id="digCols" type="number" min="1" max="10" step="1" value="'+cols+'"></label>'+
    selectField("Marca seleccionada","digTool",[["crab","Cangrejo"],["sand","Arena"],["treasure","Tesoro hallado"],["dug","Cavada vacía"],["unknown","Borrar marca"]],"crab")+
    actionButton("Crear tablero","dig-resize","btn btn-soft")+
   '</div>'+
-  '<div class="dig-legend">'+tag("Cangrejo · pista")+' '+tag("Arena · pista")+' '+tag("Tesoro confirmado","good")+' '+tag("Vacía / segura","good")+' '+tag("Tesoro obligado","warn")+'</div>'+
+  '<div class="dig-legend">'+tag("Cangrejo · pista")+' '+tag("Arena · pista")+' '+tag("Tesoro confirmado","good")+' '+tag("Vacía / segura","good")+' '+tag("Tesoro obligado","warn")+' '+tag("Menor probabilidad","good")+' '+tag("Mayor probabilidad","warn")+'</div>'+
   '<div class="dig-board" id="digBoard" style="--dig-cols:'+cols+';grid-template-columns:repeat('+cols+',minmax(0,1fr))">'+cells+'</div>'+
   '<div class="page-actions">'+actionButton("Analizar restricciones","dig-solve","btn btn-primary")+actionButton("Limpiar tablero","dig-clear","btn btn-soft")+'</div>'+
   '<div id="digResult"><p class="help">Selecciona una marca y pulsa las casillas. Las deducciones se resaltan sin reiniciar el tablero.</p></div>');
 }
 function renderDiggingHints(){
- const board=ensureDiggingBoard(),result=CORE.solveDigging(state.digRows,state.digCols,board);
+ const board=ensureDiggingBoard(),result=CORE.analyzeDigging(state.digRows,state.digCols,board);
  const cells=$$("#digBoard [data-cell]");
  cells.forEach(cell=>{
   const index=Number(cell.dataset.cell);cell.dataset.hint="";
   if(result.status!=="ok")return;
   if(result.safe.includes(index))cell.dataset.hint="safe";
   else if(result.treasure.includes(index))cell.dataset.hint="treasure";
+  else if(result.probabilities?.[index]!==null&&result.probabilities?.[index]!==undefined&&result.probabilities[index]<=0.25)cell.dataset.hint="lowRisk";
+  else if(result.probabilities?.[index]!==null&&result.probabilities?.[index]!==undefined&&result.probabilities[index]>=0.75)cell.dataset.hint="highRisk";
  });
  const host=$("#digResult");
  if(host){
   if(result.status==="contradiction")host.innerHTML=note("Hay pistas incompatibles: "+esc(result.message),"red");
-  else host.innerHTML='<div class="statline">'+tag(result.safe.length+" casillas seguras","good")+tag(result.treasure.length+" tesoros obligados","warn")+tag(result.uncertain.length+" inciertas")+'</div><p class="help">Las casillas se recalculan automáticamente al cambiar una marca.</p>';
+  else{
+   const likelihood=result.probabilities.map((probability,index)=>({probability,index}))
+    .filter(item=>result.uncertain.includes(item.index)&&item.probability!==null)
+    .sort((a,b)=>a.probability-b.probability||a.index-b.index);
+   const percent=value=>Math.round(value*1000)/10+"%";
+   const low=likelihood.filter(item=>item.probability>0&&item.probability<=0.25);
+   const probabilityRows=likelihood.map(item=>[
+    String.fromCharCode(65+(item.index%Math.max(1,state.digCols)))+(Math.floor(item.index/state.digCols)+1),
+    item.index+1,percent(item.probability),item.probability<=0.25?"Menor riesgo":item.probability>=0.75?"Mayor riesgo":"Intermedia"
+   ]);
+   const unknown=result.uncertain.filter(index=>result.probabilities[index]===null);
+   const statusText=result.probabilityStatus==="exact"?"Componentes analizados exactamente":
+    result.probabilityStatus==="partial"?"Análisis parcial: algún componente superó el límite de búsqueda":
+    "No se pudo calcular una probabilidad fiable";
+   host.innerHTML='<div class="statline">'+tag(result.safe.length+" casillas seguras","good")+
+    tag(result.treasure.length+" tesoros obligados","warn")+
+    tag(result.uncertain.length+" inciertas")+
+    tag(low.length+" con menor riesgo","good")+
+    '</div>'+
+    '<p><b>Casillas seguras:</b> '+(result.safe.map(index=>index+1).join(", ")||"Ninguna demostrada")+'</p>'+
+    '<p><b>Tesoros obligados:</b> '+(result.treasure.map(index=>index+1).join(", ")||"Ninguno demostrado")+'</p>'+
+    (likelihood.length?'<h4>Probabilidad lógica de tesoro</h4>'+table(["Coordenada","Casilla","Probabilidad","Lectura"],probabilityRows):"")+
+    '<p class="help">'+statusText+'. '+fmt(result.components?.length||0)+' componente(s), '+fmt(result.exactComponents||0)+' exacto(s), '+fmt(result.limitedComponents||0)+' limitado(s).'+
+    (unknown.length?" Quedan "+unknown.length+" casilla(s) sin porcentaje calculable.":"")+
+    (result.unconstrained?.length?" "+result.unconstrained.length+" casilla(s) no están conectadas a ninguna pista.":"")+
+    '</p>'+
+    note((result.probabilityNote||"")+" La distribución uniforme es una convención matemática: no incorpora un número total de tesoros, la distribución del tablero ni probabilidades internas del juego. No tomes el porcentaje como garantía ni como tasa oficial.","warn");
+  }
  }
  return result;
 }
