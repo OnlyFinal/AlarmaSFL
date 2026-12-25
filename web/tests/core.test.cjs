@@ -140,7 +140,7 @@ test("pet plan computes meal averages, XP/energy boosts, recipe costs and search
   });
   assert.equal(plan.requests.hard, 1);
   assert.equal(plan.dailyXP, 10 + 50 + 100 + 3 * 110); // base meals + hound/pet bowls bonuses
-  assert.equal(plan.dailyEnergy, 10 + 5 + 50 + 5 + 100 + 5);
+  assert.equal(plan.dailyEnergy, 10 + 10 + 50 + 10 + 100 + 10);
   assert.equal(plan.dailyCost, 2 * 2 + 3 * 3 + 2 * 4);
   assert.equal(plan.fetches[1].marketValue, 10);
   assert.equal(plan.costKnown, true);
