@@ -682,13 +682,98 @@ function inventoryAmount(value){
  if(value&&typeof value==="object")return number(value.amount??value.quantity??value.value??value.count??value.balance)||0;
  return 0;
 }
+function guideMilestoneSection(){
+ const farm=farmObject();
+ if(!farm)return card("Prioridades de tu granja",note("Conecta la granja para detectar isla, terrenos, XP y requisitos. Los datos no disponibles no se estiman.", "warn"));
+ const island=String(farm.island?.type||"basic"),ascension=Math.max(0,Math.floor(Number(farm.island?.ascensionLevel)||0));
+ const inventory=farmInventory(),hasLand=Object.prototype.hasOwnProperty.call(inventory,"Basic Land");
+ const landCount=hasLand?inventoryAmount(inventory["Basic Land"]):null,cap=expansionCap(island);
+ const farmXP=number(farm.bumpkin?.experience),levelPlan=farmXP!==null&&state.bumpkinData
+  ?CORE.bumpkinProgress(state.bumpkinData,{experience:farmXP,ascension,targetAscension:ascension,targetLevel:ascension===0?150:50,dailyXP:0})
+  :null;
+ const currentLevel=levelPlan?.level??number(farm.bumpkin?.level);
+ const nextLand=landCount!==null&&landCount<cap?landCount+1:null;
+ const requirement=nextLand!==null&&EXPANSIONS_DATA?expansionRequirement(island,nextLand,ascension):null;
+ const upgrade=nextLand===null&&EXPANSIONS_DATA?expansionUpgradeRequirements(island,ascension):null;
+ const gate= requirement?.bumpkinLevel||null;
+ let xpGate=null;
+ if(gate&&farmXP!==null&&state.bumpkinData&&gate.ascension>=ascension){
+  xpGate=CORE.bumpkinProgress(state.bumpkinData,{experience:farmXP,ascension,targetAscension:gate.ascension,targetLevel:gate.level,dailyXP:state.bumpkinDailyXP});
+ }
+ const resources=Object.entries(requirement?.resources||{}).map(([name,qty])=>{
+  const owned=inventoryAmount(inventory[name]),missing=Math.max(0,qty-owned),floor=marketBuyPrice(name);
+  const cost=missing===0?0:floor!==null?missing*floor:null;
+  return {name,qty,owned,missing,floor,cost};
+ });
+ const priceComplete=resources.every(row=>row.cost!==null);
+ const p2pTotal=priceComplete?resources.reduce((sum,row)=>sum+row.cost,0):null;
+ const futureBuildings=BUILDINGS_DATA&&currentLevel!==null
+  ?BUILDINGS_DATA.buildings.filter(item=>item.bumpkinLevel!==null&&item.bumpkinLevel>currentLevel)
+    .sort((a,b)=>a.bumpkinLevel-b.bumpkinLevel||a.name.localeCompare(b.name)).slice(0,5)
+  :[];
+ const nextBuildingRows=futureBuildings.map(item=>[
+  esc(item.name),"Nivel "+item.bumpkinLevel,
+  item.route?esc(item.route):"Sin requisito de ruta",
+  productionDuration(item.buildSeconds)
+ ]);
+ const expansionCard=requirement
+  ?card("Próximo terreno · "+expansionIslandLabel(island)+" #"+nextLand,
+    '<div class="grid grid-auto">'+
+     metric("Terrenos",fmt(landCount)+" / "+fmt(cap),"Siguiente: "+nextLand)+
+     metric("Nivel Bumpkin requerido",gate?"A"+gate.ascension+" · nivel "+gate.level:"No indicado",xpGate?fmt(xpGate.remainingXP)+" XP restantes":(gate?"XP actual no disponible":""))+
+     metric("Coins",fmt(requirement.coins??0)+" Coins","Moneda del juego")+
+     metric("Tiempo base",productionDuration(requirement.seconds),"Sin descuentos de escenario")+
+     metric("Compra P2P de faltantes",flower(p2pTotal),"Floor P2P propio; inventario descontado")+
+    '</div>'+
+    (resources.length?table(["Material","Requerido","En granja","Falta","Floor P2P","Coste faltante"],resources.map(row=>[
+     marketItemCell(row.name),fmt(row.qty),fmt(row.owned),fmt(row.missing),flower(row.floor),flower(row.cost)
+    ])):note("Este paso no requiere materiales adicionales."))+
+    note("Esta es la ruta base oficial. Los modificadores de skills, monumentos y equipo se configuran en Expansiones.",priceComplete?"green":"warn"))
+  :upgrade
+   ?card("Siguiente transición · "+expansionIslandLabel(island),
+    '<div class="grid grid-auto">'+
+     metric("Siguiente isla",expansionIslandLabel(upgrade.to),"Desde "+expansionIslandLabel(island))+
+     metric("Terrenos requeridos",fmt(upgrade.requiredExpansions),landCount===null?"Recuento no disponible":"Tienes "+fmt(landCount))+
+     metric("Coin de transición",fmt(upgrade.coins??0)+" Coins","No se convierte a FLOWER")+
+     metric("Recursos",fmt(Object.keys(upgrade.items||{}).length),"Consulta el planificador para costes")+
+    '</div>'+
+    note(landCount===null?"No se puede comprobar si ya cumples los terrenos requeridos.":landCount<upgrade.requiredExpansions?"Primero completa "+(upgrade.requiredExpansions-landCount)+" terreno(s) de esta isla.":"Los terrenos requeridos están cubiertos; revisa los requisitos y recursos de transición.","warn"))
+   :card("Expansiones",note(landCount===null?"El perfil no contiene Basic Land; abre Expansiones y verifica el recuento.": "Has alcanzado el límite de terrenos registrado para esta isla."));
+ return card("Estado detectado",
+  '<div class="grid grid-auto">'+
+   metric("Isla actual",expansionIslandLabel(island),"Tipo leído del perfil")+
+   metric("Ascensión",String(ascension),"Leída del perfil")+
+   metric("Terrenos",landCount===null?"No disponible":fmt(landCount),"Basic Land del inventario")+
+   metric("Nivel Bumpkin",currentLevel===null?"No disponible":fmt(currentLevel),farmXP===null?"XP total no disponible":"XP total: "+fmt(farmXP))+
+  '</div>')+
+ expansionCard+
+ card("Próximos desbloqueos por nivel",
+  futureBuildings.length?table(["Edificio","Desbloqueo","Ruta","Tiempo base"],nextBuildingRows):
+   note(currentLevel===null?"Conecta la granja para calcular los desbloqueos.":"No hay más edificios con nivel de Bumpkin indicado en el catálogo."));
+}
 function guidePage(){
  const farm=farmObject(),progress=parseStored("sfl_guide_progress",{});
- return card("Etapa y objetivos de la granja","<p>Los datos detectados en el perfil se muestran como datos de granja. Los objetivos y prioridades se guardan localmente.</p>"+
- '<div class="grid grid-auto">'+field("Nivel Bumpkin","guideLevel","Nivel",farm?.bumpkin?.experience?.level??farm?.bumpkin?.level??progress.level??"")+field("Isla","guideIsland","Isla",farm?.island?.type??progress.island??"")+field("Reputación","guideReputation","Rango",progress.reputation??"")+field("Próxima expansión","guideExpansion","Destino",progress.expansion??"")+field("Objetivo personal","guideGoal","Qué quieres conseguir",progress.goal??"")+'</div>'+
- actionButton("Guardar progreso","save-guide","btn btn-primary"))+
- card("Checklist diaria",'<div id="guideChecklist"></div><p class="help">La lista es local a este navegador. Los requisitos de expansión no se estiman.</p>');
+ const level=state.bumpkinData&&farm&&number(farm.bumpkin?.experience)!==null
+  ?CORE.bumpkinProgress(state.bumpkinData,{experience:number(farm.bumpkin.experience),ascension:Number(farm.island?.ascensionLevel)||0,targetAscension:Number(farm.island?.ascensionLevel)||0,targetLevel:(Number(farm.island?.ascensionLevel)||0)===0?150:50,dailyXP:0}).level
+  :farm?.bumpkin?.level??progress.level??"";
+ const island=farm?.island?.type??progress.island??"";
+ const defaults=expansionDefaultState();
+ const nextExpansion=farm&&Object.prototype.hasOwnProperty.call(farmInventory(),"Basic Land")
+  ?String(inventoryAmount(farmInventory()["Basic Land"])+1)
+  :progress.expansion??"";
+ return card("Etapa y objetivos de la granja","<p>La guía lee isla, ascensión, terrenos, XP y niveles desde el perfil. La próxima expansión se valora con requisitos oficiales y precios P2P propios; el checklist se guarda en este navegador.</p>"+
+  '<div class="grid grid-auto">'+
+   field("Nivel Bumpkin","guideLevel","Nivel",level)+
+   field("Isla","guideIsland","Isla",island)+
+   field("Reputación","guideReputation","Rango",progress.reputation??"")+
+   field("Próxima expansión","guideExpansion","Número de terreno",nextExpansion)+
+   field("Objetivo personal","guideGoal","Qué quieres conseguir",progress.goal??"")+
+  '</div>'+
+  actionButton("Guardar progreso","save-guide","btn btn-primary"))+
+ guideMilestoneSection()+
+ card("Checklist diaria",'<div id="guideChecklist"></div><p class="help">Las casillas marcadas permanecen guardadas en este navegador. Las prioridades de progreso se calculan aparte a partir de los datos de la granja.</p>');
 }
+
 function collectPlaced(farm){
  const sourceKeys=["crops","trees","stones","iron","gold","crimstones","sunstones","oilReserves","fruitPatches","flowers","buildings","henHouse","barn","pigpen","beehives","greenhouse","fishingPonds"];
  const placed=[];
@@ -2859,7 +2944,7 @@ function bindPage(){
  if(state.page==="audit")renderAudit();
  if(state.page==="alerts")renderAlarms();
  if(state.page==="inventory")renderInventoryCompare();
- if(state.page==="guide")renderChecklist();
+ if(state.page==="guide")bindGuide();
  if(state.page==="flowers")bindFlowers();
  if(state.page==="fishing")bindFishingGuide();
  if(state.page==="factions"){renderFactionItems();loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de marks");}
@@ -3192,14 +3277,26 @@ function renderCollectibles(){
 function renderChecklist(){
  const host=$("#guideChecklist");if(!host)return;
  const defaults=[
-  {name:"Revisar los pedidos y entregas de hoy",done:false},
-  {name:"Recoger las cosechas que estén listas",done:false},
-  {name:"Comprobar animales y alimentación",done:false},
-  {name:"Revisar nodos y herramientas disponibles",done:false},
-  {name:"Revisar capítulo, facción y subastas",done:false}
+  {name:"Actualizar el perfil de la granja",done:false},
+  {name:"Revisar la próxima expansión y materiales faltantes",done:false},
+  {name:"Comprobar los edificios que se desbloquean por Bumpkin",done:false},
+  {name:"Recoger las cosechas y revisar la producción",done:false},
+  {name:"Comprobar animales, mascotas y alimentación",done:false},
+  {name:"Revisar pedidos, capítulo y facción",done:false},
+  {name:"Revisar nodos, herramientas y tienda",done:false}
  ];
  const tasks=parseStored("sfl_guide_tasks",defaults);
  host.innerHTML=tasks.map((task,index)=>'<label class="check-row"><input type="checkbox" data-guide-task="'+index+'" '+(task.done?"checked":"")+'> <span>'+esc(task.name)+'</span></label>').join("");
+}
+function bindGuide(){
+ renderChecklist();
+ const host=$("#guideChecklist");if(!host)return;
+ host.addEventListener("change",event=>{
+  const node=event.target.closest("[data-guide-task]");if(!node)return;
+  const index=Number(node.getAttribute("data-guide-task")),tasks=parseStored("sfl_guide_tasks",[]);
+  if(!Number.isInteger(index)||!tasks[index])return;
+  tasks[index]={...tasks[index],done:node.checked};store("sfl_guide_tasks",tasks);
+ });
 }
 function renderInventoryCompare(){
  const host=$("#inventoryCompare");if(!host)return;
@@ -4091,7 +4188,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-14").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-15").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
