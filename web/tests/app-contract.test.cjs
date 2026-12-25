@@ -323,7 +323,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v23"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v24"/);
 });
 
 
@@ -449,7 +449,7 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
   const fishingIndex = html.indexOf('<script src="fishing.js?v=20261225-parity-6"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-6"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-7"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
   assert.ok(sw.includes('"./fishing.js?v=20261225-parity-6"'));
@@ -457,7 +457,7 @@ test("fishing reference is loaded before app.js and cached for offline shell", (
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-6")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-7")'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
@@ -835,7 +835,7 @@ test("cooking catalogue includes all five official cooking stations including Sm
   assert.equal(counts["Deli"], 9);
   assert.equal(counts["Smoothie Shack"], 12);
   assert.match(sw, /\.\/data\/crafting-recipes\.json/);
-  assert.match(sw, /alarmasfl-shell-v23/);
+  assert.match(sw, /alarmasfl-shell-v24/);
 });
 
 
@@ -861,7 +861,7 @@ test("buildings catalogue covers 21 buildings with level requirements and separa
   assert.match(app, /action==="composter-calc"/);
   assert.match(app, /action==="lava-calc"/);
   assert.match(sw, /\.\/data\/buildings-economy\.json/);
-  assert.match(sw, /alarmasfl-shell-v23/);
+  assert.match(sw, /alarmasfl-shell-v24/);
   assert.match(app, /sw\.js\?v=20261225-parity-6/);
 });
 
