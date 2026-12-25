@@ -448,12 +448,12 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 });
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
-  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261225-parity-6"></script>');
+  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261225-parity-7"></script>');
   const appIndex = html.indexOf('<script src="app.js?v=20261225-parity-7"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.ok(sw.includes('"./fishing.js?v=20261225-parity-6"'));
-  assert.ok(sw.includes('"./app.js?v=20261225-parity-6"'));
+  assert.ok(sw.includes('"./fishing.js?v=20261225-parity-7"'));
+  assert.ok(sw.includes('"./app.js?v=20261225-parity-7"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
