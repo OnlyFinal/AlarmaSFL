@@ -1,0 +1,1810 @@
+{
+  "schema": "alarmasfl-expansion-requirements-v1",
+  "updatedAt": "2026-12-25",
+  "source": "Sunflower Land official source code",
+  "sources": [
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/expansions.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/expansion/lib/ascension.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/events/landExpansion/expandLand.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/lib/vipAccess.ts"
+  ],
+  "gemRatio": 15,
+  "currencies": {
+    "coins": "Coins",
+    "sfl": "SFL"
+  },
+  "islandCaps": {
+    "basic": 9,
+    "spring": 16,
+    "desert": 25,
+    "volcano": 30
+  },
+  "staticRows": [
+    {
+      "island": "basic",
+      "expansion": 4,
+      "resources": {
+        "Wood": 3
+      },
+      "seconds": 5,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 1
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "basic",
+      "expansion": 5,
+      "resources": {
+        "Wood": 5
+      },
+      "seconds": 5,
+      "coins": 60,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 1
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "basic",
+      "expansion": 6,
+      "resources": {
+        "Stone": 1
+      },
+      "seconds": 60,
+      "coins": 60,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 2
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "basic",
+      "expansion": 7,
+      "resources": {
+        "Stone": 3
+      },
+      "seconds": 300,
+      "coins": 100,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 3
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "basic",
+      "expansion": 8,
+      "resources": {
+        "Iron": 3,
+        "Gold": 1
+      },
+      "seconds": 14400,
+      "coins": 200,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 8
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "basic",
+      "expansion": 9,
+      "resources": {
+        "Wood": 100,
+        "Stone": 40,
+        "Iron": 5
+      },
+      "seconds": 43200,
+      "coins": 300,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 11
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "basic",
+      "expansion": 10,
+      "resources": {
+        "Wood": 100,
+        "Stone": 50,
+        "Iron": 5,
+        "Gold": 2,
+        "Gem": 15
+      },
+      "seconds": 86400,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 13
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 11,
+      "resources": {
+        "Gold": 10,
+        "Gem": 15
+      },
+      "seconds": 86400,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 15
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 12,
+      "resources": {
+        "Wood": 500,
+        "Stone": 20,
+        "Gold": 2,
+        "Gem": 15
+      },
+      "seconds": 86400,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 17
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 13,
+      "resources": {
+        "Wood": 100,
+        "Stone": 150,
+        "Gold": 5,
+        "Gem": 15
+      },
+      "seconds": 86400,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 20
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 14,
+      "resources": {
+        "Wood": 40,
+        "Stone": 30,
+        "Iron": 10,
+        "Gold": 10,
+        "Gem": 15
+      },
+      "seconds": 129600,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 23
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 15,
+      "resources": {
+        "Wood": 200,
+        "Gold": 15,
+        "Gem": 15
+      },
+      "seconds": 129600,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 26
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 16,
+      "resources": {
+        "Stone": 150,
+        "Iron": 30,
+        "Gold": 10,
+        "Gem": 15
+      },
+      "seconds": 129600,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 30
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 17,
+      "resources": {
+        "Wood": 200,
+        "Stone": 50,
+        "Gold": 25,
+        "Gem": 15
+      },
+      "seconds": 129600,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 34
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 18,
+      "resources": {
+        "Wood": 300,
+        "Stone": 200,
+        "Iron": 30,
+        "Gold": 10,
+        "Gem": 15
+      },
+      "seconds": 129600,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 37
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 19,
+      "resources": {
+        "Wood": 100,
+        "Stone": 250,
+        "Gold": 30,
+        "Gem": 15
+      },
+      "seconds": 172800,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 40
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 20,
+      "resources": {
+        "Wood": 1000,
+        "Stone": 100,
+        "Iron": 10,
+        "Gold": 25,
+        "Gem": 15
+      },
+      "seconds": 172800,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 45
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 21,
+      "resources": {
+        "Wood": 1500,
+        "Stone": 100,
+        "Iron": 20,
+        "Gold": 25,
+        "Gem": 30
+      },
+      "seconds": 172800,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 50
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 22,
+      "resources": {
+        "Wood": 2000,
+        "Stone": 200,
+        "Iron": 20,
+        "Gold": 40,
+        "Gem": 30
+      },
+      "seconds": 172800,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 55
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "basic",
+      "expansion": 23,
+      "resources": {
+        "Wood": 2000,
+        "Stone": 250,
+        "Iron": 50,
+        "Gold": 60,
+        "Gem": 30
+      },
+      "seconds": 172800,
+      "coins": null,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 60
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "spring",
+      "expansion": 5,
+      "resources": {
+        "Wood": 20
+      },
+      "seconds": 60,
+      "coins": 100,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 11
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 6,
+      "resources": {
+        "Wood": 10,
+        "Stone": 5,
+        "Gold": 2
+      },
+      "seconds": 300,
+      "coins": 200,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 13
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 7,
+      "resources": {
+        "Wood": 30,
+        "Stone": 20,
+        "Iron": 5,
+        "Gem": 15
+      },
+      "seconds": 1800,
+      "coins": 300,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 16
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 8,
+      "resources": {
+        "Wood": 20,
+        "Crimstone": 1,
+        "Gem": 15
+      },
+      "seconds": 7200,
+      "coins": 400,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 20
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 9,
+      "resources": {
+        "Wood": 50,
+        "Gold": 5,
+        "Gem": 15
+      },
+      "seconds": 7200,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 23
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 10,
+      "resources": {
+        "Stone": 10,
+        "Crimstone": 3,
+        "Gem": 15
+      },
+      "seconds": 14400,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 25
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 11,
+      "resources": {
+        "Wood": 100,
+        "Stone": 25,
+        "Gold": 5,
+        "Crimstone": 1,
+        "Gem": 15
+      },
+      "seconds": 28800,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 27
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 12,
+      "resources": {
+        "Wood": 50,
+        "Iron": 5,
+        "Crimstone": 3,
+        "Gem": 30
+      },
+      "seconds": 43200,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 29
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 13,
+      "resources": {
+        "Wood": 50,
+        "Stone": 25,
+        "Iron": 10,
+        "Gold": 10,
+        "Gem": 30
+      },
+      "seconds": 43200,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 32
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 14,
+      "resources": {
+        "Wood": 100,
+        "Stone": 10,
+        "Crimstone": 5,
+        "Gem": 30
+      },
+      "seconds": 86400,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 36
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 15,
+      "resources": {
+        "Wood": 150,
+        "Stone": 10,
+        "Iron": 10,
+        "Gold": 5,
+        "Crimstone": 5,
+        "Gem": 30
+      },
+      "seconds": 86400,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 40
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 16,
+      "resources": {
+        "Wood": 100,
+        "Stone": 10,
+        "Gold": 5,
+        "Crimstone": 8,
+        "Gem": 30
+      },
+      "seconds": 86400,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 43
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "spring",
+      "expansion": 17,
+      "resources": {
+        "Wood": 100,
+        "Stone": 20,
+        "Iron": 10,
+        "Gold": 5,
+        "Crimstone": 12,
+        "Gem": 30
+      },
+      "seconds": 129600,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 47
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "spring",
+      "expansion": 18,
+      "resources": {
+        "Wood": 150,
+        "Stone": 20,
+        "Iron": 10,
+        "Gold": 5,
+        "Crimstone": 16,
+        "Gem": 30
+      },
+      "seconds": 129600,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 51
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "spring",
+      "expansion": 19,
+      "resources": {
+        "Wood": 150,
+        "Stone": 10,
+        "Iron": 5,
+        "Gold": 5,
+        "Crimstone": 20,
+        "Gem": 30
+      },
+      "seconds": 129600,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 53
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "spring",
+      "expansion": 20,
+      "resources": {
+        "Wood": 50,
+        "Stone": 5,
+        "Iron": 5,
+        "Gold": 5,
+        "Crimstone": 24,
+        "Gem": 30
+      },
+      "seconds": 172800,
+      "coins": 500,
+      "sfl": null,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 55
+      },
+      "active": false,
+      "legacyOnly": true
+    },
+    {
+      "island": "desert",
+      "expansion": 5,
+      "resources": {
+        "Wood": 50,
+        "Stone": 10,
+        "Iron": 5,
+        "Gold": 5
+      },
+      "seconds": 60,
+      "coins": 500,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 40
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 6,
+      "resources": {
+        "Wood": 100,
+        "Stone": 20,
+        "Iron": 10,
+        "Gold": 5
+      },
+      "seconds": 300,
+      "coins": 500,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 40
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 7,
+      "resources": {
+        "Wood": 150,
+        "Stone": 20,
+        "Iron": 10,
+        "Gold": 5,
+        "Gem": 15
+      },
+      "seconds": 1800,
+      "coins": 500,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 41
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 8,
+      "resources": {
+        "Wood": 150,
+        "Stone": 10,
+        "Iron": 5,
+        "Gold": 5,
+        "Crimstone": 3,
+        "Oil": 5,
+        "Gem": 30
+      },
+      "seconds": 7200,
+      "coins": 500,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 42
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 9,
+      "resources": {
+        "Wood": 50,
+        "Stone": 5,
+        "Iron": 5,
+        "Gold": 5,
+        "Crimstone": 6,
+        "Oil": 5,
+        "Gem": 30
+      },
+      "seconds": 7200,
+      "coins": 500,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 43
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 10,
+      "resources": {
+        "Wood": 100,
+        "Stone": 50,
+        "Iron": 10,
+        "Gold": 5,
+        "Crimstone": 12,
+        "Oil": 10,
+        "Gem": 45
+      },
+      "seconds": 28800,
+      "coins": 384,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 44
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 11,
+      "resources": {
+        "Wood": 150,
+        "Stone": 75,
+        "Iron": 10,
+        "Gold": 5,
+        "Crimstone": 15,
+        "Oil": 30,
+        "Gem": 45
+      },
+      "seconds": 43200,
+      "coins": 768,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 45
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 12,
+      "resources": {
+        "Wood": 100,
+        "Stone": 100,
+        "Iron": 5,
+        "Gold": 10,
+        "Crimstone": 18,
+        "Oil": 30,
+        "Gem": 45
+      },
+      "seconds": 43200,
+      "coins": 1536,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 47
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 13,
+      "resources": {
+        "Wood": 200,
+        "Stone": 50,
+        "Iron": 15,
+        "Gold": 10,
+        "Crimstone": 21,
+        "Oil": 40,
+        "Gem": 45
+      },
+      "seconds": 86400,
+      "coins": 3072,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 50
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 14,
+      "resources": {
+        "Wood": 200,
+        "Stone": 100,
+        "Iron": 15,
+        "Gold": 10,
+        "Crimstone": 24,
+        "Oil": 50,
+        "Gem": 45
+      },
+      "seconds": 86400,
+      "coins": 3840,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 53
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 15,
+      "resources": {
+        "Wood": 300,
+        "Stone": 50,
+        "Iron": 20,
+        "Gold": 10,
+        "Crimstone": 27,
+        "Oil": 75,
+        "Gem": 45
+      },
+      "seconds": 86400,
+      "coins": 3840,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 56
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 16,
+      "resources": {
+        "Wood": 250,
+        "Stone": 125,
+        "Iron": 15,
+        "Gold": 15,
+        "Crimstone": 30,
+        "Oil": 100,
+        "Gem": 60
+      },
+      "seconds": 129600,
+      "coins": 3840,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 58
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 17,
+      "resources": {
+        "Wood": 350,
+        "Stone": 75,
+        "Iron": 20,
+        "Gold": 10,
+        "Crimstone": 33,
+        "Oil": 125,
+        "Gem": 60
+      },
+      "seconds": 129600,
+      "coins": 5760,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 60
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 18,
+      "resources": {
+        "Wood": 400,
+        "Stone": 125,
+        "Iron": 25,
+        "Gold": 15,
+        "Crimstone": 36,
+        "Oil": 150,
+        "Gem": 75
+      },
+      "seconds": 129600,
+      "coins": 5760,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 63
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 19,
+      "resources": {
+        "Wood": 450,
+        "Stone": 150,
+        "Iron": 30,
+        "Gold": 20,
+        "Crimstone": 39,
+        "Oil": 200,
+        "Gem": 60
+      },
+      "seconds": 129600,
+      "coins": 7680,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 65
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 20,
+      "resources": {
+        "Wood": 525,
+        "Stone": 200,
+        "Iron": 35,
+        "Gold": 30,
+        "Crimstone": 42,
+        "Oil": 250,
+        "Gem": 60
+      },
+      "seconds": 172800,
+      "coins": 7680,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 68
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 21,
+      "resources": {
+        "Wood": 550,
+        "Stone": 150,
+        "Iron": 30,
+        "Gold": 25,
+        "Crimstone": 45,
+        "Oil": 350,
+        "Gem": 60
+      },
+      "seconds": 172800,
+      "coins": 9600,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 70
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 22,
+      "resources": {
+        "Wood": 600,
+        "Stone": 200,
+        "Iron": 35,
+        "Gold": 30,
+        "Crimstone": 48,
+        "Oil": 450,
+        "Gem": 75
+      },
+      "seconds": 172800,
+      "coins": 9600,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 72
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 23,
+      "resources": {
+        "Wood": 650,
+        "Stone": 250,
+        "Iron": 40,
+        "Gold": 35,
+        "Crimstone": 51,
+        "Oil": 500,
+        "Gem": 75
+      },
+      "seconds": 216000,
+      "coins": 9600,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 73
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 24,
+      "resources": {
+        "Wood": 700,
+        "Stone": 300,
+        "Iron": 50,
+        "Gold": 45,
+        "Crimstone": 54,
+        "Oil": 550,
+        "Gem": 75
+      },
+      "seconds": 216000,
+      "coins": 11520,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 74
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "desert",
+      "expansion": 25,
+      "resources": {
+        "Wood": 750,
+        "Stone": 350,
+        "Iron": 50,
+        "Gold": 50,
+        "Crimstone": 60,
+        "Oil": 650,
+        "Gem": 75
+      },
+      "seconds": 216000,
+      "coins": 13440,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 75
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 6,
+      "resources": {
+        "Wood": 100,
+        "Stone": 50,
+        "Iron": 30,
+        "Gold": 10
+      },
+      "seconds": 10,
+      "coins": 500,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 70
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 7,
+      "resources": {
+        "Wood": 200,
+        "Stone": 75,
+        "Iron": 25,
+        "Gold": 15,
+        "Crimstone": 4,
+        "Oil": 30,
+        "Gem": 30
+      },
+      "seconds": 300,
+      "coins": 384,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 72
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 8,
+      "resources": {
+        "Wood": 300,
+        "Stone": 100,
+        "Iron": 40,
+        "Gold": 20,
+        "Crimstone": 8,
+        "Oil": 60,
+        "Gem": 30
+      },
+      "seconds": 1800,
+      "coins": 768,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 74
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 9,
+      "resources": {
+        "Wood": 400,
+        "Stone": 150,
+        "Iron": 35,
+        "Gold": 25,
+        "Crimstone": 12,
+        "Oil": 90,
+        "Gem": 60
+      },
+      "seconds": 3600,
+      "coins": 1152,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 76
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 10,
+      "resources": {
+        "Wood": 450,
+        "Stone": 200,
+        "Iron": 30,
+        "Gold": 20,
+        "Crimstone": 16,
+        "Oil": 120,
+        "Obsidian": 1,
+        "Gem": 60
+      },
+      "seconds": 7200,
+      "coins": 1920,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 78
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 11,
+      "resources": {
+        "Wood": 500,
+        "Stone": 175,
+        "Iron": 30,
+        "Gold": 30,
+        "Crimstone": 20,
+        "Oil": 100,
+        "Gem": 90
+      },
+      "seconds": 14400,
+      "coins": 3000,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 80
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 12,
+      "resources": {
+        "Wood": 650,
+        "Stone": 225,
+        "Iron": 25,
+        "Gold": 25,
+        "Crimstone": 24,
+        "Oil": 100,
+        "Obsidian": 2,
+        "Gem": 150
+      },
+      "seconds": 28800,
+      "coins": 3840,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 82
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 13,
+      "resources": {
+        "Wood": 550,
+        "Stone": 200,
+        "Iron": 40,
+        "Gold": 30,
+        "Crimstone": 28,
+        "Oil": 100,
+        "Gem": 150
+      },
+      "seconds": 43200,
+      "coins": 4800,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 84
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 14,
+      "resources": {
+        "Wood": 700,
+        "Stone": 250,
+        "Iron": 35,
+        "Gold": 35,
+        "Crimstone": 32,
+        "Oil": 100,
+        "Obsidian": 1,
+        "Gem": 150
+      },
+      "seconds": 43200,
+      "coins": 5760,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 86
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 15,
+      "resources": {
+        "Wood": 650,
+        "Stone": 200,
+        "Iron": 30,
+        "Gold": 40,
+        "Crimstone": 36,
+        "Oil": 200,
+        "Obsidian": 2,
+        "Gem": 150
+      },
+      "seconds": 86400,
+      "coins": 6720,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 88
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 16,
+      "resources": {
+        "Wood": 750,
+        "Stone": 250,
+        "Iron": 40,
+        "Gold": 30,
+        "Crimstone": 40,
+        "Oil": 200,
+        "Obsidian": 4,
+        "Gem": 150
+      },
+      "seconds": 86400,
+      "coins": 7680,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 90
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 17,
+      "resources": {
+        "Wood": 700,
+        "Stone": 200,
+        "Iron": 35,
+        "Gold": 35,
+        "Crimstone": 44,
+        "Oil": 200,
+        "Obsidian": 4,
+        "Gem": 150
+      },
+      "seconds": 86400,
+      "coins": 9600,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 92
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 18,
+      "resources": {
+        "Wood": 800,
+        "Stone": 300,
+        "Iron": 45,
+        "Gold": 45,
+        "Crimstone": 48,
+        "Oil": 200,
+        "Obsidian": 6,
+        "Gem": 180
+      },
+      "seconds": 129600,
+      "coins": 12000,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 94
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 19,
+      "resources": {
+        "Wood": 750,
+        "Stone": 250,
+        "Iron": 40,
+        "Gold": 40,
+        "Crimstone": 52,
+        "Oil": 200,
+        "Obsidian": 6,
+        "Gem": 180
+      },
+      "seconds": 129600,
+      "coins": 15360,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 96
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 20,
+      "resources": {
+        "Wood": 850,
+        "Stone": 300,
+        "Iron": 45,
+        "Gold": 30,
+        "Crimstone": 56,
+        "Oil": 200,
+        "Obsidian": 8,
+        "Gem": 180
+      },
+      "seconds": 172800,
+      "coins": 18000,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 98
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 21,
+      "resources": {
+        "Wood": 900,
+        "Stone": 325,
+        "Iron": 50,
+        "Gold": 35,
+        "Crimstone": 60,
+        "Oil": 200,
+        "Obsidian": 8,
+        "Gem": 180
+      },
+      "seconds": 172800,
+      "coins": 21600,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 100
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 22,
+      "resources": {
+        "Wood": 800,
+        "Stone": 300,
+        "Iron": 45,
+        "Gold": 30,
+        "Crimstone": 64,
+        "Oil": 200,
+        "Obsidian": 10,
+        "Gem": 180
+      },
+      "seconds": 172800,
+      "coins": 25200,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 102
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 23,
+      "resources": {
+        "Wood": 950,
+        "Stone": 350,
+        "Iron": 50,
+        "Gold": 35,
+        "Crimstone": 68,
+        "Oil": 200,
+        "Obsidian": 10,
+        "Gem": 180
+      },
+      "seconds": 172800,
+      "coins": 30000,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 104
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 24,
+      "resources": {
+        "Wood": 1000,
+        "Stone": 400,
+        "Iron": 55,
+        "Gold": 40,
+        "Crimstone": 72,
+        "Oil": 300,
+        "Obsidian": 12,
+        "Gem": 180
+      },
+      "seconds": 172800,
+      "coins": 33600,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 106
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 25,
+      "resources": {
+        "Wood": 1100,
+        "Stone": 450,
+        "Iron": 60,
+        "Gold": 35,
+        "Crimstone": 80,
+        "Oil": 300,
+        "Obsidian": 12,
+        "Gem": 180
+      },
+      "seconds": 216000,
+      "coins": 38400,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 108
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 26,
+      "resources": {
+        "Wood": 1200,
+        "Stone": 350,
+        "Iron": 65,
+        "Gold": 30,
+        "Crimstone": 85,
+        "Oil": 300,
+        "Obsidian": 18,
+        "Gem": 180
+      },
+      "seconds": 216000,
+      "coins": 42000,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 110
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 27,
+      "resources": {
+        "Wood": 1250,
+        "Stone": 450,
+        "Iron": 70,
+        "Gold": 40,
+        "Crimstone": 95,
+        "Oil": 300,
+        "Obsidian": 24,
+        "Gem": 225
+      },
+      "seconds": 216000,
+      "coins": 45600,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 112
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 28,
+      "resources": {
+        "Wood": 1150,
+        "Stone": 500,
+        "Iron": 60,
+        "Gold": 45,
+        "Crimstone": 100,
+        "Oil": 300,
+        "Obsidian": 30,
+        "Gem": 225
+      },
+      "seconds": 216000,
+      "coins": 50400,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 114
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 29,
+      "resources": {
+        "Wood": 1350,
+        "Stone": 550,
+        "Iron": 65,
+        "Gold": 40,
+        "Crimstone": 105,
+        "Oil": 300,
+        "Obsidian": 36,
+        "Gem": 225
+      },
+      "seconds": 259200,
+      "coins": 54000,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 116
+      },
+      "active": true,
+      "legacyOnly": false
+    },
+    {
+      "island": "volcano",
+      "expansion": 30,
+      "resources": {
+        "Wood": 1500,
+        "Stone": 600,
+        "Iron": 70,
+        "Gold": 50,
+        "Crimstone": 125,
+        "Oil": 300,
+        "Obsidian": 42,
+        "Gem": 225
+      },
+      "seconds": 259200,
+      "coins": 60000,
+      "sfl": 0,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 120
+      },
+      "active": true,
+      "legacyOnly": false
+    }
+  ],
+  "ascension": {
+    "firstExpansion": 31,
+    "lastExpansion": 42,
+    "localIndex": "expansion - 30",
+    "costGrowth": 1.3,
+    "costCurveExponent": 1.3,
+    "curves": {
+      "Crimstone": {
+        "start": 10,
+        "end": 50
+      },
+      "Oil": {
+        "start": 50,
+        "end": 400
+      },
+      "Obsidian": {
+        "start": 2,
+        "end": 20
+      },
+      "coins": {
+        "start": 5000,
+        "end": 75000
+      }
+    },
+    "secondsPerLocalExpansion": 25200,
+    "levelGates": [
+      1,
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      28,
+      32,
+      36,
+      40,
+      45
+    ],
+    "resourcesRounding": "nearest integer, half up",
+    "coinsRounding": "up to nearest 10",
+    "formula": "base = start + (end-start)*(((localIndex-1)/11)^1.3); resources = roundHalfUp(base*1.3^(ascension-1)); coins=ceil(base*1.3^(ascension-1)/10)*10"
+  },
+  "modifiers": {
+    "grinxHammer": {
+      "resourcesExceptGem": 0.5
+    },
+    "duendeMonument": {
+      "resources": 0.9,
+      "seconds": 0.9,
+      "doesNotStackWithGrinxHammer": true
+    },
+    "brickHouse": {
+      "Crimstone": 0.75,
+      "coins": 0.95,
+      "doesNotStackWithGrinxHammerForCrimstone": true
+    },
+    "stickHouse": {
+      "Oil": 0.75,
+      "seconds": 0.9,
+      "doesNotStackWithGrinxHammerForOil": true
+    },
+    "herculesBeetleHat": {
+      "Obsidian": 0.75,
+      "doesNotStackWithGrinxHammer": true
+    },
+    "ascensionMonument": {
+      "seconds": 0.8
+    },
+    "vipCoinDiscount": {
+      "fixed": 500,
+      "percent": 0.2,
+      "rule": "use larger discount"
+    },
+    "vipExpansionTime": {
+      "seconds": 0.9,
+      "onlyDuringAscensionAgeVipWindow": true
+    }
+  },
+  "notes": [
+    "Static table covers basic 4-23 (10-23 legacy refunds), spring 5-20 (17-20 legacy refunds), desert 5-25, volcano 6-30.",
+    "Active caps are basic 9, spring 16, desert 25, volcano 30.",
+    "Ascension island expansions 31-42 are calculated dynamically and depend on ascension level.",
+    "Coins and SFL are kept separate from FLOWER/P2P resource value.",
+    "No exchange rate is assumed for Gem, Coins or SFL.",
+    "Island upgrades are separate actions and are not included in within-island expansion totals."
+  ]
+}
