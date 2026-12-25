@@ -6,6 +6,58 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const DAY_SECONDS = 86400;
+  function normalizeMarketplaceProfile(input, farmId) {
+    const profile = input?.profile || input?.data || input;
+    if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+      throw new TypeError("Marketplace profile must be an object.");
+    }
+    const id = String(profile.id ?? farmId ?? "");
+    const trades = Array.isArray(profile.trades) ? profile.trades : [];
+    const normalizedTrades = trades.filter((sale) => sale && typeof sale === "object").map((sale) => {
+      const source = String(sale.source || "");
+      const seller = source === "listing" ? sale.initiatedBy : sale.fulfilledBy;
+      const buyer = source === "listing" ? sale.fulfilledBy : sale.initiatedBy;
+      const sellerId = String(seller?.id ?? "");
+      const buyerId = String(buyer?.id ?? "");
+      const type = sellerId === id ? "sell" : buyerId === id ? "buy" : "other";
+      const quantity = number(sale.quantity);
+      const total = number(sale.sfl);
+      const fulfilledAt = number(sale.fulfilledAt);
+      const dateMs = fulfilledAt === null ? null : fulfilledAt < 1e12 ? fulfilledAt * 1000 : fulfilledAt;
+      const date = dateMs === null || !Number.isFinite(dateMs) ? "" : new Date(dateMs).toISOString().slice(0, 10);
+      return {
+        id: String(sale.id ?? [fulfilledAt, sale.itemId, sellerId, buyerId].join(":")),
+        farmId: id,
+        type,
+        total,
+        quantity,
+        unitPrice: quantity && total !== null ? total / quantity : null,
+        date,
+        at: fulfilledAt,
+        item: String(sale.collection || "item") + " #" + String(sale.itemId ?? "?"),
+        itemId: sale.itemId,
+        collection: sale.collection,
+        source,
+        counterparty: type === "sell" ? (buyer?.username || buyerId) : type === "buy" ? (seller?.username || sellerId) : "—",
+        seller: seller?.username || sellerId,
+        buyer: buyer?.username || buyerId,
+        raw: sale
+      };
+    });
+    return {
+      ...profile,
+      farmId: id,
+      trades: normalizedTrades,
+      friends: Array.isArray(profile.friends) ? profile.friends : [],
+      listings: Array.isArray(profile.listings) ? profile.listings : [],
+      offers: Array.isArray(profile.offers) ? profile.offers : [],
+      totalTrades: number(profile.totalTrades),
+      profit: number(profile.profit),
+      weeklyFlowerSpent: number(profile.weeklyFlowerSpent),
+      weeklyFlowerEarned: number(profile.weeklyFlowerEarned)
+    };
+  }
+
   function number(value) {
     if (value === null || value === undefined || String(value).trim() === "") return null;
     const parsed = Number(String(value).trim().replace(",", "."));
@@ -189,5 +241,5 @@
     if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
   function inventoryValue(quantity,price,feeRate){const q=number(quantity),p=number(price),fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate);
     if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue};
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,normalizeMarketplaceProfile};
 });
