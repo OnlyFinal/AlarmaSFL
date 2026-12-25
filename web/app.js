@@ -139,6 +139,8 @@ let BUILDINGS_DATA=null;
 let PRODUCTION_DATA=null;
 let AGING_SHED_DATA=null;
 let EXPANSIONS_DATA=null;
+let MAP_ITEMS=[];
+let MAP_SELECTED=null;
 let FLOWER_RULES_DATA=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
@@ -690,41 +692,123 @@ function guidePage(){
  actionButton("Guardar progreso","save-guide","btn btn-primary"))+
  card("Checklist diaria",'<div id="guideChecklist"></div><p class="help">La lista es local a este navegador. Los requisitos de expansión no se estiman.</p>');
 }
+const MAP_GROUP_LABELS={
+ crops:"Cultivos",trees:"Árboles",stones:"Piedra",iron:"Hierro",gold:"Oro",
+ crimstones:"Crimstone",sunstones:"Sunstone",ascensionCrystals:"Cristales de ascensión",
+ oilReserves:"Petróleo",fruitPatches:"Árboles frutales",flowers:"Flores",beehives:"Colmenas",
+ greenhouse:"Invernadero",buildings:"Edificios"
+};
 function collectPlaced(farm){
- const sourceKeys=["crops","trees","stones","iron","gold","crimstones","sunstones","oilReserves","fruitPatches","flowers","buildings","henHouse","barn","pigpen","beehives","greenhouse","fishingPonds"];
+ const sources=[
+  ["crops",farm?.crops],["trees",farm?.trees],["stones",farm?.stones],["iron",farm?.iron],
+  ["gold",farm?.gold],["crimstones",farm?.crimstones],["sunstones",farm?.sunstones],
+  ["ascensionCrystals",farm?.ascensionCrystals],["oilReserves",farm?.oilReserves],
+  ["fruitPatches",farm?.fruitPatches],["flowers",farm?.flowers?.flowerBeds??farm?.flowers],
+  ["beehives",farm?.beehives],["greenhouse",farm?.greenhouse?.pots],["buildings",farm?.buildings]
+ ];
  const placed=[];
- sourceKeys.forEach(key=>{
-  const data=farm?.[key];if(!data||typeof data!=="object")return;
-  const entries=Array.isArray(data)?data.map((v,i)=>[String(i),v]):Object.entries(data);
-  entries.forEach(([id,raw])=>{
-   if(!raw||typeof raw!=="object")return;
-   const obj=raw.item&&typeof raw.item==="object"?raw.item:raw;
-   const position=obj.position||obj.coordinates||obj;
+ const positionOf=(raw,obj)=>{
+  const candidates=[raw.coordinates,raw.position,obj.coordinates,obj.position,raw,obj];
+  for(const position of candidates){
+   if(!position||typeof position!=="object")continue;
    const x=number(position.x??position.col??position.column),y=number(position.y??position.row);
-   if(x===null||y===null)return;
-   placed.push({id,name:obj.name||obj.type||key,x:Math.round(x),y:Math.round(y),group:key,raw:obj});
+   if(x!==null&&y!==null)return {x:Math.round(x),y:Math.round(y)};
+  }
+  return null;
+ };
+ const visit=(group,id,raw,depth=0)=>{
+  if(depth>5||raw===null||raw===undefined)return;
+  if(Array.isArray(raw)){raw.forEach((item,index)=>visit(group,id+"."+index,item,depth+1));return;}
+  if(typeof raw!=="object")return;
+  const obj=raw.item&&typeof raw.item==="object"?raw.item:raw;
+  const position=positionOf(raw,obj);
+  if(position){
+   const cropName=obj.crop?.name||obj.crop?.crop||obj.fruit?.name||obj.fruit?.fruit;
+   const name=obj.name||obj.type||cropName||obj.itemName||
+    (group==="buildings"?id.split(".")[0]:MAP_GROUP_LABELS[group]||group);
+   const details={
+    amount:number(obj.amount??obj.crop?.amount??obj.fruit?.amount),
+    plantedAt:number(obj.crop?.plantedAt??obj.fruit?.plantedAt),
+    createdAt:number(obj.createdAt??raw.createdAt),
+    readyAt:number(obj.readyAt??obj.crop?.readyAt??obj.fruit?.readyAt),
+    removedAt:number(obj.removedAt??raw.removedAt)
+   };
+   placed.push({id:String(id),name:String(name),x:position.x,y:position.y,group,details,raw:obj});
+   return;
+  }
+  const ignored=new Set(["item","crop","fruit","plant","wood","stone","oil","coordinates","position","fertiliser","fertilizer","boost","skills","inventory","queue"]);
+  Object.entries(raw).forEach(([childKey,value])=>{
+   if(ignored.has(childKey)||!value||typeof value!=="object")return;
+   visit(group,id+"."+childKey,value,depth+1);
   });
+ };
+ sources.forEach(([group,data])=>{
+  if(Array.isArray(data))data.forEach((item,index)=>visit(group,String(index),item));
+  else if(data&&typeof data==="object")Object.entries(data).forEach(([id,item])=>visit(group,String(id),item));
  });
  return placed;
 }
-function mapPage(){
- const farm=farmObject();if(!farm)return card("Mapa de tu isla",emptyState("Conecta tu granja","El mapa necesita la respuesta de tu perfil. No se dibujan posiciones inventadas.",pageLink("overview","Conectar granja","btn btn-primary")));
- const placed=collectPlaced(farm);
- const groups=["crops","trees","stones","iron","gold","crimstones","sunstones","oilReserves","fruitPatches","flowers","buildings"];
- const summary=groups.map(key=>[key,Object.keys(farm[key]||{}).length]);
- if(!placed.length)return card("Mapa de tu isla",note("La respuesta de tu granja contiene estos grupos, pero todavía no se localizaron coordenadas x/y válidas para dibujar el mapa. Se muestran los conteos reales sin inventar posiciones." )+table(["Capa","Objetos en el perfil"],summary.map(x=>[esc(x[0]),fmt(x[1])]))+
- '<p class="help">Cuando el payload incluya coordenadas o posiciones, el mapa las representará sobre una cuadrícula.</p>');
- const xs=placed.map(x=>x.x),ys=placed.map(x=>x.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),width=maxX-minX+1,height=maxY-minY+1;
- if(width*height>1600)return card("Mapa de tu isla",note("La cuadrícula devuelta supera 1.600 celdas; se muestra un listado para mantener la interfaz fluida.")+table(["Objeto","Grupo","X","Y"],placed.map(x=>[esc(x.name),esc(x.group),x.x,x.y])));
- const cells=new Map(placed.map(x=>[x.x+","+x.y,x]));
- const html='<div class="board" style="grid-template-columns:repeat('+width+',minmax(0,1fr));max-width:100%">'+Array.from({length:width*height},(_,index)=>{
-  const x=minX+index%width,y=minY+Math.floor(index/width),item=cells.get(x+","+y);
-  return '<button class="board-cell" type="button" style="min-height:32px;font-size:10px" title="'+esc(item?item.name+" · "+item.group:"Vacío")+'" aria-label="'+esc(item?item.name:"Vacío")+'">'+(item?esc(String(item.name).slice(0,2)):"")+'</button>';
- }).join("")+'</div>';
- return card("Mapa de tu isla",'<div class="statline">'+tag(placed.length+" objetos colocados","good")+' '+tag(width+" × "+height+" celdas")+'</div>'+html+
- table(["Grupo","Elementos"],summary.map(x=>[esc(x[0]),fmt(x[1])]))+
- '<p class="help">Cada marca procede de las coordenadas presentes en la respuesta de la granja.</p>');
+function mapCellKey(item){return item.x+","+item.y;}
+function renderFarmMap(){
+ const host=$("#farmMapGrid");if(!host)return;
+ const layer=$("#mapLayer")?.value||"",query=($("#mapSearch")?.value||"").trim().toLocaleLowerCase("es");
+ const items=MAP_ITEMS.filter(item=>(!layer||item.group===layer)&&(!query||item.name.toLocaleLowerCase("es").includes(query)||item.group.toLocaleLowerCase("es").includes(query)));
+ if(!items.length){
+  host.innerHTML=emptyState("No hay objetos en este filtro","Prueba otra capa o elimina el texto de búsqueda.");
+  const detail=$("#farmMapDetails");if(detail)detail.innerHTML="";
+  return;
+ }
+ const xs=items.map(x=>x.x),ys=items.map(x=>x.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),width=maxX-minX+1,height=maxY-minY+1;
+ const grouped=new Map();
+ items.forEach(item=>{const key=mapCellKey(item);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(item);});
+ if(width*height>1600){
+  host.innerHTML=note("La cuadrícula visible sería de "+width+" × "+height+" celdas. Se muestra el listado de coordenadas para no saturar la página.")+
+   table(["Objeto","Capa","X","Y"],items.map(item=>[esc(item.name),esc(MAP_GROUP_LABELS[item.group]||item.group),item.x,item.y]));
+ }else{
+  const html='<div class="board map-board" style="grid-template-columns:repeat('+width+',minmax(0,1fr));max-width:100%">'+
+   Array.from({length:width*height},(_,index)=>{
+    const x=minX+index%width,y=minY+Math.floor(index/width),key=x+","+y,cell=grouped.get(key)||[];
+    const selected=MAP_SELECTED===key;
+    const title=cell.map(item=>item.name+" ("+(MAP_GROUP_LABELS[item.group]||item.group)+")").join(" · ");
+    const label=cell.length>1?String(cell.length):cell.length?String(cell[0].name).slice(0,2):"";
+    return '<button class="board-cell'+(selected?" selected":"")+'" type="button" data-map-cell="'+key+'" style="min-height:32px;font-size:10px" title="'+esc(cell.length?title:"Vacío")+'" aria-label="'+esc(cell.length?title:"Vacío")+'">'+esc(label)+'</button>';
+   }).join("")+'</div>';
+  host.innerHTML='<div class="statline">'+tag(items.length+" objetos visibles","good")+' '+tag(width+" × "+height+" celdas")+' '+tag(grouped.size+" casillas ocupadas")+'</div>'+html;
+ }
+ const detail=$("#farmMapDetails");if(!detail)return;
+ const selected=MAP_SELECTED?grouped.get(MAP_SELECTED):null;
+ detail.innerHTML=selected
+  ?'<h4>Casilla '+esc(MAP_SELECTED)+'</h4>'+table(["Objeto","Capa","ID","Cantidad","Listo a"],selected.map(item=>[
+    esc(item.name),esc(MAP_GROUP_LABELS[item.group]||item.group),esc(item.id),item.details.amount===null?"—":fmt(item.details.amount),
+    item.details.readyAt===null?"—":new Date(item.details.readyAt).toLocaleString("es-ES")
+   ]))
+  :'<p class="help">Selecciona una casilla para ver los objetos que comparten esa coordenada.</p>';
 }
+function mapPage(){
+ const farm=farmObject();
+ if(!farm)return card("Mapa de tu isla",emptyState("Conecta tu granja","El mapa necesita el estado real de tu perfil. No dibuja objetos en posiciones inventadas.",pageLink("overview","Conectar granja","btn btn-primary")));
+ MAP_ITEMS=collectPlaced(farm);MAP_SELECTED=null;
+ const counts=[...new Set(MAP_ITEMS.map(item=>item.group))].map(group=>[group,MAP_ITEMS.filter(item=>item.group===group).length]);
+ const layerOptions=[["","Todas las capas"],...counts.map(([group])=>[group,MAP_GROUP_LABELS[group]||group])];
+ return card("Mapa de tu isla",
+  '<p>Las posiciones proceden de las coordenadas guardadas en tu perfil. Cada casilla puede contener más de un objeto; filtra por capa o busca por nombre para localizarlo.</p>'+
+  '<div class="toolbar">'+selectField("Capa","mapLayer",layerOptions,"")+
+   field("Buscar objeto","mapSearch","Nombre o tipo")+'</div>'+
+  '<div id="farmMapGrid"></div><div id="farmMapDetails"></div>'+
+  table(["Capa","Objetos posicionados"],counts.map(([group,count])=>[esc(MAP_GROUP_LABELS[group]||group),fmt(count)]))+
+  note(MAP_ITEMS.length?"No se dibujan posiciones que no vengan incluidas en el perfil. Si una capa tiene objetos sin coordenadas, se omiten del mapa y no se desplazan a una ubicación estimada.":"No se encontraron coordenadas x/y válidas en los grupos de objetos del perfil; se puede usar la vista de inventario para inspeccionar existencias."));
+}
+function bindMap(){
+ const layer=$("#mapLayer"),search=$("#mapSearch"),grid=$("#farmMapGrid");
+ if(layer)layer.addEventListener("change",()=>{MAP_SELECTED=null;renderFarmMap();});
+ if(search)search.addEventListener("input",()=>{MAP_SELECTED=null;renderFarmMap();});
+ if(grid)grid.addEventListener("click",event=>{
+  const button=event.target.closest("[data-map-cell]");if(!button)return;
+  MAP_SELECTED=button.getAttribute("data-map-cell");renderFarmMap();
+ });
+ renderFarmMap();
+}
+
 const ANIMAL_LEVEL_XP={
  Chicken:[0,60,120,240,360,480,660,840,1020,1200,1440,1680,1920,2160,2400,2720],
  Cow:[0,180,360,720,1080,1440,1980,2520,3060,3600,4320,5040,5760,6480,7200,8160],
@@ -3025,6 +3109,7 @@ function bindRecipes(){
  if(state.page==="crafting")renderCraftingCatalog();
 }
 function bindPage(){
+ if(state.page==="map")bindMap();
  if(state.page==="pets")bindPets();
  if(state.page==="buildings")bindBuildings();
  if(state.page==="aging-shed")bindAgingShed();
@@ -4270,7 +4355,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-15").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-16").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
