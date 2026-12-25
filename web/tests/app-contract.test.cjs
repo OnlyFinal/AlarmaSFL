@@ -47,7 +47,16 @@ test("Finance section is included with a local P2P ledger and portfolio snapshot
   assert.match(app, /function captureFinanceSnapshot\(\)/);
   assert.match(app, /sfl_finance_transactions/);
   assert.match(app, /sfl_finance_snapshots/);
-  assert.match(app, /El perfil público no entrega un historial completo de operaciones P2P/);
+  assert.match(app, /function normalizeMarketplaceProfile\(data\)/);
+  assert.match(app, /profile\.weeklyFlowerSpent/);
+  assert.match(app, /profile\.weeklyFlowerEarned/);
+  assert.match(app, /profile\.totalTrades/);
+  assert.match(app, /profile\.friends/);
+  assert.match(app, /sale\.source==="listing"\?sale\.initiatedBy:sale\.fulfilledBy/);
+  assert.match(app, /sfl_finance_profile_trades/);
+  assert.match(app, /sfl_finance_profile_snapshots/);
+  assert.match(app, /marketplaceProfile&farmId=/);
+  assert.doesNotMatch(app, /SFL_COMMUNITY_API_KEY/);
 });
 
 test("all declared action buttons have a dispatcher branch", () => {
