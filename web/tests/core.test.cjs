@@ -111,8 +111,8 @@ test("pet level and daily request rules match official thresholds", () => {
 test("Ram common pet and Ram NFT use different official food request rules", () => {
   assert.deepEqual(C.petDailyRequests("Ram", 9, false), { easy: 1, medium: 1, hard: 0 });
   assert.deepEqual(C.petDailyRequests("Ram", 29, true), { easy: 1, medium: 1, hard: 1 });
-  assert.equal(C.petSearchYield("Ram", 60, "Ruffroot", false), 1.15);
-  assert.equal(C.petSearchYield("Ram", 60, "Ruffroot", true), 2.15);
+  assert.ok(Math.abs(C.petSearchYield("Ram", 60, "Ruffroot", false)-1.15)<1e-9);
+  assert.ok(Math.abs(C.petSearchYield("Ram", 60, "Ruffroot", true)-2.15)<1e-9);
 });
 
 test("pet search yield modifiers are cumulative and exclude Fossil Shell", () => {
