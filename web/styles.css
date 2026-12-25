@@ -375,3 +375,12 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 .skill-slots{display:flex;flex-direction:column;gap:7px}
 .skill-slot{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:9px;padding:7px 9px}
 .skill-slot>span{flex:1;font-size:12px;font-weight:650}
+
+/* PrimerasCripto parity: pet and recipe planner */
+.pet-boosts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:12px 0}
+.pet-boost{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:12px}
+.pet-boost input,.pet-food-check input{accent-color:var(--leaf)}
+.pet-food-check{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.pet-food-check input{margin:0}
+.pet-food-check span{font-size:12px}
+.pet-boosts .field{margin:0}
