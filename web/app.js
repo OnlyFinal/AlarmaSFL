@@ -1083,8 +1083,9 @@ function farmPetRoster(farm=farmObject()){
   id:String(pet.id??id),name:String(pet.name||("Pet #"+id)),xp:number(pet.experience),energy:number(pet.energy),
   location:String(pet.location||"—"),placed:!!(pet.coordinates||pet.location),traits:pet.traits||null
  }));
- if(!common.length&&Object.keys(placements).length){
-  for(const [name,count] of Object.entries(placements))common.push({id:name,name,xp:null,energy:null,pettedAt:null,placedCount:count,requestFoods:[],foodFed:[],fetches:{},placementOnly:true});
+ const knownNames=new Set(common.map(pet=>pet.name));
+ for(const [name,count] of Object.entries(placements)){
+  if(!knownNames.has(name))common.push({id:name,name,xp:null,energy:null,pettedAt:null,placedCount:count,requestFoods:[],foodFed:[],fetches:{},placementOnly:true});
  }
  return {common,nfts,placements,placedCommon:Object.values(placements).reduce((sum,value)=>sum+value,0)};
 }
@@ -3491,25 +3492,29 @@ function petPlanNow(){
  });
 }
 function petFarmList(){
- const farm=farmObject();if(!farm)return [];
- const rows=[];
- const push=(source,nft=false)=>{
-  if(!source||typeof source!=="object")return;
-  for(const [key,raw] of Object.entries(source)){
-   const pets=Array.isArray(raw)?raw:[raw];
-   for(const pet of pets){
-    if(!pet||typeof pet!=="object")continue;
-    const name=String(pet.name||key);
-    const match=Object.entries(state.petData?.petTypes||{}).find(([type,meta])=>(meta.commonNames||[]).includes(name)||type===pet.traits?.type);
-    const type=String(pet.traits?.type||pet.type||match?.[0]||"");
-    const isNft=nft||Boolean(pet.traits&&pet.id!==undefined);
-    if(!state.petData?.petTypes?.[type])continue;
-    rows.push({id:String(pet.id??key),name,type,nft:isNft,experience:number(pet.experience)||0,energy:number(pet.energy)||0,level:CORE.petLevelFromXP(number(pet.experience)||0),pet});
-   }
-  }
+ const farm=farmObject(),catalog=state.petData?.petTypes||{};
+ if(!farm)return [];
+ const roster=farmPetRoster(farm),rows=[];
+ const resolveType=(name,traits,explicit)=>{
+  const preferred=String(traits?.type||explicit||"");
+  if(preferred&&catalog[preferred])return preferred;
+  const match=Object.entries(catalog).find(([type,meta])=>(meta.commonNames||[]).includes(name)||type===name);
+  return match?.[0]||"";
  };
- push(farm.pets?.common||farm.petHouse?.pets||{},false);
- push(farm.pets?.nfts||{},true);
+ for(const pet of roster.common){
+  const type=resolveType(pet.name,null,null);
+  if(!type||!catalog[type]||catalog[type].nft)continue;
+  const xp=number(pet.xp);
+  rows.push({id:String(pet.id),name:pet.name,type,nft:false,experience:xp??0,
+   energy:number(pet.energy)??0,level:CORE.petLevelFromXP(xp??0),placedCount:pet.placedCount||0,pet});
+ }
+ for(const pet of roster.nfts){
+  const type=resolveType(pet.name,pet.traits,null);
+  if(!type||!catalog[type]||!catalog[type].nft)continue;
+  const xp=number(pet.xp);
+  rows.push({id:String(pet.id),name:pet.name,type,nft:true,experience:xp??0,
+   energy:number(pet.energy)??0,level:CORE.petLevelFromXP(xp??0),placedCount:pet.placed?1:0,pet});
+ }
  return rows;
 }
 function petRecipeCost(recipe,prices){
@@ -3557,7 +3562,8 @@ function petsPage(){
  });
  const petRows=farmPets.map(pet=>[
   esc(pet.name),esc(pet.type),pet.nft?"NFT":"Común",fmt(pet.level),fmt(pet.experience),fmt(pet.energy),
-  '<button class="btn btn-sm btn-soft" data-pet-import="'+esc(pet.type)+'" data-pet-nft="'+(pet.nft?"1":"0")+'" data-pet-xp="'+pet.experience+'">Usar mascota</button>'
+  pet.placedCount?tag("Colocada ×"+pet.placedCount,"good"):tag("No colocada"),
+  '<button class="btn btn-sm btn-soft" data-pet-import="'+esc(pet.type)+'" data-pet-nft="'+(pet.nft?"1":"0")+'" data-pet-xp="'+pet.experience+'" data-pet-id="'+esc(pet.id)+'">Usar mascota</button>'
  ]);
  const requestCounts=plan.requests.easy+" fácil · "+plan.requests.medium+" media · "+plan.requests.hard+" difícil";
  const estimatedCost=plan.costKnown?(plan.freeFeeding?flower(0):flower(plan.dailyCost)):"Parcial · faltan precios";
@@ -3604,7 +3610,7 @@ function petsPage(){
    '<div class="table-wrap"><table><thead><tr><th>Comida</th><th>XP base</th><th>XP con boosts</th><th>Energía</th><th>Estación</th><th>Coste ingredientes</th><th>FLOWER/energía</th><th>Precios pendientes</th></tr></thead><tbody>'+selectedRows+'</tbody></table></div>')+
   card("Recursos que puede buscar",'<p>Los recursos se desbloquean por nivel y categoría de mascota. La cantidad incluye los perks de nivel 15, 18, 50, 60, 100 y 150. El Acorn no tiene precio P2P; Fossil Shell entrega un recurso aleatorio.</p>'+
    table(["Recurso","Nivel","Energía","Cantidad estimada","Coste por búsqueda","Valor P2P","Margen estimado"],fetchRows,"No hay recursos desbloqueados para este nivel."))+
-  card("Mascotas detectadas en tu granja",table(["Mascota","Tipo","Clase","Nivel","XP","Energía",""],petRows,"El perfil no incluye mascotas colocadas o el formato aún no se ha reconocido.")+
+  card("Mascotas detectadas en tu granja",table(["Mascota","Tipo","Clase","Nivel","XP","Energía","Colocación",""],petRows,"El perfil no incluye mascotas colocadas o el formato aún no se ha reconocido.")+
    (farmPets.length?"":'<p class="help">Puedes seleccionar especie y XP manualmente. No se modifica la granja.</p>'))+
   card("Razas, categorías y recursos",
    table(["Tipo","Mascotas","Categorías","Recursos de búsqueda"],Object.entries(data.petTypes).map(([name,type])=>[
@@ -5401,7 +5407,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-28").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-29").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
