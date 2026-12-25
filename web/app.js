@@ -2092,11 +2092,76 @@ function expansionControls(){
    checkbox("expansionVipTime","VIP · −10% tiempo (ventana Ascension Age)","sfl_expansion_vip_time")+
   '</div>'+
   actionButton("Calcular ruta completa","expansion-plan-calc","btn btn-primary")+
-  '<div id="expansionPlanResult"></div>');
+  '<div id="expansionPlanResult"></div>')+
+ card("Transición a la siguiente isla / ascensión",
+  '<p>El upgrade de isla es independiente de la compra de terrenos. Se comprueban expansiones necesarias, materiales, Coins y nivel de ascensión. No se mezclan los costes del terreno con los de la transición.</p>'+
+  '<div id="expansionUpgradePreview"></div>'+
+  actionButton("Calcular coste del siguiente upgrade","expansion-upgrade-calc","btn btn-primary")+
+  '<div id="expansionUpgradeResult"></div>');
 }
 function expansionsPage(){
  if(!EXPANSIONS_DATA)return card("Planificador de expansiones",emptyState("Catálogo no disponible","No se pudo cargar la tabla oficial de requisitos."));
  return expansionControls();
+}
+function expansionUpgradeRequirements(island,ascension){
+ const data=EXPANSIONS_DATA.islandUpgrades.find(row=>row.from===island);
+ if(!data)return null;
+ if(!data.dynamicAscensionCost)return {...data,targetAscension:null};
+ const nextAscension=Math.max(1,ascension+1),formula=EXPANSIONS_DATA.ascensionUpgradeCost;
+ const scale=Math.pow(formula.multiplier,nextAscension-1);
+ const items=Object.fromEntries(Object.entries(formula.baseItems).map(([name,qty])=>[name,Math.floor(qty*scale+1e-9)]));
+ return {...data,items,coins:Math.floor(formula.baseCoins*scale+1e-9),targetAscension:nextAscension,
+  requiredBumpkinLevel:ascension===0?formula.firstAscensionBumpkinLevel:formula.subsequentAscensionBandLevel};
+}
+function expansionUpgradePreview(){
+ const host=$("#expansionUpgradePreview");if(!host||!EXPANSIONS_DATA)return;
+ const island=$("#expansionIsland")?.value||"basic",ascension=expansionIsAscensionIsland(island)?Math.max(1,Math.floor(number($("#expansionAscension")?.value)||1)):0;
+ const current=Math.max(0,Math.floor(number($("#expansionCurrent")?.value)||0));
+ const data=expansionUpgradeRequirements(island,ascension);
+ if(!data){host.innerHTML=note("No hay un upgrade posterior registrado para esta isla.","warn");return;}
+ const items=Object.entries(data.items||{});
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Siguiente isla",expansionIslandLabel(data.to),"Desde "+expansionIslandLabel(island))+
+  metric("Terrenos requeridos",fmt(data.requiredExpansions),"Tienes "+fmt(current))+
+  metric("Recursos de upgrade",fmt(items.length),"Items requeridos")+
+  metric("Coins",fmt(data.coins??0)+" Coins","Sin descuento VIP en esta transición")+
+  (data.targetAscension?metric("Ascensión al entrar",String(data.targetAscension),"Coste dinámico ×1.4^(ascensión−1)"):"")+
+ '</div>'+
+ (data.requiredBumpkinLevel?note("Requisito adicional: Bumpkin nivel "+data.requiredBumpkinLevel+
+   (ascension===0?" para la primera ascensión.":" de la banda actual para volver a ascender."),"warn"):"")+
+ (items.length?table(["Recurso de transición","Cantidad"],items.map(([name,qty])=>[marketItemCell(name),fmt(qty)])):"<p>No requiere recursos adicionales para la transición.</p>");
+}
+function expansionUpgradeCalculate(){
+ const island=$("#expansionIsland")?.value||"basic",ascension=expansionIsAscensionIsland(island)?Math.max(1,Math.floor(number($("#expansionAscension")?.value)||1)):0;
+ const current=Math.max(0,Math.floor(number($("#expansionCurrent")?.value)||0));
+ const data=expansionUpgradeRequirements(island,ascension),host=$("#expansionUpgradeResult");
+ if(!data){host.innerHTML=note("No hay un upgrade posterior registrado.","warn");return;}
+ const inventory=farmInventory(),known=!!farmObject();
+ const rows=Object.entries(data.items||{}).map(([name,required])=>{
+  const owned=known?inventoryAmount(inventory[name]):null;
+  const missing=owned===null?null:Math.max(0,required-owned),price=marketBuyPrice(name);
+  const purchase=missing===null?required:missing;
+  const cost=purchase===0?0:price!==null?purchase*price:null;
+  return {name,required,owned,missing,price,cost};
+ });
+ const complete=rows.every(row=>row.cost!==null),total=complete?rows.reduce((sum,row)=>sum+row.cost,0):null;
+ const expansionsMissing=Math.max(0,data.requiredExpansions-current);
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Terrenos aún por completar",fmt(expansionsMissing),current>=data.requiredExpansions?"Requisito de expansión cubierto":"Faltan expansiones")+
+  metric("Compra P2P de recursos",flower(total),known?"Descuenta el inventario":"Compra estimada de toda la cesta")+
+  metric("Coins de upgrade",fmt(data.coins??0)+" Coins","Se cobran por separado")+
+  (data.targetAscension?metric("Ascensión objetivo",String(data.targetAscension),"Nivel requerido: "+data.requiredBumpkinLevel):"")+
+ '</div>'+
+ table(["Recurso","Requerido","En granja","Falta","Floor P2P","Coste"],rows.map(row=>[
+  marketItemCell(row.name),fmt(row.required),row.owned===null?"Desconocido":fmt(row.owned),
+  row.missing===null?"Desconocido":fmt(row.missing),flower(row.price),flower(row.cost)
+ ]))+
+ note("Las transiciones no aplican los descuentos de expansión ni descuento VIP de Coins. La condición de nivel de ascensión se comprueba por separado; Coins no se convierten a FLOWER.",complete&&current>=data.requiredExpansions?"green":"warn");
+ addAudit("Expansiones","Upgrade "+island+" → "+data.to,
+  [island,data.to,current,data.requiredExpansions,data.targetAscension,...rows.map(x=>x.name+": "+x.required),data.coins??0],
+  ["Comparar Basic Land actual con el mínimo requerido.","Faltante de recursos = máximo(0, requerido − inventario conectado).","Coste de compra = faltante × floor P2P.","Ascension upgrade = floor(base × 1.4^(ascensión objetivo−1)).","Coins se cobran aparte; no se convierten a FLOWER."],
+  "Recursos P2P "+flower(total)+" · Coins "+fmt(data.coins??0)+" · Terrenos pendientes "+fmt(expansionsMissing),
+  [...(!known?["No hay granja conectada: las existencias de materiales son desconocidas."]:[]),...(current<data.requiredExpansions?["Primero hay que completar las expansiones requeridas."]:[]),...rows.filter(x=>x.cost===null).map(x=>"Falta floor P2P de "+x.name),...(data.requiredBumpkinLevel?["Verificar nivel de Bumpkin de ascensión "+data.requiredBumpkinLevel+"."]:[])]);
 }
 function expansionCalculate(){
  const island=$("#expansionIsland")?.value||"basic";
@@ -2174,7 +2239,8 @@ async function loadExpansionsData(){
   if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json();
   if(data.schema!=="alarmasfl-expansion-requirements-v1"||data.staticRows?.length!==82||
-   data.staticRows.filter(x=>x.active).length!==64||Object.keys(data.islandCaps||{}).length!==4)
+   data.staticRows.filter(x=>x.active).length!==64||Object.keys(data.islandCaps||{}).length!==4||
+   data.islandUpgrades?.length!==9||!data.ascensionUpgradeCost?.baseItems)
     throw new Error("Tabla de expansiones incompleta.");
   EXPANSIONS_DATA=data;return data;
  }catch(error){console.warn("No se pudo cargar el catálogo de expansiones:",error);return null;}
@@ -2190,6 +2256,7 @@ function bindExpansions(){
  for(const [id,key] of [["expansionIsland","sfl_expansion_island"],["expansionAscension","sfl_expansion_ascension"],["expansionCurrent","sfl_expansion_current"],["expansionTarget","sfl_expansion_target"]]){
   const node=$("#"+id);if(node)node.addEventListener("change",()=>writeLocal(key,node.value));
  }
+ expansionUpgradePreview();
  const island=$("#expansionIsland"),current=$("#expansionCurrent"),target=$("#expansionTarget"),asc=$("#expansionAscension");
  if(island)island.addEventListener("change",()=>{
   const next=island.value,defaults=expansionDefaultState();
@@ -3607,6 +3674,7 @@ function pageActions(action){
   return;
  }
  if(action==="expansion-plan-calc"){expansionCalculate();return;}
+ if(action==="expansion-upgrade-calc"){expansionUpgradeCalculate();return;}
  if(action==="expansion-calc"){
   const isExpansion=action==="expansion-calc",lines=safeIngredientLines(text(isExpansion?"expansionMaterials":"buildingMaterials"));
   const inv=farmInventory(),result=lines.map(item=>{
@@ -3971,7 +4039,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-12").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-13").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();

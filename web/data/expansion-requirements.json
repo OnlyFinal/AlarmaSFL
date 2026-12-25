@@ -1806,5 +1806,97 @@
     "Coins and SFL are kept separate from FLOWER/P2P resource value.",
     "No exchange rate is assumed for Gem, Coins or SFL.",
     "Island upgrades are separate actions and are not included in within-island expansion totals."
-  ]
+  ],
+  "islandUpgrades": [
+    {
+      "from": "basic",
+      "to": "spring",
+      "requiredExpansions": 9,
+      "items": {
+        "Gold": 10
+      },
+      "coins": 0,
+      "dynamicAscensionCost": false
+    },
+    {
+      "from": "spring",
+      "to": "desert",
+      "requiredExpansions": 16,
+      "items": {
+        "Crimstone": 20
+      },
+      "coins": 0,
+      "dynamicAscensionCost": false
+    },
+    {
+      "from": "desert",
+      "to": "volcano",
+      "requiredExpansions": 25,
+      "items": {
+        "Oil": 200
+      },
+      "coins": 0,
+      "dynamicAscensionCost": false
+    },
+    {
+      "from": "volcano",
+      "to": "swamp",
+      "requiredExpansions": 30,
+      "items": {},
+      "coins": 0,
+      "dynamicAscensionCost": true
+    },
+    {
+      "from": "swamp",
+      "to": "spooky",
+      "requiredExpansions": 42,
+      "items": {},
+      "coins": 0,
+      "dynamicAscensionCost": true
+    },
+    {
+      "from": "spooky",
+      "to": "crystal",
+      "requiredExpansions": 42,
+      "items": {},
+      "coins": 0,
+      "dynamicAscensionCost": true
+    },
+    {
+      "from": "crystal",
+      "to": "galaxy",
+      "requiredExpansions": 42,
+      "items": {},
+      "coins": 0,
+      "dynamicAscensionCost": true
+    },
+    {
+      "from": "galaxy",
+      "to": "marble",
+      "requiredExpansions": 42,
+      "items": {},
+      "coins": 0,
+      "dynamicAscensionCost": true
+    },
+    {
+      "from": "marble",
+      "to": "marble",
+      "requiredExpansions": 42,
+      "items": {},
+      "coins": 0,
+      "dynamicAscensionCost": true
+    }
+  ],
+  "ascensionUpgradeCost": {
+    "baseItems": {
+      "Crimstone": 30,
+      "Oil": 50,
+      "Obsidian": 3
+    },
+    "baseCoins": 5000,
+    "multiplier": 1.4,
+    "rounding": "floor",
+    "firstAscensionBumpkinLevel": 150,
+    "subsequentAscensionBandLevel": 50
+  }
 }
