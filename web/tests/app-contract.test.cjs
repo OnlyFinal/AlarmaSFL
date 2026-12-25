@@ -1072,7 +1072,7 @@ test("overview distinguishes partial gross/net inventory valuation and profile-b
   assert.match(app, /Valor neto parcial/);
   assert.match(app, /Reposición parcial/);
   assert.match(app, /const nextLand=landCount!==null&&cap!==null&&landCount<cap\?landCount\+1:null/);
-  assert.match(app, /Próximo hito detectado/);
+  assert.match(app, /Siguiente hito detectado/);
   assert.match(app, /Un perfil desconectado no se considera una granja vacía/);
   assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-18"\)/);
   assert.match(sw, /alarmasfl-shell-v35/);
