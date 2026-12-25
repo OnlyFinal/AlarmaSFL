@@ -201,11 +201,14 @@ test("catalog arrival refreshes the statistics and market category views", () =>
 
 
 test("Community API actions only request types allowed by the Worker", () => {
-  for (const type of ["auctions", "discordAnnouncements", "ticketLeaderboard", "marksLeaderboard", "statsLeaderboard"]) {
+  for (const type of ["auctions", "discordAnnouncements", "marketplaceProfile", "ticketLeaderboard", "marksLeaderboard", "statsLeaderboard"]) {
     assert.ok(worker.includes('"'+type+'"'), "Worker allowlist missing "+type);
   }
   assert.match(app, /v1\/community-data\?type=auctions/);
   assert.match(app, /v1\/community-data\?type=discordAnnouncements/);
+  assert.match(app, /v1\/community-data\?type=marketplaceProfile&farmId=/);
+  assert.match(worker, /upstream\.searchParams\.set\("farmId", farmId\)/);
+  assert.match(worker, /type === "marketplaceProfile"/);
   for (const type of ["ticketLeaderboard", "marksLeaderboard", "statsLeaderboard"]) {
     assert.ok(app.includes('loadCommunityLeaderboard("'+type+'"'), "Frontend loader missing "+type);
   }
