@@ -393,3 +393,41 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 
 .dig-cell[data-hint="lowRisk"]{box-shadow:inset 0 0 0 2px #7d9d72;background:#eff4e9}
 .dig-cell[data-hint="highRisk"]{box-shadow:inset 0 0 0 2px #c28c48;background:#f5e6d2}
+
+
+/* Animal simulator parity module */
+.animal-sim{display:grid;gap:16px}
+.animal-sim-tabs{display:flex;flex-wrap:wrap;gap:7px;padding:7px;background:var(--surface-raised,#f4f0e8);border:1px solid var(--border,#ddd4c5);border-radius:13px}
+.animal-sim-tab{border:1px solid transparent;border-radius:9px;padding:9px 13px;background:transparent;color:var(--text,#382d23);font:inherit;font-weight:700;cursor:pointer}
+.animal-sim-tab:hover{background:rgba(128,100,60,.09)}
+.animal-sim-tab.is-active{background:var(--surface,#fff);border-color:var(--border,#ddd4c5);box-shadow:0 1px 3px rgba(40,30,20,.08)}
+.animal-sim-tab span{display:inline-grid;place-items:center;min-width:20px;height:20px;margin-left:4px;padding:0 5px;border-radius:99px;background:rgba(100,140,70,.15);font-size:.75em}
+.animal-sim-panel[hidden]{display:none!important}
+.animal-data-intro{padding:12px 14px;border:1px solid var(--border,#ddd4c5);border-radius:11px;background:var(--surface-raised,#f8f5ef);color:var(--muted,#6d6256);line-height:1.5}
+.animal-data-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px}
+.animal-data-card{min-width:0;padding:14px;border:1px solid var(--border,#ddd4c5);border-radius:12px;background:var(--surface,#fff)}
+.animal-data-card header{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.animal-data-card header strong{font-size:1.04rem}
+.animal-kind{flex:none;border-radius:99px;padding:4px 8px;background:var(--surface-raised,#f4f0e8);font-size:.76rem;color:var(--muted,#6d6256)}
+.animal-data-card p{margin:8px 0 5px;font-size:.88rem}
+.animal-chip-list{display:flex;flex-wrap:wrap;gap:6px}
+.animal-chip-list span{display:inline-flex;align-items:center;padding:5px 8px;border-radius:8px;background:var(--surface-raised,#f5f1e9);font-size:.82rem;line-height:1.35}
+.animal-building-level{padding:10px 0;border-top:1px solid var(--border,#ddd4c5)}
+.animal-level-heading{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.animal-level-heading span{font-weight:700;color:var(--muted,#6d6256)}
+.animal-note,.animal-source-note{padding:11px 13px;border-left:3px solid var(--accent,#76a64b);background:var(--surface-raised,#f8f5ef);border-radius:7px;color:var(--muted,#6d6256);font-size:.88rem;line-height:1.5}
+.animal-source-note{border-left-color:var(--border-strong,#b8aa94);margin:0}
+.animal-boost-controls{display:grid;gap:12px;padding:14px;border:1px solid var(--border,#ddd4c5);border-radius:12px;background:var(--surface,#fff)}
+.animal-boost-controls label{display:grid;gap:6px;font-weight:700}
+.animal-boost-controls input{width:100%;max-width:460px;padding:10px 12px;border:1px solid var(--border,#cfc5b6);border-radius:9px;background:var(--surface,#fff);color:inherit;font:inherit}
+.animal-filter-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.animal-filter-group>b{width:100%;font-size:.82rem;color:var(--muted,#6d6256)}
+.animal-filter-chip{border:1px solid var(--border,#ddd4c5);border-radius:99px;padding:6px 10px;background:var(--surface-raised,#f7f4ee);color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
+.animal-filter-chip.is-active{border-color:var(--accent,#76a64b);background:rgba(118,166,75,.14);font-weight:700}
+.animal-boost-count{font-size:.85rem;color:var(--muted,#6d6256)}
+.animal-boost-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.animal-boost-card{padding:12px;border:1px solid var(--border,#ddd4c5);border-radius:11px;background:var(--surface,#fff);min-width:0}
+.animal-boost-title{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.animal-boost-title span{font-size:.75rem;color:var(--muted,#6d6256);text-align:right}
+.animal-boost-card p{margin:9px 0;font-size:.9rem;line-height:1.45}
+@media(max-width:620px){.animal-sim-tabs{gap:5px}.animal-sim-tab{padding:8px 10px;font-size:.88rem}.animal-data-card{padding:12px}.animal-level-heading{align-items:flex-start;flex-direction:column}}
