@@ -3678,13 +3678,67 @@ function renderInventoryCompare(){
 }
 function renderFactionItems(){const saved=parseStored("sfl_faction_items",[]);$("#factionItems").innerHTML=saved.map(item=>'<div class="list-row">'+esc(item.name)+' · '+fmt(item.cost)+' marks</div>').join("")||'<p class="help">Sin artículos guardados.</p>';}
 function renderChapterItems(){const saved=parseStored("sfl_chapter_items",[]);$("#chapterItems").innerHTML=saved.map(item=>'<div class="list-row">'+esc(item.name)+' · '+fmt(item.cost)+' tickets</div>').join("")||'<p class="help">Sin objetivos guardados.</p>';}
+function announcementDate(value){
+ if(value===null||value===undefined||value==="")return null;
+ const date=typeof value==="number"?new Date(value<1e12?value*1000:value):new Date(value);
+ return Number.isFinite(date.getTime())?date:null;
+}
+function announcementPublishedAt(item){
+ return announcementDate(item?.publishedAt??item?.createdAt??item?.timestamp??item?.created_at??item?.date);
+}
+function announcementEndAt(item){
+ return announcementDate(item?.endsAt??item?.endAt??item?.endDate??item?.expiresAt??item?.expiry??item?.validUntil);
+}
+function announcementStatus(item,now=Date.now()){
+ const starts=announcementDate(item?.startsAt??item?.startAt??item?.startDate);
+ const ends=announcementEndAt(item);
+ if(ends!==null&&ends.getTime()<now)return "Finalizado";
+ if(starts!==null&&starts.getTime()>now)return "Programado";
+ if(ends!==null&&ends.getTime()>=now)return "Vigente";
+ return "Fin no publicada";
+}
+function announcementSourceUrl(item){
+ const candidates=[item?.url,item?.link,item?.discordUrl,item?.sourceUrl,item?.permalink,
+  ...(Array.isArray(item?.attachments)?item.attachments.map(x=>x?.url):[])];
+ return candidates.find(value=>typeof value==="string"&&/^https?:\/\//i.test(value))||null;
+}
+function announcementDateLabel(date){
+ return date?date.toLocaleString("es-ES",{year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"Fecha no publicada";
+}
+function renderAnnouncements(payload){
+ const host=$("#announcementRows");if(!host)return;
+ const raw=payload?.announcements||payload?.posts||payload?.items||payload?.results||payload?.data||[];
+ const items=Array.isArray(raw)?raw:[];
+ const normalized=items.map((item,index)=>({item,index,published:announcementPublishedAt(item),end:announcementEndAt(item),status:announcementStatus(item)}))
+  .sort((a,b)=>(b.published?.getTime()??-Infinity)-(a.published?.getTime()??-Infinity)||a.index-b.index);
+ if(!normalized.length){host.innerHTML=emptyState("No hay anuncios","La API no devolvió anuncios en este momento.");return;}
+ const active=normalized.filter(x=>x.status==="Vigente").length,scheduled=normalized.filter(x=>x.status==="Programado").length,expired=normalized.filter(x=>x.status==="Finalizado").length;
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Anuncios recibidos",fmt(normalized.length),"Community API · Discord")+
+  metric("Vigentes",fmt(active),"Solo con fecha fin recibida")+
+  metric("Programados",fmt(scheduled),"Fecha de inicio futura")+
+  metric("Finalizados",fmt(expired),"Fecha fin pasada")+
+ '</div>'+
+ normalized.map(({item,published,end,status})=>{
+  const title=item?.title||item?.name||item?.author||"Anuncio";
+  const body=item?.content||item?.description||item?.message||item?.text||"";
+  const source=announcementSourceUrl(item);
+  return '<article class="details">'+
+   '<div class="toolbar" style="justify-content:space-between"><b>'+esc(title)+'</b>'+
+   tag(status,status==="Vigente"?"good":status==="Finalizado"?"warn":"")+'</div>'+
+   (body?'<p>'+esc(body)+'</p>':"")+
+   '<span class="muted small">Publicado: '+esc(announcementDateLabel(published))+
+   ' · Fin: '+esc(announcementDateLabel(end))+'</span>'+
+   (source?'<p><a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Abrir anuncio original</a></p>':"")+
+  '</article>';
+ }).join("");
+}
 async function loadAnnouncements(showToastMessage=true){
  const host=$("#announcementRows");if(!host)return;
  host.innerHTML='<div class="loading">Consultando anuncios oficiales…</div>';
  try{
   const data=await api("/v1/community-data?type=discordAnnouncements");
-  const announcements=data.announcements||data.posts||data.data||[];
-  host.innerHTML=Array.isArray(announcements)&&announcements.length?announcements.map(item=>'<article class="details"><b>'+esc(item.title||item.author||"Anuncio")+'</b><p>'+esc(item.content||item.description||item.message||"")+'</p><span class="muted small">'+esc(item.createdAt||item.timestamp||"Fecha no disponible")+'</span></article>').join(""):emptyState("No hay anuncios","La API no devolvió anuncios en este momento.");
+  renderAnnouncements(data);
  }catch(error){host.innerHTML=note("El Worker todavía no expone el proxy de anuncios: "+esc(error.message));if(showToastMessage)showToast("Anuncios no disponibles.");}
 }
 async function loadAuctions(){
@@ -4561,7 +4615,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-19").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-20").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
