@@ -2585,9 +2585,10 @@ function pageActions(action){
   addAudit("Pesca",bait+" → "+(fish||"pez sin identificar"),[bait,fish,cost,chum,attempts,chance,price,fee],["Coste de cebo y chum = intentos × (coste unitario de cebo + coste de chum)","Capturas esperadas = intentos × probabilidad / 100","Venta bruta = capturas esperadas × precio P2P del pez","Venta neta = venta bruta × (1 − comisión individual del pez)","Beneficio esperado = venta neta − coste de cebos/chum"],flower(profit),[...(spend===null?["Faltan datos de coste de cebo o intentos."]:[]),...(expected===null?["Faltan intentos o probabilidad de captura."]:[]),...(price===null?["Falta precio P2P del pez."]:[]),...(!fish?["Identifica el pez para aplicar su comisión correcta."]:[]),...(fee===null?["Falta la comisión aplicable al pez."]:[])]);
  }
  if(action==="pet-calc"){
-  const days=value("petDays"),cost=value("petFoodCost"),xp=value("petXP"),energy=value("petEnergy");
-  const out="Comida "+flower(days!==null&&cost!==null?days*cost:null)+" · XP "+fmt(days!==null&&xp!==null?days*xp:null)+" · Energía "+fmt(days!==null&&energy!==null?days*energy:null);
-  $("#petResult").innerHTML=note(out);addAudit("Mascotas",text("petName"),[text("petLevel"),days,cost,xp,energy],["Totales = ritmo diario × días"],out);
+  const plan=petPlanNow();
+  const result=["XP diario medio: "+fmt(plan.dailyXP),"Energía diaria: "+fmt(plan.dailyEnergy),"Coste diario: "+(plan.costKnown?flower(plan.dailyCost):"parcial, faltan precios"),"Peticiones: "+JSON.stringify(plan.requests),"Días estimados al objetivo: "+(plan.daysToTarget===null?"—":fmt(plan.daysToTarget))];
+  addAudit("Mascotas","Plan de alimentación",[state.petType,state.petClass,state.petCurrentXP,state.petTargetLevel],result,"Proyección actualizada.",plan.costKnown?[]:["Faltan precios P2P para algunos ingredientes."]);
+  showToast(result.join(" · "));
  }
  if(action==="pete-calc"){
   const reward=value("peteReward"),cost=value("peteCost"),net=reward!==null&&cost!==null?reward-cost:null;
