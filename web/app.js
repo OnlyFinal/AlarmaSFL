@@ -3516,11 +3516,7 @@ function calculateShopPurchase(){
    ...(item.disabled?["Artículo deshabilitado por el juego."]:[])]);
 }
 
- return card("Tiendas, stock y reposición","<p>El stock de herramientas es distinto al stock de materiales minados. Puedes proyectar reposición por día y calcular el máximo de compras disponibles en el periodo.</p>"+
- '<div class="grid grid-auto">'+field("Producto","shopName","Herramienta")+field("Stock actual","shopStock","0")+field("Reposición diaria","shopRestock","0")+field("Demanda diaria","shopDemand","0")+field("Días","shopDays","1")+'</div>'+
- actionButton("Proyectar stock","shop-calc","btn btn-primary")+'<div id="shopResult"></div>'+
- table(["Herramienta","Coins","Stock","Reposición/día"],RESOURCE_MATERIALS.map(x=>[x.tool,x.coins,x.stock,"+"+x.restock])));
-}
+
 function statisticsPage(){
  const market=Array.isArray(state.marketItems)?state.marketItems:[];
  const sequence=Array.isArray(state.sequenceItems)?state.sequenceItems:[];
