@@ -1308,8 +1308,8 @@ function skillsPage(){
  }).join("");
  const slotButtons=state.skillSlots.map((slot,index)=>{
   const name=slot?.name||"Ranura "+(index+1);
-  const active=slot?.active===true;
-  return '<button type="button" class="btn btn-sm '+(active?"btn-primary":"btn-soft")+'" data-skill-slot="'+index+'">'+esc(name)+'</button>';
+  return '<div class="skill-slot"><span>'+esc(name)+'</span>'+(slot?'<button type="button" class="btn btn-sm btn-soft" data-skill-slot-load="'+index+'">Cargar</button>':'')+
+   '<button type="button" class="btn btn-sm btn-soft" data-skill-slot-save="'+index+'">Guardar</button></div>';
  }).join("");
  return '<div class="grid grid-auto">'+
   metric("Skills seleccionadas",fmt(plan.selected.length),"De 168 skills oficiales")+
@@ -1329,7 +1329,8 @@ function skillsPage(){
   actionButton("Exportar build","skill-export","btn btn-soft")+
   actionButton("Importar build","skill-import","btn")+
   '<input id="skillFile" type="file" accept="application/json,.json" hidden></div>'+
-  '<div class="page-actions">'+slotButtons+'</div>'+
+  '<div class="skill-slots">'+slotButtons+'</div>'+
+  '<p class="help">Datos obtenidos del árbol oficial de habilidades de Sunflower Land y de su diccionario de traducciones al español. La página no envía cambios al juego: solo planifica y guarda builds en este dispositivo.</p>'+
   note("Reglas oficiales: el primer rango cuesta los puntos de requisito; cada mejora posterior cuesta "+catalog.upgradePointsByTier[1]+"/"+catalog.upgradePointsByTier[2]+"/"+catalog.upgradePointsByTier[3]+" puntos según Tier y "+catalog.upgradeShardsByTier[1]+"/"+catalog.upgradeShardsByTier[2]+"/"+catalog.upgradeShardsByTier[3]+" Shards. Los desbloqueos de Tier se calculan por árbol con la tabla oficial.")+
   (plan.valid?note("Build válido con el presupuesto indicado.","green"):note(plan.errors.map(esc).join("<br>"),"red")))+
   (groups||emptyState("No hay skills","Cambia los filtros de isla, árbol o búsqueda."));
@@ -2625,8 +2626,10 @@ function installGlobalEvents(){
   if(sequenceHistoryButton){showSequenceHistory(sequenceHistoryButton.dataset.sequenceHistory);return;}
   const skillRankButton=origin.closest("[data-skill-rank]");
   if(skillRankButton){setSkillRank(skillRankButton.dataset.skillRank,Number(skillRankButton.dataset.rank));return;}
-  const skillSlotButton=origin.closest("[data-skill-slot]");
-  if(skillSlotButton){const index=Number(skillSlotButton.dataset.skillSlot),slot=state.skillSlots[index];if(slot){state.skillRanks={...slot.ranks};state.skillTotalPoints=slot.totalPoints;state.skillShards=slot.shards;writeLocal("sfl_skill_total_points",state.skillTotalPoints);writeLocal("sfl_skill_shards",state.skillShards);saveLocal();render();showToast("Build cargada desde ranura "+(index+1)+".");}else{const name=prompt("Nombre para guardar esta build:","Build "+(index+1));if(name){state.skillSlots[index]={name,ranks:{...state.skillRanks},totalPoints:state.skillTotalPoints,shards:state.skillShards};saveLocal();render();showToast("Build guardada en ranura "+(index+1)+".");}}return;}
+  const skillSlotLoad=origin.closest("[data-skill-slot-load]");
+  if(skillSlotLoad){const index=Number(skillSlotLoad.dataset.skillSlotLoad),slot=state.skillSlots[index];if(slot){state.skillRanks={...slot.ranks};state.skillTotalPoints=Number(slot.totalPoints)||0;state.skillShards=Number(slot.shards)||0;writeLocal("sfl_skill_total_points",state.skillTotalPoints);writeLocal("sfl_skill_shards",state.skillShards);saveLocal();render();showToast("Build cargada desde ranura "+(index+1)+".");}return;}
+  const skillSlotSave=origin.closest("[data-skill-slot-save]");
+  if(skillSlotSave){const index=Number(skillSlotSave.dataset.skillSlotSave),existing=state.skillSlots[index];if(existing&&!confirm("¿Sobrescribir la build \""+existing.name+"\"?"))return;const name=prompt("Nombre para esta build:",existing?.name||"Build "+(index+1));if(name){state.skillSlots[index]={name:name.trim(),ranks:{...state.skillRanks},totalPoints:state.skillTotalPoints,shards:state.skillShards};saveLocal();render();showToast("Build guardada en ranura "+(index+1)+".");}return;}
   const financeDelete=origin.closest("[data-finance-delete]");
   if(financeDelete){const id=financeDelete.dataset.financeDelete,index=state.financeTransactions.findIndex(x=>x.id===id);if(index>=0){state.financeTransactions.splice(index,1);saveLocal();render();showToast("Operación eliminada.");}return;}
   const alarmDelete=origin.closest("[data-alarm-delete]");
