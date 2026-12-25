@@ -129,6 +129,8 @@ test("animal reference cards can be selected individually", () => {
   assert.match(app, /data-animal-reference=/);
   const module = fs.readFileSync(path.join(root, "animal-simulator.js"), "utf8");
   assert.match(module, /function animalPicker\(\)/);
+  assert.match(module, /function filterAnimalReference\(referenceHtml\)/);
+  assert.match(module, /state\.animalSelection==="Gallina"/);
   assert.match(module, /data-animal-select=/);
   assert.match(module, /x\.dataset\.animalReference!==state\.animalSelection/);
 });
