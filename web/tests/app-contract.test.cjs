@@ -457,7 +457,7 @@ test("fishing reference is loaded before app.js and cached for offline shell", (
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-3")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-6")'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
