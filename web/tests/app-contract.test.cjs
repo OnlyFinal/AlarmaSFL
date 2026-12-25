@@ -862,7 +862,7 @@ test("buildings catalogue covers 21 buildings with level requirements and separa
   assert.match(app, /action==="lava-calc"/);
   assert.match(sw, /\.\/data\/buildings-economy\.json/);
   assert.match(sw, /alarmasfl-shell-v24/);
-  assert.match(app, /sw\.js\?v=20261225-parity-6/);
+  assert.match(app, /sw\.js\?v=20261225-parity-7/);
 });
 
 
