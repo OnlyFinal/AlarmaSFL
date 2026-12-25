@@ -485,6 +485,9 @@
         "Doll",
         "Cluck Doll",
         "Lumber Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -498,6 +501,9 @@
         "Doll",
         "Cluck Doll",
         "Lumber Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -511,6 +517,9 @@
         "Doll",
         "Cluck Doll",
         "Lumber Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -525,6 +534,9 @@
         "Doll",
         "Cluck Doll",
         "Lumber Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -539,6 +551,9 @@
         "Gilded Doll",
         "Gilded Doll",
         "Gilded Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -553,6 +568,9 @@
         "Wooly Doll",
         "Crude Doll",
         "Lumber Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -567,6 +585,9 @@
         "Wooly Doll",
         "Crude Doll",
         "Lumber Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -581,6 +602,9 @@
         "Wooly Doll",
         "Crude Doll",
         "Lumber Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -595,6 +619,9 @@
         "Wooly Doll",
         "Crude Doll",
         "Lumber Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -609,6 +636,9 @@
         "Gilded Doll",
         "Gilded Doll",
         "Gilded Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -623,6 +653,9 @@
         "Wooly Doll",
         "Crude Doll",
         "Moo Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -637,6 +670,9 @@
         "Wooly Doll",
         "Crude Doll",
         "Moo Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -651,6 +687,9 @@
         "Wooly Doll",
         "Crude Doll",
         "Moo Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -665,6 +704,9 @@
         "Wooly Doll",
         "Crude Doll",
         "Moo Doll"
+      ],
+      "noToy": [
+        "Sin muñeco"
       ]
     },
     {
@@ -675,7 +717,13 @@
         "Music Box 70%"
       ],
       "xp": "45.5 XP 91 XP por noche",
-      "toys": []
+      "toys": [],
+      "noToy": [
+        "Ya no se despierta",
+        "Ya no se despierta",
+        "Ya no se despierta",
+        "Sin muñeco"
+      ]
     }
   ],
   "boosts": [
