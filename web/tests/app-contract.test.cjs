@@ -1326,7 +1326,7 @@ test("map parser includes profile collectibles, interiors, Buds and pets without
   assert.match(app, /\["buds",farm\?\.buds\]/);
   assert.match(app, /\["petHousePets",farm\?\.petHouse\?\.pets\]/);
   assert.match(app, /\["petNfts",farm\?\.pets\?\.nfts\]/);
-  assert.match(app, /function positionOf\(raw,obj\)/);
+  assert.match(app, /const positionOf=\(raw,obj\)=>/);
   assert.match(app, /if\(position\)/);
   assert.match(sw, /alarmasfl-shell-v48/);
   assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-31"\)/);
