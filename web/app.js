@@ -142,6 +142,7 @@ let EXPANSIONS_DATA=null;
 let MAP_ITEMS=[];
 let MAP_SELECTED=null;
 let FLOWER_RULES_DATA=null;
+let CHAPTER_CALENDAR_DATA=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
@@ -1302,9 +1303,67 @@ function renderDiggingHints(){
  }
  return result;
 }
+function chapterDateLabel(value){
+ const date=announcementDate(value);return date?date.toLocaleDateString("es-ES",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}):"No publicada";
+}
+function chapterCalendarSnapshot(){
+ const chapters=CHAPTER_CALENDAR_DATA?.chapters||[],now=Date.now();
+ const index=chapters.findIndex(item=>new Date(item.start).getTime()<=now&&new Date(item.end).getTime()>now);
+ return {chapters,now,index,current:index>=0?chapters[index]:null,
+  next:index>=0?chapters[index+1]||null:chapters.find(item=>new Date(item.start).getTime()>now)||null,
+  previous:index>=0?chapters[index-1]||null:chapters.filter(item=>new Date(item.end).getTime()<=now).at(-1)||null};
+}
+function chapterCalendarCard(){
+ if(!CHAPTER_CALENDAR_DATA)return card("Calendario oficial de capítulo",emptyState("Calendario no disponible","No se pudo cargar la cronología oficial de capítulos."));
+ const {chapters,now,index,current,next,previous}=chapterCalendarSnapshot();
+ const farm=farmObject(),inventory=farmInventory(),connected=!!farm;
+ if(!current){
+  return card("Calendario oficial de capítulo",
+   '<div class="grid grid-auto">'+metric("Capítulos catalogados",fmt(chapters.length))+
+    metric("Último capítulo",previous?esc(previous.name):"—",previous?chapterDateLabel(previous.end):"")+
+    metric("Próximo capítulo",next?esc(next.name):"No publicado",next?chapterDateLabel(next.start):"")+'</div>'+
+   table(["Capítulo","Inicio","Fin"],chapters.slice(-4).map(item=>[esc(item.name),chapterDateLabel(item.start),chapterDateLabel(item.end)])));
+ }
+ const remainingMs=Math.max(0,new Date(current.end).getTime()-now);
+ const remainingDays=Math.ceil(remainingMs/86400000);
+ const ticketCount=connected?inventoryAmount(inventory[current.ticket]):null;
+ const raffleCount=connected&&current.raffleTicket?inventoryAmount(inventory[current.raffleTicket]):null;
+ const mutants=Object.entries(current.mutants||{}).map(([type,value])=>type+": "+(Array.isArray(value)?value.join(", "):value));
+ const timeline=chapters.slice(Math.max(0,index-2),Math.min(chapters.length,index+3));
+ return card("Calendario oficial de capítulo",
+  '<div class="grid grid-auto">'+
+   metric("Capítulo actual",esc(current.name),chapterDateLabel(current.start)+" — "+chapterDateLabel(current.end))+
+   metric("Tiempo restante",fmt(remainingDays)+" días",productionDuration(Math.floor(remainingMs/1000)))+
+   metric("Ticket del capítulo",esc(current.ticket),connected?fmt(ticketCount)+" en inventario":"Conecta una granja para ver el saldo")+
+   metric("Ticket de rifa",current.raffleTicket?esc(current.raffleTicket):"No tiene",current.raffleTicket?(connected?fmt(raffleCount)+" en inventario":"Saldo no disponible sin perfil"):"No se publica uno en este capítulo")+
+   metric("Artefacto",esc(current.artefact),"Recompensa/coleccionable del capítulo")+
+   metric("Marine Marvel",esc(current.marvelFish),"Pez especial asociado")+
+  '</div>'+
+  (current.tasksBegin?note("Inicio de tareas del capítulo: "+chapterDateLabel(current.tasksBegin)+". La lista de tareas y recompensas individuales no está publicada en este catálogo."):"")+
+  (mutants.length?'<p><b>Mutantes y especiales</b></p><p>'+mutants.map(esc).join(" · ")+'</p>':"")+
+  (next?note("Siguiente capítulo: "+next.name+" · comienza "+chapterDateLabel(next.start)+"."):note("No hay un capítulo siguiente publicado en el catálogo.","warn"))+
+  table(["Capítulo","Inicio","Fin","Estado"],timeline.map(item=>{
+   const start=new Date(item.start).getTime(),end=new Date(item.end).getTime();
+   const status=start<=now&&end>now?"En curso":start>now?"Próximo":"Finalizado";
+   return [esc(item.name),chapterDateLabel(item.start),chapterDateLabel(item.end),tag(status,status==="En curso"?"good":status==="Finalizado"?"warn":"")];
+  }))+
+  '<p class="help">Calendario y nombres de tickets obtenidos de las definiciones oficiales. El tracker manual de tickets y la tienda de Stella permanecen disponibles más abajo; esta tarjeta no inventa tareas ni artículos no publicados.</p>');
+}
+async function loadChapterCalendar(){
+ if(CHAPTER_CALENDAR_DATA)return CHAPTER_CALENDAR_DATA;
+ try{
+  const response=await fetch("./data/chapter-calendar.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-chapter-calendar-v1"||data.chapters?.length!==16||
+   data.chapters.some((item,index)=>!item.name||!item.start||!item.end||(index&&new Date(item.start)<new Date(data.chapters[index-1].start))))
+   throw new Error("Calendario de capítulos incompleto o desordenado.");
+  CHAPTER_CALENDAR_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el calendario oficial:",error);return null;}
+}
 function chapterPage(){
  const farm=farmObject(),chapter=farm?.chapter||farm?.game?.chapter||{};
- return card("Capítulo y tickets","<p>El tracker separa tickets actuales, recompensas semanales, tareas y objetos de la tienda de Stella. Los rankings oficiales se consultan desde la Community API.</p>"+
+ return chapterCalendarCard()+card("Capítulo y tickets","<p>El tracker separa tickets actuales, recompensas semanales, tareas y objetos de la tienda de Stella. Los rankings oficiales se consultan desde la Community API.</p>"+
  '<div class="grid grid-auto">'+field("Tickets actuales","chapterTickets","0",chapter.tickets??"")+field("Tickets semanales posibles","chapterWeekly","0",chapter.weeklyTickets??"")+field("Objetivo de tickets","chapterGoal","0")+field("Días restantes","chapterDays","0")+'</div>'+
  actionButton("Calcular faltante","chapter-calc","btn btn-primary")+'<div id="chapterResult"></div>')+
  card("Ranking de tickets",'<p class="muted small">Clasificación devuelta por Community API. Si la API no publica datos o la clave está limitada, se muestra el error en vez de inventar posiciones.</p>'+
@@ -4615,7 +4674,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-20").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-21").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
@@ -4625,6 +4684,7 @@ async function init(){
   await loadAgingShedData();
   await loadExpansionsData();
   await loadFlowerRulesData();
+  await loadChapterCalendar();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);

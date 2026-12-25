@@ -1,0 +1,243 @@
+{
+  "schema": "alarmasfl-chapter-calendar-v1",
+  "updatedAt": "2026-12-25",
+  "source": "Sunflower Land official source code",
+  "sources": [
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/chapters.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/chapterMutants.ts"
+  ],
+  "chapters": [
+    {
+      "name": "Solar Flare",
+      "start": "2023-01-01T00:00:00.000Z",
+      "end": "2023-05-01T00:00:00.000Z",
+      "ticket": "Solar Flare Ticket",
+      "raffleTicket": null,
+      "artefact": "Scarab",
+      "marvelFish": "Crimson Carp"
+    },
+    {
+      "name": "Dawn Breaker",
+      "start": "2023-05-01T00:00:00.000Z",
+      "end": "2023-08-01T00:00:00.000Z",
+      "ticket": "Dawn Breaker Ticket",
+      "raffleTicket": null,
+      "artefact": "Scarab",
+      "marvelFish": "Crimson Carp"
+    },
+    {
+      "name": "Witches' Eve",
+      "start": "2023-08-01T00:00:00.000Z",
+      "end": "2023-11-01T00:00:00.000Z",
+      "ticket": "Crow Feather",
+      "raffleTicket": null,
+      "artefact": "Scarab",
+      "marvelFish": "Crimson Carp"
+    },
+    {
+      "name": "Catch the Kraken",
+      "start": "2023-11-01T00:00:00.000Z",
+      "end": "2024-02-01T00:00:00.000Z",
+      "ticket": "Mermaid Scale",
+      "raffleTicket": null,
+      "artefact": "Scarab",
+      "marvelFish": "Crimson Carp"
+    },
+    {
+      "name": "Spring Blossom",
+      "start": "2024-02-01T00:00:00.000Z",
+      "end": "2024-05-01T00:00:00.000Z",
+      "ticket": "Tulip Bulb",
+      "raffleTicket": null,
+      "artefact": "Scarab",
+      "marvelFish": "Crimson Carp"
+    },
+    {
+      "name": "Clash of Factions",
+      "start": "2024-05-01T00:00:00.000Z",
+      "end": "2024-08-01T00:00:00.000Z",
+      "ticket": "Scroll",
+      "raffleTicket": null,
+      "artefact": "Scarab",
+      "marvelFish": "Battle Fish"
+    },
+    {
+      "name": "Pharaoh's Treasure",
+      "start": "2024-08-01T00:00:00.000Z",
+      "end": "2024-11-01T00:00:00.000Z",
+      "ticket": "Amber Fossil",
+      "raffleTicket": null,
+      "artefact": "Scarab",
+      "marvelFish": "Lemon Shark",
+      "mutants": {
+        "Chicken": "Pharaoh Chicken",
+        "Flower": "Desert Rose"
+      }
+    },
+    {
+      "name": "Bull Run",
+      "start": "2024-11-01T00:00:00.000Z",
+      "end": "2025-02-03T00:00:00.000Z",
+      "ticket": "Horseshoe",
+      "raffleTicket": null,
+      "artefact": "Cow Skull",
+      "marvelFish": "Longhorn Cowfish",
+      "mutants": {
+        "Chicken": "Alien Chicken",
+        "Flower": "Chicory",
+        "Cow": "Mootant",
+        "Sheep": "Toxic Tuft"
+      }
+    },
+    {
+      "name": "Winds of Change",
+      "start": "2025-02-03T00:00:00.000Z",
+      "end": "2025-05-01T00:00:00.000Z",
+      "ticket": "Timeshard",
+      "raffleTicket": null,
+      "artefact": "Ancient Clock",
+      "marvelFish": "Jellyfish",
+      "mutants": {
+        "Chicken": "Summer Chicken",
+        "Flower": "Chamomile",
+        "Cow": "Frozen Cow",
+        "Sheep": "Frozen Sheep"
+      }
+    },
+    {
+      "name": "Great Bloom",
+      "start": "2025-05-01T00:00:00.000Z",
+      "end": "2025-08-04T00:00:00.000Z",
+      "ticket": "Geniseed",
+      "raffleTicket": null,
+      "artefact": "Broken Pillar",
+      "marvelFish": "Pink Dolphin",
+      "mutants": {
+        "Chicken": "Love Chicken",
+        "Flower": "Lunalist",
+        "Cow": "Dr Cow",
+        "Sheep": "Nurse Sheep"
+      }
+    },
+    {
+      "name": "Better Together",
+      "start": "2025-08-04T00:00:00.000Z",
+      "end": "2025-11-03T00:00:00.000Z",
+      "ticket": "Bracelet",
+      "raffleTicket": null,
+      "artefact": "Coprolite",
+      "marvelFish": "Poseidon",
+      "mutants": {
+        "Chicken": "Janitor Chicken",
+        "Flower": "Venus Bumpkin Trap",
+        "Cow": "Baby Cow",
+        "Sheep": "Baby Sheep"
+      }
+    },
+    {
+      "name": "Paw Prints",
+      "start": "2025-11-03T00:00:00.000Z",
+      "end": "2026-02-02T00:00:00.000Z",
+      "ticket": "Pet Cookie",
+      "raffleTicket": "Paw Prints Raffle Ticket",
+      "artefact": "Moon Crystal",
+      "marvelFish": "Super Star",
+      "mutants": {
+        "Chicken": "Sleepy Chicken",
+        "Flower": "Black Hole Flower",
+        "Cow": "Astronaut Cow",
+        "Sheep": "Astronaut Sheep"
+      }
+    },
+    {
+      "name": "Crabs and Traps",
+      "start": "2026-02-02T00:00:00.000Z",
+      "tasksBegin": "2026-02-09T00:00:00.000Z",
+      "end": "2026-05-04T00:00:00.000Z",
+      "ticket": "Floater",
+      "raffleTicket": "Crabs and Traps Raffle Ticket",
+      "artefact": "Ammonite Shell",
+      "marvelFish": "Giant Isopod",
+      "mutants": {
+        "Chicken": "Squid Chicken",
+        "Flower": "Anemone Flower",
+        "Fish": [
+          "Giant Isopod",
+          "Nautilus",
+          "Dollocaris"
+        ],
+        "Cow": "Mermaid Cow",
+        "Sheep": "Mermaid Sheep"
+      }
+    },
+    {
+      "name": "Salt Awakening",
+      "start": "2026-05-04T00:00:00.000Z",
+      "tasksBegin": "2026-05-11T00:00:00.000Z",
+      "end": "2026-08-03T00:00:00.000Z",
+      "ticket": "Salt Rock",
+      "raffleTicket": "Salt Awakening Raffle Ticket",
+      "artefact": "Salt Dino Egg",
+      "marvelFish": "Deep Sea Pig",
+      "mutants": {
+        "Chicken": "Flamingo Chicken",
+        "Flower": "Salt Crystal Flower",
+        "Fish": [
+          "Deep Sea Pig",
+          "Deep Sea Slug",
+          "Crystal Shrimp"
+        ],
+        "Cow": "Spa Cow",
+        "Sheep": "Spa Sheep"
+      }
+    },
+    {
+      "name": "Ascension Age",
+      "start": "2026-08-03T00:00:00.000Z",
+      "tasksBegin": "2026-08-10T00:00:00.000Z",
+      "end": "2026-11-02T00:00:00.000Z",
+      "ticket": "Shiny Feather",
+      "raffleTicket": "Ascension Age Raffle Ticket",
+      "artefact": "Otter Pebble",
+      "marvelFish": "Seahorse Dad",
+      "mutants": {
+        "Chicken": "Ascended Chicken",
+        "Flower": "Ruins Flower",
+        "Fish": [
+          "Crocodile",
+          "Dumbo Octopus",
+          "Seahorse Dad"
+        ],
+        "Cow": "Ascended Cow",
+        "Sheep": "Ascended Sheep"
+      }
+    },
+    {
+      "name": "Cave Dwellers",
+      "start": "2026-11-02T00:00:00.000Z",
+      "tasksBegin": "2026-11-09T00:00:00.000Z",
+      "end": "2027-02-01T00:00:00.000Z",
+      "ticket": "Duende Cap",
+      "raffleTicket": "Cave Dwellers Raffle Ticket",
+      "artefact": "Clover Coin",
+      "marvelFish": "Manatee",
+      "mutants": {
+        "Chicken": "Mushroom Chicken",
+        "Flower": "Cyclops Bloom",
+        "Fish": [
+          "Manatee",
+          "Betta",
+          "Macropinna"
+        ],
+        "Cow": "Ladybug Cow",
+        "Sheep": "Beetle Sheep"
+      }
+    }
+  ],
+  "notes": [
+    "Dates are UTC and mirror the official CHAPTERS table.",
+    "Ticket, raffle-ticket, artefact and Marine Marvel references mirror the official chapter mappings.",
+    "tasksBegin is a display start date from the source; it is not a full task catalogue.",
+    "Stella store item lists and chapter daily/weekly task definitions are not included because the retrieved source does not expose a stable complete catalogue for them."
+  ]
+}
