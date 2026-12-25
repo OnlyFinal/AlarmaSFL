@@ -1,0 +1,50 @@
+{
+  "schema": "alarmasfl-collectible-lifecycle-v1",
+  "updatedAt": "2026-12-25",
+  "source": "Sunflower Land official source code",
+  "locations": [
+    "farm",
+    "home",
+    "interior.ground",
+    "interior.level_one"
+  ],
+  "cooldownsMs": {
+    "Time Warp Totem": 14400000,
+    "Gourmet Hourglass": 21600000,
+    "Harvest Hourglass": 32400000,
+    "Timber Hourglass": 14400000,
+    "Ore Hourglass": 18000000,
+    "Orchard Hourglass": 28800000,
+    "Blossom Hourglass": 43200000,
+    "Fisher's Hourglass": 14400000,
+    "Super Totem": 604800000,
+    "Boar Shrine": 604800000,
+    "Hound Shrine": 604800000,
+    "Sparrow Shrine": 604800000,
+    "Fox Shrine": 604800000,
+    "Toucan Shrine": 604800000,
+    "Collie Shrine": 604800000,
+    "Moth Shrine": 604800000,
+    "Badger Shrine": 604800000,
+    "Mole Shrine": 604800000,
+    "Tortoise Shrine": 604800000,
+    "Stag Shrine": 604800000,
+    "Bear Shrine": 604800000,
+    "Bantam Shrine": 604800000,
+    "Legendary Shrine": 86400000,
+    "Trading Shrine": 2592000000,
+    "Obsidian Shrine": 1209600000
+  },
+  "placementRule": "Built/ready requires coordinates, (readyAt ?? 0) <= now, and used !== true.",
+  "expiryRule": "Temporary collectible expires at (createdAt ?? 0) + cooldownMs + (extendedMs ?? 0).",
+  "sources": [
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/lib/getCollectiblesAcrossLocations.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/lib/collectibleBuilt.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/collectibles.ts"
+  ],
+  "notes": [
+    "Only farm, home, interior.ground and interior.level_one are treated as collectible surfaces; Pet House stores pets separately.",
+    "Boost text for most collectibles is calculated by game code using skills, placement pairs, chapter and other state. This view reports placement/readiness and official cooldown without inventing an effect string.",
+    "Golden Shrine's historical boost periods are stored separately in boostHistory after removal and are not treated as a currently placed instance."
+  ]
+}

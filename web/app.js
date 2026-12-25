@@ -146,6 +146,7 @@ let CHAPTER_CALENDAR_DATA=null;
 let FACTION_ECONOMY_DATA=null;
 let SHOP_CATALOG_DATA=null;
 let CHEST_REWARDS_DATA=null;
+let COLLECTIBLE_LIFECYCLE_DATA=null;
 
 let AUCTION_DATA_CACHE=null;
 let AUCTION_DATA_UPDATED_AT=null;
@@ -882,13 +883,26 @@ function guidePage(){
   pageLink("expansions","Abrir planificador completo","btn btn-soft"))+
  card("Checklist diaria",'<div id="guideChecklist"></div><p class="help">La lista es local a este navegador; la progresión y los requisitos de expansión se calculan con los datos oficiales disponibles.</p>');
 }
+const MAP_GROUP_LABELS={
+ crops:"Cultivos",trees:"Árboles",stones:"Piedra",iron:"Hierro",gold:"Oro",
+ crimstones:"Crimstone",sunstones:"Sunstone",ascensionCrystals:"Cristales de ascensión",
+ oilReserves:"Reservas de petróleo",fruitPatches:"Frutas",flowers:"Flores",beehives:"Colmenas",
+ greenhouse:"Invernadero",buildings:"Edificios",collectibles:"Coleccionables en granja",
+ homeCollectibles:"Coleccionables en casa",interiorGround:"Coleccionables · interior suelo",
+ interiorLevelOne:"Coleccionables · interior nivel 1",buds:"Buds",petHousePets:"Mascotas colocadas",
+ petNfts:"Mascotas NFT"
+};
 function collectPlaced(farm){
  const sources=[
   ["crops",farm?.crops],["trees",farm?.trees],["stones",farm?.stones],["iron",farm?.iron],
   ["gold",farm?.gold],["crimstones",farm?.crimstones],["sunstones",farm?.sunstones],
   ["ascensionCrystals",farm?.ascensionCrystals],["oilReserves",farm?.oilReserves],
   ["fruitPatches",farm?.fruitPatches],["flowers",farm?.flowers?.flowerBeds??farm?.flowers],
-  ["beehives",farm?.beehives],["greenhouse",farm?.greenhouse?.pots],["buildings",farm?.buildings]
+  ["beehives",farm?.beehives],["greenhouse",farm?.greenhouse?.pots],["buildings",farm?.buildings],
+  ["collectibles",farm?.collectibles],["homeCollectibles",farm?.home?.collectibles],
+  ["interiorGround",farm?.interior?.ground?.collectibles],
+  ["interiorLevelOne",farm?.interior?.level_one?.collectibles],
+  ["buds",farm?.buds],["petHousePets",farm?.petHouse?.pets],["petNfts",farm?.pets?.nfts]
  ];
  const placed=[];
  const positionOf=(raw,obj)=>{
@@ -908,14 +922,17 @@ function collectPlaced(farm){
   const position=positionOf(raw,obj);
   if(position){
    const cropName=obj.crop?.name||obj.crop?.crop||obj.fruit?.name||obj.fruit?.fruit;
+   const pathName=id.split(".")[0];
    const name=obj.name||obj.type||cropName||obj.itemName||
-    (group==="buildings"?id.split(".")[0]:MAP_GROUP_LABELS[group]||group);
+    (["buildings","collectibles","homeCollectibles","interiorGround","interiorLevelOne","buds","petHousePets","petNfts"].includes(group)?pathName:(MAP_GROUP_LABELS[group]||group));
    const details={
     amount:number(obj.amount??obj.crop?.amount??obj.fruit?.amount),
     plantedAt:number(obj.crop?.plantedAt??obj.fruit?.plantedAt),
     createdAt:number(obj.createdAt??raw.createdAt),
     readyAt:number(obj.readyAt??obj.crop?.readyAt??obj.fruit?.readyAt),
-    removedAt:number(obj.removedAt??raw.removedAt)
+    removedAt:number(obj.removedAt??raw.removedAt),
+    used:obj.used===true||raw.used===true,
+    state:String(obj.state??raw.state??"")
    };
    placed.push({id:String(id),name:String(name),x:position.x,y:position.y,group,details,raw:obj});
    return;
@@ -962,9 +979,11 @@ function renderFarmMap(){
  const detail=$("#farmMapDetails");if(!detail)return;
  const selected=MAP_SELECTED?grouped.get(MAP_SELECTED):null;
  detail.innerHTML=selected
-  ?'<h4>Casilla '+esc(MAP_SELECTED)+'</h4>'+table(["Objeto","Capa","ID","Cantidad","Listo a"],selected.map(item=>[
+  ?'<h4>Casilla '+esc(MAP_SELECTED)+'</h4>'+table(["Objeto","Capa","ID","Cantidad","Listo a","Estado","Creado"],selected.map(item=>[
     esc(item.name),esc(MAP_GROUP_LABELS[item.group]||item.group),esc(item.id),item.details.amount===null?"—":fmt(item.details.amount),
-    item.details.readyAt===null?"—":new Date(item.details.readyAt).toLocaleString("es-ES")
+    item.details.readyAt===null?"—":new Date(item.details.readyAt).toLocaleString("es-ES"),
+    item.details.used?"Usado":esc(item.details.state||"Colocado"),
+    item.details.createdAt===null?"—":new Date(item.details.createdAt).toLocaleString("es-ES")
    ]))
   :'<p class="help">Selecciona una casilla para ver los objetos que comparten esa coordenada.</p>';
 }
@@ -1006,18 +1025,88 @@ function animalLevelFromXP(type,rawXP){
  let level=0;for(let i=1;i<thresholds.length;i++){if(xp>=thresholds[i])level=i;else break;}
  return {level,next:level>=15?null:Math.max(0,thresholds[level+1]-xp)};
 }
+function farmHasActiveCollectible(name,farm=farmObject()){
+ if(!farm)return false;
+ const locations=[
+  farm?.collectibles?.[name],farm?.home?.collectibles?.[name],
+  farm?.interior?.ground?.collectibles?.[name],farm?.interior?.level_one?.collectibles?.[name]
+ ];
+ const placed=locations.flatMap(value=>Array.isArray(value)?value:[]);
+ const now=Date.now();
+ return placed.some(item=>item&&item.coordinates&&(number(item.readyAt??0)??0)<=now&&!item.used);
+}
+function animalBuildingCapacity(animal,building,farm){
+ const level=number(building?.level);
+ if(level===null||level<1)return {level,baseCapacity:null,capacity:null,capacityBonus:0,capacityBoosts:[]};
+ const pigpenCapacity={1:3,2:6,3:9};
+ const baseCapacity=animal.key==="pigpen"?(pigpenCapacity[level]??(10+(level-1)*5)):(10+(level-1)*5);
+ const capacityBoosts=[];
+ let capacityBonus=0;
+ if(animal.key==="henHouse"&&farmHasActiveCollectible("Chicken Coop",farm)){
+  capacityBonus=5*level;capacityBoosts.push("Chicken Coop +"+capacityBonus);
+ }
+ if(animal.key==="barn"&&farmHasActiveCollectible("Barn Blueprint",farm)){
+  capacityBonus=5*level;capacityBoosts.push("Barn Blueprint +"+capacityBonus);
+ }
+ return {level,baseCapacity,capacityBonus,capacity:baseCapacity+capacityBonus,capacityBoosts};
+}
 function farmAnimalGroups(){
  const farm=farmObject();if(!farm)return [];
  const gameTypes={"Gallina":"Chicken","Vaca":"Cow","Oveja":"Sheep","Cerdo":"Pig"};
  return ANIMALS.map(animal=>{
-  const building=farm?.[animal.key]||{};
-  const source=building?.animals&&typeof building.animals==="object"?building.animals:{};
-  const expected=gameTypes[animal.name];
-  const entries=Object.entries(source).filter(([,raw])=>
-   raw&&typeof raw==="object"&&String(raw.type||"").toLowerCase()===expected.toLowerCase()
-  );
-  return {animal,count:entries.length,entries,capacity:number(building.capacity??building.level??null),buildingLevel:number(building.level)};
+  const building=farm?.[animal.key]||{},source=building?.animals&&typeof building.animals==="object"?building.animals:{};
+  const expected=gameTypes[animal.name],records=Object.entries(source).filter(([,raw])=>raw&&typeof raw==="object");
+  const entries=records.filter(([,raw])=>{
+   const type=String(raw.type??raw.animalType??raw.animal??"").toLowerCase();
+   if(type)return type===expected.toLowerCase();
+   return animal.key==="henHouse"||animal.key==="pigpen";
+  });
+  const identified=entries.map(([id,raw])=>[id,raw.type?raw:{...raw,type:expected}]);
+  const unclassifiedCount=animal.key==="barn"?records.filter(([,raw])=>!raw.type&&!raw.animalType&&!raw.animal).length:0;
+  const capacity=animalBuildingCapacity(animal,building,farm);
+  return {animal,count:identified.length,entries:identified,capacity:capacity.capacity,baseCapacity:capacity.baseCapacity,
+   capacityBonus:capacity.capacityBonus,capacityBoosts:capacity.capacityBoosts,buildingLevel:capacity.level,unclassifiedCount};
  });
+}
+function farmAnimalBuildingSummary(groups){
+ const byKey=new Map();
+ for(const group of groups){
+  const key=group.animal.key;
+  if(!byKey.has(key))byKey.set(key,{key,building:group.animal.building,count:0,types:[],unclassifiedCount:0,
+   level:group.buildingLevel,capacity:group.capacity,baseCapacity:group.baseCapacity,
+   capacityBonus:group.capacityBonus,capacityBoosts:group.capacityBoosts});
+  const row=byKey.get(key);
+  row.count+=group.count;
+  if(!row.types.includes(group.animal.name))row.types.push(group.animal.name);
+  row.unclassifiedCount=Math.max(row.unclassifiedCount,group.unclassifiedCount||0);
+ }
+ return [...byKey.values()];
+}
+function farmPetRoster(farm=farmObject()){
+ if(!farm)return {common:[],nfts:[],placements:{},placedCommon:0};
+ const placementSource=farm?.petHouse?.pets||{},placements={};
+ for(const [name,raw] of Object.entries(placementSource)){
+  const placed=Array.isArray(raw)?raw.filter(item=>item&&item.coordinates&&(number(item.readyAt??0)??0)<=Date.now()&&!item.used):[];
+  if(placed.length)placements[name]=placed.length;
+ }
+ const commonSource=farm?.pets?.common||{};
+ const common=Object.entries(commonSource).filter(([,pet])=>pet&&typeof pet==="object"&&!Array.isArray(pet)).map(([key,pet])=>({
+  id:String(pet.name||key),name:String(pet.name||key),xp:number(pet.experience),energy:number(pet.energy),
+  pettedAt:number(pet.pettedAt),placedCount:placements[pet.name||key]||0,
+  requestFoods:Array.isArray(pet.requests?.food)?pet.requests.food:[],
+  foodFed:Array.isArray(pet.requests?.foodFed)?pet.requests.foodFed:[],
+  fetches:pet.fetches&&typeof pet.fetches==="object"?pet.fetches:{}
+ }));
+ const nftsSource=farm?.pets?.nfts||{};
+ const nfts=Object.entries(nftsSource).filter(([,pet])=>pet&&typeof pet==="object").map(([id,pet])=>({
+  id:String(pet.id??id),name:String(pet.name||("Pet #"+id)),xp:number(pet.experience),energy:number(pet.energy),
+  location:String(pet.location||"—"),placed:!!(pet.coordinates||pet.location),traits:pet.traits||null
+ }));
+ const knownNames=new Set(common.map(pet=>pet.name));
+ for(const [name,count] of Object.entries(placements)){
+  if(!knownNames.has(name))common.push({id:name,name,xp:null,energy:null,pettedAt:null,placedCount:count,requestFoods:[],foodFed:[],fetches:{},placementOnly:true});
+ }
+ return {common,nfts,placements,placedCommon:Object.values(placements).reduce((sum,value)=>sum+value,0)};
 }
 function animalMarketRevenue(animal){
  const names=Object.keys(animal.produce);
@@ -1147,41 +1236,73 @@ function animalPageContent(showFarm){
 }
 function myAnimalsPage(){
  const farm=farmObject();
- if(!farm)return card("Animales y mascotas",emptyState("Conecta tu granja","Esta página lee henHouse.animals, barn.animals, pigpen.animals y petHouse.pets.",pageLink("overview","Conectar granja","btn btn-primary")));
+ if(!farm)return card("Animales y mascotas",emptyState("Conecta tu granja","Esta página lee henHouse.animals, barn.animals, pigpen.animals y el roster pets.common / pets.nfts.",pageLink("overview","Conectar granja","btn btn-primary")));
  const groups=farmAnimalGroups();
  const roster=groups.flatMap(({animal,entries})=>entries.map(([id,raw])=>{
-  const level=animalLevelFromXP(raw.type,raw.experience);
+  const level=animalLevelFromXP(raw.type||({"Gallina":"Chicken","Vaca":"Cow","Oveja":"Sheep","Cerdo":"Pig"}[animal.name]),raw.experience);
   return {building:animal.building,animal:raw.type||animal.name,id:String(raw.id||id),
    xp:number(raw.experience),level:level.level,toNext:level.next,state:String(raw.state||"—"),
-   awakeAt:raw.awakeAt??null,feedBuff:raw.feedBuff?.name||"—",
-   feedBuffRemaining:raw.feedBuff?.harvestsRemaining??null,mud:raw.mud?.harvestsRemaining??null};
+   awakeAt:number(raw.awakeAt),asleepAt:number(raw.asleepAt),loves:number(raw.lovesThisSleep),
+   feedBuff:raw.feedBuff?.name||"—",feedBuffRemaining:raw.feedBuff?.harvestsRemaining??null,
+   mud:raw.mud?.harvestsRemaining??null};
  }));
- const petsSource=farm?.petHouse?.pets||{};
- const pets=Object.entries(petsSource).filter(([,pet])=>pet&&typeof pet==="object").map(([id,pet])=>({
-  id:String(pet.id||id),name:String(pet.type||pet.name||"Mascota"),xp:number(pet.experience),
-  level:number(pet.level),energy:number(pet.energy),state:String(pet.state||"—")
- }));
+ const petData=farmPetRoster(farm);
  const total=roster.length,ready=roster.filter(item=>item.state==="ready").length,sick=roster.filter(item=>item.state==="sick").length;
+ const buildingRows=farmAnimalBuildingSummary(groups).map(row=>[
+  esc(row.building),row.types.map(esc).join(" / "),fmt(row.level),fmt(row.count),
+  row.baseCapacity===null?"No disponible":fmt(row.baseCapacity),
+  row.capacityBoosts.length?esc(row.capacityBoosts.join(", ")):"—",
+  row.capacity===null?"No disponible":fmt(row.capacity),
+  row.capacity===null?"—":fmt(Math.max(0,row.capacity-row.count)),
+  row.capacity!==null&&row.count>row.capacity?tag("Excede capacidad","warn"):tag("Dentro del límite","good"),
+  row.unclassifiedCount?fmt(row.unclassifiedCount)+" sin tipo":""
+ ]);
  const animalRows=roster.map(item=>[
   esc(item.building),esc(item.animal),esc(item.id),fmt(item.level),fmt(item.xp),fmt(item.toNext),
   tag(item.state,item.state==="ready"?"good":item.state==="sick"?"bad":""),
   esc(item.awakeAt?timestamp(item.awakeAt):"—"),
-  esc(item.feedBuff)+(item.feedBuffRemaining!==null?" · "+fmt(item.feedBuffRemaining)+" usos":"")+(item.mud!==null?" · barro "+fmt(item.mud):"")
+  esc(item.feedBuff)+(item.feedBuffRemaining!==null?" · "+fmt(item.feedBuffRemaining)+" usos":"")+
+   (item.mud!==null?" · barro "+fmt(item.mud):"")+
+   (item.loves!==null?" · cariños "+fmt(item.loves):"")
  ]);
- const petRows=pets.map(pet=>[esc(pet.name),esc(pet.id),fmt(pet.xp),fmt(pet.level),fmt(pet.energy),esc(pet.state)]);
- return card("Estado real de tus animales",'<div class="grid grid-auto">'+
-  metric("Animales detectados",fmt(total),"Datos del perfil Community API")+
-  metric("Listos para recoger",fmt(ready),"Estado «ready» recibido")+
-  metric("Enfermos",fmt(sick),"Estado «sick» recibido")+
-  metric("Mascotas",fmt(pets.length),"Ubicadas en petHouse.pets")+'</div>'+
-  '<div class="statline">'+groups.map(group=>tag(group.animal.name+": "+group.count)).join(" ")+'</div>'+
-  table(["Corral","Tipo","ID","Nivel","XP","XP al siguiente","Estado","Despierta","Mejora activa"],animalRows,"No se han encontrado animales en los corrales del perfil."))+
- card("Mascotas de tu granja",table(["Mascota","ID","XP","Nivel","Energía","Estado"],petRows,"No se han encontrado mascotas colocadas en petHouse.pets.")+
-  '<p class="help">Se muestran las mascotas colocadas que la respuesta de tu granja expone; los campos ausentes permanecen pendientes.</p>')+
+ const commonRows=petData.common.map(pet=>[
+  esc(pet.name),esc(pet.id),fmt(pet.xp),fmt(pet.energy),
+  pet.placedCount?tag("Colocada ×"+pet.placedCount,"good"):tag("No colocada"),
+  pet.requestFoods.length?esc(pet.requestFoods.join(", ")):"—",
+  pet.foodFed.length?esc(pet.foodFed.join(", ")):"—",
+  Object.keys(pet.fetches).length?esc(Object.entries(pet.fetches).map(([name,qty])=>name+": "+qty).join(" · ")):"—"
+ ]);
+ const nftRows=petData.nfts.map(pet=>[
+  esc(pet.name),esc(pet.id),fmt(pet.xp),fmt(pet.energy),pet.placed?tag("Colocada","good"):tag("Sin ubicación"),
+  esc(pet.location),esc(pet.traits?JSON.stringify(pet.traits):"—")
+ ]);
+ const petHouseLevel=number(farm?.petHouse?.level),petCaps={1:{common:3,nft:1},2:{common:5,nft:4},3:{common:7,nft:7}};
+ const petCapacity=petCaps[petHouseLevel]||null;
+ return card("Estado real de tus animales",
+  '<div class="grid grid-auto">'+
+   metric("Animales detectados",fmt(total),"Roster por tipo en los tres corrales")+
+   metric("Listos para recoger",fmt(ready),"Estado «ready» del perfil")+
+   metric("Enfermos",fmt(sick),"Estado «sick» del perfil")+
+   metric("Mascotas comunes",fmt(petData.common.length),"pets.common")+
+   metric("Mascotas NFT",fmt(petData.nfts.length),"pets.nfts")+
+  '</div>'+
+  table(["Edificio","Tipos","Nivel","Animales","Capacidad base","Bonus detectados","Capacidad total","Huecos","Estado","Sin tipo"],buildingRows,"No se recibieron edificios de animales.")+
+  table(["Corral","Tipo","ID","Nivel","XP","XP al siguiente","Estado","Despierta","Mejora activa"],animalRows,"No se han encontrado animales en los corrales del perfil.")+
+  note("Capacidad base oficial: Hen House/Barn = 10 + 5 × (nivel − 1); Pigpen = 3/6/9. Chicken Coop y Barn Blueprint añaden +5 por nivel cuando están colocados, listos y no usados. Solo se aplican esos bonus si el perfil incluye su colocación.") )+
+ card("Mascotas de tu granja",
+  '<div class="grid grid-auto">'+
+   metric("Pet House",petHouseLevel===null?"Nivel no recibido":"Nivel "+petHouseLevel,
+    petCapacity?"Capacidad común "+petCapacity.common+" · NFT "+petCapacity.nft:"Tabla de capacidad no disponible")+
+   metric("Mascotas comunes colocadas",fmt(petData.placedCommon),"Pet House placements")+
+   metric("Mascotas NFT ubicadas",fmt(petData.nfts.filter(pet=>pet.placed).length),"Coordenadas/location recibidas")+
+  '</div>'+
+  table(["Mascota común","ID/nombre","XP","Energía","Colocación","Comida solicitada","Comida entregada","Fetches"],commonRows,"No hay mascotas comunes en pets.common.")+
+  table(["Mascota NFT","ID","XP","Energía","Ubicación","Location","Traits"],nftRows,"No hay mascotas NFT en pets.nfts.")+
+  '<p class="help">Los metadatos de mascotas se leen de pets.common y pets.nfts. petHouse.pets solo registra las colocaciones (arrays de PlacedItem), por eso no se usa para inventar XP, nivel o energía.</p>')+
  card("Referencia y alimentación","<p>Consulta la progresión completa, XP por nivel y costes de comida. La tabla de referencia se mantiene separada de los datos vivos de tu granja.</p>"+pageLink("animals","Abrir referencia de animales","btn btn-soft")+
   pageLink("pets","Abrir herramienta de mascotas","btn btn-soft"));
 }
-function animalsReferencePage(){return animalPageContent(false);}
+function animalsReferencePage(){const reference=animalPageContent(false);return window.AlarmSFLAnimalSimulator?window.AlarmSFLAnimalSimulator.render(reference):reference;}
 function farmDeliveryOrders(){
  const farm=farmObject();
  const delivery=farm?.delivery||farm?.deliveries||farm?.orders||{};
@@ -2186,11 +2307,90 @@ function financePage(){
  marketplaceProfilePanel();
 }
 
+function simulatorFarmSkillRank(skill){
+ const raw=farmObject()?.bumpkin?.skills?.[skill.name];
+ const parsed=number(raw?.level??raw?.rank??raw);
+ const fallback=number(state.skillRanks?.[skill.name]);
+ return Math.max(0,Math.min(Number(skill.maxLevel||3),Math.floor(parsed??fallback??0)));
+}
+function simulatorRankEffect(skill,rank){
+ if(rank<=0)return null;
+ const idx=rank-1;
+ if(Array.isArray(skill.rankEffects))return skill.rankEffects[idx]??null;
+ if(skill.rankFields&&typeof skill.rankFields==="object"){
+  const fields={};
+  for(const [key,values] of Object.entries(skill.rankFields)){
+   if(Array.isArray(values))fields[key]=values[idx]??null;
+  }
+  return Object.keys(fields).length?fields:null;
+ }
+ return null;
+}
+function simulatorProfileSkills(tree){
+ const catalog=state.skillCatalog;
+ if(!catalog?.skills)return [];
+ return catalog.skills.filter(skill=>tree==="all"||skill.tree===tree).map(skill=>{
+  const rank=simulatorFarmSkillRank(skill);
+  return {...skill,profileRank:rank,profileEffect:simulatorRankEffect(skill,rank)};
+ }).filter(skill=>skill.profileRank>0);
+}
+function simulatorEffectGroups(skills){
+ const groups={};
+ for(const skill of skills){
+  const kind=skill.effectKind||"unknown";
+  (groups[kind]||(groups[kind]=[])).push(skill);
+ }
+ return Object.entries(groups).map(([kind,rows])=>({
+  kind,count:rows.length,names:rows.map(skill=>skill.name),values:rows.map(skill=>skill.profileEffect)
+ }));
+}
+function simulatorSkillEffectText(skill){
+ const value=skill.profileEffect;
+ if(value===null||value===undefined)return "Sin valor numérico por rango";
+ if(typeof value==="object")return Object.entries(value).map(([key,v])=>key+": "+String(v)).join(" · ");
+ return String(value);
+}
+function simulatorProfileSkillPanel(){
+ const catalog=state.skillCatalog,farm=farmObject();
+ if(!catalog)return card("Skills activas del perfil",note("El catálogo oficial de Skills no está disponible."));
+ const tree=String(readLocal("sfl_sim_skill_tree","all"));
+ const selected=simulatorProfileSkills(tree),groups=simulatorEffectGroups(selected);
+ const detected=selected.length;
+ const profileSkills=farm?.bumpkin?.skills||{};
+ const manual=selected.filter(skill=>profileSkills[skill.name]===undefined&&number(state.skillRanks?.[skill.name])>0).length;
+ const rows=selected.map(skill=>[
+  esc(skill.name),esc(skill.tree),fmt(skill.profileRank)+"/"+fmt(skill.maxLevel),
+  esc(skill.effectKind||"Sin tipo"),esc(simulatorSkillEffectText(skill)),
+  esc(skill.description||"—"),esc(skill.debuff||"—"),
+  skill.disabled?tag("Deshabilitada","warn"):skill.power?tag("Power/cooldown"):tag("Activa")
+ ]);
+ const summaries=groups.map(group=>[
+  esc(group.kind),fmt(group.count),esc(group.names.join(", ")),
+  esc(group.values.map(value=>typeof value==="object"?JSON.stringify(value):String(value)).join(" · "))
+ ]);
+ const options=[["all","Todos los árboles"],...(catalog.categories||[]).map(name=>[name,skillTreeName(name)])];
+ return card("Skills y efectos detectados del perfil",
+  '<p>Se leen los rangos actuales del perfil (bumpkin.skills). Los valores de rankEffects/rankFields proceden del catálogo oficial. Se agrupan por tipo de efecto, pero no se combinan entre categorías ni se convierten en un único multiplicador cuando el alcance depende de cultivos, edificios, objetos colocados o cooldowns.</p>'+
+  '<div class="toolbar">'+selectField("Árbol de Skills","simSkillTree",options,tree)+'</div>'+
+  '<div class="grid grid-auto">'+
+   metric("Skills con rango",fmt(detected),"Árbol seleccionado")+
+   metric("Tipos de efecto",fmt(groups.length),"Agrupaciones detectadas")+
+   metric("Rangos de build local",fmt(manual),"Respaldo si el perfil no los expone")+
+  '</div>'+
+  (summaries.length?table(["Tipo de efecto","Skills","Nombres","Valores por rango"],summaries):note("No se han detectado Skills activas para este árbol."))+
+  (rows.length?table(["Skill","Árbol","Rango","EffectKind","Valor del rango","Descripción oficial","Debuff","Estado"],rows):"")+
+  '<p class="help">Los efectos especiales (AOE, dropChance, yieldWithDebuff, cooldown, requisitos y condiciones contextuales) se muestran como referencia, no se aplican automáticamente al ROI hasta modelar sus condiciones. Los valores numéricos no representan stacking universal.</p>');
+}
+function bindSimulatorSkills(){
+ const select=$("#simSkillTree");
+ if(select)select.addEventListener("change",()=>{writeLocal("sfl_sim_skill_tree",select.value);render();});
+}
 function simulatorPage(){
  return card("Simulador de mejoras, NFTs y wearables","<p>Activa una mejora por efecto y compara el rendimiento antes y después. No se suman porcentajes de categorías diferentes automáticamente: introduce el multiplicador final validado por cada cálculo.</p>"+
  '<div class="grid grid-auto">'+field("FLOWER base / día","simBase","0")+field("Multiplicador actual","simCurrent","1","1")+field("Multiplicador con mejora","simNext","1","1")+field("Coste de compra P2P","simCost","0")+field("Valor de reventa P2P","simResale","0")+field("Días de uso previstos","simDays","30","30")+'</div>'+
  actionButton("Comparar escenario","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
- card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>'));
+ card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>')+
+ simulatorProfileSkillPanel());
 }
 
 async function loadSkillCatalog(){
@@ -2665,12 +2865,94 @@ function coinConverterPage(){
  actionButton("Convertir FLOWER a Coins","coin-convert","btn btn-primary")+'<div id="coinResult"></div>'+
  '<div class="grid grid-auto">'+field("Cantidad Coins","coinAmount","0")+field("FLOWER por 1.000 Coins","coinReverseRate","")+'</div>'+actionButton("Convertir Coins a FLOWER","coin-reverse","btn btn-soft"));
 }
+function collectibleProfilePlacements(farm=farmObject()){
+ if(!farm)return [];
+ const locations=[
+  ["Granja",farm?.collectibles],
+  ["Casa",farm?.home?.collectibles],
+  ["Interior · suelo",farm?.interior?.ground?.collectibles],
+  ["Interior · nivel 1",farm?.interior?.level_one?.collectibles]
+ ];
+ const rows=[],now=Date.now(),inventory=farmInventory();
+ for(const [location,items] of locations){
+  if(!items||typeof items!=="object")continue;
+  for(const [name,placedList] of Object.entries(items)){
+   if(!Array.isArray(placedList))continue;
+   placedList.forEach((placed,index)=>{
+    if(!placed||typeof placed!=="object")return;
+    const coordinates=placed.coordinates||null;
+    const readyAt=number(placed.readyAt),createdAt=number(placed.createdAt);
+    const extendedMs=number(placed.extendedMs)||0;
+    const cooldownMs=COLLECTIBLE_LIFECYCLE_DATA?.cooldownsMs?.[name]??null;
+    const expiryAt=cooldownMs!==null&&createdAt!==null?createdAt+cooldownMs+extendedMs:null;
+    const used=placed.used===true,hasCoordinates=!!coordinates;
+    const ready=hasCoordinates&&!used&&(readyAt===null||readyAt<=now);
+    const status=used?"Usado":!hasCoordinates?"Sin coordenadas":readyAt!==null&&readyAt>now?"En preparación":"Colocado y listo";
+    let coords="—";
+    if(Array.isArray(coordinates))coords=coordinates.join(", ");
+    else if(coordinates&&typeof coordinates==="object"){
+     const parts=[coordinates.x,coordinates.y,coordinates.layer].filter(x=>x!==null&&x!==undefined);
+     if(parts.length)coords=parts.join(", ");
+    }else if(coordinates!==null)coords=String(coordinates);
+    const market=marketPrice(name),fee=currentFee(name);
+    rows.push({name,location,index,id:placed.id??null,coordinates:coords,readyAt,createdAt,used,ready,status,
+     cooldownMs,expiryAt,inventory:inventoryAmount(inventory[name]),marketPrice:market,fee,
+     netValue:market!==null&&fee!==null?market*(1-fee):null});
+   });
+  }
+ }
+ return rows;
+}
+function collectibleExpiryLabel(row){
+ if(row.cooldownMs===null||row.expiryAt===null)return "No aplica / no publicado";
+ const remaining=row.expiryAt-Date.now();
+ return remaining>0?"Expira "+timestamp(row.expiryAt)+" · "+productionDuration(Math.ceil(remaining/1000)):
+  "Fecha de cooldown superada";
+}
+function renderCollectiblePlacements(){
+ const host=$("#collectiblePlacements");if(!host)return;
+ const farm=farmObject();
+ if(!farm){host.innerHTML=emptyState("Conecta tu granja","Para mostrar colocaciones se necesita el perfil real.");return;}
+ const rows=collectibleProfilePlacements(farm);
+ const placed=rows.filter(row=>!!row.coordinates&&row.coordinates!=="—").length;
+ const ready=rows.filter(row=>row.ready).length;
+ const temporary=rows.filter(row=>row.cooldownMs!==null).length;
+ const tableRows=rows.map(row=>[
+  marketItemCell(row.name),esc(row.location),esc(row.coordinates),
+  tag(row.status,row.ready?"good":row.used?"warn":""),
+  esc(row.readyAt?timestamp(row.readyAt):"—"),esc(collectibleExpiryLabel(row)),
+  fmt(row.inventory),flower(row.marketPrice),flower(row.netValue)
+ ]);
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Instancias detectadas",fmt(rows.length),"Farm, Home e Interiors")+
+  metric("Con coordenadas",fmt(placed),"Colocaciones registradas")+
+  metric("Listas/activas",fmt(ready),"readyAt alcanzado y no usadas")+
+  metric("Con cooldown conocido",fmt(temporary),"25 reglas oficiales")+
+ '</div>'+
+ (rows.length?table(["Coleccionable","Ubicación","Coordenadas","Estado","Ready at","Cooldown / vencimiento","En inventario","Última venta","Venta neta"],tableRows):
+  emptyState("Sin coleccionables colocados","No hay instancias en las ubicaciones del perfil."))+
+ '<p class="help">El estado «Colocado y listo» sigue la regla oficial: coordenadas presentes, readyAt alcanzado y used=false. El vencimiento se calcula solo para los temporales con cooldown publicado: createdAt + cooldown + extendedMs. El efecto numérico exacto de muchos coleccionables depende de skills, capítulos, parejas colocadas y ventanas; aquí no se infiere solo por el nombre.</p>';
+}
+async function loadCollectibleLifecycle(){
+ if(COLLECTIBLE_LIFECYCLE_DATA)return COLLECTIBLE_LIFECYCLE_DATA;
+ try{
+  const response=await fetch("./data/collectible-lifecycle.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-collectible-lifecycle-v1"||Object.keys(data.cooldownsMs||{}).length!==25||
+   data.locations?.length!==4)throw new Error("Collectible lifecycle catalog incomplete.");
+  COLLECTIBLE_LIFECYCLE_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo de cooldowns:",error);return null;}
+}
 function collectiblesPage(){
  const items=state.marketItems.filter(item=>["collectibles","wearables","buds","pets"].includes(String(item.collection).toLowerCase()));
  const rows=items.slice(0,300).map(item=>[marketItemCell(item),esc(item.collection),flower(number(item.latest??item.referencePrice)),fmt(item.floor),fmt(item.bestOffer),esc(priceStatus(item))]);
  return card("Coleccionables, wearables y NFTs","<p>Catálogo P2P disponible desde el Worker. El precio de venta verificada se separa de floor y mejor oferta. Los objetos sin venta completada no se usan para cálculos de rentabilidad.</p>"+
- '<div class="toolbar"><input id="collectibleSearch" class="control" placeholder="Buscar NFT o wearable…" style="max-width:250px">'+selectField("Tipo","collectibleType",[["","Todos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"]])+'</div>'+
- '<div id="collectibleRows">'+table(["Objeto","Colección","Última venta P2P","Floor","Mejor oferta","Estado"],rows)+'</div>');
+  '<div class="toolbar"><input id="collectibleSearch" class="control" placeholder="Buscar NFT o wearable…" style="max-width:250px">'+selectField("Tipo","collectibleType",[["","Todos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"]])+'</div>'+
+  '<div id="collectibleRows">'+table(["Objeto","Colección","Última venta P2P","Floor","Mejor oferta","Estado"],rows)+'</div>')+
+ card("Coleccionables colocados en tu granja",
+  '<p>Lee instancias reales en Farm, Home e Interiors. Distingue colocaciones listas, en preparación y usadas; añade cooldown/expiración solo para los boosters temporales definidos por el juego.</p>'+
+  '<div id="collectiblePlacements"></div>');
 }
 const EXPANSION_ISLANDS=[
  ["basic","Basic Island"],["spring","Petal Paradise"],["desert","Desert Island"],["volcano","Volcano Island"],
@@ -3390,25 +3672,29 @@ function petPlanNow(){
  });
 }
 function petFarmList(){
- const farm=farmObject();if(!farm)return [];
- const rows=[];
- const push=(source,nft=false)=>{
-  if(!source||typeof source!=="object")return;
-  for(const [key,raw] of Object.entries(source)){
-   const pets=Array.isArray(raw)?raw:[raw];
-   for(const pet of pets){
-    if(!pet||typeof pet!=="object")continue;
-    const name=String(pet.name||key);
-    const match=Object.entries(state.petData?.petTypes||{}).find(([type,meta])=>(meta.commonNames||[]).includes(name)||type===pet.traits?.type);
-    const type=String(pet.traits?.type||pet.type||match?.[0]||"");
-    const isNft=nft||Boolean(pet.traits&&pet.id!==undefined);
-    if(!state.petData?.petTypes?.[type])continue;
-    rows.push({id:String(pet.id??key),name,type,nft:isNft,experience:number(pet.experience)||0,energy:number(pet.energy)||0,level:CORE.petLevelFromXP(number(pet.experience)||0),pet});
-   }
-  }
+ const farm=farmObject(),catalog=state.petData?.petTypes||{};
+ if(!farm)return [];
+ const roster=farmPetRoster(farm),rows=[];
+ const resolveType=(name,traits,explicit)=>{
+  const preferred=String(traits?.type||explicit||"");
+  if(preferred&&catalog[preferred])return preferred;
+  const match=Object.entries(catalog).find(([type,meta])=>(meta.commonNames||[]).includes(name)||type===name);
+  return match?.[0]||"";
  };
- push(farm.pets?.common||farm.petHouse?.pets||{},false);
- push(farm.pets?.nfts||{},true);
+ for(const pet of roster.common){
+  const type=resolveType(pet.name,null,null);
+  if(!type||!catalog[type]||catalog[type].nft)continue;
+  const xp=number(pet.xp);
+  rows.push({id:String(pet.id),name:pet.name,type,nft:false,experience:xp??0,
+   energy:number(pet.energy)??0,level:CORE.petLevelFromXP(xp??0),placedCount:pet.placedCount||0,pet});
+ }
+ for(const pet of roster.nfts){
+  const type=resolveType(pet.name,pet.traits,null);
+  if(!type||!catalog[type]||!catalog[type].nft)continue;
+  const xp=number(pet.xp);
+  rows.push({id:String(pet.id),name:pet.name,type,nft:true,experience:xp??0,
+   energy:number(pet.energy)??0,level:CORE.petLevelFromXP(xp??0),placedCount:pet.placed?1:0,pet});
+ }
  return rows;
 }
 function petRecipeCost(recipe,prices){
@@ -3456,7 +3742,8 @@ function petsPage(){
  });
  const petRows=farmPets.map(pet=>[
   esc(pet.name),esc(pet.type),pet.nft?"NFT":"Común",fmt(pet.level),fmt(pet.experience),fmt(pet.energy),
-  '<button class="btn btn-sm btn-soft" data-pet-import="'+esc(pet.type)+'" data-pet-nft="'+(pet.nft?"1":"0")+'" data-pet-xp="'+pet.experience+'">Usar mascota</button>'
+  pet.placedCount?tag("Colocada ×"+pet.placedCount,"good"):tag("No colocada"),
+  '<button class="btn btn-sm btn-soft" data-pet-import="'+esc(pet.type)+'" data-pet-nft="'+(pet.nft?"1":"0")+'" data-pet-xp="'+pet.experience+'" data-pet-id="'+esc(pet.id)+'">Usar mascota</button>'
  ]);
  const requestCounts=plan.requests.easy+" fácil · "+plan.requests.medium+" media · "+plan.requests.hard+" difícil";
  const estimatedCost=plan.costKnown?(plan.freeFeeding?flower(0):flower(plan.dailyCost)):"Parcial · faltan precios";
@@ -3503,7 +3790,7 @@ function petsPage(){
    '<div class="table-wrap"><table><thead><tr><th>Comida</th><th>XP base</th><th>XP con boosts</th><th>Energía</th><th>Estación</th><th>Coste ingredientes</th><th>FLOWER/energía</th><th>Precios pendientes</th></tr></thead><tbody>'+selectedRows+'</tbody></table></div>')+
   card("Recursos que puede buscar",'<p>Los recursos se desbloquean por nivel y categoría de mascota. La cantidad incluye los perks de nivel 15, 18, 50, 60, 100 y 150. El Acorn no tiene precio P2P; Fossil Shell entrega un recurso aleatorio.</p>'+
    table(["Recurso","Nivel","Energía","Cantidad estimada","Coste por búsqueda","Valor P2P","Margen estimado"],fetchRows,"No hay recursos desbloqueados para este nivel."))+
-  card("Mascotas detectadas en tu granja",table(["Mascota","Tipo","Clase","Nivel","XP","Energía",""],petRows,"El perfil no incluye mascotas colocadas o el formato aún no se ha reconocido.")+
+  card("Mascotas detectadas en tu granja",table(["Mascota","Tipo","Clase","Nivel","XP","Energía","Colocación",""],petRows,"El perfil no incluye mascotas colocadas o el formato aún no se ha reconocido.")+
    (farmPets.length?"":'<p class="help">Puedes seleccionar especie y XP manualmente. No se modifica la granja.</p>'))+
   card("Razas, categorías y recursos",
    table(["Tipo","Mascotas","Categorías","Recursos de búsqueda"],Object.entries(data.petTypes).map(([name,type])=>[
@@ -3856,6 +4143,7 @@ function bindPage(){
  if(state.page==="resource-nodes")bindResourceNodes();
  if(state.page==="expansions")bindExpansions();
  if(state.page==="skills")bindSkills();
+ if(state.page==="simulator")bindSimulatorSkills();
  if(state.page==="production")bindProduction();
  if(state.page==="market")bindMarket();
  if(state.page==="collectibles"){bindCollectibles();renderCollectibles();}
@@ -4190,6 +4478,7 @@ async function renderPriceWidget(){
 function bindCollectibles(){
  $("#collectibleSearch").oninput=renderCollectibles;
  $("#collectibleType").onchange=renderCollectibles;
+ renderCollectibles();renderCollectiblePlacements();
 }
 function renderCollectibles(){
  const q=$("#collectibleSearch").value.toLowerCase(),type=$("#collectibleType").value;
@@ -5300,7 +5589,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-27").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-33").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
@@ -5314,6 +5603,7 @@ async function init(){
   await loadFactionEconomyData();
   await loadShopCatalog();
   await loadChestRewardsData();
+  await loadCollectibleLifecycle();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
