@@ -69,6 +69,46 @@ test("marketplace profile normalizer rejects malformed payloads", () => {
   assert.throws(() => C.normalizeMarketplaceProfile(null, 123), /must be an object/i);
 });
 
+test("skill planner calculates rank point and shard costs and per-tree tier unlocks", () => {
+  const catalog = {
+    categories: ["Crops"],
+    upgradePointsByTier: { 1: 1, 2: 3, 3: 6 },
+    upgradeShardsByTier: { 1: 1, 2: 2, 3: 3 },
+    treeTierThresholds: { Crops: { 1: 0, 2: 2, 3: 4 } },
+    skills: [
+      { name: "A", tree: "Crops", island: "basic", tier: 1, points: 1, maxLevel: 3 },
+      { name: "B", tree: "Crops", island: "basic", tier: 1, points: 1, maxLevel: 1 },
+      { name: "C", tree: "Crops", island: "basic", tier: 2, points: 2, maxLevel: 1 },
+      { name: "D", tree: "Crops", island: "basic", tier: 3, points: 1, maxLevel: 1 }
+    ]
+  };
+  const valid = C.skillPlanSummary(catalog, { A: 2, B: 1, C: 1 }, 6, 2);
+  assert.equal(valid.usedPoints, 5);
+  assert.equal(valid.usedShards, 1);
+  assert.equal(valid.unlockedTiers.Crops, 2);
+  assert.equal(valid.valid, true);
+  assert.equal(valid.availablePoints, 1);
+  assert.equal(valid.availableShards, 1);
+  const invalid = C.skillPlanSummary(catalog, { A: 2, B: 1, C: 1, D: 1 }, 5, 0);
+  assert.equal(invalid.unlockedTiers.Crops, 2);
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.some(message => message.includes("Tier 3")));
+  assert.ok(invalid.errors.some(message => message.includes("Shards")));
+});
+
+test("skill planner reports point over-allocation instead of hiding it", () => {
+  const catalog = {
+    categories: ["Trees"], upgradePointsByTier: { 1: 1, 2: 3, 3: 6 },
+    upgradeShardsByTier: { 1: 1, 2: 2, 3: 3 },
+    treeTierThresholds: { Trees: { 1: 0, 2: 1, 3: 2 } },
+    skills: [{ name: "Oak", tree: "Trees", island: "basic", tier: 1, points: 2, maxLevel: 1 }]
+  };
+  const result = C.skillPlanSummary(catalog, { Oak: 1 }, 1, 0);
+  assert.equal(result.usedPoints, 2);
+  assert.equal(result.availablePoints, -1);
+  assert.equal(result.valid, false);
+});
+
 test("continuous crop model counts full cycles and immediate replanting", () => {
   const result = C.crop24h({
     growthSeconds: 3600, unitsPerHarvest: 5, seedCostPerCycle: 0.02,
