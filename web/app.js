@@ -1078,7 +1078,7 @@ function normalizeMarketplaceProfile(data){
   return {
    id:String(sale.id??[sale.fulfilledAt,sale.itemId,sellerId,buyerId].join(":")),
    farmId,type,total,quantity,unitPrice:quantity&&total!==null?total/quantity:null,
-   date:timestamp(sale.fulfilledAt),at:number(sale.fulfilledAt),
+   date:(()=>{const n=number(sale.fulfilledAt),d=n===null?new Date(NaN):new Date(n<1e12?n*1000:n);return Number.isNaN(d.getTime())?"":d.toISOString().slice(0,10);})(),at:number(sale.fulfilledAt),
    item:String(sale.collection||"item")+" #"+String(sale.itemId??"?"),
    itemId:sale.itemId,collection:sale.collection,source,
    counterparty:type==="sell"?(buyer?.username||buyerId):type==="buy"?(seller?.username||sellerId):"—",
@@ -1194,33 +1194,51 @@ function marketplaceProfilePanel(){
    '<details class="details"><summary>Respuesta íntegra recibida de la Community API</summary><pre class="api-debug">'+esc(raw.slice(0,30000))+(raw.length>30000?"\n… respuesta recortada a 30.000 caracteres":"")+'</pre></details>'+
   '</div>');
 }
+
 function financePage(){
- const txs=[...state.profileTrades.filter(x=>x.type==="buy"||x.type==="sell"),...state.financeTransactions].filter(x=>!x.farmId||!state.farmId||x.farmId===state.farmId)
-  .sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.at)-Number(a.at));
- const buys=txs.filter(x=>x.type==="buy"),sales=txs.filter(x=>x.type==="sell");
+ const farmId=String(state.farmId||"");
+ const official=state.profileTrades.filter(x=>!farmId||String(x.farmId)===farmId);
+ const manual=state.financeTransactions.filter(x=>!x.farmId||!farmId||String(x.farmId)===farmId);
+ const txs=[...official,...manual].sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.at)-Number(a.at));
+ // Only manual entries carry a user-entered commission. Official API totals stay as reported.
+ const buys=manual.filter(x=>x.type==="buy"),sales=manual.filter(x=>x.type==="sell");
  const spent=buys.reduce((s,x)=>s+Number(x.total||0),0);
  const known=sales.filter(x=>x.feeRate!==null&&x.feeRate!==undefined);
  const netSales=known.reduce((s,x)=>s+Number(x.total||0)*(1-Number(x.feeRate)),0);
  const missingFees=sales.length-known.length,realized=missingFees?null:netSales-spent;
- const snaps=state.financeSnapshots.filter(x=>!state.farmId||x.farmId===state.farmId).sort((a,b)=>Number(b.capturedAt)-Number(a.capturedAt));
+ const snaps=state.financeSnapshots.filter(x=>!farmId||x.farmId===farmId).sort((a,b)=>Number(b.capturedAt)-Number(a.capturedAt));
  const last=snaps[0],prev=snaps[1],delta=last&&prev&&last.netComplete&&prev.netComplete?last.netPartial-prev.netPartial:null;
+ const profileData=state.marketplaceProfile?normalizeMarketplaceProfile(state.marketplaceProfile):null;
  const days=new Map();
- txs.forEach(tx=>{const day=String(tx.date||financeDateKey(tx.at)),r=days.get(day)||{day,buy:0,sell:0,net:0,missing:0,count:0};
-  const total=Number(tx.total||Number(tx.quantity||0)*Number(tx.unitPrice||0));
-  if(tx.type==="buy")r.buy+=total;else{r.sell+=total;if(tx.feeRate===null||tx.feeRate===undefined)r.missing++;else r.net+=total*(1-Number(tx.feeRate));}
+ txs.forEach(tx=>{
+  const day=String(tx.date||financeDateKey(tx.at)),r=days.get(day)||{day,buy:0,sell:0,unknown:0,count:0};
+  const total=Number(tx.total||0);
+  if(tx.type==="buy")r.buy+=total;
+  else if(tx.type==="sell")r.sell+=total;
+  else r.unknown++;
   r.count++;days.set(day,r);
  });
  const dayRows=[...days.values()].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,90).map(r=>[
-  esc(r.day),fmt(r.count),flower(r.buy),flower(r.sell),flower(r.net)+(r.missing?" · parcial":""),r.missing?"Comisión pendiente":flower(r.net-r.buy)
+  esc(r.day),fmt(r.count),flower(r.buy),flower(r.sell),fmt(r.unknown),r.unknown?"Incluye actividad sin dirección confirmada":flower(r.sell-r.buy)
  ]);
  const people=new Map();
- txs.filter(x=>x.counterparty).forEach(tx=>{const r=people.get(tx.counterparty)||{name:tx.counterparty,buy:0,sell:0,count:0};if(tx.type==="buy")r.buy+=Number(tx.total||0);else r.sell+=Number(tx.total||0);r.count++;people.set(tx.counterparty,r);});
- const peopleRows=[...people.values()].sort((a,b)=>(b.buy+b.sell)-(a.buy+a.sell)).slice(0,30).map(r=>[esc(r.name),fmt(r.count),flower(r.buy),flower(r.sell),flower(r.buy+r.sell)]);
- const txRows=txs.slice(0,150).map(tx=>{
-  const p=marketPrice(tx.item),change=p!==null?p-Number(tx.unitPrice):null,total=Number(tx.total||Number(tx.quantity||0)*Number(tx.unitPrice||0));
-  const flow=tx.type==="buy"?flower(-total):tx.feeRate===null||tx.feeRate===undefined?flower(total)+" bruto":flower(total*(1-Number(tx.feeRate)));
-  return [esc(tx.date||"—"),tx.type==="buy"?"Compra":"Venta",esc(tx.item),fmt(tx.quantity),flower(tx.unitPrice),flow,esc(tx.counterparty||"—"),
-   change===null?"—":(change>=0?"+":"")+flower(change)+"/u",'<button class="btn btn-sm btn-danger" type="button" data-finance-delete="'+esc(tx.id)+'">Eliminar</button>'];
+ txs.filter(x=>x.counterparty&&x.counterparty!=="—").forEach(tx=>{
+  const r=people.get(tx.counterparty)||{name:tx.counterparty,buy:0,sell:0,count:0};
+  if(tx.type==="buy")r.buy+=Number(tx.total||0);else if(tx.type==="sell")r.sell+=Number(tx.total||0);
+  r.count++;people.set(tx.counterparty,r);
+ });
+ const peopleRows=[...people.values()].sort((a,b)=>(b.buy+b.sell)-(a.buy+a.sell)).slice(0,30).map(r=>[
+  esc(r.name),fmt(r.count),flower(r.buy),flower(r.sell),flower(r.buy+r.sell)
+ ]);
+ const txRows=txs.slice(0,200).map(tx=>{
+  const p=marketPrice(tx.item),change=p!==null&&number(tx.unitPrice)!==null?p-Number(tx.unitPrice):null,total=Number(tx.total||0);
+  const flow=tx.type==="buy"?flower(-total):tx.type==="sell"?
+   (tx.source==="manual"?(tx.feeRate===null||tx.feeRate===undefined?flower(total)+" bruto":flower(total*(1-Number(tx.feeRate)))):flower(total)+" · API"):
+   flower(total);
+  const origin=tx.source==="manual"?"Manual":"Community API";
+  return [esc(tx.date||"—"),tx.type==="buy"?"Compra":tx.type==="sell"?"Venta":"Actividad",esc(tx.item),fmt(tx.quantity),number(tx.unitPrice)===null?"—":flower(tx.unitPrice),flow,
+   esc(tx.counterparty||"—"),origin,change===null?"—":(change>=0?"+":"")+flower(change)+"/u",
+   tx.source==="manual"?'<button class="btn btn-sm btn-danger" type="button" data-finance-delete="'+esc(tx.id)+'">Eliminar</button>':"—"];
  });
  const snapRows=snaps.slice(0,60).map(s=>[
   esc(s.date+" "+new Date(s.capturedAt).toLocaleTimeString("es-ES")),fmt(s.itemCount),fmt(s.pricedCount)+"/"+fmt(s.itemCount),
@@ -1228,29 +1246,30 @@ function financePage(){
   s.netComplete?flower(s.netPartial):flower(s.netPartial)+" · parcial"
  ]);
  return '<div class="grid grid-auto">'+
-  metric("Compras registradas",fmt(buys.length),"Operaciones introducidas")+
-  metric("Gasto registrado",flower(spent),"Compras brutas")+
-  metric("Ventas registradas",fmt(sales.length),missingFees?missingFees+" sin comisión":"Todas con comisión")+
-  metric("Ingresos netos",missingFees?flower(netSales)+" · parcial":flower(netSales),"Después de comisión conocida")+
-  metric("Balance realizado",realized===null?"Pendiente":flower(realized),"Ingresos netos − compras")+
-  metric("Valor de cartera",last?(last.netComplete?flower(last.netPartial):flower(last.netPartial)+" · parcial"):"—",last?last.netPricedCount+"/"+last.itemCount+" tipos valorados":"Conecta granja y mercado")+
+  metric("Operaciones registradas por API",fmt(official.length),"Historial de operaciones completadas")+
+  metric("FLOWER ganado · 7 días",profileData&&profileData.weeklyFlowerEarned!==null?flower(profileData.weeklyFlowerEarned):"—","Contador oficial del perfil")+
+  metric("FLOWER gastado · 7 días",profileData&&profileData.weeklyFlowerSpent!==null?flower(profileData.weeklyFlowerSpent):"—","Contador oficial del perfil")+
+  metric("Profit informado",profileData&&profileData.profit!==null?flower(profileData.profit):"—","Contador oficial de la granja")+
+  metric("Balance del libro manual",realized===null?"Pendiente":flower(realized),"Solo compras/ventas introducidas manualmente")+
+  metric("Valor de inventario",last?(last.netComplete?flower(last.netPartial):flower(last.netPartial)+" · parcial"):"—",last?last.netPricedCount+"/"+last.itemCount+" tipos valorados":"Conecta granja y mercado")+
  '</div>'+
- (delta===null?"":'<div class="note">Variación de la cartera valorada respecto a la captura anterior: <b>'+(delta>=0?"+":"")+flower(delta)+'</b>. No equivale a beneficio realizado.</div>')+
+ (delta===null?"":'<div class="note">Variación de la valoración neta del inventario frente a la captura anterior: <b>'+(delta>=0?"+":"")+flower(delta)+'</b>. No equivale a beneficio realizado.</div>')+
  card("Registrar operación P2P",
-  '<p>El perfil público no entrega un historial completo de operaciones P2P. Registra aquí tus compras y ventas; AlarmaSFL guarda capturas automáticas de inventario cuando carga tu granja y los precios.</p>'+
+  '<p>El perfil oficial aporta estadísticas y las operaciones que expone la Community API. Este libro manual sirve para registrar transacciones que no aparezcan en el historial recibido. Los balances manuales no mezclan cifras oficiales con comisiones desconocidas.</p>'+
   '<div class="grid grid-auto">'+selectField("Tipo","financeType",[["buy","Compra"],["sell","Venta"]],"buy")+
    field("Objeto","financeItem","Nombre")+field("Cantidad","financeQty","0","1","number")+
    field("Precio unitario FLOWER","financeUnitPrice","0","","number")+field("Contraparte (opcional)","financeCounterparty","Jugador")+
-   field("Fecha","financeDate","",financeDateKey(),"date")+field("Comisión de venta (%)","financeFee","Vacío = calcular","","number")+
+   field("Fecha","financeDate","",financeDateKey(),"date")+field("Comisión de venta (%)","financeFee","Vacío = detectar por granja","","number")+
    field("Nota (opcional)","financeNote","Detalle")+'</div><div class="page-actions">'+
    actionButton("Guardar operación","finance-add","btn btn-primary")+actionButton("Exportar","finance-export","btn btn-soft")+
    actionButton("Importar","finance-import","btn")+'<input type="file" id="financeFile" accept="application/json,.json" hidden></div>')+
- card("Historial de operaciones",table(["Fecha","Tipo","Objeto","Cantidad","Precio/u","Flujo FLOWER","Contraparte","Cambio vs hoy",""],txRows,"No hay operaciones registradas."))+
- card("Resumen diario",table(["Día","Operaciones","Compras","Ventas brutas","Ventas netas","Balance conocido"],dayRows,"No hay movimientos registrados."))+
- card("Contrapartes",table(["Jugador","Operaciones","Compras","Ventas","Volumen"],peopleRows,"Añade contrapartes al registrar las operaciones."))+
+ card("Historial de operaciones",table(["Fecha","Tipo","Objeto","Cantidad","Precio/u","FLOWER","Contraparte","Fuente","Cambio vs hoy",""],txRows,"Sincroniza el perfil P2P o registra una operación."))+
+ card("Resumen diario",table(["Día","Operaciones","Compras","Ventas","Actividad sin dirección","Balance de volumen"],dayRows,"No hay movimientos registrados."))+
+ card("Contrapartes",table(["Jugador","Operaciones","Compras","Ventas","Volumen bruto"],peopleRows,"El perfil P2P aún no tiene contrapartes."))+
  card("Historial de cartera",'<p>Se guarda una valoración local de inventario por cada actualización disponible. Los totales parciales excluyen objetos sin precio o comisión verificable.</p>'+
   table(["Captura","Tipos","Precios","Valor bruto","Valor neto"],snapRows,"Conecta una granja y actualiza los precios para generar la primera captura."))+
- note("El perfil oficial entrega total de operaciones, profit, FLOWER gastado/ganado en los últimos 7 días, historial de ventas y contrapartes. AlarmaSFL conserva capturas entre visitas para formar su propio historial. Las compras/ventas introducidas manualmente se mantienen separadas de los datos oficiales.")+marketplaceProfilePanel();
+ note("Las cifras semanales, el profit y el número de trades vienen directamente del perfil oficial. Las instantáneas propias se conservan entre visitas; las operaciones manuales siguen separadas de las oficiales.")+
+ marketplaceProfilePanel();
 }
 
 function simulatorPage(){
