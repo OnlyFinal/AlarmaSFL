@@ -125,6 +125,14 @@ test("net proceeds require a known marketplace fee", () => {
   assert.match(app, /const saleNet=gross!==null&&fee!==null\?/);
 });
 
+test("animal reference cards can be selected individually", () => {
+  assert.match(app, /data-animal-reference=/);
+  const module = fs.readFileSync(path.join(root, "animal-simulator.js"), "utf8");
+  assert.match(module, /function animalPicker\(\)/);
+  assert.match(module, /data-animal-select=/);
+  assert.match(module, /x\.dataset\.animalReference!==state\.animalSelection/);
+});
+
 test("animal feed comparison includes all four beetle XP values", () => {
   assert.match(app, /Green Beetle",xp:100/);
   assert.match(app, /Blue Beetle",xp:200/);
