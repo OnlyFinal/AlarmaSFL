@@ -167,6 +167,7 @@ const state={
  skillCatalog:null,
  petData:null,
  petType:readLocal("sfl_pet_type","Dog"),
+ petClass:readLocal("sfl_pet_class","common"),
  petCurrentXP:number(readLocal("sfl_pet_current_xp",0))||0,
  petTargetLevel:number(readLocal("sfl_pet_target_level",30))||30,
  petBoosts:parseStored("sfl_pet_boosts",{}),
@@ -1648,7 +1649,7 @@ function petCurrentLevel(){
 }
 function petPlanNow(){
  return CORE.petPlan(state.petData,{
-  petType:state.petType,level:petCurrentLevel(),currentXP:state.petCurrentXP,targetLevel:state.petTargetLevel,
+  petType:state.petType,isNFT:state.petClass==="nft",level:petCurrentLevel(),currentXP:state.petCurrentXP,targetLevel:state.petTargetLevel,
   selectedFoods:state.petFoods,prices:petPriceMap(),boosts:state.petBoosts
  });
 }
@@ -1657,11 +1658,17 @@ function petFarmList(){
  const rows=[];
  const push=(source,nft=false)=>{
   if(!source||typeof source!=="object")return;
-  for(const [key,pet] of Object.entries(source)){
-   if(!pet||typeof pet!=="object")continue;
-   const type=String(nft?(pet.traits?.type||pet.type||""):pet.type||pet.name||key);
-   if(!state.petData?.petTypes?.[type])continue;
-   rows.push({id:String(pet.id??key),name:String(pet.name||pet.traits?.name||type),type,nft,experience:number(pet.experience)||0,energy:number(pet.energy)||0,level:CORE.petLevelFromXP(number(pet.experience)||0),pet});
+  for(const [key,raw] of Object.entries(source)){
+   const pets=Array.isArray(raw)?raw:[raw];
+   for(const pet of pets){
+    if(!pet||typeof pet!=="object")continue;
+    const name=String(pet.name||key);
+    const match=Object.entries(state.petData?.petTypes||{}).find(([type,meta])=>(meta.commonNames||[]).includes(name)||type===pet.traits?.type);
+    const type=String(pet.traits?.type||pet.type||match?.[0]||"");
+    const isNft=nft||Boolean(pet.traits&&pet.id!==undefined);
+    if(!state.petData?.petTypes?.[type])continue;
+    rows.push({id:String(pet.id??key),name,type,nft:isNft,experience:number(pet.experience)||0,energy:number(pet.energy)||0,level:CORE.petLevelFromXP(number(pet.experience)||0),pet});
+   }
   }
  };
  push(farm.pets?.common||farm.petHouse?.pets||{},false);
@@ -1688,7 +1695,9 @@ function petsPage(){
  if(!data)return card("Mascotas y buscadores",emptyState("Catálogo pendiente","No se pudo cargar el catálogo oficial de mascotas y recetas. Los demás módulos siguen disponibles."));
  const farmPets=petFarmList(),plan=petPlanNow(),prices=petPriceMap();
  const petType=data.petTypes[state.petType]||data.petTypes.Dog;
- const typeOptions=Object.entries(data.petTypes).map(([name,type])=>[name,name+(type.nft?" · NFT":" · Común")]);
+ const typeOptions=Object.entries(data.petTypes).map(([name,type])=>[name,name+((type.commonNames||[]).length&&type.nft?" · Común/NFT":type.nft?" · NFT":" · Común")]);
+ const petClassOptions=[...((petType.commonNames||[]).length?[["common","Común"]]:[]),...(petType.nft?[["nft","NFT"]]:[])];
+ if(!petClassOptions.some(([v])=>v===state.petClass)){state.petClass=petClassOptions[0]?.[0]||"common";writeLocal("sfl_pet_class",state.petClass);}
  const currentLevel=plan.level;
  const petXpToNext=CORE.petXPForLevel(currentLevel+1)-state.petCurrentXP;
  const selectedRows=plan.foodRows.map(food=>{
@@ -1711,7 +1720,7 @@ function petsPage(){
  });
  const petRows=farmPets.map(pet=>[
   esc(pet.name),esc(pet.type),pet.nft?"NFT":"Común",fmt(pet.level),fmt(pet.experience),fmt(pet.energy),
-  '<button class="btn btn-sm btn-soft" data-pet-import="'+esc(pet.type)+'" data-pet-xp="'+pet.experience+'">Usar build</button>'
+  '<button class="btn btn-sm btn-soft" data-pet-import="'+esc(pet.type)+'" data-pet-nft="'+(pet.nft?"1":"0")+'" data-pet-xp="'+pet.experience+'">Usar mascota</button>'
  ]);
  const requestCounts=plan.requests.easy+" fácil · "+plan.requests.medium+" media · "+plan.requests.hard+" difícil";
  const estimatedCost=plan.costKnown?(plan.freeFeeding?flower(0):flower(plan.dailyCost)):"Parcial · faltan precios";
@@ -1729,6 +1738,7 @@ function petsPage(){
   '<p>Usa el XP total de la mascota y elige su especie. AlarmaSFL aplica los umbrales oficiales de alimentación diaria, energía y XP, incluyendo los boosts marcados. El coste de comida se calcula con las recetas oficiales y los precios P2P disponibles para cada ingrediente.</p>'+
   '<div class="grid grid-auto">'+
    selectField("Tipo de mascota","petType",typeOptions,state.petType)+
+   selectField("Clase","petClass",petClassOptions,state.petClass)+
    field("XP total actual","petCurrentXP","0",String(state.petCurrentXP),"number")+
    field("Nivel objetivo","petTargetLevel","30",String(state.petTargetLevel),"number")+
    metric("Nivel calculado",fmt(currentLevel),"Siguiente nivel en "+fmt(petXpToNext)+" XP")+
@@ -1761,7 +1771,7 @@ function petsPage(){
    (farmPets.length?"":'<p class="help">Puedes seleccionar especie y XP manualmente. No se modifica la granja.</p>'))+
   card("Razas, categorías y recursos",
    table(["Tipo","Mascotas","Categorías","Recursos de búsqueda"],Object.entries(data.petTypes).map(([name,type])=>[
-    esc(name+(type.nft?" · NFT":" · común")),esc((type.names||[]).join(", ")),esc(type.categories.join(", ")),esc(type.fetches.map(x=>x[0]+" (nivel "+x[1]+")").join(" · "))
+    esc(name+(type.nft?" · NFT":" · común")),esc((type.commonNames||[]).join(", ")+(type.nft?" · NFT disponible":"")),esc(type.categories.join(", ")),esc(type.fetches.map(x=>x[0]+" (nivel "+x[1]+")").join(" · "))
    ])))+
   card("Niveles y perks de mascota",table(["Nivel","XP total","Perk"],data.levels.map(x=>[fmt(x.level),fmt(x.xp),esc(x.perk)])))+
   card("Santuarios y coste de activación",
@@ -1887,6 +1897,7 @@ function renderAlarms(){
  if(market==="sequence"&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
 }
 function bindPage(){
+ if(state.page==="pets")bindPets();
  if(state.page==="skills")bindSkills();
  if(state.page==="production")bindProduction();
  if(state.page==="market")bindMarket();
@@ -1908,6 +1919,18 @@ function bindPage(){
  }
  if(state.page==="events"||state.page==="news")loadAnnouncements(false);
  if(state.page==="auctions")loadAuctions();
+}
+
+function bindPets(){
+ const bindValue=(id,handler)=>{const node=$("#"+id);if(node)node.addEventListener("change",()=>{handler(node.value);render();});};
+ bindValue("petType",v=>{state.petType=v;writeLocal("sfl_pet_type",v);const meta=state.petData.petTypes[v];state.petClass=(meta.commonNames||[]).length?"common":"nft";writeLocal("sfl_pet_class",state.petClass);});
+ bindValue("petClass",v=>{state.petClass=v;writeLocal("sfl_pet_class",v);});
+ bindValue("petCurrentXP",v=>{state.petCurrentXP=Math.max(0,Math.floor(number(v)||0));writeLocal("sfl_pet_current_xp",state.petCurrentXP);});
+ bindValue("petTargetLevel",v=>{state.petTargetLevel=Math.max(1,Math.floor(number(v)||1));writeLocal("sfl_pet_target_level",state.petTargetLevel);});
+ bindValue("petCostLimit",v=>{state.petCostLimit=v;writeLocal("sfl_pet_cost_limit",v);});
+ for(const input of $("#pageRoot [data-pet-food]"))input.addEventListener("change",()=>{state.petFoods[input.dataset.petFood]=input.checked;store("sfl_pet_foods",state.petFoods);render();});
+ for(const input of $("#pageRoot [data-pet-boost]"))input.addEventListener("change",()=>{state.petBoosts={...state.petBoosts,[input.dataset.petBoost]:input.checked};store("sfl_pet_boosts",state.petBoosts);render();});
+ for(const id of ["petAura","petBib"]){const input=$("#"+id);if(input)input.addEventListener("change",()=>{state.petBoosts={...state.petBoosts,[id==="petAura"?"aura":"bib"]:input.value};store("sfl_pet_boosts",state.petBoosts);render();});}
 }
 
 function bindSkills(){
@@ -2429,6 +2452,20 @@ function pageActions(action){
  if(action==="refresh-page"){render();return;}
  if(action==="load-marketplace-profile"){loadMarketplaceProfile(true);return;}
  if(action.startsWith("skill-rank:")){const name=action.slice("skill-rank:".length);setSkillRank(name,Number(action.split(":")[2]));return;}
+ if(action==="pet-food-all"||action==="pet-food-none"){
+  const enabled=action==="pet-food-all";for(const group of Object.values(state.petData.foodXP))for(const name of Object.keys(group))state.petFoods[name]=enabled;
+  store("sfl_pet_foods",state.petFoods);render();return;
+ }
+ if(action==="pet-food-filter"){
+  const limit=number(text("petCostLimit"));if(limit===null||limit<0){showToast("Introduce un coste máximo válido por energía.");return;}
+  for(const food of petPlanNow().foodRows)if(food.costPerEnergy!==null&&food.costPerEnergy>limit)state.petFoods[food.name]=false;
+  store("sfl_pet_foods",state.petFoods);render();showToast("Se filtraron las comidas por coste/energía.");return;
+ }
+ if(action==="pet-export"){
+  const payload={schema:"alarmasfl-pet-plan-v1",exportedAt:new Date().toISOString(),petType:state.petType,petClass:state.petClass,currentXP:state.petCurrentXP,targetLevel:state.petTargetLevel,boosts:state.petBoosts,selectedFoods:state.petFoods};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="AlarmaSFL-mascotas.json";a.click();URL.revokeObjectURL(url);return;
+ }
+ if(action==="pet-import"){$("#petFile")?.click();return;}
  if(action==="finance-add"){
   const type=text("financeType"),item=text("financeItem").trim(),quantity=value("financeQty"),unitPrice=value("financeUnitPrice"),date=text("financeDate")||financeDateKey(),counterparty=text("financeCounterparty").trim(),noteText=text("financeNote").trim();
   if(!["buy","sell"].includes(type)||!item||quantity===null||quantity<=0||unitPrice===null||unitPrice<0){showToast("Completa tipo, objeto, cantidad positiva y precio unitario válido.");return;}
@@ -2767,6 +2804,8 @@ function installGlobalEvents(){
   if(historyButton){showHistory(historyButton.dataset.history);return;}
   const sequenceHistoryButton=origin.closest("[data-sequence-history]");
   if(sequenceHistoryButton){showSequenceHistory(sequenceHistoryButton.dataset.sequenceHistory);return;}
+  const petSelect=origin.closest("[data-pet-import]");
+  if(petSelect){state.petType=petSelect.dataset.petImport;state.petClass=petSelect.dataset.petNft==="1"?"nft":"common";state.petCurrentXP=Math.max(0,Number(petSelect.dataset.petXp)||0);writeLocal("sfl_pet_type",state.petType);writeLocal("sfl_pet_class",state.petClass);writeLocal("sfl_pet_current_xp",state.petCurrentXP);render();showToast("Mascota cargada en el planificador.");return;}
   const skillRankButton=origin.closest("[data-skill-rank]");
   if(skillRankButton){setSkillRank(skillRankButton.dataset.skillRank,Number(skillRankButton.dataset.rank));return;}
   const skillSlotLoad=origin.closest("[data-skill-slot-load]");
@@ -2811,6 +2850,13 @@ function installGlobalEvents(){
    const tasks=parseStored("sfl_guide_tasks",defaults),index=Number(target.dataset.guideTask);
    if(Number.isInteger(index)&&tasks[index]){tasks[index].done=target.checked;store("sfl_guide_tasks",tasks);}
   }
+  if(target instanceof HTMLInputElement&&target.id==="petFile"&&target.files?.[0]){
+   try{const parsed=JSON.parse(await target.files[0].text());if(parsed?.schema!=="alarmasfl-pet-plan-v1"||!state.petData?.petTypes?.[parsed.petType])throw new Error("Archivo de mascotas no válido.");
+    state.petType=parsed.petType;state.petClass=parsed.petClass==="nft"?"nft":"common";state.petCurrentXP=Math.max(0,Number(parsed.currentXP)||0);state.petTargetLevel=Math.max(1,Number(parsed.targetLevel)||30);
+    state.petBoosts=parsed.boosts&&typeof parsed.boosts==="object"?parsed.boosts:{};state.petFoods=parsed.selectedFoods&&typeof parsed.selectedFoods==="object"?parsed.selectedFoods:{};
+    writeLocal("sfl_pet_type",state.petType);writeLocal("sfl_pet_class",state.petClass);writeLocal("sfl_pet_current_xp",state.petCurrentXP);writeLocal("sfl_pet_target_level",state.petTargetLevel);store("sfl_pet_boosts",state.petBoosts);store("sfl_pet_foods",state.petFoods);render();showToast("Configuración de mascota importada.");
+   }catch(error){showToast("No se pudo importar: "+error.message);}finally{target.value="";}return;
+  }
   if(target instanceof HTMLInputElement&&target.id==="skillFile"&&target.files?.[0]){try{const parsed=JSON.parse(await target.files[0].text());if(parsed?.schema!=="alarmasfl-skill-build-v1"||!parsed.ranks||typeof parsed.ranks!=="object")throw new Error("Archivo de build no válido.");const valid={};for(const [name,rank] of Object.entries(parsed.ranks)){const skill=state.skillCatalog.skills.find(item=>item.name===name);if(skill){const r=Math.max(0,Math.min(skill.maxLevel,Math.floor(Number(rank)||0)));if(r)valid[name]=r;}}state.skillRanks=valid;if(Number.isFinite(Number(parsed.totalPoints)))state.skillTotalPoints=Math.max(0,Number(parsed.totalPoints));if(Number.isFinite(Number(parsed.shards)))state.skillShards=Math.max(0,Number(parsed.shards));saveLocal();showToast("Build importada: "+Object.keys(valid).length+" skills.");render();}catch(error){showToast("No se pudo importar: "+error.message);}finally{target.value="";}return;}
   if(target instanceof HTMLInputElement&&target.id==="financeFile"&&target.files?.[0]){
    const file=target.files[0];
@@ -2846,6 +2892,7 @@ async function init(){
   if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-2").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
+  await loadPetData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
   const refresh=$("#refreshButton");
