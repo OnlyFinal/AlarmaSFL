@@ -658,27 +658,103 @@ function pageContent(id){
 }
 function overviewPage(){
  const farm=farmObject(),inventory=farmInventory(),inventoryCount=Object.keys(inventory).length;
- const inventoryValue=Object.entries(inventory).reduce((sum,[name,raw])=>{
-  const qty=inventoryAmount(raw),price=marketPrice(name);return sum+(price!==null?qty*price:0);
- },0);
- const priced=Object.entries(inventory).filter(([name])=>marketPrice(name)!==null).length;
+ const rows=Object.entries(inventory).map(([name,raw])=>{
+  const quantity=inventoryAmount(raw),sale=marketPrice(name),fee=currentFee(name),floor=marketBuyPrice(name);
+  return {name,quantity,sale,fee,floor,
+   gross:sale!==null?quantity*sale:null,
+   net:sale!==null&&fee!==null?quantity*sale*(1-fee):null};
+ });
+ const saleRows=rows.filter(row=>row.gross!==null),netRows=rows.filter(row=>row.net!==null),floorRows=rows.filter(row=>row.floor!==null);
+ const grossValue=saleRows.reduce((sum,row)=>sum+row.gross,0),netValue=netRows.reduce((sum,row)=>sum+row.net,0);
+ const replacement=floorRows.reduce((sum,row)=>sum+row.quantity*row.floor,0);
+ const island=String(farm?.island?.type||""),ascension=Math.max(0,Math.floor(Number(farm?.island?.ascensionLevel)||0));
+ const hasLand=!!farm&&Object.prototype.hasOwnProperty.call(inventory,"Basic Land");
+ const landCount=hasLand?inventoryAmount(inventory["Basic Land"]):null;
+ const cap=island&&EXPANSIONS_DATA?expansionCap(island):null;
+ const totalXP=number(farm?.bumpkin?.experience);
+ let bumpkinLevel=number(farm?.bumpkin?.experience?.level??farm?.bumpkin?.level);
+ if(totalXP!==null&&state.bumpkinData){
+  try{bumpkinLevel=CORE.bumpkinProgress(state.bumpkinData,{experience:totalXP,ascension,targetAscension:ascension,targetLevel:ascension===0?150:50,dailyXP:0}).level;}
+  catch(error){console.warn("No se pudo calcular el nivel Bumpkin en el resumen:",error);}
+ }
+ const nextLand=landCount!==null&&cap!==null&&landCount<cap?landCount+1:null;
+ const nextRequirement=nextLand!==null?expansionRequirement(island,nextLand,ascension):null;
+ const nextRows=Object.entries(nextRequirement?.resources||{}).map(([name,quantity])=>{
+  const owned=inventoryAmount(inventory[name]),missing=Math.max(0,quantity-owned),floor=marketBuyPrice(name);
+  return {name,quantity,owned,missing,floor,cost:missing===0?0:floor!==null?missing*floor:null};
+ });
+ const nextKnown=nextRows.every(row=>row.cost!==null);
+ const nextCost=nextKnown?nextRows.reduce((sum,row)=>sum+row.cost,0):null;
+ const upcoming=BUILDINGS_DATA&&bumpkinLevel!==null
+  ?BUILDINGS_DATA.buildings.filter(item=>item.bumpkinLevel!==null&&item.bumpkinLevel>bumpkinLevel)
+   .sort((a,b)=>a.bumpkinLevel-b.bumpkinLevel||a.name.localeCompare(b.name)).slice(0,3)
+  :[];
+ const catalogCount=state.marketItems.length;
+ const salesCount=state.marketItems.filter(item=>number(item.latest??item.referencePrice)>0).length;
+ const floorCount=state.marketItems.filter(item=>number(item.floor??item.bestListing)>0).length;
  const activeAlarms=state.alarms.filter(item=>item.enabled).length;
- const currentItems=state.marketItems.length;
- return '<section class="hero"><div class="hero-kicker">SUNFLOWER LAND · CENTRO DE CONTROL</div><h2>Tu granja, con los números claros.</h2><p>Compara producción, costes de reposición y valor real de mercado. Los precios de referencia son ventas P2P verificadas; el floor se mantiene separado.</p><div class="hero-actions">'+actionButton("Conectar mi granja","open-farm","btn")+' '+pageLink("market","Abrir mercado","btn")+' '+pageLink("simulator","Abrir simulador","btn")+'</div></section>'+
- '<div class="grid grid-auto">'+metric("Estado de granja",farm?"Conectada":"Sin conectar",state.farmId?"Farm ID #"+esc(state.farmId):"Se conecta con Farm ID, sin wallet ni firma")+
- metric("Objetos de mercado",fmt(currentItems),state.marketMeta?"Catálogo capturado: "+timestamp(state.marketMeta.captured_at):"Sin catálogo cargado")+
- metric("Inventario",farm?fmt(inventoryCount)+" tipos":"—",farm?priced+" con venta P2P verificada":"Conecta la granja para valorar")+
- metric("Valor inventario P2P",farm?flower(inventoryValue):"—","Suma parcial solo de objetos con precio")+
- '</div>'+
- card("Conectar granja",'<div class="toolbar">'+field("Farm ID","farmId","Número de granja",state.farmId)+actionButton("Conectar / actualizar","connect-farm","btn btn-primary")+'<span id="farmMessage" class="help"></span></div><div class="toolbar">'+field("Comisión manual (%)","manualFee","Vacío = detectar por isla/VIP",state.feeRate===null?"":fmt(state.feeRate*100))+actionButton("Guardar comisión","save-fee","btn btn-soft")+'<span class="help">Auto: isla y VIP cuando el perfil contiene ambos datos.</span></div><p class="help">Solo lectura. La clave de Community API se mantiene en el Worker del proyecto y no se solicita en este navegador.</p>')+
- '<div class="split">'+card("Mercado P2P",'<div class="list-row"><span>Última captura de catálogo</span><b>'+(state.marketMeta?timestamp(state.marketMeta.captured_at):"Sin datos")+'</b></div><div class="list-row"><span>Ventas por unidad verificadas</span><b>'+state.marketItems.filter(x=>number(x.latest??x.referencePrice)>0).length+'</b></div><div class="list-row"><span>Precio FLOWER / USD</span><b>'+(state.marketMeta?.flower_price_usd?fmt(state.marketMeta.flower_price_usd)+" USD":"—")+'</b></div><div class="page-actions">'+pageLink("market","Ver mercado","btn btn-soft")+'</div>')+
- card("Tu actividad",'<div class="list-row"><span>Alarmas activas</span><b>'+activeAlarms+'</b></div><div class="list-row"><span>Objetos seguidos</span><b>'+state.watch.size+'</b></div><div class="list-row"><span>Cálculos auditados</span><b>'+state.audit.length+'</b></div><div class="page-actions">'+pageLink("alerts","Gestionar alarmas","btn btn-soft")+' '+pageLink("audit","Abrir auditoría","btn")+'</div>')+'</div>'+
- card("Qué revisar ahora",'<div class="grid grid-auto">'+[
- ["Producción","Compara cosechas, frutas, invernadero y nodos.","production"],
- ["Entregas","Comprueba el coste P2P de los ingredientes antes de entregar.","deliveries"],
- ["Animales","Revisa alimento, XP y valor de los productos.","my-animals"],
- ["Inventario","Decide qué conservar, usar o vender.","inventory"]
- ].map(x=>'<div class="card"><div class="metric-label">HERRAMIENTA</div><h3>'+x[0]+'</h3><p class="muted small">'+x[1]+'</p>'+pageLink(x[2],"Abrir","btn btn-sm btn-soft")+'</div>').join("")+'</div>');
+ const profileCard=farm
+  ?'<div class="grid grid-auto">'+
+    metric("Isla",island?expansionIslandLabel(island):"No indicada","Ascensión "+ascension)+
+    metric("Terrenos",landCount===null?"No disponible":fmt(landCount),cap===null?"Límite no disponible":fmt(cap)+" máximo")+
+    metric("Nivel Bumpkin",bumpkinLevel===null?"No disponible":fmt(bumpkinLevel),totalXP===null?"XP total no disponible":"XP total "+fmt(totalXP))+
+    metric("Próximo edificio",upcoming[0]?.name||"Pendiente",upcoming[0]?"Nivel "+upcoming[0].bumpkinLevel:"No hay nivel de perfil o catálogo")+
+   '</div>'
+  :'<div class="grid grid-auto">'+
+    metric("Granja","Sin conectar","El mercado sigue disponible")+
+    metric("Isla","Pendiente","Conecta el perfil para detectar la isla")+
+    metric("Terrenos","Pendiente","Se leen desde Basic Land")+
+    metric("Nivel Bumpkin","Pendiente","Se importa desde la granja")+
+   '</div>';
+ const nextCard=nextRequirement
+  ?card("Siguiente hito detectado · terreno "+nextLand,
+   '<div class="grid grid-auto">'+
+    metric("Terreno objetivo",expansionIslandLabel(island)+" · #"+nextLand)+
+    metric("Coins directos",fmt(nextRequirement.coins??0)+" Coins","No convertidos a FLOWER")+
+    metric("Tiempo base",productionDuration(nextRequirement.seconds),"Antes de modificadores")+
+    metric("Compra P2P faltante",flower(nextCost),nextKnown?"Inventario descontado":"Hay precios pendientes")+
+   '</div>'+
+   (nextRows.length?table(["Material","Requerido","En granja","Falta","Floor P2P","Coste faltante"],nextRows.map(row=>[
+    marketItemCell(row.name),fmt(row.quantity),fmt(row.owned),fmt(row.missing),flower(row.floor),flower(row.cost)
+   ])):"")+
+   pageLink("expansions","Abrir ruta completa de expansión","btn btn-soft"))
+  :farm&&landCount!==null&&cap!==null&&landCount>=cap
+   ?card("Siguiente hito","Has alcanzado el límite de terrenos de esta isla. Revisa la transición de isla o ascensión.",pageLink("expansions","Ver transición","btn btn-soft"))
+   :card("Siguiente hito","Faltan datos del perfil o del catálogo para determinar el próximo terreno.",pageLink("guide","Abrir Guía","btn btn-soft"));
+ const inventoryCard=farm
+  ?'<div class="grid grid-auto">'+
+    metric("Tipos de objeto",fmt(inventoryCount),saleRows.length+" con última venta P2P")+
+    metric("Valor bruto parcial",flower(grossValue),"Solo objetos con venta")+
+    metric("Valor neto parcial",flower(netValue),netRows.length+" con comisión conocida")+
+    metric("Reposición parcial",flower(replacement),floorRows.length+" con floor P2P")+
+   '</div>'+
+   note("Los totales son parciales: cada cifra incluye únicamente los objetos con precio y/o comisión verificados. No se interpreta un precio ausente como cero.",netRows.length===inventoryCount?"green":"warn")
+  :note("Conecta la granja para valorar inventario. Un perfil desconectado no se considera una granja vacía.","warn");
+ const marketCard='<div class="grid grid-auto">'+
+   metric("Objetos de mercado",fmt(catalogCount),state.marketMeta?"Captura "+timestamp(state.marketMeta.captured_at):"Sin captura")+
+   metric("Con última venta",fmt(salesCount),"Referencia P2P")+
+   metric("Con floor",fmt(floorCount),"Listings de compra")+
+   metric("FLOWER / USD",state.marketMeta?.flower_price_usd?fmt(state.marketMeta.flower_price_usd)+" USD":"Pendiente","Solo si la captura lo entrega")+
+  '</div>';
+ return '<section class="hero"><div class="hero-kicker">SUNFLOWER LAND · CENTRO DE CONTROL</div><h2>Tu granja, con los números claros.</h2><p>Estado del perfil, cobertura P2P, próximos desbloqueos y coste de reposición. Los datos ausentes se marcan como pendientes, nunca se sustituyen por ceros.</p><div class="hero-actions">'+actionButton("Conectar mi granja","open-farm","btn")+' '+pageLink("market","Abrir mercado","btn")+' '+pageLink("guide","Ver prioridades","btn")+'</div></section>'+
+ card("Estado de la granja",profileCard)+
+ nextCard+
+ card("Cobertura del mercado P2P",marketCard+'<div class="page-actions">'+pageLink("market","Abrir mercado","btn btn-soft")+' '+pageLink("production","Ver producción","btn")+'</div>')+
+ card("Inventario · valoración parcial",inventoryCard+'<div class="page-actions">'+pageLink("inventory","Abrir inventario","btn btn-soft")+'</div>')+
+ card("Actividad de AlarmaSFL",'<div class="grid grid-auto">'+
+  metric("Alarmas activas",fmt(activeAlarms),"Límites P2P/Sequence")+
+  metric("Objetos seguidos",fmt(state.watch.size),"Lista de seguimiento")+
+  metric("Cálculos auditados",fmt(state.audit.length),"Fórmulas y advertencias guardadas")+
+  metric("Capturas locales",fmt(state.snapshots.length),"Inventario en este navegador")+
+ '</div><div class="page-actions">'+pageLink("alerts","Gestionar alarmas","btn btn-soft")+' '+pageLink("audit","Abrir auditoría","btn")+'</div>')+
+ card("Atajos por tarea",'<div class="grid grid-auto">'+[
+  ["Producción","Cosechas, frutas, invernadero y nodos.","production"],
+  ["Animales","Comida, XP, producción y coste.","my-animals"],
+  ["Expansiones","Requisitos y recursos faltantes.","expansions"],
+  ["Aging Shed","Aged fish, fermentación y especias.","aging-shed"],
+  ["Nodos","Herramientas, stock y rentabilidad.","resource-nodes"],
+  ["Finanzas","Historial P2P y valoración del inventario.","finance"]
+ ].map(item=>'<div class="card"><div class="metric-label">HERRAMIENTA</div><h3>'+item[0]+'</h3><p class="muted small">'+item[1]+'</p>'+pageLink(item[2],"Abrir","btn btn-sm btn-soft")+'</div>').join("")+'</div>');
 }
 function inventoryAmount(value){
  if(typeof value==="number"||typeof value==="string")return number(value)||0;
@@ -4355,7 +4431,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-16").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-17").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
