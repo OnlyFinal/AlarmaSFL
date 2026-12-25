@@ -1,7 +1,7 @@
 name: Deploy AlarmaSFL web preview
 on:
   push:
-    branches: [feature/calculation-audit-test]
+    branches: [feature/calculation-audit-test, feature/alarmasfl-web-preview]
     paths:
       - "web/**"
       - ".github/workflows/web-preview.yml"
