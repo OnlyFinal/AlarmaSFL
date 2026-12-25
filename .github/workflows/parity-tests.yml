@@ -1,0 +1,24 @@
+name: AlarmaSFL parity branch tests
+on:
+  push:
+    branches: [feature/primerascripto-parity]
+    paths:
+      - "web/**"
+      - "backend/**"
+      - "docs/sfl-feature-audit.md"
+      - ".github/workflows/parity-tests.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax checks
+        run: |
+          node --check web/core.js
+          node --check web/app.js
+          node --check web/fishing.js
+      - name: Contract and calculation tests
+        run: node --test web/tests/*.test.cjs
