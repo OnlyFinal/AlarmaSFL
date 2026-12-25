@@ -753,33 +753,43 @@ function animalMarketRevenue(animal){
  const fees=Object.fromEntries(names.map(name=>[name,currentFee(name)]));
  return CORE.productBasketValue(animal.produce,prices,fees);
 }
+function animalFeedQuote(name,fallbackCost){
+ const floor=marketBuyPrice(name);
+ return floor!==null?{price:floor,source:"Floor P2P actual"}:{price:number(fallbackCost),source:"Coste de referencia guardado"};
+}
 function animalFeedComparisonRows(){
  const beetles=BEETLES.map(beetle=>({name:beetle.name,xp:beetle.xp,price:marketBuyPrice(beetle.name)}));
  const rows=[];
  ANIMALS.forEach(animal=>{
   animal.stages.forEach((stage,stageIndex)=>{
    const xpRequired=animal.xp.slice(stage.from-1,stage.to).reduce((sum,value)=>sum+value,0);
-   const candidates=[];
-   const favoriteCostPer1k=xpRequired>0?stage.cost/xpRequired*1000:null;
-   candidates.push({name:stage.food,per1k:favoriteCostPer1k,total:stage.cost,servings:null,source:"Coste total de la tabla de referencia"});
+   const favoriteQuote=animalFeedQuote(stage.food,null);
+   const favoriteServings=xpRequired/(stage.xpFood||60);
+   const favoriteTotal=favoriteQuote.price!==null?favoriteServings*favoriteQuote.price:stage.cost;
+   const candidates=[{name:stage.food,per1k:xpRequired>0?favoriteTotal/xpRequired*1000:null,total:favoriteTotal,
+    servings:favoriteServings,source:favoriteQuote.source}];
    const animalIndex=animal.name==="Gallina"?0:animal.name==="Vaca"?1:animal.name==="Oveja"?2:-1;
+   let usedReferencePrices=favoriteQuote.source!=="Floor P2P actual";
    if(animalIndex>=0){
     STANDARD_FEED_DATA.forEach(feed=>{
-     const xp=feed.xp[animalIndex],unitCost=feed.cost[animalIndex];
-     if(xp<=0||unitCost<=0)return;
-     const servings=Math.ceil(xpRequired/xp),total=servings*unitCost;
-     candidates.push({name:feed.name,per1k:total/xpRequired*1000,total,servings,source:"Coste de referencia por ración"});
+     const xp=feed.xp[animalIndex],quote=animalFeedQuote(feed.name,feed.cost[animalIndex]);
+     if(xp<=0||quote.price===null)return;
+     const servings=xpRequired/xp,total=servings*quote.price;
+     if(quote.source!=="Floor P2P actual")usedReferencePrices=true;
+     candidates.push({name:feed.name,per1k:total/xpRequired*1000,total,servings,source:quote.source});
     });
    }
    if(animal.name==="Cerdo"){
-    PIG_FEED_DATA.forEach((feed,feedIndex)=>{
+    PIG_FEED_DATA.forEach(feed=>{
      if(feed.name===stage.food)return;
-     const xp=feed.xp[stageIndex];
-     if(xp<=0||feed.cost<=0)return;
-     const servings=Math.ceil(xpRequired/xp),total=servings*feed.cost;
-     candidates.push({name:feed.name,per1k:total/xpRequired*1000,total,servings,source:"Coste de receta de slop de referencia"});
+     const xp=feed.xp[stageIndex],quote=animalFeedQuote(feed.name,feed.cost);
+     if(xp<=0||quote.price===null)return;
+     const servings=xpRequired/xp,total=servings*quote.price;
+     if(quote.source!=="Floor P2P actual")usedReferencePrices=true;
+     candidates.push({name:feed.name,per1k:total/xpRequired*1000,total,servings,source:quote.source});
     });
    }
+   // Beetles are consumed as whole items; standard feeds/slops retain fractional servings.
    beetles.forEach(beetle=>{
     if(beetle.price===null)return;
     const servings=Math.ceil(xpRequired/beetle.xp),total=servings*beetle.price;
@@ -787,23 +797,27 @@ function animalFeedComparisonRows(){
    });
    const ordered=candidates.filter(item=>item.per1k!==null).sort((x,y)=>x.per1k-y.per1k);
    const best=ordered[0]||null;
-   const priceCoverage=beetles.every(item=>item.price!==null);
+   const allBeetlesPriced=beetles.every(item=>item.price!==null);
    const foodCells=[
     ...STANDARD_FEED_DATA.filter(()=>animalIndex>=0).map(feed=>{
-     const xp=feed.xp[animalIndex],servings=Math.ceil(xpRequired/xp),total=servings*feed.cost[animalIndex];
-     return esc(feed.name)+": "+fmt(servings)+" raciones · "+flower(total);
+     const xp=feed.xp[animalIndex],quote=animalFeedQuote(feed.name,feed.cost[animalIndex]);
+     if(quote.price===null)return esc(feed.name)+": sin precio";
+     const servings=xpRequired/xp,total=servings*quote.price;
+     return esc(feed.name)+": "+fmt(servings)+" raciones · "+flower(total)+" · "+tag(quote.source==="Floor P2P actual"?"P2P":"Referencia",quote.source==="Floor P2P actual"?"good":"warn");
     }),
     ...(animal.name==="Cerdo"?PIG_FEED_DATA.map(feed=>{
-     const xp=feed.xp[stageIndex],servings=Math.ceil(xpRequired/xp),total=servings*feed.cost;
-     return esc(feed.name)+": "+fmt(servings)+" raciones · "+flower(total);
+     const xp=feed.xp[stageIndex],quote=animalFeedQuote(feed.name,feed.cost);
+     if(quote.price===null)return esc(feed.name)+": sin precio";
+     const servings=xpRequired/xp,total=servings*quote.price;
+     return esc(feed.name)+": "+fmt(servings)+" raciones · "+flower(total)+" · "+tag(quote.source==="Floor P2P actual"?"P2P":"Referencia",quote.source==="Floor P2P actual"?"good":"warn");
     }):[]),
-    ...beetles.map(beetle=>beetle.price===null?esc(beetle.name)+": sin floor":esc(beetle.name)+": "+fmt(Math.ceil(xpRequired/beetle.xp))+" · "+flower(Math.ceil(xpRequired/beetle.xp)*beetle.price))
+    ...beetles.map(beetle=>beetle.price===null?esc(beetle.name)+": sin floor P2P":esc(beetle.name)+": "+fmt(Math.ceil(xpRequired/beetle.xp))+" unidades · "+flower(Math.ceil(xpRequired/beetle.xp)*beetle.price))
    ];
    rows.push([
-    animal.name,stage.from+"→"+stage.to,fmt(xpRequired),esc(stage.food),flower(favoriteCostPer1k),
+    animal.name,stage.from+"→"+stage.to,fmt(xpRequired),esc(stage.food),flower(favoriteTotal/xpRequired*1000),
     foodCells.join("<br>"),
     best?esc(best.name)+" · "+flower(best.per1k):"Pendiente",
-    priceCoverage?tag("Comparación completa","good"):tag("Precios de escarabajo parciales","warn")
+    allBeetlesPriced&&!usedReferencePrices?tag("P2P completo","good"):tag("P2P + referencia","warn")
    ]);
   });
  });
@@ -815,35 +829,43 @@ function animalPageContent(showFarm){
   const levelRows=animal.xp.map((xp,index)=>{
    xpTotal+=xp;
    const stage=animal.stages.find(s=>index+1>=s.from&&index+1<=s.to);
-   const cost=stage?stage.cost/(stage.to-stage.from+1):null;costTotal+=cost||0;
+   const liveFeedPrice=stage?marketBuyPrice(stage.food):null;
+   const cost=stage?(liveFeedPrice!==null?(xp/(stage.xpFood||60))*liveFeedPrice:stage.cost/(stage.to-stage.from+1)):null;costTotal+=cost||0;
+   const costSource=stage?(liveFeedPrice!==null?tag("P2P","good"):tag("Ref.","warn")):"";
    const output=Object.entries(animal.produce).map(([name,values])=>{
     const p=marketPrice(name);return values[index]===0?null:values[index]+" "+name+(p===null?"":" · "+flower(values[index]*p));
    }).filter(Boolean).join(" + ")||"—";
-   return [index+1,fmt(xp),fmt(xpTotal),esc(stage?.food||"—"),flower(cost),esc(output)];
+   return [index+1,fmt(xp),fmt(xpTotal),esc(stage?.food||"—"),flower(cost),costSource,esc(output)];
   });
   const production=animalMarketRevenue(animal);
   const animalRevenue=production.gross;
   const netRevenue=production.saleNet;
   const stageFeedTotal=animal.stages.reduce((sum,stage)=>sum+stage.cost,0);
   const feedCostConsistent=Math.abs(stageFeedTotal-animal.feed)<=0.0015;
-  const feed=feedCostConsistent?animal.feed:null;
+  const liveStageCosts=animal.stages.map(stage=>{
+   const price=marketBuyPrice(stage.food);
+   const xp=animal.xp.slice(stage.from-1,stage.to).reduce((sum,value)=>sum+value,0);
+   return price!==null?(xp/(stage.xpFood||60))*price:null;
+  });
+  const allStagesLivePriced=liveStageCosts.every(value=>value!==null);
+  const feed=allStagesLivePriced?liveStageCosts.reduce((sum,value)=>sum+value,0):(feedCostConsistent?animal.feed:null);
   const netBalance=netRevenue!==null&&feed!==null?netRevenue-feed:null;
-  const feedAuditNote=feedCostConsistent?"Suma de etapas y total coinciden.":"Inconsistencia: total registrado "+fmt(animal.feed)+" vs suma de etapas "+fmt(stageFeedTotal)+" FLOWER."; 
+  const feedAuditNote=allStagesLivePriced?"Calculado con floor P2P actual de cada comida favorita.":feedCostConsistent?"Referencia guardada; faltan floors P2P actuales de una o más comidas.":"Inconsistencia: total registrado "+fmt(animal.feed)+" vs suma de etapas "+fmt(stageFeedTotal)+" FLOWER."; 
   return card(animal.name+" · "+animal.building,
    '<div class="statline">'+tag("Desbloqueo nivel "+animal.unlock)+' '+tag("Compra "+animal.coins+" Coins")+' '+tag("Ración ×"+animal.ration)+'</div>'+
-   '<p class="muted small">XP exacta por nivel. El coste por nivel se reparte dentro del tramo de la tabla original y se marca como aproximado. Los productos por nivel se muestran en unidades, sin asumir boosts. El valor total suma todos los niveles 1–15; no compara solo el último nivel contra el coste completo.</p>'+
-   table(["Nivel","XP del nivel","XP acumulada","Comida favorita","Coste aprox. FLOWER","Productos por nivel"],levelRows)+
+   '<p class="muted small">XP exacta por nivel. El coste se calcula con el floor P2P actual de la comida favorita cuando existe; si no hay floor, se muestra el coste de referencia guardado, marcado como tal. Los productos se valoran con ventas P2P y sus impuestos, sin asumir boosts.</p>'+
+   table(["Nivel","XP del nivel","XP acumulada","Comida favorita","Coste feed (P2P/ref.)","Fuente","Productos por nivel"],levelRows)+
    '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),feedAuditNote)+
    metric("Valor bruto P2P niveles 1–15",flower(animalRevenue),production.missing.length?"Faltan cotizaciones: "+production.missing.join(", "):"Suma de todos los productos por nivel")+
    metric("Valor neto tras impuestos",flower(netRevenue),production.missingTax.length?"Falta impuesto de: "+production.missingTax.join(", "):"Impuesto aplicado por tipo de producto e isla")+
-   metric("Balance total 1–15",flower(netBalance),feedCostConsistent?"Producción neta total − coste feed 0→15":"Pendiente por discrepancia en los costes de comida")+'</div>'+
+   metric("Balance total 1–15",flower(netBalance),allStagesLivePriced?"Producción neta total − coste feed P2P actual":feedCostConsistent?"Balance contra coste de referencia guardado; no es precio actual":"Pendiente por discrepancia en los costes de comida")+'</div>'+
    '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta. El cálculo de rentabilidad no incluye construcción, Coins ni buffs aún no conectados.</p>"+
    '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>');
  }).join("");
- if(!showFarm)return card("Referencia de animales","<p>Consulta por nivel y compara el coste de la comida favorita con los escarabajos. Los escarabajos alimentan al animal de uno en uno y aportan 100, 200, 400 u 800 XP. Su coste usa el floor de compra P2P; la comida favorita usa el coste de la referencia.</p>"+
+ if(!showFarm)return card("Referencia de animales","<p>Consulta por nivel y compara el coste de la comida favorita con los escarabajos. Las raciones normales conservan cantidades fraccionarias y se valoran con floor P2P cuando existe; si no, se indica el coste de referencia guardado. Los escarabajos se consumen por unidades completas y usan el floor de compra P2P.</p>"+
  '<div class="toolbar">'+selectField("Comparación de alimentación","animalMode",[["favorite","Comida favorita"],["profitable","Comida más rentable"]],state.animalMode)+'</div>'+
  (state.animalMode==="profitable"?
-  '<div class="note">Coste normalizado por 1.000 XP. Se compara el coste de la referencia para la comida favorita con el floor P2P de cada escarabajo. Si faltan precios de algún escarabajo, el resultado es parcial y no se declara un ganador definitivo.</div>'+
+  '<div class="note">Coste normalizado por 1.000 XP. La comida normal usa raciones fraccionarias; los escarabajos usan unidades completas. Se prefiere floor P2P actual para cada alimento y se marca cualquier fallback a un coste de referencia guardado.</div>'+
   table(["Animal","Etapa","XP etapa","Comida favorita","Coste favorita / 1.000 XP","Coste de otras comidas y escarabajos","Mejor entre datos disponibles","Cobertura"],animalFeedComparisonRows()):
   '<div class="note note-green">Mostrando alimentación favorita por tramo. Cambia el selector para comparar el coste por 1.000 XP contra los cuatro escarabajos.</div>')+
  '<div class="statline">'+tag(FEEDS.length+" alimentos considerados")+' '+tag(ANIMALS.length+" animales")+' '+tag("Precio de compra = floor P2P")+'</div>')+rows;
@@ -3264,7 +3286,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-6").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-7").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
