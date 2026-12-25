@@ -3959,5 +3959,86 @@
       "disabled": false,
       "power": false
     }
-  ]
+  ],
+  "treeTierThresholds": {
+    "Crops": {
+      "1": 0,
+      "2": 3,
+      "3": 7,
+      "tierOneSkillCount": 6
+    },
+    "Fruit Patch": {
+      "1": 0,
+      "2": 3,
+      "3": 6,
+      "tierOneSkillCount": 5
+    },
+    "Trees": {
+      "1": 0,
+      "2": 2,
+      "3": 5,
+      "tierOneSkillCount": 4
+    },
+    "Fishing": {
+      "1": 0,
+      "2": 2,
+      "3": 5,
+      "tierOneSkillCount": 4
+    },
+    "Animals": {
+      "1": 0,
+      "2": 4,
+      "3": 8,
+      "tierOneSkillCount": 7
+    },
+    "Greenhouse": {
+      "1": 0,
+      "2": 2,
+      "3": 5,
+      "tierOneSkillCount": 4
+    },
+    "Mining": {
+      "1": 0,
+      "2": 3,
+      "3": 6,
+      "tierOneSkillCount": 5
+    },
+    "Cooking": {
+      "1": 0,
+      "2": 2,
+      "3": 5,
+      "tierOneSkillCount": 4
+    },
+    "Bees & Flowers": {
+      "1": 0,
+      "2": 2,
+      "3": 5,
+      "tierOneSkillCount": 4
+    },
+    "Machinery": {
+      "1": 0,
+      "2": 3,
+      "3": 6,
+      "tierOneSkillCount": 5
+    },
+    "Compost": {
+      "1": 0,
+      "2": 3,
+      "3": 7,
+      "tierOneSkillCount": 6
+    },
+    "Aging": {
+      "1": 0,
+      "2": 3,
+      "3": 6,
+      "tierOneSkillCount": 5
+    },
+    "Cave": {
+      "1": 0,
+      "2": 3,
+      "3": 6,
+      "tierOneSkillCount": 5
+    }
+  },
+  "tierUnlockRule": "Tier 2: suma de los costes de la mitad inferior de skills de Tier 1 del árbol (redondeando hacia arriba); Tier 3: suma de todos los costes Tier 1 + 1. Official game rule."
 }
