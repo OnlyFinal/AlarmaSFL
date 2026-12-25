@@ -85,7 +85,7 @@
     const cfg = data?.ascension;
     if (!cfg) return null;
     const band = bumpkinBandXP(data, ascension);
-    const n = Math.min(cfg.levelUpsPerBand, Math.max(1, Math.floor(number(level) ?? 1)));
+    const n = Math.min(Number(cfg.levelUpsPerBand || Number(cfg.levelsPerAscension || 50) - 1), Math.max(1, Math.floor(number(level) ?? 1)));
     return band * (1 + cfg.weightPerLevel * n) / cfg.totalWeight;
   }
 
@@ -94,7 +94,7 @@
     const n = Math.max(0, Math.floor(number(level) ?? 1));
     if (a === 0) return number(data?.levels?.[Math.min(150, Math.max(1, n))]);
     let xp = bumpkinAscensionBaseline(data, a);
-    if (n >= 50) return xp + bumpkinBandXP(data, a);
+    if (n >= Number(data.ascension.levelsPerAscension || 50)) return xp + bumpkinBandXP(data, a);
     for (let step = 1; step < n; step++) xp += bumpkinLevelXP(data, a, step);
     return xp;
   }
@@ -106,6 +106,8 @@
     const targetAscension = Math.max(0, Math.floor(number(input.targetAscension) ?? ascension));
     const targetLevel = Math.max(1, Math.floor(number(input.targetLevel) ?? 1));
     const preCap = Number(data.preAscensionMaxLevel || 150);
+    const bandLevels = Number(data.ascension.levelsPerAscension || 50);
+    const bandLevelUps = Number(data.ascension.levelUpsPerBand || bandLevels - 1);
     let level = 1, currentStart = 0, xpToNext = 0, readyToAscend = false;
     if (ascension === 0) {
       const levels = data.levels;
@@ -122,11 +124,11 @@
       if (experience < baseline) {
         level = 0; currentStart = experience; xpToNext = baseline - experience;
       } else if (experience >= baseline + bandXP) {
-        level = 50; currentStart = baseline + bandXP - bumpkinLevelXP(data, ascension, 49);
-        xpToNext = bumpkinLevelXP(data, ascension, 49); readyToAscend = true;
+        level = bandLevels; currentStart = baseline + bandXP - bumpkinLevelXP(data, ascension, bandLevelUps);
+        xpToNext = bumpkinLevelXP(data, ascension, bandLevelUps); readyToAscend = true;
       } else {
         level = 1; currentStart = baseline;
-        for (let n = 1; n < 49; n++) {
+        for (let n = 1; n < bandLevelUps; n++) {
           const nextStart = currentStart + bumpkinLevelXP(data, ascension, n);
           if (experience >= nextStart) { level = n + 1; currentStart = nextStart; }
           else break;
