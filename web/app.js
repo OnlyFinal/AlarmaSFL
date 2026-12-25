@@ -1257,12 +1257,14 @@ function simulatorPage(){
 
 async function loadSkillCatalog(){
  if(state.skillCatalog)return state.skillCatalog;
- const response=await fetch("./data/bumpkin-skills.json",{cache:"force-cache"});
- if(!response.ok)throw new Error("No se pudo cargar el catálogo oficial de skills (HTTP "+response.status+").");
- const catalog=await response.json();
- if(catalog.schema!=="alarmasfl-official-bumpkin-skills-v1"||!Array.isArray(catalog.skills)||catalog.skills.length<100)throw new Error("El catálogo de skills no superó la validación.");
- state.skillCatalog=catalog;
- return catalog;
+ try{
+  const response=await fetch("./data/bumpkin-skills.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("No se pudo cargar el catálogo oficial de skills (HTTP "+response.status+").");
+  const catalog=await response.json();
+  if(catalog.schema!=="alarmasfl-official-bumpkin-skills-v1"||!Array.isArray(catalog.skills)||catalog.skills.length<100)throw new Error("El catálogo de skills no superó la validación.");
+  state.skillCatalog=catalog;
+  return catalog;
+ }catch(error){console.warn("Catálogo de skills no disponible:",error);return null;}
 }
 function skillTreeName(name){
  const map={"Crops":"Cultivos","Fruit Patch":"Parcela de frutas","Trees":"Árboles","Fishing":"Pesca","Animals":"Animales","Greenhouse":"Invernadero","Mining":"Minería","Cooking":"Cocina","Bees & Flowers":"Abejas y flores","Machinery":"Maquinaria","Compost":"Compost","Aging":"Aging Shed","Cave":"Cueva"};
@@ -1277,6 +1279,8 @@ function skillPlanStatus(){
 function skillsPage(){
  const catalog=state.skillCatalog;
  if(!catalog)return card("Planificador de Skills",emptyState("Catálogo no disponible","No se pudo cargar el árbol oficial. Recarga la página cuando tengas conexión."));
+ const farm=farmObject(),profileLevel=number(farm?.bumpkin?.experience?.level??farm?.bumpkin?.level);
+ if(state.skillTotalPoints===0&&profileLevel!==null&&profileLevel>0){state.skillTotalPoints=Math.floor(profileLevel);writeLocal("sfl_skill_total_points",state.skillTotalPoints);}
  const island=state.skillIsland,tree=state.skillTree,search=state.skillSearch.toLowerCase();
  const visible=catalog.skills.filter(skill=>(island==="all"||skill.island===island)&&(tree==="all"||skill.tree===tree)&&
   (!search||(skill.name+" "+skill.description+" "+skill.debuff).toLowerCase().includes(search)));
@@ -1768,7 +1772,7 @@ function bindSkills(){
  if(shards)shards.addEventListener("change",()=>{state.skillShards=Math.max(0,Math.floor(number(shards.value)||0));writeLocal("sfl_skill_shards",state.skillShards);render();});
  if(island)island.addEventListener("change",()=>{state.skillIsland=island.value;writeLocal("sfl_skill_island",state.skillIsland);render();});
  if(tree)tree.addEventListener("change",()=>{state.skillTree=tree.value;writeLocal("sfl_skill_tree",state.skillTree);render();});
- if(search)search.addEventListener("input",()=>{state.skillSearch=search.value;writeLocal("sfl_skill_search",state.skillSearch);});
+ if(search)search.addEventListener("change",()=>{state.skillSearch=search.value;writeLocal("sfl_skill_search",state.skillSearch);render();});
 }
 
 function bindProduction(){
@@ -2693,7 +2697,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-finance-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-2").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   const search=$("#navSearch");
