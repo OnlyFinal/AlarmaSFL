@@ -144,6 +144,7 @@ let MAP_SELECTED=null;
 let FLOWER_RULES_DATA=null;
 let CHAPTER_CALENDAR_DATA=null;
 let FACTION_ECONOMY_DATA=null;
+let SHOP_CATALOG_DATA=null;
 let AUCTION_DATA_CACHE=null;
 let AUCTION_DATA_UPDATED_AT=null;
 let AUCTION_DATA_PAYLOAD=null;
@@ -3363,7 +3364,158 @@ function petePage(){
  actionButton("Evaluar misión","pete-calc","btn btn-primary")+'<div id="peteResult"></div>'+
  '<p class="help">Vincular Telegram es un paso externo al sitio. AlarmaSFL no solicita acceso a tus cuentas.</p>');
 }
+function shopCatalogItem(name){
+ return SHOP_CATALOG_DATA?.items?.find(item=>item.name===name)||null;
+}
+function shopLiveStock(item){
+ const farm=farmObject();if(!farm||!farm.stock||!Object.prototype.hasOwnProperty.call(farm.stock,item.name))return null;
+ return number(farm.stock[item.name]);
+}
+function shopIngredientSet(item){
+ const base={...(item.ingredients||{})};
+ if(item.name==="Oil Drill"){
+  const raw=farmObject()?.bumpkin?.skills?.["Oil Rig"];
+  const rank=Math.max(0,Math.min(3,Math.floor(number(raw)||0)));
+  if(rank>0){
+   const match=item.ingredientVariants?.oilRigRanks?.find(row=>row.level===rank);
+   if(match)return {...match.ingredients};
+  }
+ }
+ return base;
+}
+function shopFilterItems(){
+ const category=$("#shopCategory")?.value||"";
+ const query=String($("#shopSearch")?.value||"").trim().toLowerCase();
+ return (SHOP_CATALOG_DATA?.items||[]).filter(item=>
+  (!category||item.category===category)&&(!query||item.name.toLowerCase().includes(query)));
+}
+function renderShopCatalog(){
+ const host=$("#shopCatalogRows");if(!host||!SHOP_CATALOG_DATA)return;
+ const rows=shopFilterItems().map(item=>{
+  const stock=shopLiveStock(item),daily=SHOP_CATALOG_DATA.dailyRestockReference[item.name];
+  const ingredients=Object.entries(shopIngredientSet(item)).map(([name,qty])=>fmt(qty)+" "+name).join(" + ")||"Sin materiales";
+  const restock=item.restock?item.restock.npc+" · "+item.restock.gemCost+" Gems":"No aplica";
+  return [marketItemCell(item.name),item.category,fmt(item.price)+" Coins",esc(ingredients),
+   item.baseStock===null?"No publicado":fmt(item.baseStock),
+   stock===null?"No disponible":fmt(stock),
+   daily===undefined?"—":"+"+fmt(daily)+"/día",esc(restock),
+   item.disabled?tag("Deshabilitado","warn"):""];
+ });
+ host.innerHTML=table(["Artículo","Categoría","Precio","Materiales","Stock base","Stock actual","Reposición diaria","Recarga NPC","Estado"],rows);
+ const count=shopFilterItems().length;
+ const summary=$("#shopFilterCount");if(summary)summary.textContent=count+" artículos";
+}
+function shopPurchaseQuote(item,quantity){
+ const qty=Math.max(1,Math.floor(number(quantity)||1)),farm=farmObject();
+ const stock=shopLiveStock(item),coinBalance=farm?number(farm.coins):null;
+ const coinCost=(item.price??0)*qty,ingredients=shopIngredientSet(item),inventory=farm?farmInventory():{};
+ const materialRows=Object.entries(ingredients).map(([name,amount])=>{
+  const required=amount*qty,owned=farm?inventoryAmount(inventory[name]):null;
+  const missing=owned===null?null:Math.max(0,required-owned),floor=marketBuyPrice(name);
+  const opportunity=marketPrice(name),fee=currentFee(name);
+  const cashCost=missing===0?0:missing!==null&&floor!==null?missing*floor:null;
+  const opportunityCost=opportunity!==null&&fee!==null?required*opportunity*(1-fee):null;
+  return {name,required,owned,missing,floor,cashCost,opportunityCost};
+ });
+ const materialsComplete=materialRows.every(row=>row.cashCost!==null);
+ const materialCash=materialsComplete?materialRows.reduce((sum,row)=>sum+row.cashCost,0):null;
+ const opportunityComplete=materialRows.every(row=>row.opportunityCost!==null);
+ const materialOpportunity=opportunityComplete?materialRows.reduce((sum,row)=>sum+row.opportunityCost,0):null;
+ const maxByCoins=coinBalance===null?null:item.price>0?Math.floor(coinBalance/item.price):Infinity;
+ const maxByStock=stock===null?null:Math.max(0,Math.floor(stock));
+ const maxByMaterials=materialRows.length&&materialRows.every(row=>row.owned!==null)?
+  Math.min(...materialRows.map(row=>row.required>0?Math.floor((row.owned/row.required)*qty):Infinity)):materialRows.length?null:Infinity;
+ const maxPurchasable=[maxByCoins,maxByStock,maxByMaterials].every(value=>value!==null)?Math.min(maxByCoins,maxByStock,maxByMaterials):null;
+ return {quantity:qty,farm,stock,coinBalance,coinCost,coinMissing:coinBalance===null?null:Math.max(0,coinCost-coinBalance),
+  materialRows,materialCash,materialOpportunity,maxPurchasable};
+}
 function shopsPage(){
+ if(!SHOP_CATALOG_DATA)return card("Tiendas, stock y reposición",emptyState("Catálogo no disponible","No se pudo cargar el catálogo oficial de tiendas."));
+ const farm=farmObject(),items=SHOP_CATALOG_DATA.items;
+ const categories=[["","Todas"],["crop","Semillas de cultivos"],["fruit","Semillas de frutas"],["flower","Semillas de flores"],
+  ["greenhouse_crop","Semillas de invernadero"],["greenhouse_fruit","Frutas de invernadero"],
+  ["workbench_tool","Herramientas Workbench"],["treasure_tool","Herramientas de tesoro"]];
+ const selected=String(readLocal("sfl_shop_item","Axe")),selectedItem=shopCatalogItem(selected)||items.find(x=>x.name==="Axe")||items[0];
+ const options=items.map(item=>[item.name,item.name+" · "+fmt(item.price)+" Coins"]);
+ const restockRows=SHOP_CATALOG_DATA.restockRules.map(rule=>[esc(rule.npc),esc(rule.category),fmt(rule.gemCost)+" Gems",esc(rule.scope)]);
+ const liveCount=farm?items.filter(item=>shopLiveStock(item)!==null).length:0;
+ return card("Tiendas · catálogo oficial, stock y compras",
+  '<p>El stock base del juego no es necesariamente tu stock actual: edificios y habilidades pueden modificarlo. La pantalla prioriza el stock de tu perfil conectado; el stock base solo sirve como referencia. Los precios de semillas y herramientas están en Coins, los materiales de herramientas se valoran con floor P2P y las recargas NPC se pagan con Gems.</p>'+
+  '<div class="grid grid-auto">'+metric("Artículos catalogados",fmt(items.length),"44 semillas · 11 Workbench · 2 tesoro")+
+   metric("Stock actual disponible",farm?fmt(liveCount)+" / "+fmt(items.length):"No conectado","Artículos con cantidad recibida")+
+   metric("Categorías",fmt(categories.length-1),"Semillas, herramientas y tesoro")+
+   metric("Herramientas con reposición diaria",fmt(Object.keys(SHOP_CATALOG_DATA.dailyRestockReference).length),"Referencia separada de Gems")+
+  '</div>'+
+  '<div class="toolbar">'+selectField("Categoría","shopCategory",categories,"")+
+   field("Buscar artículo","shopSearch","Semilla o herramienta")+
+   '<span id="shopFilterCount" class="help">'+fmt(items.length)+" artículos</span>"+
+  '</div><div id="shopCatalogRows"></div>')+
+ card("Calculadora de compra",
+  '<p>Calcula precio en Coins, materiales, disponibilidad en stock y máximo comprable. Los materiales se valoran aparte; no se convierten Coins a FLOWER.</p>'+
+  '<div class="toolbar">'+selectField("Artículo","shopItem",options,selectedItem.name)+field("Cantidad","shopQuantity","1",String(readLocal("sfl_shop_quantity",1)),"number")+'</div>'+
+  '<div id="shopPurchasePreview"></div>'+actionButton("Calcular compra","shop-calc","btn btn-primary")+'<div id="shopResult"></div>')+
+ card("Coste de recarga de los NPC",
+  '<p>Estas recargas no son reposiciones diarias automáticas: restablecen la categoría indicada pagando Gems.</p>'+
+  table(["NPC","Catálogo","Coste","Alcance"],restockRows)+
+  note("El botón genérico shops.restocked cobra 1 × BB_TO_GEM_RATIO Gem y reinicia el stock general a INITIAL_STOCK, conservando excepciones de semillas especiales. La cantidad exacta en Gems depende del ratio BB_TO_GEM_RATIO.")+
+  table(["Herramienta","Reposición diaria de referencia"],Object.entries(SHOP_CATALOG_DATA.dailyRestockReference).map(([name,qty])=>[esc(name),"+"+fmt(qty)+"/día"]))+
+  '<p class="help">Stock base y precio se extraen del código oficial. Las cantidades diarias se mantienen solo para las cinco herramientas de minado con reposición conocida; no se extrapolan a semillas, Rod ni herramientas de tesoro.</p>');
+}
+async function loadShopCatalog(){
+ if(SHOP_CATALOG_DATA)return SHOP_CATALOG_DATA;
+ try{
+  const response=await fetch("./data/shop-catalog.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-shop-catalog-v1"||data.items?.length!==57||
+   data.items.filter(x=>["crop","fruit","flower","greenhouse_crop","greenhouse_fruit"].includes(x.category)).length!==44||
+   data.items.filter(x=>x.category==="workbench_tool").length!==11||
+   data.items.filter(x=>x.category==="treasure_tool").length!==2)
+   throw new Error("Shop catalog incomplete.");
+  SHOP_CATALOG_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo de tiendas:",error);return null;}
+}
+function bindShops(){
+ const category=$("#shopCategory"),search=$("#shopSearch"),item=$("#shopItem"),qty=$("#shopQuantity");
+ if(category)category.addEventListener("change",renderShopCatalog);
+ if(search)search.addEventListener("input",renderShopCatalog);
+ if(item)item.addEventListener("change",()=>writeLocal("sfl_shop_item",item.value));
+ if(qty)qty.addEventListener("change",()=>writeLocal("sfl_shop_quantity",qty.value));
+ renderShopCatalog();
+}
+function calculateShopPurchase(){
+ const item=shopCatalogItem($("#shopItem")?.value||readLocal("sfl_shop_item","Axe")),host=$("#shopResult");
+ if(!host)return;
+ if(!item){host.innerHTML=note("Selecciona un artículo oficial del catálogo.","warn");return;}
+ const quote=shopPurchaseQuote(item,$("#shopQuantity")?.value||readLocal("sfl_shop_quantity",1));
+ const rows=quote.materialRows.map(row=>[
+  marketItemCell(row.name),fmt(row.required),row.owned===null?"Desconocido":fmt(row.owned),
+  row.missing===null?"Desconocido":fmt(row.missing),flower(row.floor),flower(row.cashCost),flower(row.opportunityCost)
+ ]);
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Precio unitario",fmt(item.price)+" Coins",item.category)+
+  metric("Coste Coins",fmt(quote.coinCost)+" Coins","Saldo actual: "+(quote.coinBalance===null?"No disponible":fmt(quote.coinBalance)))+
+  metric("Materiales a comprar",flower(quote.materialCash),"Solo faltantes a comprar")+
+  metric("Coste de oportunidad",flower(quote.materialOpportunity),"Materiales a última venta neta")+
+  metric("Stock actual",quote.stock===null?"No disponible":fmt(quote.stock),"Stock base "+(item.baseStock===null?"no publicado":fmt(item.baseStock)))+
+  metric("Máximo comprable",quote.maxPurchasable===null?"Desconocido":fmt(quote.maxPurchasable),"Limitado por Coins, stock e ingredientes conocidos")+
+ '</div>'+
+ (rows.length?table(["Material","Necesario","Inventario","Falta","Floor P2P","Compra P2P","Oportunidad neta"],rows):note("No requiere materiales adicionales; solo Coins."))+
+ note(item.disabled?"Este artículo aparece deshabilitado en el código oficial y no se considera disponible.":"La calculadora no realiza compras; solo estima coste y restricciones.",item.disabled?"warn":"")+
+ note(item.restock?"Recarga de categoría: "+item.restock.npc+" por "+item.restock.gemCost+" Gems.":"Sin regla de recarga NPC en este catálogo.");
+ addAudit("Tiendas","Compra · "+item.name,[item.name,item.category,item.price,quote.quantity,quote.coinBalance,quote.coinCost,quote.stock,item.baseStock,
+  ...quote.materialRows.map(row=>row.name+": "+row.required+"; tengo "+row.owned+"; falta "+row.missing)],
+  ["Coins = precio oficial × cantidad.","Materiales = receta oficial de la herramienta × cantidad.","Faltantes = máximo(0, requerido − inventario real).",
+   "Compra P2P de materiales = faltantes × floor P2P.","Coste de oportunidad = materiales totales × última venta neta de comisión.",
+   "Máximo comprable = mínimo entre stock, Coins e ingredientes conocidos."],
+  "Coins "+fmt(quote.coinCost)+" · Materiales P2P "+flower(quote.materialCash)+" · Máximo "+fmt(quote.maxPurchasable),
+  [...(quote.stock===null?["No hay stock actual de este artículo en el perfil."]:[]),
+   ...(quote.coinBalance===null?["No hay saldo Coins recibido en el perfil."]:[]),
+   ...quote.materialRows.filter(row=>row.floor===null).map(row=>"Falta floor P2P de "+row.name),
+   ...quote.materialRows.filter(row=>row.owned===null).map(row=>"Inventario desconocido de "+row.name),
+   ...(item.disabled?["Artículo deshabilitado por el juego."]:[])]);
+}
+
  return card("Tiendas, stock y reposición","<p>El stock de herramientas es distinto al stock de materiales minados. Puedes proyectar reposición por día y calcular el máximo de compras disponibles en el periodo.</p>"+
  '<div class="grid grid-auto">'+field("Producto","shopName","Herramienta")+field("Stock actual","shopStock","0")+field("Reposición diaria","shopRestock","0")+field("Demanda diaria","shopDemand","0")+field("Días","shopDays","1")+'</div>'+
  actionButton("Proyectar stock","shop-calc","btn btn-primary")+'<div id="shopResult"></div>'+
@@ -3557,6 +3709,7 @@ function bindPage(){
  if(state.page==="inventory")renderInventoryCompare();
  if(state.page==="guide"){renderChecklist();renderGuideProgression();$("#guideExpansionCount")?.addEventListener("input",renderGuideProgression);$("#guideIsland")?.addEventListener("change",renderGuideProgression);}
  if(state.page==="factions")bindFactionEconomy();
+ if(state.page==="shops")bindShops();
  if(state.page==="auctions")bindAuctionsAdvanced();
  if(state.page==="flowers")bindFlowers();
  if(state.page==="fishing")bindFishingGuide();
@@ -4672,12 +4825,7 @@ function pageActions(action){
   $("#peteResult").innerHTML=note("Recompensa FLOWER menos coste P2P: "+flower(net));
   addAudit("Pumpkin Pete",text("peteQuestion"),[text("peteAnswer"),reward,cost],["Resultado = recompensa FLOWER − coste P2P"],flower(net));
  }
- if(action==="shop-calc"){
-  const stock=value("shopStock"),restock=value("shopRestock"),demand=value("shopDemand"),days=value("shopDays");
-  const projected=stock!==null&&restock!==null&&demand!==null&&days!==null?Math.max(0,stock+(restock-demand)*days):null;
-  $("#shopResult").innerHTML=note("Stock proyectado: "+fmt(projected));
-  addAudit("Tiendas",text("shopName"),[stock,restock,demand,days],["Stock final = máximo(0, stock + (reposición − demanda) × días)"],fmt(projected));
- }
+ if(action==="shop-calc"){calculateShopPurchase();return;}
  if(action==="recipe-load-official"){
   const name=text("officialRecipe"),recipe=recipeByName(name);
   if(!recipe||!fillRecipeForm(recipe)){showToast("Selecciona una receta disponible.");return;}
@@ -5001,7 +5149,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-25").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-26").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
@@ -5013,6 +5161,7 @@ async function init(){
   await loadFlowerRulesData();
   await loadChapterCalendar();
   await loadFactionEconomyData();
+  await loadShopCatalog();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
