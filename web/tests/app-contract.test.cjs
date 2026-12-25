@@ -788,3 +788,10 @@ test("resource sprites use compact dimensions in web tables", () => {
   assert.match(css, /\.market-item-icon\{[^}]*width:20px;height:20px/);
   assert.match(css, /\.flower-token-icon\{width:12px;height:12px/);
 });
+
+test("cooking and crafting calculators can load official catalog recipes", () => {
+  assert.match(app, /function bindRecipes\(\)/);
+  assert.match(app, /recipe-load-official/);
+  assert.match(app, /state\.petData\?\.recipes/);
+  assert.match(app, /officialRecipe/);
+});
