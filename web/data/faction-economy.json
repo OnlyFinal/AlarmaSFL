@@ -1,0 +1,2311 @@
+{
+  "schema": "alarmasfl-faction-economy-v1",
+  "updatedAt": "2026-12-25",
+  "source": "Sunflower Land official source code",
+  "sources": [
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/factionShop.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/lib/factions.ts"
+  ],
+  "factions": [
+    {
+      "id": "bumpkins",
+      "name": "Bumpkins"
+    },
+    {
+      "id": "goblins",
+      "name": "Goblins"
+    },
+    {
+      "id": "sunflorians",
+      "name": "Sunflorians"
+    },
+    {
+      "id": "nightshades",
+      "name": "Nightshades"
+    }
+  ],
+  "shopItems": [
+    {
+      "name": "Bumpkin Throne",
+      "price": 75000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Charm Egg",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sapphire Bumpkin Goblet",
+      "price": 18750,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Bunting",
+      "price": 7500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Candles",
+      "price": 750,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Left Wall Sconce",
+      "price": 375,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Right Wall Sconce",
+      "price": 375,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Faction Rug",
+      "price": 100,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Armor",
+      "price": 112500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Helmet",
+      "price": 56250,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Sword",
+      "price": 56250,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Pants",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Sabatons",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Crown",
+      "price": 210000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "bumpkins",
+      "requires": "Bumpkin Helmet",
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Shield",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Quiver",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Bumpkin Medallion",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "bumpkins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Throne",
+      "price": 75000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Mischief Egg",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Emerald Goblin Goblet",
+      "price": 18750,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Bunting",
+      "price": 7500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Candles",
+      "price": 750,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Left Wall Sconce",
+      "price": 375,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Right Wall Sconce",
+      "price": 375,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Faction Rug",
+      "price": 100,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Armor",
+      "price": 112500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Helmet",
+      "price": 56250,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Pants",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Sabatons",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Axe",
+      "price": 56250,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Crown",
+      "price": 210000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "goblins",
+      "requires": "Goblin Helmet",
+      "limit": null
+    },
+    {
+      "name": "Goblin Shield",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Quiver",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Goblin Medallion",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "goblins",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Throne",
+      "price": 75000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Golden Sunflorian Egg",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Opal Sunflorian Goblet",
+      "price": 18750,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Bunting",
+      "price": 7500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Candles",
+      "price": 750,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Left Wall Sconce",
+      "price": 375,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Right Wall Sconce",
+      "price": 375,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Faction Rug",
+      "price": 100,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Armor",
+      "price": 112500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Sword",
+      "price": 56250,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Helmet",
+      "price": 56250,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Pants",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Sabatons",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Crown",
+      "price": 210000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "sunflorians",
+      "requires": "Sunflorian Helmet",
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Shield",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Quiver",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Sunflorian Medallion",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "sunflorians",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Throne",
+      "price": 75000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Veil Egg",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Amethyst Nightshade Goblet",
+      "price": 18750,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Bunting",
+      "price": 7500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Candles",
+      "price": 750,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Left Wall Sconce",
+      "price": 375,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Right Wall Sconce",
+      "price": 375,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Faction Rug",
+      "price": 100,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Armor",
+      "price": 112500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Helmet",
+      "price": 56250,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Pants",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Sabatons",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Sword",
+      "price": 56250,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Crown",
+      "price": 210000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "nightshades",
+      "requires": "Nightshade Helmet",
+      "limit": null
+    },
+    {
+      "name": "Nightshade Shield",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Quiver",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Nightshade Medallion",
+      "price": 240000,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": "nightshades",
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Treasure Key",
+      "price": 1000,
+      "currency": "Mark",
+      "type": "keys",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Rare Key",
+      "price": 3000,
+      "currency": "Mark",
+      "type": "keys",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Luxury Key",
+      "price": 10000,
+      "currency": "Mark",
+      "type": "keys",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Golden Faction Goblet",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Ruby Faction Goblet",
+      "price": 75000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Knight Gambit",
+      "price": 56250,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Royal Braids",
+      "price": 37500,
+      "currency": "Mark",
+      "type": "wearable",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Gourmet Hourglass",
+      "price": 1500,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Harvest Hourglass",
+      "price": 5000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Timber Hourglass",
+      "price": 4000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Ore Hourglass",
+      "price": 8000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Orchard Hourglass",
+      "price": 4000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Fisher's Hourglass",
+      "price": 2000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Blossom Hourglass",
+      "price": 2000,
+      "currency": "Mark",
+      "type": "collectible",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Paella",
+      "price": 2500,
+      "currency": "Mark",
+      "type": "food",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Caponata",
+      "price": 2000,
+      "currency": "Mark",
+      "type": "food",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    },
+    {
+      "name": "Glazed Carrots",
+      "price": 1500,
+      "currency": "Mark",
+      "type": "food",
+      "faction": null,
+      "requires": null,
+      "limit": null
+    }
+  ],
+  "competition": {
+    "startDate": "2024-06-24",
+    "weekLengthDays": 7,
+    "bonusWeeks": [
+      "2024-10-28",
+      "2024-12-02",
+      "2024-12-30",
+      "2025-01-27",
+      "2025-02-24",
+      "2025-03-24",
+      "2025-04-28",
+      "2025-05-26",
+      "2025-06-30",
+      "2025-07-28",
+      "2025-08-25",
+      "2025-09-29",
+      "2025-10-27",
+      "2025-11-24",
+      "2025-12-29",
+      "2026-01-19",
+      "2026-01-26",
+      "2026-02-23",
+      "2026-03-23",
+      "2026-04-27",
+      "2026-05-25",
+      "2026-06-22",
+      "2026-07-27",
+      "2026-08-24",
+      "2026-09-28",
+      "2026-10-26",
+      "2026-11-23",
+      "2026-12-21"
+    ],
+    "currentWeek": {
+      "weekNumber": 131,
+      "weekStart": "2026-12-21",
+      "isBonus": true
+    },
+    "weeklyPrizeTables": {
+      "standard": {
+        "1": {
+          "coins": 64000,
+          "sfl": 200,
+          "items": {
+            "Mark": 10000
+          }
+        },
+        "2": {
+          "coins": 50000,
+          "sfl": 175,
+          "items": {
+            "Mark": 8000
+          }
+        },
+        "3": {
+          "coins": 44000,
+          "sfl": 150,
+          "items": {
+            "Mark": 7000
+          }
+        },
+        "4": {
+          "coins": 36000,
+          "sfl": 150,
+          "items": {
+            "Mark": 6000
+          }
+        },
+        "5": {
+          "coins": 32000,
+          "sfl": 125,
+          "items": {
+            "Mark": 5000
+          }
+        },
+        "6": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000
+          }
+        },
+        "7": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000
+          }
+        },
+        "8": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000
+          }
+        },
+        "9": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000
+          }
+        },
+        "10": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000
+          }
+        },
+        "11": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "12": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "13": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "14": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "15": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "16": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "17": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "18": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "19": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "20": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "21": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "22": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "23": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "24": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "25": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500
+          }
+        },
+        "26": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "27": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "28": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "29": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "30": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "31": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "32": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "33": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "34": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "35": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "36": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "37": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "38": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "39": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "40": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "41": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "42": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "43": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "44": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "45": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "46": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "47": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "48": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "49": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "50": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500
+          }
+        },
+        "51": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "52": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "53": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "54": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "55": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "56": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "57": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "58": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "59": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "60": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "61": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "62": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "63": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "64": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "65": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "66": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "67": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "68": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "69": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "70": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "71": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "72": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "73": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "74": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "75": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "76": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "77": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "78": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "79": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "80": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "81": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "82": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "83": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "84": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "85": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "86": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "87": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "88": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "89": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "90": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "91": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "92": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "93": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "94": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "95": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "96": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "97": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "98": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "99": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "100": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        }
+      },
+      "bonus": {
+        "1": {
+          "coins": 64000,
+          "sfl": 200,
+          "items": {
+            "Mark": 10000,
+            "Luxury Key": 20
+          }
+        },
+        "2": {
+          "coins": 50000,
+          "sfl": 175,
+          "items": {
+            "Mark": 8000,
+            "Luxury Key": 15
+          }
+        },
+        "3": {
+          "coins": 44000,
+          "sfl": 150,
+          "items": {
+            "Mark": 7000,
+            "Luxury Key": 10
+          }
+        },
+        "4": {
+          "coins": 36000,
+          "sfl": 150,
+          "items": {
+            "Mark": 6000,
+            "Luxury Key": 5
+          }
+        },
+        "5": {
+          "coins": 32000,
+          "sfl": 125,
+          "items": {
+            "Mark": 5000,
+            "Luxury Key": 5
+          }
+        },
+        "6": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000,
+            "Luxury Key": 3
+          }
+        },
+        "7": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000,
+            "Luxury Key": 3
+          }
+        },
+        "8": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000,
+            "Luxury Key": 3
+          }
+        },
+        "9": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000,
+            "Luxury Key": 3
+          }
+        },
+        "10": {
+          "coins": 25000,
+          "sfl": 100,
+          "items": {
+            "Mark": 5000,
+            "Luxury Key": 3
+          }
+        },
+        "11": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "12": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "13": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "14": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "15": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "16": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "17": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "18": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "19": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "20": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "21": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "22": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "23": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "24": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "25": {
+          "coins": 15000,
+          "sfl": 50,
+          "items": {
+            "Mark": 2500,
+            "Rare Key": 3
+          }
+        },
+        "26": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "27": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "28": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "29": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "30": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "31": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "32": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "33": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "34": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "35": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "36": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "37": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "38": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "39": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "40": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "41": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "42": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "43": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "44": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "45": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "46": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "47": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "48": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "49": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "50": {
+          "coins": 10000,
+          "sfl": 0,
+          "items": {
+            "Mark": 1500,
+            "Treasure Key": 5
+          }
+        },
+        "51": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "52": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "53": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "54": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "55": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "56": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "57": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "58": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "59": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "60": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "61": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "62": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "63": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "64": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "65": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "66": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "67": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "68": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "69": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "70": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "71": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "72": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "73": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "74": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "75": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "76": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "77": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "78": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "79": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "80": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "81": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "82": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "83": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "84": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "85": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "86": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "87": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "88": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "89": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "90": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "91": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "92": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "93": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "94": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "95": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "96": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "97": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "98": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "99": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        },
+        "100": {
+          "coins": 5000,
+          "sfl": 0,
+          "items": {
+            "Mark": 500
+          }
+        }
+      }
+    },
+    "rankingsThrough": 100,
+    "wearableSetBoosts": {
+      "pants": 0.05,
+      "shoes": 0.05,
+      "tool": 0.1,
+      "hat": 0.1,
+      "crown": 0.1,
+      "shirt": 0.2,
+      "crownReplacesHat": true
+    },
+    "petStreakBoosts": {
+      "2": 1.1,
+      "4": 1.2,
+      "6": 1.3,
+      "8": 1.5
+    },
+    "notes": [
+      "Competition week starts Monday 2024-06-24, seven-day UTC weeks.",
+      "Bonus-week prizes include keys by rank band; regular weeks do not.",
+      "Faction wearable XP bonuses are additive by active equipped pieces; faction crown replaces hat bonus.",
+      "Faction pet multiplier depends on previous week's streak and qualification flag; current boost cooldown can suppress it."
+    ]
+  }
+}

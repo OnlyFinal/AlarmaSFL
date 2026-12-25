@@ -143,6 +143,7 @@ let MAP_ITEMS=[];
 let MAP_SELECTED=null;
 let FLOWER_RULES_DATA=null;
 let CHAPTER_CALENDAR_DATA=null;
+let FACTION_ECONOMY_DATA=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
@@ -1852,6 +1853,119 @@ function bindAgingShed(){
  }
 }
 
+function factionWeekKey(date=new Date()){
+ const source=FACTION_ECONOMY_DATA.competition.startDate;
+ const start=new Date(source+"T00:00:00Z");
+ const day=Math.floor((Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate())-start.getTime())/86400000);
+ const offset=Math.floor(day/7);
+ return {weekNumber:offset+1,start:new Date(start.getTime()+offset*7*86400000).toISOString().slice(0,10)};
+}
+function factionCurrentMarks(){
+ const inv=farmInventory(),fromInventory=Object.prototype.hasOwnProperty.call(inv,"Mark")?inventoryAmount(inv.Mark):null;
+ const farm=farmObject(),faction=farm?.faction||{};
+ const raw=number(faction.marks??faction.currentMarks??faction.balance);
+ return fromInventory??raw;
+}
+function factionWeeklyPrize(rank,bonus){
+ const table=FACTION_ECONOMY_DATA?.competition?.weeklyPrizeTables?.[bonus?"bonus":"standard"];
+ return table?.[String(rank)]||null;
+}
+function factionShopOptions(faction,type,search){
+ const query=String(search||"").trim().toLowerCase();
+ return (FACTION_ECONOMY_DATA?.shopItems||[]).filter(item=>
+  (!faction||!item.faction||item.faction===faction)&&(!type||item.type===type)&&(!query||item.name.toLowerCase().includes(query)));
+}
+function factionPage(){
+ if(!FACTION_ECONOMY_DATA)return card("Facciones",emptyState("Catálogo no disponible","No se pudo cargar la tienda y la tabla de recompensas oficiales."));
+ const farm=farmObject(),week=factionWeekKey(),bonus=FACTION_ECONOMY_DATA.competition.bonusWeeks.includes(week.start);
+ const marks=factionCurrentMarks(),faction=String(farm?.faction?.name??farm?.faction?.faction??farm?.factions?.active??"");
+ const items=FACTION_ECONOMY_DATA.shopItems;
+ const shopItems=items.filter(item=>!item.faction||!faction||item.faction===faction);
+ const defaultItem=shopItems[0];
+ const rank=Number(readLocal("sfl_faction_rank",1));
+ const prize=factionWeeklyPrize(rank,bonus);
+ const rewardText=prize?[
+  prize.coins?fmt(prize.coins)+" Coins":null,
+  prize.sfl?fmt(prize.sfl)+" SFL":null,
+  ...Object.entries(prize.items||{}).map(([name,qty])=>fmt(qty)+" "+name)
+ ].filter(Boolean).join(" + "):"Sin premio catalogado";
+ return card("Facciones · marks, rango y competición",
+  '<p>El calendario semanal empieza el lunes. La semana se clasifica como bonus únicamente cuando la fecha coincide con la lista oficial. Los premios se separan por moneda y los artículos de Eldric se compran con Marks.</p>'+
+  '<div class="grid grid-auto">'+
+   metric("Facción del perfil",faction?esc(faction):"No detectada","No se supone una facción")+
+   metric("Marks actuales",marks===null?"No disponibles":fmt(marks),farm?"Inventario del perfil":"Conecta una granja")+
+   metric("Semana",String(week.weekNumber),week.start+" · "+(bonus?"Semana bonus":"Semana normal"))+
+   metric("Artículos de tienda",fmt(items.length),"85 artículos oficiales · 4 facciones")+
+  '</div>'+
+  '<div class="toolbar">'+
+   field("Marks actuales (manual si el perfil no los da)","marksCurrent","0",marks===null?"":String(marks),"number")+
+   field("Marks por día","marksDaily","0",String(readLocal("sfl_faction_marks_daily",0)),"number")+
+   field("Objetivo de Marks","marksTarget","0",String(readLocal("sfl_faction_marks_target",0)),"number")+
+   field("Días de proyección","marksDays","7","7","number")+
+   field("Puesto semanal","factionRank","1",String(rank),"number")+
+  '</div>'+
+  actionButton("Calcular proyección","faction-calc","btn btn-primary")+'<div id="factionResult"></div>'+
+  card("Premio semanal por posición",
+   '<div class="grid grid-auto">'+
+    metric("Tipo de semana",bonus?"Bonus":"Normal",week.start)+
+    metric("Puesto seleccionado",fmt(rank))+
+    metric("Premio oficial",rewardText,"Coins, SFL y artículos separados")+
+   '</div>'+
+   '<p class="help">La tabla oficial de puestos 1–100 cambia en semanas bonus. Solo se muestran los premios del puesto seleccionado; no se convierten Coins a FLOWER ni keys a valor P2P.</p>'+
+   table(["Puesto","Coins","SFL","Artículos"],[1,2,3,4,5,6,7,8,9,10,11,15,25,26,50,51,100].map(pos=>{
+    const p=factionWeeklyPrize(pos,bonus);
+    return [pos,fmt(p?.coins??0),fmt(p?.sfl??0),Object.entries(p?.items||{}).map(([name,qty])=>fmt(qty)+" "+name).join(" · ")];
+   }))),
+  card("Tienda de Eldric · catálogo oficial",
+   '<div class="toolbar">'+
+    selectField("Categoría","factionShopType",[["","Todas"],["collectible","Collectibles"],["wearable","Wearables"],["food","Comida"],["keys","Keys"]],"")+
+    field("Buscar artículo","factionShopSearch","Nombre del artículo")+
+   '</div>'+
+   '<div id="factionShopRows">'+table(["Artículo","Tipo","Facción","Precio","Requisito","Límite"],shopItems.map(item=>[
+    marketItemCell(item.name),item.type,item.faction||"General",fmt(item.price)+" Marks",item.requires||"—",item.limit===null?"Sin límite":fmt(item.limit)
+   ]))+'</div>'+
+   '<div class="toolbar">'+
+    selectField("Artículo a planificar","factionShopItem",shopItems.map(item=>[item.name,item.name+" · "+fmt(item.price)+" Marks"]),defaultItem?.name)+
+    field("Cantidad","factionShopQuantity","1","1","number")+
+   '</div>'+
+   actionButton("Calcular coste en Marks","faction-shop-calc","btn btn-primary")+'<div id="factionShopResult"></div>'+
+   '<p class="help">Los precios y requisitos se extraen de FACTION_SHOP_ITEMS/KEYS. Los artículos con faction se filtran según el perfil cuando el nombre de la facción está disponible; «General» se comparte entre todas.</p>')+
+  card("Ranking global de Marks",
+   '<p class="muted small">Los datos globales siguen viniendo de Community API; se mantiene independiente de las marcas locales y los premios por puesto.</p>'+
+   actionButton("Cargar ranking de marks","load-marks-leaderboard","btn btn-soft")+'<div id="marksLeaderboard"></div>')+
+  card("Registro manual de artículos",
+   '<div class="toolbar">'+field("Artículo","factionItem","Nombre")+field("Precio en Marks","factionItemCost","0")+'</div>'+
+   actionButton("Guardar artículo","faction-save-item","btn btn-soft")+'<div id="factionItems"></div>');
+}
+async function loadFactionEconomyData(){
+ if(FACTION_ECONOMY_DATA)return FACTION_ECONOMY_DATA;
+ try{
+  const response=await fetch("./data/faction-economy.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-faction-economy-v1"||data.shopItems?.length!==85||
+   data.competition?.bonusWeeks?.length!==28||Object.keys(data.competition.weeklyPrizeTables?.standard||{}).length!==100||
+   Object.keys(data.competition.weeklyPrizeTables?.bonus||{}).length!==100)
+   throw new Error("Faction economy catalog incomplete.");
+  FACTION_ECONOMY_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar la economía de facciones:",error);return null;}
+}
+function bindFactionEconomy(){
+ for(const [id,key] of [["marksDaily","sfl_faction_marks_daily"],["marksTarget","sfl_faction_marks_target"],["factionRank","sfl_faction_rank"]]){
+  const node=$("#"+id);if(node)node.addEventListener("change",()=>writeLocal(key,node.value));
+ }
+ for(const id of ["factionShopType","factionShopSearch"]){
+  const node=$("#"+id);if(node)node.addEventListener(id==="factionShopSearch"?"input":"change",renderFactionShopRows);
+ }
+}
+function renderFactionShopRows(){
+ const host=$("#factionShopRows");if(!host||!FACTION_ECONOMY_DATA)return;
+ const farm=farmObject(),faction=String(farm?.faction?.name??farm?.faction?.faction??farm?.factions?.active??"");
+ const rows=factionShopOptions(faction,$("#factionShopType")?.value,$("#factionShopSearch")?.value);
+ host.innerHTML=table(["Artículo","Tipo","Facción","Precio","Requisito","Límite"],rows.map(item=>[
+  marketItemCell(item.name),item.type,item.faction||"General",fmt(item.price)+" Marks",item.requires||"—",item.limit===null?"Sin límite":fmt(item.limit)
+ ]));
+}
 function factionPage(){
  const farm=farmObject(),faction=farm?.faction||farm?.factions||{};
  return card("Marks, rango y tienda de Eldric","<p>Proyecta cuánto falta para cada recompensa al ritmo de marks que consigues. Los datos de perfil se rellenan cuando existen en la respuesta; las cifras no presentes son editables.</p>"+
@@ -3387,6 +3501,7 @@ function bindPage(){
  if(state.page==="alerts")renderAlarms();
  if(state.page==="inventory")renderInventoryCompare();
  if(state.page==="guide"){renderChecklist();renderGuideProgression();$("#guideExpansionCount")?.addEventListener("input",renderGuideProgression);$("#guideIsland")?.addEventListener("change",renderGuideProgression);}
+ if(state.page==="factions")bindFactionEconomy();
  if(state.page==="flowers")bindFlowers();
  if(state.page==="fishing")bindFishingGuide();
  if(state.page==="factions"){renderFactionItems();loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de marks");}
@@ -4036,12 +4151,43 @@ function pageActions(action){
   const items=parseStored("sfl_chapter_items",[]);items.push({name:text("chapterItem"),cost:value("chapterItemCost")});store("sfl_chapter_items",items);renderChapterItems();
  }
  if(action==="faction-calc"){
-  const current=value("marksCurrent"),daily=value("marksDaily"),goal=value("marksTarget"),days=value("marksDays"),projected=current!==null&&daily!==null&&days!==null?current+daily*days:null;
-  const daysNeeded=CORE.estimateDays(current,goal,current!==null&&daily!==null&&days!==null?daily:null);
-  $("#factionResult").innerHTML=note("Marks proyectados: "+fmt(projected)+" · Días al objetivo: "+fmt(daysNeeded));
-  addAudit("Facciones","Proyección de marks",[current,daily,goal,days],["Marks proyectados = actuales + marks/día × días","Días al objetivo = (objetivo − marks actuales) / marks por día"],"Proyección "+fmt(projected)+"; días "+fmt(daysNeeded),daysNeeded===null?["Falta el ritmo diario o el objetivo."]:[]);
+  const current=factionCurrentMarks()??value("marksCurrent"),daily=value("marksDaily"),goal=value("marksTarget"),days=value("marksDays"),projected=current!==null&&daily!==null&&days!==null?current+daily*days:null;
+  const daysNeeded=CORE.estimateDays(current,goal,daily);
+  const currentWeek=factionWeekKey(),isBonus=FACTION_ECONOMY_DATA?.competition?.bonusWeeks?.includes(currentWeek.start)===true;
+  const rank=Math.max(1,Math.min(100,Math.floor(value("factionRank")||1))),reward=factionWeeklyPrize(rank,isBonus);
+  $("#factionResult").innerHTML='<div class="grid grid-auto">'+metric("Marks actuales",current===null?"No disponibles":fmt(current),"Inventario Mark o saldo del perfil")+
+   metric("Marks proyectados",fmt(projected),fmt(days)+" días")+
+   metric("Días al objetivo",fmt(daysNeeded),goal!==null?"Objetivo "+fmt(goal):"Indica un objetivo")+
+   metric("Premio del puesto",reward?Object.entries(reward.items||{}).map(([n,q])=>fmt(q)+" "+n).join(" · "):"—",fmt(reward?.coins??0)+" Coins · "+fmt(reward?.sfl??0)+" SFL")+'</div>';
+  writeLocal("sfl_faction_marks_daily",String(daily??0));writeLocal("sfl_faction_marks_target",String(goal??0));writeLocal("sfl_faction_rank",String(rank));
+  addAudit("Facciones","Proyección de marks",[current,daily,goal,days,rank,isBonus,currentWeek.start],[
+   "Marks proyectados = actuales + marks/día × días.",
+   "Días al objetivo = (objetivo − marks actuales) / marks/día.",
+   "Premio semanal de posición = catálogo oficial de semana normal o bonus.",
+   "Coins, SFL y artículos Mark/Keys permanecen separados; no se convierten a FLOWER."
+  ],"Proyección "+fmt(projected)+"; días "+fmt(daysNeeded)+"; premio "+JSON.stringify(reward),daysNeeded===null?["Falta el ritmo diario o el objetivo."]:[]);
  }
  if(action==="faction-save-item"){const items=parseStored("sfl_faction_items",[]);items.push({name:text("factionItem"),cost:value("factionItemCost")});store("sfl_faction_items",items);renderFactionItems();}
+ if(action==="faction-shop-calc"){
+  const name=text("factionShopItem"),quantity=Math.max(1,Math.floor(value("factionShopQuantity")||1));
+  const item=FACTION_ECONOMY_DATA?.shopItems?.find(x=>x.name===name);
+  if(!item){showToast("Selecciona un artículo oficial de Eldric.");return;}
+  const total=item.price*quantity,current=factionCurrentMarks(),missing=current===null?null:Math.max(0,total-current),daily=value("marksDaily")??number(readLocal("sfl_faction_marks_daily",0));
+  const days=daily>0&&missing!==null?Math.ceil(missing/daily):null;
+  $("#factionShopResult").innerHTML='<div class="grid grid-auto">'+
+   metric("Precio unitario",fmt(item.price)+" Marks",item.type+" · "+(item.faction||"General"))+
+   metric("Cantidad",fmt(quantity))+
+   metric("Coste total",fmt(total)+" Marks")+
+   metric("Marks actuales",current===null?"No disponibles":fmt(current),"Inventario o perfil")+
+   metric("Marks que faltan",missing===null?"Pendiente":fmt(missing),"Después de descontar saldo")+
+   metric("Días para conseguirlo",days===null?"Pendiente":fmt(days),daily>0?"A "+fmt(daily)+" Marks/día":"Indica Marks/día")+
+  '</div>'+
+  note(item.requires?"Requisito adicional: "+item.requires+". El simulador no asume que ya lo tengas.": "No se publica requisito adicional en el catálogo.",item.requires?"warn":"");
+  addAudit("Facciones","Compra tienda · "+name,[name,item.faction,item.type,item.price,quantity,total,current,daily],
+   ["Coste total = precio oficial en Marks × cantidad.","Marks faltantes = máximo(0, coste − saldo actual).","Días = techo(Marks faltantes / Marks por día).","No se convierten Marks a FLOWER."],
+   "Coste "+fmt(total)+" Marks · faltan "+fmt(missing)+" · días "+fmt(days),
+   [...(current===null?["Saldo de Marks no disponible."]:[]),...(daily===null||daily<=0?["No se ha indicado un ritmo diario positivo."]:[]),...(item.requires?["Revisar requisito de "+item.requires+"."]:[])]);
+ }
  if(action==="aging-rack-calc"){
   const fish=AGING_SHED_DATA?.fish?.find(item=>item.name===text("agingFish"));
   if(!fish){showToast("Selecciona un pez válido.");return;}
@@ -4674,7 +4820,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-21").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-22").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
@@ -4685,6 +4831,7 @@ async function init(){
   await loadExpansionsData();
   await loadFlowerRulesData();
   await loadChapterCalendar();
+  await loadFactionEconomyData();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
