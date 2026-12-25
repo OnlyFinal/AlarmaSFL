@@ -125,6 +125,14 @@ test("net proceeds require a known marketplace fee", () => {
   assert.match(app, /const saleNet=gross!==null&&fee!==null\?/);
 });
 
+test("live farm animal page estimates the next feed using P2P prices and whole beetles", () => {
+  assert.match(app, /function animalNextFeedPlan\(animal,raw\)/);
+  assert.match(app, /Math\.ceil\(xpNeeded\/xpPerServing\)/);
+  assert.match(app, /const feedingRows=roster\.map/);
+  assert.match(app, /plan\.loop\?"Bucle de nivel 15"/);
+  assert.match(app, /Las comidas normales\/slops conservan raciones fraccionarias/);
+});
+
 test("animal reference cards can be selected individually", () => {
   assert.match(app, /data-animal-reference=/);
   const module = fs.readFileSync(path.join(root, "animal-simulator.js"), "utf8");
