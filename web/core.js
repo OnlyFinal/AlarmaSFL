@@ -6,6 +6,64 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const DAY_SECONDS = 86400;
+
+  function skillPlanSummary(catalog, ranks, totalPoints, availableShards) {
+    const skills = Array.isArray(catalog?.skills) ? catalog.skills : [];
+    const selected = ranks && typeof ranks === "object" ? ranks : {};
+    const pointsBudget = number(totalPoints);
+    const shardBudget = number(availableShards);
+    const upgradePointsByTier = catalog?.upgradePointsByTier || { 1: 1, 2: 3, 3: 6 };
+    const upgradeShardsByTier = catalog?.upgradeShardsByTier || { 1: 1, 2: 2, 3: 3 };
+    const treeSpent = {};
+    const normalized = [];
+    let usedPoints = 0;
+    let usedShards = 0;
+    const errors = [];
+    for (const skill of skills) {
+      const rank = Math.max(0, Math.min(Number(skill.maxLevel || 1), Math.floor(number(selected[skill.name]) ?? 0)));
+      if (!rank) continue;
+      const tier = Number(skill.tier);
+      const basePoints = Number(skill.points || 0);
+      const upgradePoints = Number(upgradePointsByTier[tier] || 0);
+      const upgradeShards = Number(upgradeShardsByTier[tier] || 0);
+      const points = basePoints + Math.max(0, rank - 1) * upgradePoints;
+      const shards = Math.max(0, rank - 1) * upgradeShards;
+      usedPoints += points;
+      usedShards += shards;
+      if (tier !== 3) treeSpent[skill.tree] = (treeSpent[skill.tree] || 0) + basePoints;
+      normalized.push({ name: skill.name, tree: skill.tree, island: skill.island, tier, rank, maxLevel: Number(skill.maxLevel || 1), points, shards, basePoints, upgradePoints, upgradeShards });
+    }
+    const tierThresholds = catalog?.treeTierThresholds || {};
+    const unlockedTiers = {};
+    for (const tree of catalog?.categories || []) {
+      const thresholds = tierThresholds[tree] || { 1: 0, 2: 3, 3: 7 };
+      const spent = treeSpent[tree] || 0;
+      unlockedTiers[tree] = spent >= Number(thresholds[3] ?? 7) ? 3 : spent >= Number(thresholds[2] ?? 3) ? 2 : 1;
+    }
+    for (const chosen of normalized) {
+      if (unlockedTiers[chosen.tree] < chosen.tier) {
+        errors.push(chosen.name + ": requiere Tier " + chosen.tier + " en " + chosen.tree);
+      }
+      if (chosen.rank > 1) {
+        const neededTier = Math.min(3, chosen.tier + chosen.rank - 1);
+        if (unlockedTiers[chosen.tree] < neededTier) errors.push(chosen.name + ": rango " + chosen.rank + " requiere Tier " + neededTier);
+      }
+    }
+    if (pointsBudget !== null && usedPoints > pointsBudget) errors.push("Puntos insuficientes: " + usedPoints + "/" + pointsBudget);
+    if (shardBudget !== null && usedShards > shardBudget) errors.push("Ascension Shards insuficientes: " + usedShards + "/" + shardBudget);
+    return {
+      selected: normalized,
+      usedPoints,
+      availablePoints: pointsBudget === null ? null : pointsBudget - usedPoints,
+      totalPoints: pointsBudget,
+      usedShards,
+      availableShards: shardBudget === null ? null : shardBudget - usedShards,
+      unlockedTiers,
+      treeSpent,
+      valid: errors.length === 0,
+      errors
+    };
+  }
   function normalizeMarketplaceProfile(input, farmId) {
     const profile = input?.profile || input?.data || input;
     if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
@@ -241,5 +299,5 @@
     if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
   function inventoryValue(quantity,price,feeRate){const q=number(quantity),p=number(price),fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate);
     if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,normalizeMarketplaceProfile};
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,normalizeMarketplaceProfile,skillPlanSummary};
 });
