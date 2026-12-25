@@ -130,6 +130,9 @@ test("live farm animal page estimates the next feed using P2P prices and whole b
   assert.match(app, /Math\.ceil\(xpNeeded\/xpPerServing\)/);
   assert.match(app, /const feedingRows=roster\.map/);
   assert.match(app, /plan\.loop\?"Bucle de nivel 15"/);
+  assert.match(app, /const p2pCandidates=candidates\.filter/);
+  assert.match(app, /p2pAvailable\.length\?p2pAvailable:available/);
+  assert.match(app, /Nunca se mezcla P2P con referencia para escoger ganador/);
   assert.match(app, /Las comidas normales\/slops conservan raciones fraccionarias/);
 });
 
