@@ -37,7 +37,11 @@
   const choices=["Todos","Gallina","Vaca","Oveja","Cerdo"];
   return '<div class="animal-reference-picker"><b>Animal</b>'+choices.map(name=>'<button type="button" class="animal-filter-chip'+(state.animalSelection===name?" is-active":"")+'" data-animal-select="'+esc(name)+'" aria-pressed="'+(state.animalSelection===name)+'">'+esc(name)+'</button>').join("")+'</div>';
  }
+ function filterAnimalReference(referenceHtml){
+  return referenceHtml.replace(/<div class="animal-reference-entry" data-animal-reference="([^"]+)">/g,(match,name)=>state.animalSelection==="Todos"||name===state.animalSelection?match:match.replace("<div ","<div hidden "));
+ }
  function render(referenceHtml){
+  referenceHtml=filterAnimalReference(referenceHtml);
   return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel()+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
  }
  function refreshBoosts(){
