@@ -1026,15 +1026,26 @@ test("Aging Shed queue display and finish projection account for occupied rack s
 });
 
 
-test("Guide computes official next expansion and building unlock milestones from connected farm data", () => {
-  assert.match(app, /function guideMilestoneSection\(\)/);
-  assert.match(app, /farm\.island\?\.type/);
-  assert.match(app, /farmInventory\(\)\["Basic Land"\]/);
-  assert.match(app, /expansionRequirement\(island,nextLand,ascension\)/);
-  assert.match(app, /BUILDINGS_DATA\.buildings\.filter/);
-  assert.match(app, /CORE\.bumpkinProgress/);
-  assert.match(app, /function bindGuide\(\)/);
-  assert.match(app, /store\("sfl_guide_tasks",tasks\)/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-15"\)/);
+test("flower planting planner uses official seasonal seeds, deterministic crossbreed requirements and discoveries", () => {
+  const data = JSON.parse(fs.readFileSync(path.join(root, "data/flower-breeding.json"), "utf8"));
+  assert.equal(data.schema, "alarmasfl-flower-breeding-v1");
+  assert.equal(data.seeds.length, 7);
+  assert.equal(data.flowers.length, 53);
+  assert.equal(data.seeds.find(x => x.name === "Sunpetal Seed").plantSeconds, 86400);
+  assert.equal(data.seeds.find(x => x.name === "Bloom Seed").plantSeconds, 172800);
+  assert.equal(data.seeds.find(x => x.name === "Lily Seed").plantSeconds, 432000);
+  assert.equal(data.seeds.find(x => x.name === "Edelweiss Seed").crossbreedAmounts.Rhubarb, 25);
+  assert.equal(data.seeds.find(x => x.name === "Sunpetal Seed").crossbreedAmounts.Sunflower, 50);
+  assert.equal(data.seasons.spring.includes("Sunpetal Seed"), true);
+  assert.equal(data.seasons.summer.includes("Gladiolus Seed"), true);
+  assert.equal(data.seasons.winter.includes("Edelweiss Seed"), true);
+  assert.equal(data.boosts.guaranteedHarvest.legendaryShrine, 1);
+  assert.match(app, /async function loadFlowerRulesData\(\)/);
+  assert.match(app, /function flowerPlanResult\(\)/);
+  assert.match(app, /function calculateFlowerPlan\(\)/);
+  assert.match(app, /action==="flower-plan-calc"/);
+  assert.match(app, /flowerPlanDiscovery\(seedName,crossbreed,state\)/);
+  assert.match(sw, /\.\/data\/flower-breeding\.json/);
   assert.match(sw, /alarmasfl-shell-v32/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20261225-parity-15"\)/);
 });

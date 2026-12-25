@@ -12,6 +12,7 @@ const SHELL_ASSETS = [
   "./data/production-catalog.json",
   "./data/aging-shed.json",
   "./data/expansion-requirements.json",
+  "./data/flower-breeding.json",
   "./data/bumpkin-progression.json",
   "./catalog.json",
   "./assets/flower-token.webp",

@@ -139,6 +139,8 @@ let BUILDINGS_DATA=null;
 let PRODUCTION_DATA=null;
 let AGING_SHED_DATA=null;
 let EXPANSIONS_DATA=null;
+let FLOWER_RULES_DATA=null;
+let FLOWER_RULES_DATA=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
@@ -682,98 +684,13 @@ function inventoryAmount(value){
  if(value&&typeof value==="object")return number(value.amount??value.quantity??value.value??value.count??value.balance)||0;
  return 0;
 }
-function guideMilestoneSection(){
- const farm=farmObject();
- if(!farm)return card("Prioridades de tu granja",note("Conecta la granja para detectar isla, terrenos, XP y requisitos. Los datos no disponibles no se estiman.", "warn"));
- const island=String(farm.island?.type||"basic"),ascension=Math.max(0,Math.floor(Number(farm.island?.ascensionLevel)||0));
- const inventory=farmInventory(),hasLand=Object.prototype.hasOwnProperty.call(inventory,"Basic Land");
- const landCount=hasLand?inventoryAmount(inventory["Basic Land"]):null,cap=expansionCap(island);
- const farmXP=number(farm.bumpkin?.experience),levelPlan=farmXP!==null&&state.bumpkinData
-  ?CORE.bumpkinProgress(state.bumpkinData,{experience:farmXP,ascension,targetAscension:ascension,targetLevel:ascension===0?150:50,dailyXP:0})
-  :null;
- const currentLevel=levelPlan?.level??number(farm.bumpkin?.level);
- const nextLand=landCount!==null&&landCount<cap?landCount+1:null;
- const requirement=nextLand!==null&&EXPANSIONS_DATA?expansionRequirement(island,nextLand,ascension):null;
- const upgrade=nextLand===null&&EXPANSIONS_DATA?expansionUpgradeRequirements(island,ascension):null;
- const gate= requirement?.bumpkinLevel||null;
- let xpGate=null;
- if(gate&&farmXP!==null&&state.bumpkinData&&gate.ascension>=ascension){
-  xpGate=CORE.bumpkinProgress(state.bumpkinData,{experience:farmXP,ascension,targetAscension:gate.ascension,targetLevel:gate.level,dailyXP:state.bumpkinDailyXP});
- }
- const resources=Object.entries(requirement?.resources||{}).map(([name,qty])=>{
-  const owned=inventoryAmount(inventory[name]),missing=Math.max(0,qty-owned),floor=marketBuyPrice(name);
-  const cost=missing===0?0:floor!==null?missing*floor:null;
-  return {name,qty,owned,missing,floor,cost};
- });
- const priceComplete=resources.every(row=>row.cost!==null);
- const p2pTotal=priceComplete?resources.reduce((sum,row)=>sum+row.cost,0):null;
- const futureBuildings=BUILDINGS_DATA&&currentLevel!==null
-  ?BUILDINGS_DATA.buildings.filter(item=>item.bumpkinLevel!==null&&item.bumpkinLevel>currentLevel)
-    .sort((a,b)=>a.bumpkinLevel-b.bumpkinLevel||a.name.localeCompare(b.name)).slice(0,5)
-  :[];
- const nextBuildingRows=futureBuildings.map(item=>[
-  esc(item.name),"Nivel "+item.bumpkinLevel,
-  item.route?esc(item.route):"Sin requisito de ruta",
-  productionDuration(item.buildSeconds)
- ]);
- const expansionCard=requirement
-  ?card("Próximo terreno · "+expansionIslandLabel(island)+" #"+nextLand,
-    '<div class="grid grid-auto">'+
-     metric("Terrenos",fmt(landCount)+" / "+fmt(cap),"Siguiente: "+nextLand)+
-     metric("Nivel Bumpkin requerido",gate?"A"+gate.ascension+" · nivel "+gate.level:"No indicado",xpGate?fmt(xpGate.remainingXP)+" XP restantes":(gate?"XP actual no disponible":""))+
-     metric("Coins",fmt(requirement.coins??0)+" Coins","Moneda del juego")+
-     metric("Tiempo base",productionDuration(requirement.seconds),"Sin descuentos de escenario")+
-     metric("Compra P2P de faltantes",flower(p2pTotal),"Floor P2P propio; inventario descontado")+
-    '</div>'+
-    (resources.length?table(["Material","Requerido","En granja","Falta","Floor P2P","Coste faltante"],resources.map(row=>[
-     marketItemCell(row.name),fmt(row.qty),fmt(row.owned),fmt(row.missing),flower(row.floor),flower(row.cost)
-    ])):note("Este paso no requiere materiales adicionales."))+
-    note("Esta es la ruta base oficial. Los modificadores de skills, monumentos y equipo se configuran en Expansiones.",priceComplete?"green":"warn"))
-  :upgrade
-   ?card("Siguiente transición · "+expansionIslandLabel(island),
-    '<div class="grid grid-auto">'+
-     metric("Siguiente isla",expansionIslandLabel(upgrade.to),"Desde "+expansionIslandLabel(island))+
-     metric("Terrenos requeridos",fmt(upgrade.requiredExpansions),landCount===null?"Recuento no disponible":"Tienes "+fmt(landCount))+
-     metric("Coin de transición",fmt(upgrade.coins??0)+" Coins","No se convierte a FLOWER")+
-     metric("Recursos",fmt(Object.keys(upgrade.items||{}).length),"Consulta el planificador para costes")+
-    '</div>'+
-    note(landCount===null?"No se puede comprobar si ya cumples los terrenos requeridos.":landCount<upgrade.requiredExpansions?"Primero completa "+(upgrade.requiredExpansions-landCount)+" terreno(s) de esta isla.":"Los terrenos requeridos están cubiertos; revisa los requisitos y recursos de transición.","warn"))
-   :card("Expansiones",note(landCount===null?"El perfil no contiene Basic Land; abre Expansiones y verifica el recuento.": "Has alcanzado el límite de terrenos registrado para esta isla."));
- return card("Estado detectado",
-  '<div class="grid grid-auto">'+
-   metric("Isla actual",expansionIslandLabel(island),"Tipo leído del perfil")+
-   metric("Ascensión",String(ascension),"Leída del perfil")+
-   metric("Terrenos",landCount===null?"No disponible":fmt(landCount),"Basic Land del inventario")+
-   metric("Nivel Bumpkin",currentLevel===null?"No disponible":fmt(currentLevel),farmXP===null?"XP total no disponible":"XP total: "+fmt(farmXP))+
-  '</div>')+
- expansionCard+
- card("Próximos desbloqueos por nivel",
-  futureBuildings.length?table(["Edificio","Desbloqueo","Ruta","Tiempo base"],nextBuildingRows):
-   note(currentLevel===null?"Conecta la granja para calcular los desbloqueos.":"No hay más edificios con nivel de Bumpkin indicado en el catálogo."));
-}
 function guidePage(){
  const farm=farmObject(),progress=parseStored("sfl_guide_progress",{});
- const level=state.bumpkinData&&farm&&number(farm.bumpkin?.experience)!==null
-  ?CORE.bumpkinProgress(state.bumpkinData,{experience:number(farm.bumpkin.experience),ascension:Number(farm.island?.ascensionLevel)||0,targetAscension:Number(farm.island?.ascensionLevel)||0,targetLevel:(Number(farm.island?.ascensionLevel)||0)===0?150:50,dailyXP:0}).level
-  :farm?.bumpkin?.level??progress.level??"";
- const island=farm?.island?.type??progress.island??"";
- const defaults=expansionDefaultState();
- const nextExpansion=farm&&Object.prototype.hasOwnProperty.call(farmInventory(),"Basic Land")
-  ?String(inventoryAmount(farmInventory()["Basic Land"])+1)
-  :progress.expansion??"";
- return card("Etapa y objetivos de la granja","<p>La guía lee isla, ascensión, terrenos, XP y niveles desde el perfil. La próxima expansión se valora con requisitos oficiales y precios P2P propios; el checklist se guarda en este navegador.</p>"+
-  '<div class="grid grid-auto">'+
-   field("Nivel Bumpkin","guideLevel","Nivel",level)+
-   field("Isla","guideIsland","Isla",island)+
-   field("Reputación","guideReputation","Rango",progress.reputation??"")+
-   field("Próxima expansión","guideExpansion","Número de terreno",nextExpansion)+
-   field("Objetivo personal","guideGoal","Qué quieres conseguir",progress.goal??"")+
-  '</div>'+
-  actionButton("Guardar progreso","save-guide","btn btn-primary"))+
- guideMilestoneSection()+
- card("Checklist diaria",'<div id="guideChecklist"></div><p class="help">Las casillas marcadas permanecen guardadas en este navegador. Las prioridades de progreso se calculan aparte a partir de los datos de la granja.</p>');
+ return card("Etapa y objetivos de la granja","<p>Los datos detectados en el perfil se muestran como datos de granja. Los objetivos y prioridades se guardan localmente.</p>"+
+ '<div class="grid grid-auto">'+field("Nivel Bumpkin","guideLevel","Nivel",farm?.bumpkin?.experience?.level??farm?.bumpkin?.level??progress.level??"")+field("Isla","guideIsland","Isla",farm?.island?.type??progress.island??"")+field("Reputación","guideReputation","Rango",progress.reputation??"")+field("Próxima expansión","guideExpansion","Destino",progress.expansion??"")+field("Objetivo personal","guideGoal","Qué quieres conseguir",progress.goal??"")+'</div>'+
+ actionButton("Guardar progreso","save-guide","btn btn-primary"))+
+ card("Checklist diaria",'<div id="guideChecklist"></div><p class="help">La lista es local a este navegador. Los requisitos de expansión no se estiman.</p>');
 }
-
 function collectPlaced(farm){
  const sourceKeys=["crops","trees","stones","iron","gold","crimstones","sunstones","oilReserves","fruitPatches","flowers","buildings","henHouse","barn","pigpen","beehives","greenhouse","fishingPonds"];
  const placed=[];
@@ -2509,6 +2426,162 @@ function flowerUseGraph(){
  }));
  return usedBy;
 }
+function flowerPlanRankOptions(){return [[0,"Sin skill"],[1,"Rango 1"],[2,"Rango 2"],[3,"Rango 3"]];}
+function flowerPlanFarmRank(name){
+ const skills=farmObject()?.bumpkin?.skills||{};
+ const raw=skills[name];
+ return Math.max(0,Math.min(3,Math.floor(Number(raw?.level??raw?.rank??raw)||0)));
+}
+function flowerPlanSeason(){
+ const selected=$("#flowerPlanSeason")?.value;
+ return selected||String(farmObject()?.season?.season||readLocal("sfl_flower_plan_season","spring")).toLowerCase();
+}
+function flowerPlanSeed(){
+ const name=$("#flowerPlanSeed")?.value||readLocal("sfl_flower_plan_seed","Sunpetal Seed");
+ return FLOWER_RULES_DATA?.seeds?.find(seed=>seed.name===name)||FLOWER_RULES_DATA?.seeds?.[0]||null;
+}
+function flowerPlanDiscovery(seedName,crossbreed,state){
+ return FLOWER_RULES_DATA.flowers.find(item=>item.seed===seedName&&
+  Array.isArray(state.discovered[item.name])&&state.discovered[item.name].includes(crossbreed))||null;
+}
+function flowerPlanResult(){
+ const seed=flowerPlanSeed();if(!seed)return null;
+ const season=flowerPlanSeason();
+ const crossbreed=$("#flowerPlanCrossbreed")?.value||readLocal("sfl_flower_plan_crossbreed",Object.keys(seed.crossbreedAmounts)[0]||"");
+ if(!Object.prototype.hasOwnProperty.call(seed.crossbreedAmounts,crossbreed))return null;
+ const farmState=flowerFarmState(),batches=Math.max(1,Math.floor(Number($("#flowerPlanBatches")?.value)||1));
+ const rank=(id,key,name)=>Math.max(0,Math.min(3,Math.floor(Number($("#"+id)?.value??readLocal(key,flowerPlanFarmRank(name)))||0)));
+ const blooming=rank("flowerPlanBlooming","sfl_flower_blooming_rank","Blooming Boost");
+ const power=rank("flowerPlanPower","sfl_flower_power_rank","Flower Power");
+ const abode=rank("flowerPlanAbode","sfl_flower_abode_rank","Flowery Abode");
+ const crown=$("#flowerPlanCrown")?.checked===true;
+ const fox=$("#flowerPlanFox")?.checked===true;
+ const blossom=$("#flowerPlanBlossom")?.checked===true;
+ const moth=$("#flowerPlanMoth")?.checked===true;
+ const legendary=$("#flowerPlanLegendary")?.checked===true;
+ const boosts=FLOWER_RULES_DATA.boosts;
+ let growthSeconds=seed.plantSeconds;
+ growthSeconds*=crown?boosts.growth.flowerCrown:1;
+ growthSeconds*=fox?boosts.growth.flowerFox:1;
+ growthSeconds*=boosts.growth.bloomingBoost[blooming];
+ growthSeconds*=boosts.growth.flowerPower[power];
+ growthSeconds*=boosts.growth.floweryAbode[abode];
+ if(blossom)growthSeconds/=boosts.windowedGrowth.blossomHourglass;
+ if(moth)growthSeconds/=boosts.windowedGrowth.mothShrine;
+ const seasonal=(FLOWER_RULES_DATA.seasons[season]||[]).includes(seed.name);
+ const crossbreedQty=seed.crossbreedAmounts[crossbreed]*batches;
+ const seedQty=batches,inventoryKnown=!!farmState.farm;
+ const owned=inventoryKnown?farmState.qty(crossbreed):null;
+ const missing=owned===null?null:Math.max(0,crossbreedQty-owned);
+ const floor=marketBuyPrice(crossbreed);
+ const cashCost=missing===null?(floor!==null?crossbreedQty*floor:null):missing===0?0:floor!==null?missing*floor:null;
+ const last=marketPrice(crossbreed),crossFee=currentFee(crossbreed);
+ const opportunityCost=last!==null&&crossFee!==null?crossbreedQty*last*(1-crossFee):null;
+ const flower=flowerPlanDiscovery(seed.name,crossbreed,farmState);
+ const outputQty=batches*(1+(legendary?boosts.guaranteedHarvest.legendaryShrine:0));
+ const outputPrice=flower?marketPrice(flower.name):null;
+ const outputFee=flower?currentFee(flower.name):null;
+ const revenue=flower&&outputPrice!==null&&outputFee!==null?outputQty*outputPrice*(1-outputFee):null;
+ const cashProfit=revenue!==null&&cashCost!==null?revenue-cashCost:null;
+ const opportunityProfit=revenue!==null&&opportunityCost!==null?revenue-opportunityCost:null;
+ return {seed,season,crossbreed,batches,seedQty,crossbreedQty,seasonal,growthSeconds,blooming,power,abode,crown,fox,blossom,moth,legendary,
+  inventoryKnown,owned,missing,floor,cashCost,last,crossFee,opportunityCost,flower,outputQty,outputPrice,outputFee,revenue,cashProfit,opportunityProfit};
+}
+function flowerPlanCheckbox(id,label,key){
+ return '<label class="field"><span>'+esc(label)+'</span><input type="checkbox" id="'+id+'" '+(readLocal(key,false)===true?"checked":"")+'></label>';
+}
+function renderFlowerPlanPreview(){
+ const host=$("#flowerPlanPreview");if(!host||!FLOWER_RULES_DATA)return;
+ const result=flowerPlanResult();if(!result)return;
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Semilla",esc(result.seed.name),"Bumpkin "+result.seed.bumpkinLevel.level+" · "+productionDuration(result.seed.plantSeconds))+
+  metric("Cruce por flor",fmt(result.seed.crossbreedAmounts[result.crossbreed])+" "+esc(result.crossbreed),"Recurso requerido por Flower Bed")+
+  metric("Disponibilidad estacional",result.seasonal?"Disponible":"No disponible",result.season)+
+  metric("Crecimiento modelado",productionDuration(result.growthSeconds),"Boosts seleccionados")+
+  metric("Flor de salida",result.flower?esc(result.flower.name):"No identificada",result.flower?"Coincide con tu historial de descubrimientos":"El juego la mantiene dirty hasta cosechar")+
+  metric("Cruces totales",fmt(result.crossbreedQty),fmt(result.seedQty)+" semilla(s) consumidas")+
+  '</div>'+
+  note("El resultado floral se determina por tu historial de descubrimientos conectado. Sin esa información no se inventa un nombre. El precio de la semilla en tienda se paga en Coins y no se mezcla con FLOWER.",result.seasonal?"green":"warn");
+}
+function flowerPlannerPageCard(){
+ if(!FLOWER_RULES_DATA)return "";
+ const state=flowerFarmState(),seed=flowerPlanSeed()||FLOWER_RULES_DATA.seeds[0];
+ const season=flowerPlanSeason(),crossbreed=String(readLocal("sfl_flower_plan_crossbreed",Object.keys(seed.crossbreedAmounts)[0]||""));
+ const seedOptions=FLOWER_RULES_DATA.seeds.map(item=>[item.name,item.name+" · "+productionDuration(item.plantSeconds)]);
+ const crossbreedOptions=Object.entries(seed.crossbreedAmounts).sort((a,b)=>a[0].localeCompare(b[0])).map(([name,qty])=>[name,name+" · "+qty+" requeridos"]);
+ const seasonOptions=[["spring","Primavera"],["summer","Verano"],["autumn","Otoño"],["winter","Invierno"]];
+ const rankOptions=flowerPlanRankOptions();
+ return card("Plan de plantación y cruce · reglas oficiales",
+  '<p>La plantación consume una semilla y una cantidad fija del recurso de cruce. El nombre de la flor depende de tus descubrimientos: no existe una ruleta genética universal. Los recursos y las flores se valoran con el P2P propio de AlarmaSFL; la semilla de tienda en Coins se mantiene fuera del cálculo FLOWER.</p>'+
+  '<div class="toolbar">'+
+   selectField("Semilla","flowerPlanSeed",seedOptions,seed.name)+
+   selectField("Recurso de cruce","flowerPlanCrossbreed",crossbreedOptions,crossbreedOptions.some(x=>x[0]===crossbreed)?crossbreed:crossbreedOptions[0]?.[0])+
+   selectField("Temporada","flowerPlanSeason",seasonOptions,season)+
+   field("Lotes / Flower Beds","flowerPlanBatches","1",String(readLocal("sfl_flower_plan_batches",1)),"number")+
+  '</div>'+
+  '<div class="toolbar">'+
+   selectField("Blooming Boost","flowerPlanBlooming",rankOptions,String(readLocal("sfl_flower_blooming_rank",flowerPlanFarmRank("Blooming Boost"))))+
+   selectField("Flower Power","flowerPlanPower",rankOptions,String(readLocal("sfl_flower_power_rank",flowerPlanFarmRank("Flower Power"))))+
+   selectField("Flowery Abode","flowerPlanAbode",rankOptions,String(readLocal("sfl_flower_abode_rank",flowerPlanFarmRank("Flowery Abode"))))+
+  '</div>'+
+  '<div class="toolbar">'+
+   flowerPlanCheckbox("flowerPlanCrown","Flower Crown · ×0,5 tiempo","sfl_flower_plan_crown")+
+   flowerPlanCheckbox("flowerPlanFox","Flower Fox · ×0,9 tiempo","sfl_flower_plan_fox")+
+   flowerPlanCheckbox("flowerPlanBlossom","Blossom Hourglass · ×1,35 velocidad completa","sfl_flower_plan_blossom")+
+   flowerPlanCheckbox("flowerPlanMoth","Moth Shrine · ×1,35 velocidad completa","sfl_flower_plan_moth")+
+   flowerPlanCheckbox("flowerPlanLegendary","Legendary Shrine · +1 flor garantizada","sfl_flower_plan_legendary")+
+  '</div>'+
+  '<div id="flowerPlanPreview"></div>'+
+  actionButton("Calcular coste y resultado P2P","flower-plan-calc","btn btn-primary")+
+  '<div id="flowerPlanResult"></div>'+
+  '<p class="help">Blossom Hourglass y Moth Shrine aceleran solo durante las ventanas que se solapan con el crecimiento; marcarlos supone cobertura completa y es un escenario máximo. No se incluyen bonos aleatorios de Humming Bird, Butterfly, Desert Rose, Chicory, Salt Crystal Flower ni Petalled Perk porque dependen de critical hits cuyas probabilidades no se están suponiendo.</p>');
+}
+async function loadFlowerRulesData(){
+ if(FLOWER_RULES_DATA)return FLOWER_RULES_DATA;
+ try{
+  const response=await fetch("./data/flower-breeding.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-flower-breeding-v1"||data.seeds?.length!==7||data.flowers?.length!==53||
+    Object.keys(data.seasons||{}).length!==4)
+   throw new Error("Catálogo oficial de flores incompleto.");
+  FLOWER_RULES_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo oficial de flores:",error);return null;}
+}
+function calculateFlowerPlan(){
+ const result=flowerPlanResult(),host=$("#flowerPlanResult");
+ if(!host)return;
+ if(!result){host.innerHTML=note("Selecciona una semilla y un recurso de cruce válidos.","warn");return;}
+ const buyQty=result.missing===null?result.crossbreedQty:result.missing;
+ const buyCost=buyQty===0?0:result.floor!==null?buyQty*result.floor:null;
+ const cashProfit=result.revenue!==null&&buyCost!==null?result.revenue-buyCost:null;
+ const rows=[
+  ["Semilla de flor",result.seed.name,fmt(result.seedQty)+" unidad(es) · Coins de tienda excluidos"],
+  ["Recurso de cruce",result.crossbreed,fmt(result.crossbreedQty)+" unidad(es)"]
+ ];
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Flores esperadas",fmt(result.outputQty),result.flower?esc(result.flower.name):"Nombre no descubierto")+
+  metric("Tiempo de crecimiento",productionDuration(result.growthSeconds),result.seasonal?"Disponible en la temporada":"Fuera de temporada")+
+  metric("Floor P2P del cruce",flower(result.floor),"Compra de recursos faltantes")+
+  metric("Coste de caja P2P",flower(buyCost),result.inventoryKnown?"Descuenta inventario real":"Inventario desconocido")+
+  metric("Coste de oportunidad",flower(result.opportunityCost),"Última venta del cruce neta de comisión")+
+  metric("Venta neta estimada",flower(result.revenue),result.flower?"Última venta P2P neta de comisión":"Pendiente: flor sin identificar")+
+  metric("Resultado de caja",flower(cashProfit),"No incluye semilla en Coins")+
+  metric("Margen de oportunidad",flower(result.opportunityProfit),"No incluye semilla de tienda en Coins")+
+ '</div>'+
+ table(["Entrada","Tipo","Cantidad / valoración"],rows)+
+ note(result.seasonal?"La semilla está disponible para plantar en la temporada elegida.":"La semilla no está disponible en la temporada seleccionada.",result.seasonal?"green":"warn")+
+ note("Se consume 1 semilla por Flower Bed; el recurso de cruce usa la cantidad oficial por semilla. Legendary Shrine añade +1 flor garantizada. La flor de salida solo se valora si está descubierta y hay cotización P2P y comisión.",result.flower?"green":"warn");
+ addAudit("Flores","Cruce "+result.seed.name+" × "+result.crossbreed,
+  [result.seed.name,result.crossbreed,result.season,result.batches,result.seedQty,result.crossbreedQty,result.owned,result.floor,result.last,result.crossFee,
+   result.flower?.name||"No identificada",result.outputQty,result.outputPrice,result.outputFee,result.growthSeconds,result.blooming,result.power,result.abode,result.crown,result.fox,result.blossom,result.moth,result.legendary],
+  ["Semillas requeridas = lotes × 1 por Flower Bed.","Recurso de cruce = lotes × cantidad oficial de la semilla.","Nombre de flor = primera flor de esa semilla cuyo historial de descubrimientos contiene el cruce; si no existe, queda dirty hasta cosechar.","Tiempo = tiempo base × Flower Crown × Flower Fox × Blooming Boost × Flower Power × Flowery Abode; las ventanas temporales se estiman con cobertura completa.","Compra de caja = recursos faltantes × floor P2P.","Coste de oportunidad = total del cruce × última venta P2P neta de comisión.","Venta neta = flores × última venta P2P × (1 − comisión).","El coste de semilla en Coins y las bonificaciones aleatorias de cosecha quedan fuera."],
+  "Cruce "+flower(result.floor)+" · Venta "+flower(result.revenue)+" · Caja "+flower(cashProfit),
+  [...(!result.seasonal?["La semilla no está disponible en esta temporada."]:[]),...(!result.inventoryKnown?["No hay granja conectada: no se descuentan existencias del cruce."]:[]),
+   ...(!result.flower?["La combinación no está en tus descubrimientos; no se inventa la flor de salida."]:[]),
+   ...(result.floor===null?["Falta floor P2P del recurso de cruce."]:[]),
+   ...(result.revenue===null?["Falta flor identificada, última venta P2P o comisión."]:[])]);
+}
 function flowerFarmState(){
  const farm=farmObject(),inventory=farmInventory(),flowers=farm?.flowers||{},discovered=flowers.discovered||{},activity=farm?.farmActivity||{};
  const skills=farm?.bumpkin?.skills||{},level=number(skills["Blossom Bonding"]?.level??skills["Blossom Bonding"]??0)||0;
@@ -2597,12 +2670,33 @@ function flowersPage(){
    '<label class="flower-check"><input id="flowerFavoriteOnly" type="checkbox"><span>Favorites only</span></label>'+
    (state.farm?'<label class="flower-check"><input id="flowerDiscoveredOnly" type="checkbox"><span>My discovered flowers</span></label>':'')+
    '</div><div class="flower-result-line"><b id="flowerResultCount">'+FLOWER_DATA.flowers.length+' de '+FLOWER_DATA.flowers.length+' flores</b><span>Click a section to expand favorites and recipe uses.</span></div><div id="flowerGroups"></div>')+
+  flowerPlannerPageCard()+
   card("Flower gifting calculator",'<div class="flower-gift-controls">'+selectField("Flower","flowerGiftFlower",flowerOptions,"Red Pansy")+selectField("Bumpkin","flowerGiftNPC",npcOptions,"betty")+'</div><div id="flowerGiftResult"></div>'+
    '<p class="help">Total = flower base points + the Bumpkin favorite bonus + Blossom Bonding skill. The favorite bonus is not multiplied by market prices.</p>')+
   '<p class="flower-source-note">Crossbreed combinations are a community-maintained reference, not a complete official game endpoint. Seed details and gifting bonuses are read from the public game rules. Image files first load from ChuckFresco and fall back to the game artwork repository.</p>';
 }
 function bindFlowers(){
- renderFlowerGroups();renderFlowerGiftResult();
+ renderFlowerGroups();renderFlowerGiftResult();renderFlowerPlanPreview();
+ const seedNode=$("#flowerPlanSeed");
+ if(seedNode)seedNode.addEventListener("change",()=>{
+  const selected=FLOWER_RULES_DATA.seeds.find(item=>item.name===seedNode.value);
+  writeLocal("sfl_flower_plan_seed",seedNode.value);
+  if(selected)writeLocal("sfl_flower_plan_crossbreed",Object.keys(selected.crossbreedAmounts)[0]||"");
+  render();
+ });
+ for(const [id,key] of [
+  ["flowerPlanCrossbreed","sfl_flower_plan_crossbreed"],["flowerPlanSeason","sfl_flower_plan_season"],
+  ["flowerPlanBatches","sfl_flower_plan_batches"],["flowerPlanBlooming","sfl_flower_blooming_rank"],
+  ["flowerPlanPower","sfl_flower_power_rank"],["flowerPlanAbode","sfl_flower_abode_rank"],
+  ["flowerPlanCrown","sfl_flower_plan_crown"],["flowerPlanFox","sfl_flower_plan_fox"],
+  ["flowerPlanBlossom","sfl_flower_plan_blossom"],["flowerPlanMoth","sfl_flower_plan_moth"],
+  ["flowerPlanLegendary","sfl_flower_plan_legendary"]
+ ]){
+  const element=$("#"+id);if(element)element.addEventListener("change",()=>{
+   writeLocal(key,element.type==="checkbox"?element.checked:element.value);
+   renderFlowerPlanPreview();
+  });
+ }
  ["flowerSearch","flowerSeedFilter","flowerColorFilter","flowerFavoriteOnly","flowerDiscoveredOnly"].forEach(id=>{
   const element=$("#"+id);if(!element)return;
   const event=element.type==="checkbox"||element.tagName==="SELECT"?"change":"input";
@@ -2944,7 +3038,7 @@ function bindPage(){
  if(state.page==="audit")renderAudit();
  if(state.page==="alerts")renderAlarms();
  if(state.page==="inventory")renderInventoryCompare();
- if(state.page==="guide")bindGuide();
+ if(state.page==="guide")renderChecklist();
  if(state.page==="flowers")bindFlowers();
  if(state.page==="fishing")bindFishingGuide();
  if(state.page==="factions"){renderFactionItems();loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de marks");}
@@ -3277,26 +3371,14 @@ function renderCollectibles(){
 function renderChecklist(){
  const host=$("#guideChecklist");if(!host)return;
  const defaults=[
-  {name:"Actualizar el perfil de la granja",done:false},
-  {name:"Revisar la próxima expansión y materiales faltantes",done:false},
-  {name:"Comprobar los edificios que se desbloquean por Bumpkin",done:false},
-  {name:"Recoger las cosechas y revisar la producción",done:false},
-  {name:"Comprobar animales, mascotas y alimentación",done:false},
-  {name:"Revisar pedidos, capítulo y facción",done:false},
-  {name:"Revisar nodos, herramientas y tienda",done:false}
+  {name:"Revisar los pedidos y entregas de hoy",done:false},
+  {name:"Recoger las cosechas que estén listas",done:false},
+  {name:"Comprobar animales y alimentación",done:false},
+  {name:"Revisar nodos y herramientas disponibles",done:false},
+  {name:"Revisar capítulo, facción y subastas",done:false}
  ];
  const tasks=parseStored("sfl_guide_tasks",defaults);
  host.innerHTML=tasks.map((task,index)=>'<label class="check-row"><input type="checkbox" data-guide-task="'+index+'" '+(task.done?"checked":"")+'> <span>'+esc(task.name)+'</span></label>').join("");
-}
-function bindGuide(){
- renderChecklist();
- const host=$("#guideChecklist");if(!host)return;
- host.addEventListener("change",event=>{
-  const node=event.target.closest("[data-guide-task]");if(!node)return;
-  const index=Number(node.getAttribute("data-guide-task")),tasks=parseStored("sfl_guide_tasks",[]);
-  if(!Number.isInteger(index)||!tasks[index])return;
-  tasks[index]={...tasks[index],done:node.checked};store("sfl_guide_tasks",tasks);
- });
 }
 function renderInventoryCompare(){
  const host=$("#inventoryCompare");if(!host)return;
@@ -3835,6 +3917,7 @@ function pageActions(action){
   host.innerHTML=table(["Material","Requerido","En inventario","Falta","P2P/unidad","Coste compra"],result.map(x=>[esc(x.name),fmt(x.required),fmt(x.owned),fmt(x.missing),flower(x.price),flower(x.cost)]))+note("Coste de compra P2P de materiales faltantes: "+flower(total),complete?"green":"");
   addAudit(isExpansion?"Expansiones":"Edificios",text(isExpansion?"expansionName":"buildingName"),result.map(x=>x.name+": req "+x.required+"; tengo "+x.owned+"; falta "+x.missing+"; P2P "+x.price),["Faltante = máximo(0, requerido − inventario)","Coste de compra = faltante × floor P2P"],"Coste total de compra "+flower(total),result.filter(x=>x.cost===null).map(x=>"Falta precio P2P o cantidad para "+x.name));
  }
+ if(action==="flower-plan-calc"){calculateFlowerPlan();return;}
  if(action==="flower-calc"){
   const product=text("flowerProduct"),price=value("flowerPrice")??marketPrice(product),fee=currentFee(product);
   const report=CORE.crop24h({growthSeconds:value("flowerTime"),unitsPerHarvest:value("flowerUnits"),seedCostPerCycle:value("flowerSeedCost"),pricePerUnit:price,feeRate:fee});
@@ -4197,6 +4280,7 @@ async function init(){
   await loadProductionData();
   await loadAgingShedData();
   await loadExpansionsData();
+  await loadFlowerRulesData();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);

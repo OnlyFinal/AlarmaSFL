@@ -1,0 +1,705 @@
+{
+  "schema": "alarmasfl-flower-breeding-v1",
+  "updatedAt": "2026-12-25",
+  "source": "Sunflower Land official source code",
+  "sources": [
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/flowers.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/seeds.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/events/landExpansion/plantFlower.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/events/landExpansion/harvestFlower.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/lib/flowerBedReadiness.ts"
+  ],
+  "seeds": [
+    {
+      "name": "Sunpetal Seed",
+      "plantSeconds": 86400,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 13
+      },
+      "plantingSpot": "Flower Bed",
+      "disabled": false,
+      "crossbreedAmounts": {
+        "Sunflower": 50,
+        "Potato": 20,
+        "Pumpkin": 20,
+        "Carrot": 10,
+        "Cabbage": 10,
+        "Beetroot": 10,
+        "Cauliflower": 5,
+        "Parsnip": 5,
+        "Eggplant": 5,
+        "Radish": 5,
+        "Corn": 5,
+        "Wheat": 5,
+        "Kale": 5,
+        "Blueberry": 3,
+        "Orange": 3,
+        "Apple": 3,
+        "Banana": 3,
+        "Red Pansy": 1,
+        "Yellow Pansy": 1,
+        "Purple Pansy": 1,
+        "White Pansy": 1,
+        "Blue Pansy": 1,
+        "Red Cosmos": 1,
+        "Yellow Cosmos": 1,
+        "Purple Cosmos": 1,
+        "White Cosmos": 1,
+        "Blue Cosmos": 1,
+        "Prism Petal": 1,
+        "Red Balloon Flower": 1,
+        "Yellow Balloon Flower": 1,
+        "Purple Balloon Flower": 1,
+        "White Balloon Flower": 1,
+        "Blue Balloon Flower": 1,
+        "Red Daffodil": 1,
+        "Yellow Daffodil": 1,
+        "Purple Daffodil": 1,
+        "White Daffodil": 1,
+        "Blue Daffodil": 1,
+        "Celestial Frostbloom": 1,
+        "Red Carnation": 1,
+        "Yellow Carnation": 1,
+        "Purple Carnation": 1,
+        "White Carnation": 1,
+        "Blue Carnation": 1,
+        "Red Lotus": 1,
+        "Yellow Lotus": 1,
+        "Purple Lotus": 1,
+        "White Lotus": 1,
+        "Blue Lotus": 1,
+        "Primula Enigma": 1
+      }
+    },
+    {
+      "name": "Bloom Seed",
+      "plantSeconds": 172800,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 22
+      },
+      "plantingSpot": "Flower Bed",
+      "disabled": false,
+      "crossbreedAmounts": {
+        "Sunflower": 50,
+        "Potato": 20,
+        "Pumpkin": 20,
+        "Carrot": 10,
+        "Cabbage": 10,
+        "Beetroot": 10,
+        "Cauliflower": 5,
+        "Parsnip": 5,
+        "Eggplant": 5,
+        "Radish": 5,
+        "Corn": 5,
+        "Wheat": 5,
+        "Kale": 5,
+        "Blueberry": 3,
+        "Orange": 3,
+        "Apple": 3,
+        "Banana": 3,
+        "Red Pansy": 1,
+        "Yellow Pansy": 1,
+        "Purple Pansy": 1,
+        "White Pansy": 1,
+        "Blue Pansy": 1,
+        "Red Cosmos": 1,
+        "Yellow Cosmos": 1,
+        "Purple Cosmos": 1,
+        "White Cosmos": 1,
+        "Blue Cosmos": 1,
+        "Prism Petal": 1,
+        "Red Balloon Flower": 1,
+        "Yellow Balloon Flower": 1,
+        "Purple Balloon Flower": 1,
+        "White Balloon Flower": 1,
+        "Blue Balloon Flower": 1,
+        "Red Daffodil": 1,
+        "Yellow Daffodil": 1,
+        "Purple Daffodil": 1,
+        "White Daffodil": 1,
+        "Blue Daffodil": 1,
+        "Celestial Frostbloom": 1,
+        "Red Carnation": 1,
+        "Yellow Carnation": 1,
+        "Purple Carnation": 1,
+        "White Carnation": 1,
+        "Blue Carnation": 1,
+        "Red Lotus": 1,
+        "Yellow Lotus": 1,
+        "Purple Lotus": 1,
+        "White Lotus": 1,
+        "Blue Lotus": 1,
+        "Primula Enigma": 1
+      }
+    },
+    {
+      "name": "Lily Seed",
+      "plantSeconds": 432000,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 27
+      },
+      "plantingSpot": "Flower Bed",
+      "disabled": false,
+      "crossbreedAmounts": {
+        "Sunflower": 50,
+        "Potato": 20,
+        "Pumpkin": 20,
+        "Carrot": 10,
+        "Cabbage": 10,
+        "Beetroot": 10,
+        "Cauliflower": 5,
+        "Parsnip": 5,
+        "Eggplant": 5,
+        "Radish": 5,
+        "Corn": 5,
+        "Wheat": 5,
+        "Kale": 5,
+        "Blueberry": 3,
+        "Orange": 3,
+        "Apple": 3,
+        "Banana": 3,
+        "Red Pansy": 1,
+        "Yellow Pansy": 1,
+        "Purple Pansy": 1,
+        "White Pansy": 1,
+        "Blue Pansy": 1,
+        "Red Cosmos": 1,
+        "Yellow Cosmos": 1,
+        "Purple Cosmos": 1,
+        "White Cosmos": 1,
+        "Blue Cosmos": 1,
+        "Prism Petal": 1,
+        "Red Balloon Flower": 1,
+        "Yellow Balloon Flower": 1,
+        "Purple Balloon Flower": 1,
+        "White Balloon Flower": 1,
+        "Blue Balloon Flower": 1,
+        "Red Daffodil": 1,
+        "Yellow Daffodil": 1,
+        "Purple Daffodil": 1,
+        "White Daffodil": 1,
+        "Blue Daffodil": 1,
+        "Celestial Frostbloom": 1,
+        "Red Carnation": 1,
+        "Yellow Carnation": 1,
+        "Purple Carnation": 1,
+        "White Carnation": 1,
+        "Blue Carnation": 1,
+        "Red Lotus": 1,
+        "Yellow Lotus": 1,
+        "Purple Lotus": 1,
+        "White Lotus": 1,
+        "Blue Lotus": 1,
+        "Primula Enigma": 1
+      }
+    },
+    {
+      "name": "Edelweiss Seed",
+      "plantSeconds": 259200,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 35
+      },
+      "plantingSpot": "Flower Bed",
+      "disabled": false,
+      "crossbreedAmounts": {
+        "Rhubarb": 25,
+        "Pepper": 15,
+        "Onion": 10,
+        "Artichoke": 8,
+        "Barley": 5,
+        "Red Edelweiss": 1,
+        "Yellow Edelweiss": 1,
+        "Purple Edelweiss": 1,
+        "White Edelweiss": 1,
+        "Blue Edelweiss": 1,
+        "Red Gladiolus": 1,
+        "Yellow Gladiolus": 1,
+        "Purple Gladiolus": 1,
+        "White Gladiolus": 1,
+        "Blue Gladiolus": 1,
+        "Red Lavender": 1,
+        "Yellow Lavender": 1,
+        "Purple Lavender": 1,
+        "White Lavender": 1,
+        "Blue Lavender": 1,
+        "Red Clover": 1,
+        "Yellow Clover": 1,
+        "Purple Clover": 1,
+        "White Clover": 1,
+        "Blue Clover": 1
+      }
+    },
+    {
+      "name": "Gladiolus Seed",
+      "plantSeconds": 259200,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 35
+      },
+      "plantingSpot": "Flower Bed",
+      "disabled": false,
+      "crossbreedAmounts": {
+        "Rhubarb": 25,
+        "Pepper": 15,
+        "Onion": 10,
+        "Artichoke": 8,
+        "Barley": 5,
+        "Red Edelweiss": 1,
+        "Yellow Edelweiss": 1,
+        "Purple Edelweiss": 1,
+        "White Edelweiss": 1,
+        "Blue Edelweiss": 1,
+        "Red Gladiolus": 1,
+        "Yellow Gladiolus": 1,
+        "Purple Gladiolus": 1,
+        "White Gladiolus": 1,
+        "Blue Gladiolus": 1,
+        "Red Lavender": 1,
+        "Yellow Lavender": 1,
+        "Purple Lavender": 1,
+        "White Lavender": 1,
+        "Blue Lavender": 1,
+        "Red Clover": 1,
+        "Yellow Clover": 1,
+        "Purple Clover": 1,
+        "White Clover": 1,
+        "Blue Clover": 1
+      }
+    },
+    {
+      "name": "Lavender Seed",
+      "plantSeconds": 259200,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 35
+      },
+      "plantingSpot": "Flower Bed",
+      "disabled": false,
+      "crossbreedAmounts": {
+        "Rhubarb": 25,
+        "Pepper": 15,
+        "Onion": 10,
+        "Artichoke": 8,
+        "Barley": 5,
+        "Red Edelweiss": 1,
+        "Yellow Edelweiss": 1,
+        "Purple Edelweiss": 1,
+        "White Edelweiss": 1,
+        "Blue Edelweiss": 1,
+        "Red Gladiolus": 1,
+        "Yellow Gladiolus": 1,
+        "Purple Gladiolus": 1,
+        "White Gladiolus": 1,
+        "Blue Gladiolus": 1,
+        "Red Lavender": 1,
+        "Yellow Lavender": 1,
+        "Purple Lavender": 1,
+        "White Lavender": 1,
+        "Blue Lavender": 1,
+        "Red Clover": 1,
+        "Yellow Clover": 1,
+        "Purple Clover": 1,
+        "White Clover": 1,
+        "Blue Clover": 1
+      }
+    },
+    {
+      "name": "Clover Seed",
+      "plantSeconds": 259200,
+      "bumpkinLevel": {
+        "ascension": 0,
+        "level": 35
+      },
+      "plantingSpot": "Flower Bed",
+      "disabled": false,
+      "crossbreedAmounts": {
+        "Rhubarb": 25,
+        "Pepper": 15,
+        "Onion": 10,
+        "Artichoke": 8,
+        "Barley": 5,
+        "Red Edelweiss": 1,
+        "Yellow Edelweiss": 1,
+        "Purple Edelweiss": 1,
+        "White Edelweiss": 1,
+        "Blue Edelweiss": 1,
+        "Red Gladiolus": 1,
+        "Yellow Gladiolus": 1,
+        "Purple Gladiolus": 1,
+        "White Gladiolus": 1,
+        "Blue Gladiolus": 1,
+        "Red Lavender": 1,
+        "Yellow Lavender": 1,
+        "Purple Lavender": 1,
+        "White Lavender": 1,
+        "Blue Lavender": 1,
+        "Red Clover": 1,
+        "Yellow Clover": 1,
+        "Purple Clover": 1,
+        "White Clover": 1,
+        "Blue Clover": 1
+      }
+    }
+  ],
+  "flowers": [
+    {
+      "name": "Red Pansy",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "Yellow Pansy",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "Purple Pansy",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "White Pansy",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "Blue Pansy",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "Red Cosmos",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "Yellow Cosmos",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "Purple Cosmos",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "White Cosmos",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "Blue Cosmos",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "Prism Petal",
+      "seed": "Sunpetal Seed"
+    },
+    {
+      "name": "Red Carnation",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "Yellow Carnation",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "Purple Carnation",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "White Carnation",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "Blue Carnation",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "Red Lotus",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "Yellow Lotus",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "Purple Lotus",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "White Lotus",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "Blue Lotus",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "Primula Enigma",
+      "seed": "Bloom Seed"
+    },
+    {
+      "name": "Red Carnation",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "Yellow Carnation",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "Purple Carnation",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "White Carnation",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "Blue Carnation",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "Red Lotus",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "Yellow Lotus",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "Purple Lotus",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "White Lotus",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "Blue Lotus",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "Primula Enigma",
+      "seed": "Lily Seed"
+    },
+    {
+      "name": "Red Edelweiss",
+      "seed": "Edelweiss Seed"
+    },
+    {
+      "name": "Yellow Edelweiss",
+      "seed": "Edelweiss Seed"
+    },
+    {
+      "name": "Purple Edelweiss",
+      "seed": "Edelweiss Seed"
+    },
+    {
+      "name": "White Edelweiss",
+      "seed": "Edelweiss Seed"
+    },
+    {
+      "name": "Blue Edelweiss",
+      "seed": "Edelweiss Seed"
+    },
+    {
+      "name": "Red Gladiolus",
+      "seed": "Gladiolus Seed"
+    },
+    {
+      "name": "Yellow Gladiolus",
+      "seed": "Gladiolus Seed"
+    },
+    {
+      "name": "Purple Gladiolus",
+      "seed": "Gladiolus Seed"
+    },
+    {
+      "name": "White Gladiolus",
+      "seed": "Gladiolus Seed"
+    },
+    {
+      "name": "Blue Gladiolus",
+      "seed": "Gladiolus Seed"
+    },
+    {
+      "name": "Red Lavender",
+      "seed": "Lavender Seed"
+    },
+    {
+      "name": "Yellow Lavender",
+      "seed": "Lavender Seed"
+    },
+    {
+      "name": "Purple Lavender",
+      "seed": "Lavender Seed"
+    },
+    {
+      "name": "White Lavender",
+      "seed": "Lavender Seed"
+    },
+    {
+      "name": "Blue Lavender",
+      "seed": "Lavender Seed"
+    },
+    {
+      "name": "Red Clover",
+      "seed": "Clover Seed"
+    },
+    {
+      "name": "Yellow Clover",
+      "seed": "Clover Seed"
+    },
+    {
+      "name": "Purple Clover",
+      "seed": "Clover Seed"
+    },
+    {
+      "name": "White Clover",
+      "seed": "Clover Seed"
+    },
+    {
+      "name": "Blue Clover",
+      "seed": "Clover Seed"
+    }
+  ],
+  "seasons": {
+    "spring": [
+      "Sunflower Seed",
+      "Rhubarb Seed",
+      "Carrot Seed",
+      "Cabbage Seed",
+      "Soybean Seed",
+      "Corn Seed",
+      "Wheat Seed",
+      "Kale Seed",
+      "Barley Seed",
+      "Tomato Seed",
+      "Blueberry Seed",
+      "Orange Seed",
+      "Sunpetal Seed",
+      "Bloom Seed",
+      "Lily Seed",
+      "Lavender Seed",
+      "Rice Seed",
+      "Olive Seed",
+      "Grape Seed"
+    ],
+    "summer": [
+      "Sunflower Seed",
+      "Potato Seed",
+      "Zucchini Seed",
+      "Pepper Seed",
+      "Beetroot Seed",
+      "Cauliflower Seed",
+      "Eggplant Seed",
+      "Radish Seed",
+      "Wheat Seed",
+      "Lemon Seed",
+      "Orange Seed",
+      "Banana Plant",
+      "Sunpetal Seed",
+      "Bloom Seed",
+      "Lily Seed",
+      "Gladiolus Seed",
+      "Rice Seed",
+      "Olive Seed",
+      "Grape Seed"
+    ],
+    "autumn": [
+      "Potato Seed",
+      "Pumpkin Seed",
+      "Carrot Seed",
+      "Yam Seed",
+      "Broccoli Seed",
+      "Soybean Seed",
+      "Wheat Seed",
+      "Barley Seed",
+      "Artichoke Seed",
+      "Tomato Seed",
+      "Apple Seed",
+      "Banana Plant",
+      "Sunpetal Seed",
+      "Bloom Seed",
+      "Lily Seed",
+      "Clover Seed",
+      "Rice Seed",
+      "Olive Seed",
+      "Grape Seed"
+    ],
+    "winter": [
+      "Potato Seed",
+      "Cabbage Seed",
+      "Beetroot Seed",
+      "Cauliflower Seed",
+      "Parsnip Seed",
+      "Onion Seed",
+      "Turnip Seed",
+      "Wheat Seed",
+      "Kale Seed",
+      "Lemon Seed",
+      "Blueberry Seed",
+      "Apple Seed",
+      "Sunpetal Seed",
+      "Bloom Seed",
+      "Lily Seed",
+      "Edelweiss Seed",
+      "Rice Seed",
+      "Olive Seed",
+      "Grape Seed"
+    ]
+  },
+  "boosts": {
+    "growth": {
+      "flowerCrown": 0.5,
+      "flowerFox": 0.9,
+      "bloomingBoost": [
+        1,
+        0.9,
+        0.875,
+        0.85
+      ],
+      "flowerPower": [
+        1,
+        0.8,
+        0.7,
+        0.6
+      ],
+      "floweryAbode": [
+        1,
+        1.5,
+        1.6,
+        1.7
+      ]
+    },
+    "windowedGrowth": {
+      "blossomHourglass": 1.35,
+      "mothShrine": 1.35,
+      "notes": "Temporary boost applies only during overlap; full-duration scenario is an upper bound."
+    },
+    "guaranteedHarvest": {
+      "legendaryShrine": 1
+    },
+    "chanceHarvest": [
+      "Humming Bird",
+      "Butterfly",
+      "Desert Rose",
+      "Chicory",
+      "Salt Crystal Flower",
+      "Moth Shrine",
+      "Petalled Perk"
+    ]
+  },
+  "planting": {
+    "seedsPerBed": 1,
+    "seasonRequired": true,
+    "crossbreedMustBeInInventory": true
+  },
+  "harvest": {
+    "baseYield": 1,
+    "seedDiscoveryRule": "First flower of this seed whose discovered crossbreeds include the selected crossbreed; otherwise flower remains dirty/unidentified until harvest."
+  },
+  "notes": [
+    "Flower breeding is a deterministic resource crossbreed, not random genetic inheritance.",
+    "Player consumes one flower seed and a specific amount of a crossbreed resource; output name depends on already-discovered flower/crossbreed mapping.",
+    "Seed shop price in Coins is omitted from profitability; crossbreed ingredients and harvested flowers use AlarmaSFL P2P where available.",
+    "Random +1 harvest boosts are not applied without verified critical-hit probabilities. Legendary Shrine's +1 is guaranteed when active.",
+    "Blossom Hourglass and Moth Shrine only affect overlapping growth windows; a full-duration scenario is only an upper-bound estimate."
+  ]
+}
