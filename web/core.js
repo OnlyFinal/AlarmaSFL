@@ -109,7 +109,8 @@
     const prices = input.prices && typeof input.prices === "object" ? input.prices : {};
     const boosts = input.boosts && typeof input.boosts === "object" ? input.boosts : {};
     const baseExperienceMultiplier = 1 + (level >= 27 ? 0.1 : 0) + (nft && level >= 40 ? 0.15 : 0) + (nft && level >= 85 ? 0.25 : 0);
-    const energyBaseBonus = (level >= 5 ? 5 : 0) + (level >= 35 ? 5 : 0) + (level >= 75 ? 5 : 0) + (boosts.walrusOnesie ? 5 : 0) + (boosts.vipPawPrints ? 5 : 0);
+    const energyLevelBonus = (level >= 5 ? 5 : 0) + (level >= 35 ? 5 : 0) + (level >= 75 ? 5 : 0);
+    const energyExternalBonus = (boosts.walrusOnesie ? 5 : 0) + (boosts.vipPawPrints ? 5 : 0);
     const auraMultiplier = nft ? ({ none: 1, common: 1.5, rare: 2, mythic: 3 }[boosts.aura || "none"] || 1) : 1;
     const bibBonus = nft ? ({ baby: 0, collar: 5, gold: 10 }[boosts.bib || "baby"] || 0) : 0;
     const tierRows = {};
@@ -131,7 +132,7 @@
         const checked = selected[name] !== false;
         const base = Number(baseXP);
         let xp = base * baseExperienceMultiplier + (boosts.houndShrine ? 100 : 0) + (boosts.petBowls ? 10 : 0) + (boosts.beastShoes && tier === "medium" ? 100 : 0) + (boosts.beastShoes && tier === "hard" ? 250 : 0) + bibBonus;
-        const energy = base * auraMultiplier + energyBaseBonus;
+        const energy = (base + energyLevelBonus) * auraMultiplier + energyExternalBonus;
         return { name, tier, baseXP: base, xp, energy, cost, costPerEnergy: cost !== null && energy > 0 ? cost / energy : null, checked, building: recipe?.building || null, ingredients: recipe?.ingredients || {}, missingIngredients: missing.map(([x]) => x) };
       });
       const chosen = foods.filter(row => row.checked);
