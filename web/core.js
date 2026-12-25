@@ -74,8 +74,8 @@
     return Math.floor((1 + Math.sqrt(1 + 0.08 * xp)) / 2);
   }
 
-  function petDailyRequests(petType, level) {
-    const nft = ["Ram", "Dragon", "Phoenix", "Griffin", "Warthog", "Wolf", "Bear"].includes(petType);
+  function petDailyRequests(petType, level, isNFT = false) {
+    const nft = Boolean(isNFT);
     const n = Math.max(1, Math.floor(number(level) ?? 1));
     if (!nft) return { easy: 1, medium: 1, hard: n >= 10 ? 1 : 0 };
     if (n < 30) return { easy: 1, medium: 1, hard: 1 };
@@ -83,8 +83,8 @@
     return { easy: 1, medium: 2, hard: 2 };
   }
 
-  function petSearchYield(petType, level, resource) {
-    const nft = ["Ram", "Dragon", "Phoenix", "Griffin", "Warthog", "Wolf", "Bear"].includes(petType);
+  function petSearchYield(petType, level, resource, isNFT = false) {
+    const nft = Boolean(isNFT);
     const n = Math.max(1, Math.floor(number(level) ?? 1));
     if (resource === "Fossil Shell") return 1;
     let amount = 1;
@@ -103,8 +103,8 @@
     const level = Math.max(1, Math.floor(number(input.level) ?? 1));
     const currentXP = Math.max(0, number(input.currentXP) ?? 0);
     const targetLevel = Math.max(level, Math.floor(number(input.targetLevel) ?? level));
-    const nft = Boolean(catalog.petTypes?.[petType]?.nft);
-    const counts = petDailyRequests(petType, level);
+    const nft = input.isNFT === undefined ? Boolean(catalog.petTypes?.[petType]?.nftOnly) : Boolean(input.isNFT);
+    const counts = petDailyRequests(petType, level, nft);
     const selected = input.selectedFoods && typeof input.selectedFoods === "object" ? input.selectedFoods : {};
     const prices = input.prices && typeof input.prices === "object" ? input.prices : {};
     const boosts = input.boosts && typeof input.boosts === "object" ? input.boosts : {};
@@ -132,7 +132,7 @@
         const base = Number(baseXP);
         let xp = base * baseExperienceMultiplier + (boosts.houndShrine ? 100 : 0) + (boosts.petBowls ? 10 : 0) + (boosts.beastShoes && tier === "medium" ? 100 : 0) + (boosts.beastShoes && tier === "hard" ? 250 : 0) + bibBonus;
         const energy = base * auraMultiplier + energyBaseBonus;
-        return { name, tier, baseXP: base, xp, energy, cost, checked, building: recipe?.building || null, ingredients: recipe?.ingredients || {}, missingIngredients: missing.map(([x]) => x) };
+        return { name, tier, baseXP: base, xp, energy, cost, costPerEnergy: cost !== null && energy > 0 ? cost / energy : null, checked, building: recipe?.building || null, ingredients: recipe?.ingredients || {}, missingIngredients: missing.map(([x]) => x) };
       });
       const chosen = foods.filter(row => row.checked);
       const priced = chosen.filter(row => row.cost !== null);
@@ -160,7 +160,7 @@
     const xpRemaining = Math.max(0, targetXP - currentXP);
     const daysToTarget = dailyXP > 0 ? xpRemaining / dailyXP : null;
     const fetches = (catalog.petTypes?.[petType]?.fetches || []).filter(([, levelRequired]) => level >= levelRequired).map(([resource, levelRequired, energy]) => {
-      const amount = petSearchYield(petType, level, resource);
+      const amount = petSearchYield(petType, level, resource, nft);
       const marketPrice = number(prices[resource]);
       const costPerSearch = costPerEnergy === null ? null : costPerEnergy * energy;
       const marketValue = !["Acorn", "Fossil Shell"].includes(resource) && marketPrice !== null ? marketPrice * amount : null;
