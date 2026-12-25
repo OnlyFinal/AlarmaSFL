@@ -275,7 +275,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-market-9")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-finance-1")'));
 });
 
 
@@ -422,7 +422,7 @@ test("fishing reference is loaded before app.js and cached for offline shell", (
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-market-9")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-finance-1")'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
