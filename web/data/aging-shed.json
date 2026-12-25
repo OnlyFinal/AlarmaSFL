@@ -1,0 +1,4802 @@
+{
+  "schema": "alarmasfl-aging-shed-v1",
+  "updatedAt": "2026-12-25",
+  "source": "Sunflower Land official source code",
+  "sources": [
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/agingBase.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/consumables.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/fishing.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/fermentation.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/spiceRack.ts",
+    "https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/agingFormulas.ts"
+  ],
+  "formulas": {
+    "primeAgedBaseChance": 0.1,
+    "primeAgedXPFactor": 1.3,
+    "maxXP": [
+      {
+        "maxBaseXP": 200,
+        "multiplier": 3
+      },
+      {
+        "maxBaseXP": 330,
+        "multiplier": 4
+      },
+      {
+        "multiplier": 5
+      }
+    ],
+    "saltCost": "round(agedXP / 50)",
+    "timeSeconds": "((agedXP - baseXP) / j) * 3600; j = 300 when baseXP <= 200, 500 when baseXP <= 330, else 1000",
+    "agingSlots": "max(1, min(agingShedLevel, 6))",
+    "fermentationSlots": "max(1, min(agingShedLevel, 6))",
+    "spiceSlots": "max(1, min(agingShedLevel, 6))",
+    "modifiers": {
+      "agerInputOutput": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "speedyAgingTime": [
+        1,
+        0.9,
+        0.85,
+        0.8
+      ],
+      "fishSmokingPrimeChanceMultiplier": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "saltSculpturePrimeBonusAtLevel2": 0.04,
+      "wingedVasePrimeBonus": 0.14,
+      "saltSculptureAgingTimeAtLevel5": 0.95,
+      "fishTrapAgingTime": 0.8,
+      "surferHairSaltCost": 0.5,
+      "astrolabeExpectedOutputMultiplier": 1.15,
+      "bacalhauFlatBaitOutput": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "refinerExpectedRefinedSaltBonus": [
+        0,
+        0.15,
+        0.25,
+        0.35
+      ],
+      "saltBottleOnesieSpiceOutputBonus": 1
+    }
+  },
+  "fish": [
+    {
+      "name": "Anchovy",
+      "tier": "basic",
+      "baseXP": 80,
+      "agedXP": 240,
+      "primeAgedXP": 312,
+      "salt": 5,
+      "timeSeconds": 1920
+    },
+    {
+      "name": "Butterflyfish",
+      "tier": "basic",
+      "baseXP": 110,
+      "agedXP": 330,
+      "primeAgedXP": 429,
+      "salt": 7,
+      "timeSeconds": 2640
+    },
+    {
+      "name": "Blowfish",
+      "tier": "basic",
+      "baseXP": 170,
+      "agedXP": 510,
+      "primeAgedXP": 663,
+      "salt": 10,
+      "timeSeconds": 4080
+    },
+    {
+      "name": "Clownfish",
+      "tier": "basic",
+      "baseXP": 210,
+      "agedXP": 840,
+      "primeAgedXP": 1092,
+      "salt": 17,
+      "timeSeconds": 4536
+    },
+    {
+      "name": "Sea Bass",
+      "tier": "basic",
+      "baseXP": 140,
+      "agedXP": 420,
+      "primeAgedXP": 546,
+      "salt": 8,
+      "timeSeconds": 3360
+    },
+    {
+      "name": "Sea Horse",
+      "tier": "basic",
+      "baseXP": 240,
+      "agedXP": 960,
+      "primeAgedXP": 1248,
+      "salt": 19,
+      "timeSeconds": 5184
+    },
+    {
+      "name": "Horse Mackerel",
+      "tier": "basic",
+      "baseXP": 250,
+      "agedXP": 1000,
+      "primeAgedXP": 1300,
+      "salt": 20,
+      "timeSeconds": 5400
+    },
+    {
+      "name": "Halibut",
+      "tier": "basic",
+      "baseXP": 220,
+      "agedXP": 880,
+      "primeAgedXP": 1144,
+      "salt": 18,
+      "timeSeconds": 4752
+    },
+    {
+      "name": "Squid",
+      "tier": "basic",
+      "baseXP": 250,
+      "agedXP": 1000,
+      "primeAgedXP": 1300,
+      "salt": 20,
+      "timeSeconds": 5400
+    },
+    {
+      "name": "Porgy",
+      "tier": "basic",
+      "baseXP": 250,
+      "agedXP": 1000,
+      "primeAgedXP": 1300,
+      "salt": 20,
+      "timeSeconds": 5400
+    },
+    {
+      "name": "Muskellunge",
+      "tier": "basic",
+      "baseXP": 250,
+      "agedXP": 1000,
+      "primeAgedXP": 1300,
+      "salt": 20,
+      "timeSeconds": 5400
+    },
+    {
+      "name": "Red Snapper",
+      "tier": "advanced",
+      "baseXP": 100,
+      "agedXP": 300,
+      "primeAgedXP": 390,
+      "salt": 6,
+      "timeSeconds": 2400
+    },
+    {
+      "name": "Moray Eel",
+      "tier": "advanced",
+      "baseXP": 220,
+      "agedXP": 880,
+      "primeAgedXP": 1144,
+      "salt": 18,
+      "timeSeconds": 4752
+    },
+    {
+      "name": "Olive Flounder",
+      "tier": "advanced",
+      "baseXP": 180,
+      "agedXP": 540,
+      "primeAgedXP": 702,
+      "salt": 11,
+      "timeSeconds": 4320
+    },
+    {
+      "name": "Napoleanfish",
+      "tier": "advanced",
+      "baseXP": 180,
+      "agedXP": 540,
+      "primeAgedXP": 702,
+      "salt": 11,
+      "timeSeconds": 4320
+    },
+    {
+      "name": "Surgeonfish",
+      "tier": "advanced",
+      "baseXP": 210,
+      "agedXP": 840,
+      "primeAgedXP": 1092,
+      "salt": 17,
+      "timeSeconds": 4536
+    },
+    {
+      "name": "Angelfish",
+      "tier": "advanced",
+      "baseXP": 250,
+      "agedXP": 1000,
+      "primeAgedXP": 1300,
+      "salt": 20,
+      "timeSeconds": 5400
+    },
+    {
+      "name": "Zebra Turkeyfish",
+      "tier": "advanced",
+      "baseXP": 220,
+      "agedXP": 880,
+      "primeAgedXP": 1144,
+      "salt": 18,
+      "timeSeconds": 4752
+    },
+    {
+      "name": "Ray",
+      "tier": "advanced",
+      "baseXP": 430,
+      "agedXP": 2150,
+      "primeAgedXP": 2795,
+      "salt": 43,
+      "timeSeconds": 6192
+    },
+    {
+      "name": "Hammerhead shark",
+      "tier": "advanced",
+      "baseXP": 750,
+      "agedXP": 3750,
+      "primeAgedXP": 4875,
+      "salt": 75,
+      "timeSeconds": 10800
+    },
+    {
+      "name": "Barred Knifejaw",
+      "tier": "advanced",
+      "baseXP": 580,
+      "agedXP": 2900,
+      "primeAgedXP": 3770,
+      "salt": 58,
+      "timeSeconds": 8352
+    },
+    {
+      "name": "Walleye",
+      "tier": "advanced",
+      "baseXP": 210,
+      "agedXP": 840,
+      "primeAgedXP": 1092,
+      "salt": 17,
+      "timeSeconds": 4536
+    },
+    {
+      "name": "Rock Blackfish",
+      "tier": "advanced",
+      "baseXP": 320,
+      "agedXP": 1280,
+      "primeAgedXP": 1664,
+      "salt": 26,
+      "timeSeconds": 6912
+    },
+    {
+      "name": "Tilapia",
+      "tier": "advanced",
+      "baseXP": 190,
+      "agedXP": 570,
+      "primeAgedXP": 741,
+      "salt": 11,
+      "timeSeconds": 4560
+    },
+    {
+      "name": "Tuna",
+      "tier": "expert",
+      "baseXP": 200,
+      "agedXP": 600,
+      "primeAgedXP": 780,
+      "salt": 12,
+      "timeSeconds": 4800
+    },
+    {
+      "name": "Mahi Mahi",
+      "tier": "expert",
+      "baseXP": 200,
+      "agedXP": 600,
+      "primeAgedXP": 780,
+      "salt": 12,
+      "timeSeconds": 4800
+    },
+    {
+      "name": "Blue Marlin",
+      "tier": "expert",
+      "baseXP": 200,
+      "agedXP": 600,
+      "primeAgedXP": 780,
+      "salt": 12,
+      "timeSeconds": 4800
+    },
+    {
+      "name": "Oarfish",
+      "tier": "expert",
+      "baseXP": 220,
+      "agedXP": 880,
+      "primeAgedXP": 1144,
+      "salt": 18,
+      "timeSeconds": 4752
+    },
+    {
+      "name": "Football fish",
+      "tier": "expert",
+      "baseXP": 200,
+      "agedXP": 600,
+      "primeAgedXP": 780,
+      "salt": 12,
+      "timeSeconds": 4800
+    },
+    {
+      "name": "Sunfish",
+      "tier": "expert",
+      "baseXP": 200,
+      "agedXP": 600,
+      "primeAgedXP": 780,
+      "salt": 12,
+      "timeSeconds": 4800
+    },
+    {
+      "name": "Coelacanth",
+      "tier": "expert",
+      "baseXP": 410,
+      "agedXP": 2050,
+      "primeAgedXP": 2665,
+      "salt": 41,
+      "timeSeconds": 5904
+    },
+    {
+      "name": "Parrotfish",
+      "tier": "expert",
+      "baseXP": 440,
+      "agedXP": 2200,
+      "primeAgedXP": 2860,
+      "salt": 44,
+      "timeSeconds": 6336
+    },
+    {
+      "name": "Whale Shark",
+      "tier": "expert",
+      "baseXP": 1370,
+      "agedXP": 6850,
+      "primeAgedXP": 8905,
+      "salt": 137,
+      "timeSeconds": 19728
+    },
+    {
+      "name": "Saw Shark",
+      "tier": "expert",
+      "baseXP": 1920,
+      "agedXP": 9600,
+      "primeAgedXP": 12480,
+      "salt": 192,
+      "timeSeconds": 27648
+    },
+    {
+      "name": "White Shark",
+      "tier": "expert",
+      "baseXP": 2000,
+      "agedXP": 10000,
+      "primeAgedXP": 13000,
+      "salt": 200,
+      "timeSeconds": 28800
+    },
+    {
+      "name": "Cobia",
+      "tier": "expert",
+      "baseXP": 310,
+      "agedXP": 1240,
+      "primeAgedXP": 1612,
+      "salt": 25,
+      "timeSeconds": 6696
+    },
+    {
+      "name": "Trout",
+      "tier": "expert",
+      "baseXP": 330,
+      "agedXP": 1320,
+      "primeAgedXP": 1716,
+      "salt": 26,
+      "timeSeconds": 7128
+    },
+    {
+      "name": "Weakfish",
+      "tier": "expert",
+      "baseXP": 210,
+      "agedXP": 840,
+      "primeAgedXP": 1092,
+      "salt": 17,
+      "timeSeconds": 4536
+    }
+  ],
+  "fermentation": {
+    "startable": [
+      {
+        "name": "Pickled Radish",
+        "group": "Pickles",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Radish": 10,
+          "Salt": 5
+        },
+        "outputs": {
+          "Pickled Radish": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Pickled Zucchini",
+        "group": "Pickles",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Zucchini": 75,
+          "Salt": 5
+        },
+        "outputs": {
+          "Pickled Zucchini": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Pickled Tomato",
+        "group": "Pickles",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Tomato": 15,
+          "Salt": 5
+        },
+        "outputs": {
+          "Pickled Tomato": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Pickled Broccoli",
+        "group": "Pickles",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Broccoli": 20,
+          "Salt": 5
+        },
+        "outputs": {
+          "Pickled Broccoli": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Pickled Cabbage to Broccoli",
+        "group": "Migration",
+        "durationSeconds": 0,
+        "ingredients": {
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Pickled Broccoli": 1
+        },
+        "startable": true,
+        "inventoryGate": "Pickled Cabbage >= 1"
+      },
+      {
+        "name": "Pickled Onion",
+        "group": "Pickles",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Onion": 10,
+          "Salt": 5
+        },
+        "outputs": {
+          "Pickled Onion": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Pickled Pepper",
+        "group": "Pickles",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Pepper": 30,
+          "Salt": 5
+        },
+        "outputs": {
+          "Pickled Pepper": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Greenhouse Glow: Pickled Tomato",
+        "group": "Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Tomato": 1,
+          "Refined Salt": 1
+        },
+        "outputs": {
+          "Greenhouse Glow": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Greenhouse Glow: Pickled Zucchini",
+        "group": "Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Zucchini": 1,
+          "Refined Salt": 1
+        },
+        "outputs": {
+          "Greenhouse Glow": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Greenhouse Glow: Pickled Broccoli",
+        "group": "Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Broccoli": 1,
+          "Refined Salt": 1
+        },
+        "outputs": {
+          "Greenhouse Glow": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Greenhouse Goodie: Pickled Radish",
+        "group": "Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Radish": 1,
+          "Refined Salt": 1
+        },
+        "outputs": {
+          "Greenhouse Goodie": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Greenhouse Goodie: Pickled Pepper",
+        "group": "Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Pepper": 1,
+          "Refined Salt": 1
+        },
+        "outputs": {
+          "Greenhouse Goodie": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Greenhouse Goodie: Pickled Onion",
+        "group": "Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Onion": 1,
+          "Refined Salt": 1
+        },
+        "outputs": {
+          "Greenhouse Goodie": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Sproutroot Surprise",
+        "group": "Compost Fermentation",
+        "durationSeconds": 120,
+        "ingredients": {
+          "Sprout Mix": 5,
+          "Rapid Root": 5,
+          "Refined Salt": 2
+        },
+        "outputs": {
+          "Sproutroot Surprise": 5
+        },
+        "startable": true
+      },
+      {
+        "name": "Turbofruit Mix",
+        "group": "Compost Fermentation",
+        "durationSeconds": 120,
+        "ingredients": {
+          "Rapid Root": 5,
+          "Fruitful Blend": 5,
+          "Refined Salt": 2
+        },
+        "outputs": {
+          "Turbofruit Mix": 5
+        },
+        "startable": true
+      },
+      {
+        "name": "Salt from Seaweed",
+        "group": "Salt Extraction",
+        "durationSeconds": 0,
+        "ingredients": {
+          "Seaweed": 4
+        },
+        "outputs": {
+          "Salt": 15
+        },
+        "startable": true
+      },
+      {
+        "name": "Salt from Old Bottle",
+        "group": "Salt Extraction",
+        "durationSeconds": 0,
+        "ingredients": {
+          "Old Bottle": 8
+        },
+        "outputs": {
+          "Salt": 9
+        },
+        "startable": true
+      },
+      {
+        "name": "Salt from Crab",
+        "group": "Salt Extraction",
+        "durationSeconds": 0,
+        "ingredients": {
+          "Crab": 4
+        },
+        "outputs": {
+          "Salt": 3
+        },
+        "startable": true
+      },
+      {
+        "name": "Salt from Bones",
+        "group": "Salt Extraction",
+        "durationSeconds": 0,
+        "ingredients": {
+          "Camel Bone": 2
+        },
+        "outputs": {
+          "Salt": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Anchovy, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Anchovy": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Anchovy",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Anchovy, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Anchovy": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Anchovy",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Anchovy, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Anchovy": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Anchovy",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Anchovy, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Anchovy": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Anchovy",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Butterflyfish, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Butterflyfish": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Butterflyfish",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Butterflyfish, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Butterflyfish": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Butterflyfish",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Butterflyfish, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Butterflyfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Butterflyfish",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Butterflyfish, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Butterflyfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Butterflyfish",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Blowfish, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Blowfish": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Blowfish",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Blowfish, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Blowfish": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Blowfish",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Blowfish, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Blowfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Blowfish",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Blowfish, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Blowfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Blowfish",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Clownfish, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Clownfish": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Clownfish",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Clownfish, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Clownfish": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Clownfish",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Clownfish, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Clownfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Clownfish",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Clownfish, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Clownfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Clownfish",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Sea Bass, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Sea Bass": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Sea Bass",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Sea Bass, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Sea Bass": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Sea Bass",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Sea Bass, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Sea Bass": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Sea Bass",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Sea Bass, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Sea Bass": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Sea Bass",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Sea Horse, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Sea Horse": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Sea Horse",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Sea Horse, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Sea Horse": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Sea Horse",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Sea Horse, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Sea Horse": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Sea Horse",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Sea Horse, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Sea Horse": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Sea Horse",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Horse Mackerel, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Horse Mackerel": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Horse Mackerel",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Horse Mackerel, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Horse Mackerel": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Horse Mackerel",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Horse Mackerel, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Horse Mackerel": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Horse Mackerel",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Horse Mackerel, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Horse Mackerel": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Horse Mackerel",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Halibut, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Halibut": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Halibut",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Halibut, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Halibut": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Halibut",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Halibut, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Halibut": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Halibut",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Halibut, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Halibut": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Halibut",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Squid, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Squid": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Squid",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Squid, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Squid": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Squid",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Squid, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Squid": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Squid",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Squid, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Squid": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Squid",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Porgy, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Porgy": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Porgy",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Porgy, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Porgy": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Porgy",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Porgy, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Porgy": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Porgy",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Porgy, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Porgy": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Porgy",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Muskellunge, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Muskellunge": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Muskellunge",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Muskellunge, Pickled Zucchini)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Muskellunge": 1,
+          "Pickled Zucchini": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Muskellunge",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Aged Muskellunge, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Muskellunge": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Muskellunge",
+        "fishState": "aged",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Muskellunge, Pickled Tomato)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Muskellunge": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Muskellunge",
+        "fishState": "prime",
+        "tier": "basic",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Red Snapper, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Red Snapper": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Red Snapper",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Red Snapper, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Red Snapper": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Red Snapper",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Red Snapper, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Red Snapper": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Red Snapper",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Red Snapper, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Red Snapper": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Red Snapper",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Moray Eel, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Moray Eel": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Moray Eel",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Moray Eel, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Moray Eel": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Moray Eel",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Moray Eel, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Moray Eel": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Moray Eel",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Moray Eel, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Moray Eel": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Moray Eel",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Olive Flounder, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Olive Flounder": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Olive Flounder",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Olive Flounder, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Olive Flounder": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Olive Flounder",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Olive Flounder, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Olive Flounder": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Olive Flounder",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Olive Flounder, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Olive Flounder": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Olive Flounder",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Napoleanfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Napoleanfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Napoleanfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Napoleanfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Napoleanfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Napoleanfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Napoleanfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Napoleanfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Napoleanfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Napoleanfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Napoleanfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Napoleanfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Surgeonfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Surgeonfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Surgeonfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Surgeonfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Surgeonfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Surgeonfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Surgeonfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Surgeonfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Surgeonfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Surgeonfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Surgeonfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Surgeonfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Angelfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Angelfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Angelfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Angelfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Angelfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Angelfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Angelfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Angelfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Angelfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Angelfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Angelfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Angelfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Zebra Turkeyfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Zebra Turkeyfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Zebra Turkeyfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Zebra Turkeyfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Zebra Turkeyfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Zebra Turkeyfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Zebra Turkeyfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Zebra Turkeyfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Zebra Turkeyfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Zebra Turkeyfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Zebra Turkeyfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Zebra Turkeyfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Ray, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Ray": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Ray",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Ray, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Ray": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Ray",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Ray, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Ray": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Ray",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Ray, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Ray": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Ray",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Hammerhead shark, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Hammerhead shark": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Hammerhead shark",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Hammerhead shark, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Hammerhead shark": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Hammerhead shark",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Hammerhead shark, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Hammerhead shark": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Hammerhead shark",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Hammerhead shark, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Hammerhead shark": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Hammerhead shark",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Barred Knifejaw, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Barred Knifejaw": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Barred Knifejaw",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Barred Knifejaw, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Barred Knifejaw": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Barred Knifejaw",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Barred Knifejaw, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Barred Knifejaw": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Barred Knifejaw",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Barred Knifejaw, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Barred Knifejaw": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Barred Knifejaw",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Walleye, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Walleye": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Walleye",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Walleye, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Walleye": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Walleye",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Walleye, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Walleye": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Walleye",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Walleye, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Walleye": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Walleye",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Rock Blackfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Rock Blackfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Rock Blackfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Rock Blackfish, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Rock Blackfish": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Rock Blackfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Rock Blackfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Rock Blackfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Rock Blackfish",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Rock Blackfish, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Rock Blackfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Rock Blackfish",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Tilapia, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Tilapia": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Tilapia",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Tilapia, Pickled Broccoli)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Tilapia": 1,
+          "Pickled Broccoli": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Tilapia",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Aged Tilapia, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Tilapia": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Tilapia",
+        "fishState": "aged",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Tilapia, Pickled Pepper)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Tilapia": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Tilapia",
+        "fishState": "prime",
+        "tier": "advanced",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Tuna, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Tuna": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Tuna",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Tuna, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Tuna": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Tuna",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Tuna, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Tuna": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Tuna",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Tuna, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Tuna": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Tuna",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Mahi Mahi, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Mahi Mahi": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Mahi Mahi",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Mahi Mahi, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Mahi Mahi": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Mahi Mahi",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Mahi Mahi, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Mahi Mahi": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Mahi Mahi",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Mahi Mahi, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Mahi Mahi": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Mahi Mahi",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Blue Marlin, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Blue Marlin": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Blue Marlin",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Blue Marlin, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Blue Marlin": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Blue Marlin",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Blue Marlin, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Blue Marlin": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Blue Marlin",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Blue Marlin, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Blue Marlin": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Blue Marlin",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Oarfish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Oarfish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Oarfish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Oarfish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Oarfish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Oarfish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Oarfish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Oarfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Oarfish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Oarfish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Oarfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Oarfish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Football fish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Football fish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Football fish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Football fish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Football fish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Football fish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Football fish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Football fish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Football fish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Football fish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Football fish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Football fish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Sunfish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Sunfish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Sunfish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Sunfish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Sunfish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Sunfish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Sunfish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Sunfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Sunfish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Sunfish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Sunfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Sunfish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Coelacanth, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Coelacanth": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Coelacanth",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Coelacanth, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Coelacanth": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Coelacanth",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Coelacanth, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Coelacanth": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Coelacanth",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Coelacanth, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Coelacanth": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Coelacanth",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Parrotfish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Parrotfish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Parrotfish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Parrotfish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Parrotfish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Parrotfish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Parrotfish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Parrotfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Parrotfish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Parrotfish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Parrotfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Parrotfish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Whale Shark, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Whale Shark": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Whale Shark",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Whale Shark, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Whale Shark": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Whale Shark",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Whale Shark, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Whale Shark": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Whale Shark",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Whale Shark, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Whale Shark": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Whale Shark",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Saw Shark, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Saw Shark": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Saw Shark",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Saw Shark, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Saw Shark": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Saw Shark",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Saw Shark, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Saw Shark": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Saw Shark",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Saw Shark, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Saw Shark": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Saw Shark",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged White Shark, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged White Shark": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "White Shark",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged White Shark, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged White Shark": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "White Shark",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged White Shark, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged White Shark": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "White Shark",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged White Shark, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged White Shark": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "White Shark",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Cobia, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Cobia": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Cobia",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Cobia, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Cobia": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Cobia",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Cobia, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Cobia": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Cobia",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Cobia, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Cobia": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Cobia",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Trout, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Trout": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Trout",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Trout, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Trout": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Trout",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Trout, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Trout": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Trout",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Trout, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Trout": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Trout",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Weakfish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Weakfish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Weakfish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Weakfish, Pickled Radish)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Weakfish": 1,
+          "Pickled Radish": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Weakfish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Aged Weakfish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Weakfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Weakfish",
+        "fishState": "aged",
+        "tier": "expert",
+        "startable": true
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Weakfish, Pickled Onion)",
+        "group": "Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Weakfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Weakfish",
+        "fishState": "prime",
+        "tier": "expert",
+        "startable": true
+      }
+    ],
+    "legacy": [
+      {
+        "name": "Pickled Cabbage",
+        "group": "Legacy Pickle",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Cabbage": 20,
+          "Salt": 5
+        },
+        "outputs": {
+          "Pickled Cabbage": 1
+        },
+        "startable": false
+      },
+      {
+        "name": "Greenhouse Glow: Pickled Cabbage",
+        "group": "Legacy Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Cabbage": 1,
+          "Salt": 2
+        },
+        "outputs": {
+          "Greenhouse Glow": 1
+        },
+        "startable": false
+      },
+      {
+        "name": "Greenhouse Glow: Pickled Radish",
+        "group": "Legacy Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Radish": 1,
+          "Salt": 2
+        },
+        "outputs": {
+          "Greenhouse Glow": 1
+        },
+        "startable": false
+      },
+      {
+        "name": "Greenhouse Glow: Pickled Pepper",
+        "group": "Legacy Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Pepper": 1,
+          "Salt": 2
+        },
+        "outputs": {
+          "Greenhouse Glow": 1
+        },
+        "startable": false
+      },
+      {
+        "name": "Greenhouse Goodie: Pickled Cabbage",
+        "group": "Legacy Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Cabbage": 1,
+          "Salt": 2
+        },
+        "outputs": {
+          "Greenhouse Goodie": 1
+        },
+        "startable": false
+      },
+      {
+        "name": "Greenhouse Goodie: Pickled Tomato",
+        "group": "Legacy Greenhouse",
+        "durationSeconds": 7200,
+        "ingredients": {
+          "Pickled Tomato": 1,
+          "Salt": 2
+        },
+        "outputs": {
+          "Greenhouse Goodie": 1
+        },
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Anchovy, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Anchovy": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Anchovy",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Anchovy, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Anchovy": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Anchovy",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Butterflyfish, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Butterflyfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Butterflyfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Butterflyfish, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Butterflyfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Butterflyfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Blowfish, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Blowfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Blowfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Blowfish, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Blowfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Blowfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Clownfish, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Clownfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Clownfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Clownfish, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Clownfish": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Clownfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Sea Bass, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Sea Bass": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Sea Bass",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Sea Bass, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Sea Bass": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Sea Bass",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Sea Horse, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Sea Horse": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Sea Horse",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Sea Horse, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Sea Horse": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Sea Horse",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Horse Mackerel, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Horse Mackerel": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Horse Mackerel",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Horse Mackerel, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Horse Mackerel": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Horse Mackerel",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Halibut, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Halibut": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Halibut",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Halibut, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Halibut": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Halibut",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Squid, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Squid": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Squid",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Squid, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Squid": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Squid",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Porgy, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Porgy": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Porgy",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Porgy, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Porgy": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Porgy",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Aged Muskellunge, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Muskellunge": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 5
+        },
+        "fish": "Muskellunge",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Capsule Bait (Prime Aged Muskellunge, Pickled Pepper)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Muskellunge": 1,
+          "Pickled Pepper": 1
+        },
+        "outputs": {
+          "Capsule Bait": 10
+        },
+        "fish": "Muskellunge",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Red Snapper, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Red Snapper": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Red Snapper",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Red Snapper, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Red Snapper": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Red Snapper",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Red Snapper, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Red Snapper": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Red Snapper",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Red Snapper, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Red Snapper": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Red Snapper",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Moray Eel, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Moray Eel": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Moray Eel",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Moray Eel, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Moray Eel": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Moray Eel",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Moray Eel, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Moray Eel": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Moray Eel",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Moray Eel, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Moray Eel": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Moray Eel",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Olive Flounder, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Olive Flounder": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Olive Flounder",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Olive Flounder, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Olive Flounder": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Olive Flounder",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Olive Flounder, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Olive Flounder": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Olive Flounder",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Olive Flounder, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Olive Flounder": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Olive Flounder",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Napoleanfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Napoleanfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Napoleanfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Napoleanfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Napoleanfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Napoleanfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Napoleanfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Napoleanfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Napoleanfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Napoleanfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Napoleanfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Napoleanfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Surgeonfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Surgeonfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Surgeonfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Surgeonfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Surgeonfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Surgeonfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Surgeonfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Surgeonfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Surgeonfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Surgeonfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Surgeonfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Surgeonfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Angelfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Angelfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Angelfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Angelfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Angelfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Angelfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Angelfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Angelfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Angelfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Angelfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Angelfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Angelfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Zebra Turkeyfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Zebra Turkeyfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Zebra Turkeyfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Zebra Turkeyfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Zebra Turkeyfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Zebra Turkeyfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Zebra Turkeyfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Zebra Turkeyfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Zebra Turkeyfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Zebra Turkeyfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Zebra Turkeyfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Zebra Turkeyfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Ray, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Ray": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Ray",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Ray, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Ray": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Ray",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Ray, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Ray": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Ray",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Ray, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Ray": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Ray",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Hammerhead shark, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Hammerhead shark": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Hammerhead shark",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Hammerhead shark, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Hammerhead shark": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Hammerhead shark",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Hammerhead shark, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Hammerhead shark": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Hammerhead shark",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Hammerhead shark, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Hammerhead shark": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Hammerhead shark",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Barred Knifejaw, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Barred Knifejaw": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Barred Knifejaw",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Barred Knifejaw, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Barred Knifejaw": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Barred Knifejaw",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Barred Knifejaw, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Barred Knifejaw": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Barred Knifejaw",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Barred Knifejaw, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Barred Knifejaw": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Barred Knifejaw",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Walleye, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Walleye": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Walleye",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Walleye, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Walleye": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Walleye",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Walleye, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Walleye": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Walleye",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Walleye, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Walleye": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Walleye",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Rock Blackfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Rock Blackfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Rock Blackfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Rock Blackfish, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Rock Blackfish": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Rock Blackfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Rock Blackfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Rock Blackfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Rock Blackfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Rock Blackfish, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Rock Blackfish": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Rock Blackfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Tilapia, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Tilapia": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Tilapia",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Tilapia, Pickled Onion)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Tilapia": 1,
+          "Pickled Onion": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Tilapia",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Aged Tilapia, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Tilapia": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 5
+        },
+        "fish": "Tilapia",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Umbrella Bait (Prime Aged Tilapia, Pickled Cabbage)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Tilapia": 1,
+          "Pickled Cabbage": 1
+        },
+        "outputs": {
+          "Umbrella Bait": 10
+        },
+        "fish": "Tilapia",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Tuna, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Tuna": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Tuna",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Tuna, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Tuna": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Tuna",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Mahi Mahi, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Mahi Mahi": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Mahi Mahi",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Mahi Mahi, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Mahi Mahi": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Mahi Mahi",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Blue Marlin, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Blue Marlin": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Blue Marlin",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Blue Marlin, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Blue Marlin": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Blue Marlin",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Oarfish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Oarfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Oarfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Oarfish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Oarfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Oarfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Football fish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Football fish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Football fish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Football fish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Football fish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Football fish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Sunfish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Sunfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Sunfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Sunfish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Sunfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Sunfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Coelacanth, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Coelacanth": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Coelacanth",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Coelacanth, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Coelacanth": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Coelacanth",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Parrotfish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Parrotfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Parrotfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Parrotfish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Parrotfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Parrotfish",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Whale Shark, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Whale Shark": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Whale Shark",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Whale Shark, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Whale Shark": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Whale Shark",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Saw Shark, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Saw Shark": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Saw Shark",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Saw Shark, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Saw Shark": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Saw Shark",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged White Shark, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged White Shark": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "White Shark",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged White Shark, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged White Shark": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "White Shark",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Cobia, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Cobia": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Cobia",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Cobia, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Cobia": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Cobia",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Trout, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Trout": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Trout",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Trout, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Trout": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Trout",
+        "fishState": "prime",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Aged Weakfish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Aged Weakfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 5
+        },
+        "fish": "Weakfish",
+        "fishState": "aged",
+        "startable": false
+      },
+      {
+        "name": "Crimson Baitfish (Prime Aged Weakfish, Pickled Tomato)",
+        "group": "Legacy Bait",
+        "durationSeconds": 300,
+        "ingredients": {
+          "Prime Aged Weakfish": 1,
+          "Pickled Tomato": 1
+        },
+        "outputs": {
+          "Crimson Baitfish": 10
+        },
+        "fish": "Weakfish",
+        "fishState": "prime",
+        "startable": false
+      }
+    ]
+  },
+  "spiceRack": {
+    "startable": [
+      {
+        "name": "Refined Salt",
+        "group": "Spice",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Salt": 10
+        },
+        "outputs": {
+          "Refined Salt": 1
+        },
+        "startable": true
+      },
+      {
+        "name": "Salt Lick",
+        "group": "Spice",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Refined Salt": 5
+        },
+        "outputs": {
+          "Salt Lick": 5
+        },
+        "startable": true
+      },
+      {
+        "name": "Honey Treat",
+        "group": "Spice",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Refined Salt": 5,
+          "Honey": 5
+        },
+        "outputs": {
+          "Honey Treat": 5
+        },
+        "startable": true
+      },
+      {
+        "name": "Truffle Seasoning",
+        "group": "Spice",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Truffle": 10,
+          "Refined Salt": 5,
+          "Wild Mushroom": 5
+        },
+        "outputs": {
+          "Truffle Seasoning": 5
+        },
+        "startable": true
+      }
+    ],
+    "legacy": [
+      {
+        "name": "Spice Base",
+        "group": "Legacy Spice",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Refined Salt": 5,
+          "Pepper": 100
+        },
+        "outputs": {
+          "Spice Base": 1
+        },
+        "startable": false
+      },
+      {
+        "name": "Spiced Cheese",
+        "group": "Legacy Spice",
+        "durationSeconds": 3600,
+        "ingredients": {
+          "Spice Base": 1,
+          "Cheese": 1
+        },
+        "outputs": {
+          "Spiced Cheese": 1
+        },
+        "startable": false
+      }
+    ]
+  },
+  "counts": {
+    "fish": 38,
+    "fermentationStartable": 171,
+    "fermentationLegacy": 108,
+    "spiceStartable": 4,
+    "spiceLegacy": 2,
+    "basicFish": 11,
+    "advancedFish": 13,
+    "expertFish": 14
+  }
+}

@@ -137,6 +137,7 @@ const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed",...PIG_
 let CRAFTING_DATA=null;
 let BUILDINGS_DATA=null;
 let PRODUCTION_DATA=null;
+let AGING_SHED_DATA=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
@@ -1242,12 +1243,149 @@ function resourceNodesPage(){
  note("El stock indicado es stock de herramientas de tienda, no unidades de material. No se calcula un beneficio neto final hasta validar durabilidad, usos por herramienta y costes Coins por uso.")+
  actionButton("Auditar toda la tabla","audit-nodes","btn btn-primary"));
 }
-function agingPage(){
- return card("Aging Shed · cebos y fermentación","<p>Compara producir el cebo o comprarlo en P2P. Añade también salidas esperadas (peces aged/prime, pickles, fertilizantes y especias) para calcular el coste real por unidad. Los boosts se activan como escenarios, no se aplican a tu granja automáticamente.</p>"+
- '<div class="grid grid-auto">'+field("Producto / receta","agingName","Nombre") +field("Cantidad obtenida","agingUnits","0")+field("Coste ingredientes P2P","agingCost","FLOWER")+field("Coste adicional (sal/aceite)","agingExtra","FLOWER")+field("Precio P2P por unidad","agingPrice","FLOWER")+field("Tiempo (horas)","agingHours","0")+'</div>'+
- actionButton("Calcular lote","aging-calc","btn btn-primary")+'<div id="agingResult"></div>'+
- '<p class="help">La tabla exacta de espacios de Aging Shed, lotes y variantes Prime necesita los datos completos de niveles y recetas. Los resultados incompletos no se sustituyen con valores supuestos.</p>');
+function agingDurationLabel(seconds){
+ if(seconds===null||seconds===undefined)return "Pendiente";
+ if(seconds===0)return "Instantáneo";
+ if(seconds%86400===0)return (seconds/86400)+" d";
+ if(seconds%3600===0)return (seconds/3600)+" h";
+ if(seconds%60===0)return (seconds/60)+" min";
+ return fmt(seconds/60)+" min";
 }
+function agingRankOptions(){return [[0,"Sin skill"],[1,"Rango 1"],[2,"Rango 2"],[3,"Rango 3"]];}
+function agingShedLevel(){
+ const farm=farmObject();return Math.max(1,Math.min(6,Math.floor(Number(farm?.agingShed?.level)||1)));
+}
+function agingRecipeByName(name,kind){
+ const list=kind==="spice"?AGING_SHED_DATA?.spiceRack?.startable:
+  AGING_SHED_DATA?.fermentation?.startable;
+ return list?.find(recipe=>recipe.name===name)||null;
+}
+function agingRecipeOptions(kind){
+ const list=kind==="spice"?AGING_SHED_DATA?.spiceRack?.startable:
+  AGING_SHED_DATA?.fermentation?.startable;
+ return (list||[]).map(recipe=>[recipe.name,recipe.name+" · "+agingDurationLabel(recipe.durationSeconds)]);
+}
+function agingBuildPage(){
+ if(!AGING_SHED_DATA)return card("Aging Shed",emptyState("Catálogo no disponible","No se pudo cargar el catálogo oficial de añejamiento y recetas."));
+ const farm=farmObject(),skills=farm?.bumpkin?.skills||{},level=agingShedLevel();
+ const rank=(key,storage)=>Math.max(0,Math.min(3,Math.floor(Number(readLocal(storage,skills[key]||0))||0)));
+ const sculpture=Number(readLocal("sfl_aging_salt_sculpture",farm?.sculptures?.["Salt Sculpture"]?.level||0))||0;
+ const winged=readLocal("sfl_aging_winged_vase",false)===true;
+ const trap=readLocal("sfl_aging_fish_trap",false)===true;
+ const surfer=readLocal("sfl_aging_surfer_hair",false)===true;
+ const astrolabe=readLocal("sfl_aging_astrolabe",false)===true;
+ const bacalhau=rank("Bacalhau","sfl_aging_bacalhau");
+ const refiner=rank("Refiner","sfl_aging_refiner");
+ const agingQueue=farm?.agingShed?.racks?.aging||[];
+ const fermentationQueue=farm?.agingShed?.racks?.fermentation||[];
+ const spiceQueue=farm?.agingShed?.racks?.spice||[];
+ const fishOptions=AGING_SHED_DATA.fish.map(f=>[f.name,f.name+" · "+f.baseXP+" XP base"]);
+ const fermentationOptions=agingRecipeOptions("fermentation");
+ const spiceOptions=agingRecipeOptions("spice");
+ const recipeSummary=AGING_SHED_DATA.counts;
+ const checkbox=(id,label,checked)=>'<label class="field"><span>'+esc(label)+'</span><input type="checkbox" id="'+id+'" '+(checked?"checked":"")+'></label>';
+ return card("Aging Rack · añejamiento de peces",
+  '<p>Calcula XP añejada, coste de peces y sal, duración, probabilidad de Prime Aged y resultado económico. Los efectos se pueden importar del perfil o modificar como escenario. Costes e ingresos usan únicamente el mercado P2P de AlarmaSFL.</p>'+
+  '<div class="grid grid-auto">'+
+   metric("Nivel Aging Shed",fmt(level),"Slots simultáneos: "+level)+
+   metric("Slots ocupados",fmt(agingQueue.length),"Aging Rack")+
+   metric("Peces catalogados",fmt(AGING_SHED_DATA.fish.length),"XP oficial del juego")+
+   metric("Prime Aged base",fmt(AGING_SHED_DATA.formulas.primeAgedBaseChance*100)+"%","Antes de skills y coleccionables")+
+  '</div><div class="toolbar">'+
+   selectField("Pez","agingFish",fishOptions,"Anchovy")+
+   field("Lotes","agingBatches","1","1","number")+
+   selectField("Ager · rango","agingAger",agingRankOptions(),String(rank("Ager","sfl_aging_ager")))+
+   selectField("Speedy Aging · rango","agingSpeed",agingRankOptions(),String(rank("Speedy Aging","sfl_aging_speed")))+
+   selectField("Fish Smoking · rango","agingSmoking",agingRankOptions(),String(rank("Fish Smoking","sfl_aging_smoking")))+
+   field("Salt Sculpture · nivel","agingSculpture","0",String(sculpture),"number")+
+  '</div><div class="toolbar">'+
+   checkbox("agingWingedVase","Winged Vase colocado",winged)+
+   checkbox("agingFishTrap","Fish Trap activo",trap)+
+   checkbox("agingSurferHair","Surfer Hair activo",surfer)+
+  '</div>'+actionButton("Calcular añejamiento","aging-rack-calc","btn btn-primary")+'<div id="agingRackResult"></div>')+
+ card("Fermentation Rack · recetas y cebos",
+  '<p>Incluye encurtidos, extracción instantánea de sal, fermentación de cebos con pescado aged/prime, productos de invernadero y compost. Las recetas retiradas se mantienen en el catálogo histórico, pero no aparecen como iniciables.</p>'+
+  '<div class="grid grid-auto">'+
+   metric("Recetas iniciables",fmt(recipeSummary.fermentationStartable),"Incluye variantes aged y prime")+
+   metric("Recetas históricas",fmt(recipeSummary.fermentationLegacy),"Solo para trabajos/inventario antiguo")+
+   metric("Slots disponibles",fmt(level),"Nivel de Aging Shed")+
+   metric("Trabajos en cola",fmt(fermentationQueue.length),"Fermentation Rack")+
+  '</div><div class="toolbar">'+
+   selectField("Receta","agingFermentationRecipe",fermentationOptions,fermentationOptions[0]?.[0])+
+   field("Lotes","agingFermentationBatches","1","1","number")+
+   selectField("Ager · rango","agingFermentationAger",agingRankOptions(),String(rank("Ager","sfl_aging_ager")))+
+   selectField("Bacalhau · rango","agingBacalhau",agingRankOptions(),String(bacalhau))+
+   selectField("Refiner · rango","agingRefiner",agingRankOptions(),String(refiner))+
+  '</div>'+checkbox("agingAstrolabe","Astrolabe colocado · probabilidad 15% de duplicar",astrolabe)+
+  actionButton("Calcular receta P2P","aging-fermentation-calc","btn btn-primary")+'<div id="agingFermentationResult"></div>')+
+ card("Spice Rack · sal y condimentos",
+  '<p>Recetas iniciables oficiales. El simulador aplica Ager, Astrolabe y Salt Bottle Onesie como escenarios; el bonus de Refiner solo se aplica a Refined Salt.</p>'+
+  '<div class="grid grid-auto">'+
+   metric("Recetas iniciables",fmt(recipeSummary.spiceStartable),"Refined Salt, Salt Lick, Honey Treat, Truffle Seasoning")+
+   metric("Recetas antiguas",fmt(recipeSummary.spiceLegacy),"Spice Base y Spiced Cheese no se pueden iniciar")+
+   metric("Slots disponibles",fmt(level),"Nivel de Aging Shed")+
+   metric("Trabajos en cola",fmt(spiceQueue.length),"Spice Rack")+
+  '</div><div class="toolbar">'+
+   selectField("Receta","agingSpiceRecipe",spiceOptions,spiceOptions[0]?.[0])+
+   field("Lotes","agingSpiceBatches","1","1","number")+
+   selectField("Ager · rango","agingSpiceAger",agingRankOptions(),String(rank("Ager","sfl_aging_ager")))+
+   selectField("Refiner · rango","agingSpiceRefiner",agingRankOptions(),String(refiner))+
+  '</div>'+checkbox("agingSpiceAstrolabe","Astrolabe colocado",astrolabe)+
+  checkbox("agingSaltBottle","Salt Bottle Onesie activo",readLocal("sfl_aging_salt_bottle",false)===true)+
+  actionButton("Calcular receta P2P","aging-spice-calc","btn btn-primary")+'<div id="agingSpiceResult"></div>')+
+ card("Catálogo de peces para Aging Rack",
+  '<p>XP base y XP obtenida tras añejamiento normal o Prime Aged. El tiempo y el coste de sal son valores base; los escenarios de skills y coleccionables se calculan en el panel de arriba.</p>'+
+  table(["Pez","Tier","XP base","XP Aged","XP Prime Aged","Sal base","Tiempo base"],AGING_SHED_DATA.fish.map(f=>[
+   marketItemCell(f.name),f.tier,fmt(f.baseXP),fmt(f.agedXP),fmt(f.primeAgedXP),fmt(f.salt),agingDurationLabel(f.timeSeconds)
+  ])));
+}
+function agingPage(){return agingBuildPage();}
+async function loadAgingShedData(){
+ if(AGING_SHED_DATA)return AGING_SHED_DATA;
+ try{
+  const response=await fetch("./data/aging-shed.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.schema!=="alarmasfl-aging-shed-v1"||data.fish?.length!==38||
+    data.fermentation?.startable?.length!==171||data.fermentation?.legacy?.length!==108||
+    data.spiceRack?.startable?.length!==4||data.spiceRack?.legacy?.length!==2)
+    throw new Error("Catálogo Aging Shed incompleto.");
+  AGING_SHED_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo Aging Shed:",error);return null;}
+}
+function agingOutputQuote(outputs){
+ let gross=0,net=0,missingPrice=[],missingFee=[];
+ for(const [name,qty] of Object.entries(outputs)){
+  const price=marketPrice(name),fee=currentFee(name);
+  if(price===null)missingPrice.push(name);else gross+=qty*price;
+  if(price===null)continue;
+  if(fee===null)missingFee.push(name);else net+=qty*price*(1-fee);
+ }
+ return {gross:missingPrice.length?null:gross,net:missingPrice.length||missingFee.length?null:net,missingPrice,missingFee};
+}
+function agingScenario(rankId,speedId,smokingId){
+ const ager=Math.max(0,Math.min(3,Math.floor(number($("#"+rankId)?.value)||0)));
+ const speed=Math.max(0,Math.min(3,Math.floor(number($("#"+speedId)?.value)||0)));
+ const smoking=Math.max(0,Math.min(3,Math.floor(number($("#"+smokingId)?.value)||0)));
+ return {ager,speed,smoking};
+}
+function bindAgingShed(){
+ const checks=[
+ ["agingWingedVase","sfl_aging_winged_vase"],["agingFishTrap","sfl_aging_fish_trap"],
+ ["agingSurferHair","sfl_aging_surfer_hair"],["agingAstrolabe","sfl_aging_astrolabe"],
+ ["agingSpiceAstrolabe","sfl_aging_astrolabe"],["agingSaltBottle","sfl_aging_salt_bottle"]
+ ];
+ for(const [id,key] of checks){const node=$("#"+id);if(node)node.addEventListener("change",()=>writeLocal(key,node.checked));}
+ for(const [id,key] of [["agingSculpture","sfl_aging_salt_sculpture"]]){
+  const node=$("#"+id);if(node)node.addEventListener("change",()=>writeLocal(key,node.value));
+ }
+ for(const [id,key] of [["agingAger","sfl_aging_ager"],["agingFermentationAger","sfl_aging_ager"],["agingSpiceAger","sfl_aging_ager"],
+ ["agingSpeed","sfl_aging_speed"],["agingSmoking","sfl_aging_smoking"],["agingBacalhau","sfl_aging_bacalhau"],
+ ["agingRefiner","sfl_aging_refiner"],["agingSpiceRefiner","sfl_aging_refiner"]]){
+  const node=$("#"+id);if(node)node.addEventListener("change",()=>writeLocal(key,node.value));
+ }
+}
+
 function factionPage(){
  const farm=farmObject(),faction=farm?.faction||farm?.factions||{};
  return card("Marks, rango y tienda de Eldric","<p>Proyecta cuánto falta para cada recompensa al ritmo de marks que consigues. Los datos de perfil se rellenan cuando existen en la respuesta; las cifras no presentes son editables.</p>"+
@@ -2326,6 +2464,7 @@ function bindRecipes(){
 function bindPage(){
  if(state.page==="pets")bindPets();
  if(state.page==="buildings")bindBuildings();
+ if(state.page==="aging-shed")bindAgingShed();
  if(state.page==="skills")bindSkills();
  if(state.page==="production")bindProduction();
  if(state.page==="market")bindMarket();
@@ -2926,6 +3065,121 @@ function pageActions(action){
   addAudit("Facciones","Proyección de marks",[current,daily,goal,days],["Marks proyectados = actuales + marks/día × días","Días al objetivo = (objetivo − marks actuales) / marks por día"],"Proyección "+fmt(projected)+"; días "+fmt(daysNeeded),daysNeeded===null?["Falta el ritmo diario o el objetivo."]:[]);
  }
  if(action==="faction-save-item"){const items=parseStored("sfl_faction_items",[]);items.push({name:text("factionItem"),cost:value("factionItemCost")});store("sfl_faction_items",items);renderFactionItems();}
+ if(action==="aging-rack-calc"){
+  const fish=AGING_SHED_DATA?.fish?.find(item=>item.name===text("agingFish"));
+  if(!fish){showToast("Selecciona un pez válido.");return;}
+  const batches=Math.max(1,Math.floor(value("agingBatches")||1)),{ager,speed,smoking}=agingScenario("agingAger","agingSpeed","agingSmoking");
+  const sculpture=Math.max(0,Math.min(5,Math.floor(value("agingSculpture")||0)));
+  const winged=$("#agingWingedVase")?.checked===true,trap=$("#agingFishTrap")?.checked===true,surfer=$("#agingSurferHair")?.checked===true;
+  const agerMultiplier=AGING_SHED_DATA.formulas.modifiers.agerInputOutput[ager];
+  const saltBase=fish.salt*agerMultiplier*(surfer?0.5:1),fishInput=batches*agerMultiplier,saltInput=batches*saltBase;
+  const primeChance=AGING_SHED_DATA.formulas.primeAgedBaseChance*AGING_SHED_DATA.formulas.modifiers.fishSmokingPrimeChanceMultiplier[smoking]+(sculpture>=2?0.04:0)+(winged?0.14:0);
+  const agedOutput=batches*agerMultiplier*(1-primeChance),primeOutput=batches*agerMultiplier*primeChance;
+  const outputs={["Aged "+fish.name]:agedOutput,["Prime Aged "+fish.name]:primeOutput};
+  const lines=[{name:fish.name,quantity:fishInput},{name:"Salt",quantity:saltInput}],cost=calcIngredientCost(lines),quotes=agingOutputQuote(outputs);
+  const duration=fish.timeSeconds*AGING_SHED_DATA.formulas.modifiers.speedyAgingTime[speed]*(sculpture>=5?0.95:1)*(trap?0.8:1);
+  const slots=agingShedLevel(),waves=Math.ceil(batches/slots),totalTime=duration*waves;
+  const buyProfit=quotes.net!==null&&cost.buyTotal!==null?quotes.net-cost.buyTotal:null;
+  const ownProfit=quotes.net!==null&&cost.opportunityTotal!==null?quotes.net-cost.opportunityTotal:null;
+  const host=$("#agingRackResult");
+  host.innerHTML='<div class="grid grid-auto">'+
+   metric("XP Aged",fmt(fish.agedXP),"Por pez, antes de Ager")+
+   metric("XP Prime Aged",fmt(fish.primeAgedXP),"Por pez, antes de Ager")+
+   metric("Probabilidad Prime",fmt(primeChance*100)+"%","10% base × Fish Smoking + bonos")+
+   metric("Tiempo por lote",agingDurationLabel(duration),"Después de Speedy Aging, Sculpture y Fish Trap")+
+   metric("Tiempo estimado total",agingDurationLabel(totalTime),waves+" ola(s) para "+fmt(slots)+" slot(s)")+
+   metric("Coste compra P2P",flower(cost.buyTotal),"Pez + sal con Ager/Surfer Hair")+
+   metric("Coste oportunidad",flower(cost.opportunityTotal),"Pez y sal valorados a última venta neta")+
+   metric("Venta neta esperada",flower(quotes.net),"Mezcla esperada Aged / Prime Aged")+
+   metric("Beneficio comprando",flower(buyProfit))+
+   metric("Margen con inventario",flower(ownProfit))+
+  '</div>'+table(["Ingrediente","Cantidad por lote","Compra P2P/unidad","Última venta P2P/unidad"],lines.map(x=>[
+   esc(x.name),fmt(x.quantity/batches),flower(marketBuyPrice(x.name)),flower(marketPrice(x.name))
+  ]))+table(["Salida esperada","Unidades esperadas","Última venta P2P/unidad","Comisión","Ingreso neto"],Object.entries(outputs).map(([name,qty])=>[
+   esc(name),fmt(qty),flower(marketPrice(name)),fmt(currentFee(name)===null?null:currentFee(name)*100)+"%",flower(marketPrice(name)!==null&&currentFee(name)!==null?qty*marketPrice(name)*(1-currentFee(name)):null)
+  ]))+
+  note("El resultado usa esperanza matemática de Prime Aged; una ejecución real produce un resultado discreto. Ager multiplica peces/sal de entrada y la salida. Surfer Hair reduce sal a la mitad. Los precios ausentes o impuestos desconocidos dejan el beneficio pendiente.",buyProfit!==null?"green":"");
+  addAudit("Aging Shed","Aging Rack · "+fish.name,[
+   "Lotes: "+batches,"XP base: "+fish.baseXP,"Aged XP: "+fish.agedXP,"Prime XP: "+fish.primeAgedXP,
+   "Ager: "+ager,"Speedy Aging: "+speed,"Fish Smoking: "+smoking,"Salt Sculpture: "+sculpture,"Winged Vase: "+winged,"Fish Trap: "+trap,"Surfer Hair: "+surfer,
+   ...lines.map(x=>x.name+": "+x.quantity),"Salida Aged esperada: "+agedOutput,"Salida Prime esperada: "+primeOutput
+  ],[
+   "XP Aged = baseXP × 3 si baseXP ≤200; ×4 si ≤330; ×5 en otro caso.",
+   "XP Prime Aged = floor(XP Aged × 1.3).",
+   "Sal base = round(XP Aged / 50). Entrada = sal base × lotes × Ager; Surfer Hair ×0.5.",
+   "Peces de entrada = lotes × Ager.",
+   "P(Prime) = 10% × Fish Smoking +4 puntos con Salt Sculpture nivel 2+ +14 puntos con Winged Vase.",
+   "Salida esperada = lotes × Ager × probabilidad de cada variante.",
+   "Tiempo = fórmula base × Speedy Aging × 0.95 si Salt Sculpture nivel 5 × 0.8 si Fish Trap.",
+   "Coste compra/oportunidad = calc de pez y sal con precios P2P propios.",
+   "Beneficio = salida neta esperada − coste de entrada."
+  ],"Compra "+flower(cost.buyTotal)+" · Oportunidad "+flower(cost.opportunityTotal)+" · Venta neta "+flower(quotes.net)+" · Beneficio "+flower(buyProfit),
+  [...cost.missingBuy.map(x=>"Falta floor P2P: "+x),...cost.missingOpportunity.map(x=>"Falta última venta P2P: "+x),...cost.missingOpportunityTax.map(x=>"Falta comisión de: "+x),...quotes.missingPrice.map(x=>"Falta precio de salida P2P: "+x),...quotes.missingFee.map(x=>"Falta comisión de salida: "+x)]);
+  return;
+ }
+ if(action==="aging-fermentation-calc"||action==="aging-spice-calc"){
+  const kind=action==="aging-spice-calc"?"spice":"fermentation";
+  const recipe=agingRecipeByName(text(kind==="spice"?"agingSpiceRecipe":"agingFermentationRecipe"),kind);
+  if(!recipe){showToast("Selecciona una receta disponible.");return;}
+  const batches=Math.max(1,Math.floor(value(kind==="spice"?"agingSpiceBatches":"agingFermentationBatches")||1));
+  const ager=Math.max(0,Math.min(3,Math.floor(value(kind==="spice"?"agingSpiceAger":"agingFermentationAger")||0)));
+  const astrolabe=$("#"+(kind==="spice"?"agingSpiceAstrolabe":"agingAstrolabe"))?.checked===true;
+  const bacalhau=kind==="fermentation"?Math.max(0,Math.min(3,Math.floor(value("agingBacalhau")||0))):0;
+  const refiner=kind==="spice"?Math.max(0,Math.min(3,Math.floor(value("agingSpiceRefiner")||0))):Math.max(0,Math.min(3,Math.floor(value("agingRefiner")||0)));
+  const saltBottle=kind==="spice"&&$("#agingSaltBottle")?.checked===true;
+  const agerMultiplier=AGING_SHED_DATA.formulas.modifiers.agerInputOutput[ager];
+  const ingredients=Object.entries(recipe.ingredients).map(([name,qty])=>({name,quantity:qty*batches*agerMultiplier}));
+  const cost=calcIngredientCost(ingredients);
+  const astrolabeMultiplier=astrolabe?AGING_SHED_DATA.formulas.modifiers.astrolabeExpectedOutputMultiplier:1;
+  const rawOutputs={};
+  for(const [name,qty] of Object.entries(recipe.outputs)){
+   let expected=qty*batches*agerMultiplier*astrolabeMultiplier;
+   if(kind==="fermentation"&&["Capsule Bait","Umbrella Bait","Crimson Baitfish"].includes(name))expected+=batches*bacalhau;
+   if(kind==="fermentation"&&name==="Refined Salt")expected+=batches*AGING_SHED_DATA.formulas.modifiers.refinerExpectedRefinedSaltBonus[refiner];
+   if(kind==="spice"&&saltBottle)expected+=batches*AGING_SHED_DATA.formulas.modifiers.saltBottleOnesieSpiceOutputBonus;
+   rawOutputs[name]=expected;
+  }
+  const quotes=agingOutputQuote(rawOutputs);
+  const profitBuy=quotes.net!==null&&cost.buyTotal!==null?quotes.net-cost.buyTotal:null;
+  const profitOwn=quotes.net!==null&&cost.opportunityTotal!==null?quotes.net-cost.opportunityTotal:null;
+  const slots=agingShedLevel(),duration=recipe.durationSeconds,waves=duration===0?1:Math.ceil(batches/slots);
+  const totalTime=duration===0?0:duration*waves;
+  const host=$("#"+(kind==="spice"?"agingSpiceResult":"agingFermentationResult"));
+  host.innerHTML='<div class="grid grid-auto">'+
+   metric("Receta",esc(recipe.name))+
+   metric("Lotes",fmt(batches))+
+   metric("Tiempo por lote",agingDurationLabel(duration))+
+   metric("Tiempo estimado total",agingDurationLabel(totalTime),duration===0?"Receta instantánea":waves+" ola(s), "+slots+" slot(s)")+
+   metric("Ager", "Rango "+ager,"Coste entrada ×"+agerMultiplier+" y salida ×"+agerMultiplier)+
+   metric("Coste compra P2P",flower(cost.buyTotal),"Ingredientes × lotes × Ager")+
+   metric("Coste oportunidad",flower(cost.opportunityTotal),"Última venta neta de comisión de ingredientes")+
+   metric("Venta neta esperada",flower(quotes.net),"Salida ajustada por boosts")+
+   metric("Beneficio comprando",flower(profitBuy))+
+   metric("Margen con inventario",flower(profitOwn))+
+  '</div>'+table(["Ingrediente","Cantidad requerida","Floor P2P/unidad","Última venta P2P/unidad"],ingredients.map(x=>[
+   esc(x.name),fmt(x.quantity),flower(marketBuyPrice(x.name)),flower(marketPrice(x.name))
+  ]))+table(["Salida","Cantidad esperada","Última venta P2P/unidad","Comisión","Ingreso neto"],Object.entries(rawOutputs).map(([name,qty])=>[
+   esc(name),fmt(qty),flower(marketPrice(name)),currentFee(name)===null?"Pendiente":fmt(currentFee(name)*100)+"%",
+   marketPrice(name)!==null&&currentFee(name)!==null?flower(qty*marketPrice(name)*(1-currentFee(name))):"Pendiente"
+  ]))+
+  note("Astrolabe se valora como esperanza matemática de 15% de duplicación. Bacalhau suma +1/+2/+3 por tanda de cebo; Refiner suma su valor esperado solo a Refined Salt; Salt Bottle Onesie suma +1 por tanda en Spice Rack. Las salidas aleatorias pueden diferir en el juego.",profitBuy!==null?"green":"");
+  addAudit("Aging Shed",kind==="spice"?"Spice Rack · "+recipe.name:"Fermentation Rack · "+recipe.name,[
+   ...ingredients.map(x=>x.name+": "+x.quantity),...Object.entries(rawOutputs).map(([name,qty])=>name+": "+qty),
+   "Ager: "+ager,"Astrolabe: "+astrolabe,"Bacalhau: "+bacalhau,"Refiner: "+refiner,"Salt Bottle Onesie: "+saltBottle
+  ],[
+   "Cada ingrediente = cantidad de receta × lotes × multiplicador Ager.",
+   "Output base = cantidad de receta × lotes × Ager.",
+   "Astrolabe: esperanza de salida ×1.15 (15% de probabilidad de duplicar).",
+   "Bacalhau: +rango por tanda solo a Capsule Bait, Umbrella Bait o Crimson Baitfish.",
+   "Refiner: bonus esperado 0.15/0.25/0.35 por tanda solo a Refined Salt.",
+   "Salt Bottle Onesie: +1 por tanda en Spice Rack.",
+   "Coste compra = floor P2P × ingredientes.",
+   "Coste de oportunidad = última venta P2P neta de comisión × ingredientes.",
+   "Beneficio = ingreso neto esperado de salida − coste de entrada."
+  ],"Compra "+flower(cost.buyTotal)+" · Oportunidad "+flower(cost.opportunityTotal)+" · Venta neta "+flower(quotes.net)+" · Beneficio "+flower(profitBuy),
+  [...cost.missingBuy.map(x=>"Falta floor P2P: "+x),...cost.missingOpportunity.map(x=>"Falta última venta: "+x),...cost.missingOpportunityTax.map(x=>"Falta comisión de ingrediente: "+x),...quotes.missingPrice.map(x=>"Falta venta P2P de salida: "+x),...quotes.missingFee.map(x=>"Falta comisión de salida: "+x)]);
+  return;
+ }
  if(action==="aging-calc"){
   const quantity=value("agingUnits"),cost=value("agingCost"),extra=value("agingExtra")||0,price=value("agingPrice"),fee=currentFee(text("agingName")),gross=quantity!==null&&price!==null?quantity*price:null,saleNet=gross!==null&&fee!==null?gross*(1-fee):null,totalCost=cost!==null?cost+extra:null,profit=saleNet!==null&&totalCost!==null?saleNet-totalCost:null;
   $("#agingResult").innerHTML=note("Coste completo: "+flower(totalCost)+" · Venta bruta: "+flower(gross)+" · Venta neta tras impuesto: "+flower(saleNet)+" · Resultado: "+flower(profit));
@@ -3447,6 +3701,7 @@ async function init(){
   await loadCraftingData();
   await loadBuildingsData();
   await loadProductionData();
+  await loadAgingShedData();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
