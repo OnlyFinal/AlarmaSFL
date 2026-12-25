@@ -942,17 +942,24 @@ async function getFarm(env: Env, farmId: string): Promise<Response> {
 const PUBLIC_COMMUNITY_DATA_TYPES = new Set([
   "auctions",
   "discordAnnouncements",
+  "marketplaceProfile",
   "ticketLeaderboard",
   "marksLeaderboard",
   "statsLeaderboard",
 ]);
 
-async function getCommunityData(env: Env, type: string): Promise<Response> {
+async function getCommunityData(env: Env, type: string, farmId?: string): Promise<Response> {
   const apiKey = env.SFL_COMMUNITY_API_KEY?.trim();
   if (!apiKey) return json({ error: "Community API no configurada en el servidor" }, 503);
 
   const upstream = new URL("https://api.sunflower-land.com/community/data");
   upstream.searchParams.set("type", type);
+  if (type === "marketplaceProfile") {
+    if (!farmId || !/^[0-9]{1,24}$/.test(farmId)) {
+      return json({ error: "Farm ID obligatorio y no válido para marketplaceProfile" }, 400);
+    }
+    upstream.searchParams.set("farmId", farmId);
+  }
   const response = await fetch(upstream.toString(), {
     headers: {
       accept: "application/json",
@@ -975,7 +982,7 @@ async function getCommunityData(env: Env, type: string): Promise<Response> {
   }
 
   const payload: unknown = await response.json();
-  const maxAge = type === "discordAnnouncements" ? 300 : 600;
+  const maxAge = type === "discordAnnouncements" || type === "marketplaceProfile" ? 300 : 600;
   return json(payload, 200, "public, max-age=" + maxAge + ", stale-while-revalidate=1800, stale-if-error=86400");
 }
 
@@ -1088,8 +1095,12 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!PUBLIC_COMMUNITY_DATA_TYPES.has(type)) {
       return json({ error: "Tipo de Community API no permitido" }, 400);
     }
-    const ttl = type === "discordAnnouncements" ? 300 : 600;
-    return withEdgeCache(request, ttl, () => getCommunityData(env, type));
+    const farmId = (url.searchParams.get("farmId") || "").trim();
+    if (type === "marketplaceProfile" && !/^[0-9]{1,24}$/.test(farmId)) {
+      return json({ error: "Farm ID obligatorio y no válido para marketplaceProfile" }, 400);
+    }
+    const ttl = type === "discordAnnouncements" || type === "marketplaceProfile" ? 300 : 600;
+    return withEdgeCache(request, ttl, () => getCommunityData(env, type, farmId));
   }
   const farmMatch = url.pathname.match(/^\/v1\/farm\/([0-9]{1,24})$/);
   if (farmMatch) return withEdgeCache(request, 21600, () => getFarm(env, farmMatch[1]));
