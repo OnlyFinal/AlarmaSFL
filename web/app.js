@@ -2658,12 +2658,7 @@ function chestOfficialPage(){
 function chestsPage(){
  return chestOfficialPage();
 }
- return card("Cofres y recompensas","<p>Introduce una tabla de premios de un cofre y sus probabilidades. Se calcula valor esperado y retorno frente al coste de llave. Si las probabilidades no suman 100%, el resultado se marca inválido.</p>"+
- '<div class="toolbar">'+field("Cofre","chestName","Nombre")+field("Coste de la llave FLOWER","chestCost","0")+'</div>'+
- '<label class="field" style="width:100%">Premios (una línea por premio: valor FLOWER, probabilidad %)<textarea id="chestOutcomes" placeholder="0.5,50&#10;1.2,30&#10;5,20"></textarea></label>'+
- actionButton("Calcular valor esperado","chest-calc","btn btn-primary")+'<div id="chestResult"></div>'+
- note("Las probabilidades de la página de referencia proceden del código del capítulo activo. No reutilizo probabilidades de capítulos anteriores como si siguieran vigentes."));
-}
+
 function coinConverterPage(){
  return card("Conversor FLOWER / Coins","<p>Usa la tasa de mercado cuando esté disponible o introduce una tasa manual que hayas verificado. La conversión se mantiene como conversión, nunca como precio de venta NPC.</p>"+
  '<div class="grid grid-auto">'+field("Cantidad FLOWER","coinFlower","0")+field("Coins por FLOWER","coinRate","320")+'</div>'+
