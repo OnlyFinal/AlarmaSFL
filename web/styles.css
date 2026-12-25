@@ -353,3 +353,21 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 .market-item-fallback{font-size:9px;font-weight:800;color:var(--muted);line-height:1}
 .market-item-name{min-width:0}
 @media(max-width:620px){.market-item-icon{width:18px;height:18px;flex-basis:18px}.flower-token-icon{width:12px;height:12px;flex-basis:12px}}
+
+/* PrimerasCripto-parity: Bumpkin skill planner */
+.skill-tree-section{padding:18px}
+.skill-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:12px}
+.skill-card{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:13px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.skill-card.skill-selected{border-color:var(--leaf);background:linear-gradient(145deg,rgba(92,130,76,.10),var(--panel))}
+.skill-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.skill-card-top strong{font-size:14px;line-height:1.3}
+.skill-meta,.skill-foot{font-size:11px;color:var(--muted);line-height:1.45}
+.skill-card p{font-size:12px;line-height:1.45;margin:0;color:var(--ink)}
+.skill-card .skill-debuff{color:#b66b36}
+.skill-ranks{display:flex;gap:6px;flex-wrap:wrap}
+.skill-ranks .btn{min-width:34px;padding:6px 8px}
+.skill-foot{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-top:auto}
+.skill-card details{font-size:11px;color:var(--muted)}
+.skill-card details summary{cursor:pointer}
+.skill-tree-section .card-head{margin-bottom:12px}
+@media(max-width:620px){.skill-grid{grid-template-columns:1fr}.skill-card{padding:12px}.skill-foot{align-items:flex-start;flex-direction:column}}
