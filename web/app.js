@@ -58,6 +58,7 @@ const NAV_GROUPS = [
   ["aging-shed","Aging Shed","Cebos, fermentación y especias","◷"],
   ["factions","Facciones","Marks, rango y tienda de Eldric","⚑"],
   ["inventory","Inventario","Vender, conservar y fabricar","▤"],
+  ["finance","Finanzas","Compras, ventas, cartera y evolución P2P","↗"],
   ["simulator","Simulador v1.1","Skills, NFTs y mejoras","◈"],
   ["skills","Skills","Planificador de puntos","⌘"]
  ]},
@@ -156,6 +157,8 @@ const state={
  alarms:parseStored("sfl_web_alarms",[]),
  audit:parseStored("sfl_web_audit",[]),
  snapshots:parseStored("sfl_inventory_snapshots",[]),
+ financeTransactions:parseStored("sfl_finance_transactions",[]),
+ financeSnapshots:parseStored("sfl_finance_snapshots",[]),
  references:parseStored("sfl_reference_tables",{}),
  animalMode:readLocal("sfl_animal_mode","favorite"),
  currentHistory:null,
@@ -186,6 +189,7 @@ function saveLocal(){
  store("sfl_web_alarms",state.alarms);store("sfl_web_audit",state.audit);store("sfl_sequence_price_history",state.sequencePriceHistory);store("sfl_price_widget_items",state.priceWidgetItems);writeLocal("sfl_price_widget_period",state.priceWidgetPeriod);writeLocal("sfl_market_source",state.marketSource);
  store("sfl_watch",[...state.watch]);store("sfl_reference_tables",state.references);
  store("sfl_inventory_snapshots",state.snapshots);
+ store("sfl_finance_transactions",state.financeTransactions);store("sfl_finance_snapshots",state.financeSnapshots);
 }
 function addAudit(module,title,inputs,steps,result,warnings=[]){
  const plain=value=>String(value??"").replace(/<[^>]*>/g,"").trim();
@@ -398,14 +402,15 @@ async function loadMarket(){
    state.marketItems=state.marketItems.map(item=>({...item,latest:item.latest??(isResourceItem(item)?null:byKey[item.name]??byKey[item.key]??null)}));
   }
   saveMarketCache();
+  if(state.farm&&state.farmId)captureFinanceSnapshot();
   setStatus("P2P actualizado · "+state.marketItems.length+" objetos","ok");
   checkMarketAlarms("p2p");
-  renderIfCurrent(["overview","market","inventory","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops","alerts"]);
+  renderIfCurrent(["overview","market","inventory","finance","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops","alerts"]);
  }catch(error){
   if(state.marketItems.length){
    const savedAt=state.marketMeta?.captured_at??state.marketLoadedAt;
    setStatus("P2P guardado · "+state.marketItems.length+" objetos · "+timestamp(savedAt),"warn");
-   renderIfCurrent(["overview","market","inventory","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops","alerts"]);
+   renderIfCurrent(["overview","market","inventory","finance","production","resource-nodes","my-animals","animals","cooking","crafting","collectibles","shops","alerts"]);
    showToast("No se pudo conectar al servidor. Se conservan los últimos datos P2P guardados localmente.");
   }else{
    setStatus("Mercado no disponible · sin copia local","warn");
@@ -498,6 +503,7 @@ async function connectFarm(idOverride){
   if(!data||typeof data!=="object")throw new Error("La API devolvió una granja vacía.");
   state.farm=response;state.farmId=id;
   writeLocal("sfl_farm_id",id);store("sfl_farm_data",response);writeLocal("sfl_farm_saved_at",Date.now());
+  captureFinanceSnapshot();
   setStatus("Granja conectada · #"+id,"ok");
   addAudit("Granja","Conexión de perfil",["Farm ID: "+id,"Fuente: "+(response.source||"Community API")],
     ["GET /v1/farm/{id}","Respuesta recibida desde el Worker; la clave de Community API permanece en el servidor."],
@@ -583,6 +589,7 @@ function pageContent(id){
   case"aging-shed":return agingPage();
   case"factions":return factionPage();
   case"inventory":return inventoryPage();
+  case"finance":return financePage();
   case"simulator":return simulatorPage();
   case"skills":return skillsPage();
   case"events":return eventsPage();
@@ -1024,6 +1031,86 @@ function inventoryPage(){
  '<div class="page-actions">'+actionButton("Guardar captura actual","inventory-snapshot","btn btn-primary")+actionButton("Comparar con captura anterior","inventory-compare","btn btn-soft")+'</div><div id="inventoryCompare"></div>'+
  table(["Objeto","Cantidad","Precio P2P de referencia","Floor","Valor bruto","Valor neto después de impuesto","Coste propio/unidad","Orientación"],rows));
 }
+
+function financeDateKey(value=Date.now()){
+ const d=new Date(value);if(Number.isNaN(d.getTime()))return new Date().toISOString().slice(0,10);
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function captureFinanceSnapshot(){
+ const farm=farmObject();if(!farm||!state.farmId)return null;
+ const items=Object.entries(farmInventory()).map(([name,raw])=>{
+  const quantity=inventoryAmount(raw),unitPrice=marketPrice(name),feeRate=currentFee(name);
+  const grossValue=unitPrice!==null?quantity*unitPrice:null;
+  const netValue=grossValue!==null&&feeRate!==null?grossValue*(1-feeRate):null;
+  return {name,quantity,unitPrice,feeRate,grossValue,netValue};
+ }).filter(x=>x.quantity>0);
+ const priced=items.filter(x=>x.grossValue!==null),netPriced=items.filter(x=>x.netValue!==null);
+ const snapshot={id:state.farmId+":"+Date.now(),farmId:state.farmId,date:financeDateKey(),capturedAt:Date.now(),
+  grossPartial:priced.reduce((s,x)=>s+x.grossValue,0),netPartial:netPriced.reduce((s,x)=>s+x.netValue,0),
+  itemCount:items.length,pricedCount:priced.length,netPricedCount:netPriced.length,
+  grossComplete:priced.length===items.length,netComplete:netPriced.length===items.length,items};
+ state.financeSnapshots.push(snapshot);state.financeSnapshots=state.financeSnapshots.slice(-1000);
+ store("sfl_finance_snapshots",state.financeSnapshots);return snapshot;
+}
+function financePage(){
+ const txs=[...state.financeTransactions].filter(x=>!x.farmId||!state.farmId||x.farmId===state.farmId)
+  .sort((a,b)=>String(b.date).localeCompare(String(a.date))||Number(b.at)-Number(a.at));
+ const buys=txs.filter(x=>x.type==="buy"),sales=txs.filter(x=>x.type==="sell");
+ const spent=buys.reduce((s,x)=>s+Number(x.total||0),0);
+ const known=sales.filter(x=>x.feeRate!==null&&x.feeRate!==undefined);
+ const netSales=known.reduce((s,x)=>s+Number(x.total||0)*(1-Number(x.feeRate)),0);
+ const missingFees=sales.length-known.length,realized=missingFees?null:netSales-spent;
+ const snaps=state.financeSnapshots.filter(x=>!state.farmId||x.farmId===state.farmId).sort((a,b)=>Number(b.capturedAt)-Number(a.capturedAt));
+ const last=snaps[0],prev=snaps[1],delta=last&&prev&&last.netComplete&&prev.netComplete?last.netPartial-prev.netPartial:null;
+ const days=new Map();
+ txs.forEach(tx=>{const day=String(tx.date||financeDateKey(tx.at)),r=days.get(day)||{day,buy:0,sell:0,net:0,missing:0,count:0};
+  const total=Number(tx.total||Number(tx.quantity||0)*Number(tx.unitPrice||0));
+  if(tx.type==="buy")r.buy+=total;else{r.sell+=total;if(tx.feeRate===null||tx.feeRate===undefined)r.missing++;else r.net+=total*(1-Number(tx.feeRate));}
+  r.count++;days.set(day,r);
+ });
+ const dayRows=[...days.values()].sort((a,b)=>b.day.localeCompare(a.day)).slice(0,90).map(r=>[
+  esc(r.day),fmt(r.count),flower(r.buy),flower(r.sell),flower(r.net)+(r.missing?" · parcial":""),r.missing?"Comisión pendiente":flower(r.net-r.buy)
+ ]);
+ const people=new Map();
+ txs.filter(x=>x.counterparty).forEach(tx=>{const r=people.get(tx.counterparty)||{name:tx.counterparty,buy:0,sell:0,count:0};if(tx.type==="buy")r.buy+=Number(tx.total||0);else r.sell+=Number(tx.total||0);r.count++;people.set(tx.counterparty,r);});
+ const peopleRows=[...people.values()].sort((a,b)=>(b.buy+b.sell)-(a.buy+a.sell)).slice(0,30).map(r=>[esc(r.name),fmt(r.count),flower(r.buy),flower(r.sell),flower(r.buy+r.sell)]);
+ const txRows=txs.slice(0,150).map(tx=>{
+  const p=marketPrice(tx.item),change=p!==null?p-Number(tx.unitPrice):null,total=Number(tx.total||Number(tx.quantity||0)*Number(tx.unitPrice||0));
+  const flow=tx.type==="buy"?flower(-total):tx.feeRate===null||tx.feeRate===undefined?flower(total)+" bruto":flower(total*(1-Number(tx.feeRate)));
+  return [esc(tx.date||"—"),tx.type==="buy"?"Compra":"Venta",esc(tx.item),fmt(tx.quantity),flower(tx.unitPrice),flow,esc(tx.counterparty||"—"),
+   change===null?"—":(change>=0?"+":"")+flower(change)+"/u",'<button class="btn btn-sm btn-danger" type="button" data-finance-delete="'+esc(tx.id)+'">Eliminar</button>'];
+ });
+ const snapRows=snaps.slice(0,60).map(s=>[
+  esc(s.date+" "+new Date(s.capturedAt).toLocaleTimeString("es-ES")),fmt(s.itemCount),fmt(s.pricedCount)+"/"+fmt(s.itemCount),
+  s.grossComplete?flower(s.grossPartial):flower(s.grossPartial)+" · parcial",
+  s.netComplete?flower(s.netPartial):flower(s.netPartial)+" · parcial"
+ ]);
+ return '<div class="grid grid-auto">'+
+  metric("Compras registradas",fmt(buys.length),"Operaciones introducidas")+
+  metric("Gasto registrado",flower(spent),"Compras brutas")+
+  metric("Ventas registradas",fmt(sales.length),missingFees?missingFees+" sin comisión":"Todas con comisión")+
+  metric("Ingresos netos",missingFees?flower(netSales)+" · parcial":flower(netSales),"Después de comisión conocida")+
+  metric("Balance realizado",realized===null?"Pendiente":flower(realized),"Ingresos netos − compras")+
+  metric("Valor de cartera",last?(last.netComplete?flower(last.netPartial):flower(last.netPartial)+" · parcial"):"—",last?last.netPricedCount+"/"+last.itemCount+" tipos valorados":"Conecta granja y mercado")+
+ '</div>'+
+ (delta===null?"":'<div class="note">Variación de la cartera valorada respecto a la captura anterior: <b>'+(delta>=0?"+":"")+flower(delta)+'</b>. No equivale a beneficio realizado.</div>')+
+ card("Registrar operación P2P",
+  '<p>El perfil público no entrega un historial completo de operaciones P2P. Registra aquí tus compras y ventas; AlarmaSFL guarda capturas automáticas de inventario cuando carga tu granja y los precios.</p>'+
+  '<div class="grid grid-auto">'+selectField("Tipo","financeType",[["buy","Compra"],["sell","Venta"]],"buy")+
+   field("Objeto","financeItem","Nombre")+field("Cantidad","financeQty","0","1","number")+
+   field("Precio unitario FLOWER","financeUnitPrice","0","","number")+field("Contraparte (opcional)","financeCounterparty","Jugador")+
+   field("Fecha","financeDate","",financeDateKey(),"date")+field("Comisión de venta (%)","financeFee","Vacío = calcular","","number")+
+   field("Nota (opcional)","financeNote","Detalle")+'</div><div class="page-actions">'+
+   actionButton("Guardar operación","finance-add","btn btn-primary")+actionButton("Exportar","finance-export","btn btn-soft")+
+   actionButton("Importar","finance-import","btn")+'<input type="file" id="financeFile" accept="application/json,.json" hidden></div>')+
+ card("Historial de operaciones",table(["Fecha","Tipo","Objeto","Cantidad","Precio/u","Flujo FLOWER","Contraparte","Cambio vs hoy",""],txRows,"No hay operaciones registradas."))+
+ card("Resumen diario",table(["Día","Operaciones","Compras","Ventas brutas","Ventas netas","Balance conocido"],dayRows,"No hay movimientos registrados."))+
+ card("Contrapartes",table(["Jugador","Operaciones","Compras","Ventas","Volumen"],peopleRows,"Añade contrapartes al registrar las operaciones."))+
+ card("Historial de cartera",'<p>Se guarda una valoración local de inventario por cada actualización disponible. Los totales parciales excluyen objetos sin precio o comisión verificable.</p>'+
+  table(["Captura","Tipos","Precios","Valor bruto","Valor neto"],snapRows,"Conecta una granja y actualiza los precios para generar la primera captura."))+
+ note("Las operaciones de por vida no se pueden importar automáticamente si la API pública no las expone. Este historial se registra manualmente y se conserva en este navegador; puedes exportarlo para respaldarlo.");
+}
+
 function simulatorPage(){
  return card("Simulador de mejoras, NFTs y wearables","<p>Activa una mejora por efecto y compara el rendimiento antes y después. No se suman porcentajes de categorías diferentes automáticamente: introduce el multiplicador final validado por cada cálculo.</p>"+
  '<div class="grid grid-auto">'+field("FLOWER base / día","simBase","0")+field("Multiplicador actual","simCurrent","1","1")+field("Multiplicador con mejora","simNext","1","1")+field("Coste de compra P2P","simCost","0")+field("Valor de reventa P2P","simResale","0")+field("Días de uso previstos","simDays","30","30")+'</div>'+
@@ -1956,6 +2043,21 @@ function pageActions(action){
  }
  if(action==="dig-clear"){state.digBoard=Array(state.digRows*state.digCols).fill("unknown");store("sfl_dig_board",state.digBoard);render();return;}
  if(action==="refresh-page"){render();return;}
+ if(action==="finance-add"){
+  const type=text("financeType"),item=text("financeItem").trim(),quantity=value("financeQty"),unitPrice=value("financeUnitPrice"),date=text("financeDate")||financeDateKey(),counterparty=text("financeCounterparty").trim(),noteText=text("financeNote").trim();
+  if(!["buy","sell"].includes(type)||!item||quantity===null||quantity<=0||unitPrice===null||unitPrice<0){showToast("Completa tipo, objeto, cantidad positiva y precio unitario válido.");return;}
+  let feeRate=null;if(type==="sell"){const feeText=text("financeFee").trim();if(feeText!==""){const fee=number(feeText);if(fee===null||fee<0||fee>=100){showToast("La comisión debe estar entre 0 y menos de 100 %.");return;}feeRate=fee/100;}else feeRate=currentFee(item);}
+  const tx={id:crypto.randomUUID(),farmId:state.farmId||"",type,item,quantity,unitPrice,total:quantity*unitPrice,feeRate,counterparty,date,at:Date.now(),note:noteText,source:"manual"};
+  state.financeTransactions.unshift(tx);state.financeTransactions=state.financeTransactions.slice(0,5000);saveLocal();
+  const net=type==="sell"&&feeRate!==null?tx.total*(1-feeRate):type==="buy"?-tx.total:null;
+  addAudit("Finanzas",type==="buy"?"Compra registrada":"Venta registrada",[item,quantity,unitPrice,date,counterparty],["Total bruto = cantidad × precio unitario = "+fmt(tx.total),type==="sell"?"Ingreso neto = total × (1 − comisión) = "+fmt(net):"Gasto = −"+fmt(tx.total)],type==="sell"?(net===null?"Venta bruta registrada":"Ingreso neto "+flower(net)):"Gasto "+flower(tx.total),type==="sell"&&feeRate===null?["Comisión desconocida; el ingreso neto queda pendiente."]:[]);
+  render();showToast("Operación guardada en Finanzas.");return;
+ }
+ if(action==="finance-export"){
+  const payload={schema:"alarmasfl-finance-v1",exportedAt:new Date().toISOString(),transactions:state.financeTransactions,snapshots:state.financeSnapshots};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="AlarmaSFL-finanzas.json";a.click();URL.revokeObjectURL(url);return;
+ }
+ if(action==="finance-import"){$("#financeFile")?.click();return;}
  if(action==="chapter-calc"){
   const current=value("chapterTickets"),goal=value("chapterGoal"),daily=value("chapterWeekly"),days=value("chapterDays");
   const projected=current!==null&&daily!==null&&days!==null?current+daily*days:null;
@@ -2274,6 +2376,8 @@ function installGlobalEvents(){
   if(historyButton){showHistory(historyButton.dataset.history);return;}
   const sequenceHistoryButton=origin.closest("[data-sequence-history]");
   if(sequenceHistoryButton){showSequenceHistory(sequenceHistoryButton.dataset.sequenceHistory);return;}
+  const financeDelete=origin.closest("[data-finance-delete]");
+  if(financeDelete){const id=financeDelete.dataset.financeDelete,index=state.financeTransactions.findIndex(x=>x.id===id);if(index>=0){state.financeTransactions.splice(index,1);saveLocal();render();showToast("Operación eliminada.");}return;}
   const alarmDelete=origin.closest("[data-alarm-delete]");
   if(alarmDelete){
    const index=Number(alarmDelete.dataset.alarmDelete);
@@ -2309,6 +2413,20 @@ function installGlobalEvents(){
    ];
    const tasks=parseStored("sfl_guide_tasks",defaults),index=Number(target.dataset.guideTask);
    if(Number.isInteger(index)&&tasks[index]){tasks[index].done=target.checked;store("sfl_guide_tasks",tasks);}
+  }
+  if(target instanceof HTMLInputElement&&target.id==="financeFile"&&target.files?.[0]){
+   const file=target.files[0];
+   try{
+    const parsed=JSON.parse(await file.text());
+    if(parsed?.schema!=="alarmasfl-finance-v1"||!Array.isArray(parsed.transactions)||!Array.isArray(parsed.snapshots))throw new Error("Archivo de Finanzas no válido.");
+    const txs=parsed.transactions.filter(x=>x&&typeof x==="object"&&["buy","sell"].includes(x.type)&&typeof x.item==="string"&&number(x.quantity)>0&&number(x.unitPrice)>=0&&typeof x.date==="string").slice(0,5000);
+    const snaps=parsed.snapshots.filter(x=>x&&typeof x==="object"&&typeof x.date==="string"&&typeof x.farmId==="string"&&Array.isArray(x.items)).slice(0,1000);
+    const txMap=new Map([...state.financeTransactions,...txs].map(x=>[String(x.id||crypto.randomUUID()),x]));
+    const snapMap=new Map([...state.financeSnapshots,...snaps].map(x=>[String(x.id||x.farmId+":"+x.capturedAt),x]));
+    state.financeTransactions=[...txMap.values()].slice(-5000);state.financeSnapshots=[...snapMap.values()].slice(-1000);saveLocal();
+    showToast("Finanzas importadas: "+txs.length+" operaciones y "+snaps.length+" capturas.");if(state.page==="finance")render();
+   }catch(error){showToast("No se pudo importar Finanzas: "+error.message);}
+   finally{target.value="";}
   }
   if(target instanceof HTMLInputElement&&target.id==="referenceFile"&&target.files?.[0]){
    const file=target.files[0];
