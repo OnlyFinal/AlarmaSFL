@@ -3369,16 +3369,68 @@ function shopsPage(){
  table(["Herramienta","Coins","Stock","Reposición/día"],RESOURCE_MATERIALS.map(x=>[x.tool,x.coins,x.stock,"+"+x.restock])));
 }
 function statisticsPage(){
- const catalog=state.catalog||{},entries=Object.entries(catalog.resourceCategories||{});
- const groups={};entries.forEach(([name,item])=>groups[item.category]=(groups[item.category]||0)+1);
- return card("Estadísticas y catálogo","<p>Esta página distingue el catálogo sincronizado de los objetos cotizados. Los conteos del catálogo no equivalen a stock en circulación.</p>"+
- '<div class="grid grid-auto">'+metric("Objetos en el informe P2P",fmt(state.marketItems.length),"Catálogo de mercado")+
- metric("Ventas verificadas",fmt(state.marketItems.filter(x=>number(x.latest??x.referencePrice)>0).length),"Última venta por unidad")+
- metric("Recursos clasificados",fmt(entries.length),"Catálogo oficial sincronizado")+
- metric("NFTs / wearables",fmt(state.marketItems.filter(x=>["collectibles","wearables","buds","pets"].includes(x.collection)).length),"Elementos del mercado")+'</div>'+
- table(["Categoría de recursos","Cantidad"],Object.entries(groups).map(([name,count])=>[esc(name),count]))+
- note("El número de listings no se presenta como suministro total de NFTs ni como inventario total del juego.")+
- actionButton("Consultar estadísticas globales","load-stats-leaderboard","btn btn-soft")+'<div id="statsLeaderboard"></div>');
+ const market=Array.isArray(state.marketItems)?state.marketItems:[];
+ const sequence=Array.isArray(state.sequenceItems)?state.sequenceItems:[];
+ const inventoryKnown=!!farmObject(),inventory=inventoryKnown?farmInventory():{};
+ const itemName=item=>String(item?.name??item?.item??item?.tokenName??item?.title??"");
+ const named=market.map(item=>({item,name:itemName(item)})).filter(x=>x.name);
+ const floorCount=named.filter(x=>marketBuyPrice(x.name)!==null).length;
+ const saleCount=named.filter(x=>marketPrice(x.name)!==null).length;
+ const bothCount=named.filter(x=>marketBuyPrice(x.name)!==null&&marketPrice(x.name)!==null).length;
+ const categoryCounts={};
+ for(const x of named){const category=String(x.item?.category??x.item?.type??"Sin categoría");categoryCounts[category]=(categoryCounts[category]||0)+1;}
+ const inventoryRows=Object.entries(inventory).map(([name,raw])=>{
+  const quantity=inventoryAmount(raw),price=marketPrice(name),fee=currentFee(name);
+  const gross=price!==null?quantity*price:null;
+  const net=CORE.inventoryValue(quantity,price,fee);
+  return {name,quantity,price,fee,gross,net};
+ }).sort((a,b)=>(b.net??b.gross??-1)-(a.net??a.gross??-1));
+ const grossValues=inventoryRows.filter(x=>x.gross!==null);
+ const netValues=inventoryRows.filter(x=>x.net!==null);
+ const grossTotal=grossValues.reduce((sum,x)=>sum+x.gross,0);
+ const netTotal=netValues.reduce((sum,x)=>sum+x.net,0);
+ const missingPrices=inventoryRows.filter(x=>x.price===null).length;
+ const missingFees=inventoryRows.filter(x=>x.price!==null&&x.net===null).length;
+ const marketUpdated=state.marketMeta?.updatedAt??state.marketMeta?.fetchedAt??state.marketMeta?.lastUpdated??null;
+ const catalogs=[
+  ["Cultivos",PRODUCTION_DATA?.crops?.length??0],
+  ["Frutas",PRODUCTION_DATA?.fruits?.length??0],
+  ["Invernadero",PRODUCTION_DATA?.greenhouse?.length??0],
+  ["Edificios",BUILDINGS_DATA?.buildings?.length??0],
+  ["Recetas de crafteo",CRAFTING_DATA?.recipeCount??Object.keys(CRAFTING_DATA?.recipes||{}).length],
+  ["Capítulos",CHAPTER_CALENDAR_DATA?.chapters?.length??0],
+  ["Artículos de Eldric",FACTION_ECONOMY_DATA?.shopItems?.length??0],
+  ["Flores",FLOWER_RULES_DATA?.flowers?.length??0],
+  ["Semillas de flores",FLOWER_RULES_DATA?.seeds?.length??0]
+ ];
+ const categoryRows=Object.entries(categoryCounts).sort((a,b)=>b[1]-a[1]).map(([name,count])=>[esc(name),fmt(count)]);
+ const inventoryTable=inventoryRows.slice(0,40).map(x=>[
+  marketItemCell(x.name),fmt(x.quantity),flower(x.price),flower(x.gross),flower(x.net),
+  x.price===null?"Sin cotización":x.net===null?"Falta comisión":"Completo"
+ ]);
+ return card("Estadísticas · mercado e inventario",
+  '<p>Resumen calculado con el mercado P2P y el perfil conectado. Los valores son parciales cuando faltan cotizaciones o comisiones; nunca se sustituyen con precios NPC.</p>'+
+  '<div class="grid grid-auto">'+
+   metric("Objetos del mercado",fmt(named.length),"Sequence: "+fmt(sequence.length))+
+   metric("Con floor de compra",fmt(floorCount),fmt(named.length?floorCount/named.length*100:0)+"% de cobertura")+
+   metric("Con última venta",fmt(saleCount),fmt(named.length?saleCount/named.length*100:0)+"% de cobertura")+
+   metric("Con compra y venta",fmt(bothCount),"Ambas cotizaciones disponibles")+
+   metric("Inventario",inventoryKnown?fmt(inventoryRows.length)+" tipos":"No conectado",inventoryKnown?"Perfil conectado":"Conecta granja para valorar")+
+   metric("Valor bruto inventario",inventoryKnown?flower(grossTotal):"Pendiente",fmt(grossValues.length)+" tipos con precio")+
+   metric("Valor neto inventario",inventoryKnown?flower(netTotal):"Pendiente",fmt(netValues.length)+" tipos con precio y comisión")+
+   metric("Pendientes",fmt(missingPrices+missingFees),fmt(missingPrices)+" sin precio · "+fmt(missingFees)+" sin comisión")+
+  '</div>'+
+  '<p class="help">Última actualización del mercado: '+esc(marketUpdated?announcementDateLabel(marketUpdated):"No expuesta por el estado del mercado")+'</p>')+
+ card("Cobertura de catálogo",
+  table(["Catálogo","Elementos cargados"],catalogs.map(([name,count])=>[esc(name),fmt(count)]))+
+  note("El recuento indica datos cargados en esta sesión, no la cantidad total de objetos que existen en el juego.")+
+  pageLink("market","Abrir mercado P2P","btn btn-soft"))+
+ card("Mercado por categoría",
+  table(["Categoría","Anuncios / objetos"],categoryRows))+
+ card("Inventario · valoración por objeto",
+  '<p class="help">Se muestran hasta 40 objetos, ordenados por valor neto disponible. La valoración neta descuenta la comisión del perfil cuando está disponible.</p>'+
+  table(["Objeto","Cantidad","Floor P2P","Valor bruto","Valor neto","Estado"],inventoryTable)+
+  pageLink("inventory","Abrir inventario completo","btn btn-soft"));
 }
 function referencesPage(id){
  const title=PAGE_META[id]?.title||"Referencia";
@@ -4829,7 +4881,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-23").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-24").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
