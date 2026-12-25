@@ -1,0 +1,930 @@
+{
+  "schema": "alarmasfl-crafting-recipes-v1",
+  "source": "Public functional reference",
+  "sourceUrl": "https://primerascripto.com/es/sunflower-land/crafteo/",
+  "extractedAt": "2026-12-25",
+  "recipeCount": 48,
+  "categories": {
+    "Dolls": 26,
+    "Ingredients": 14,
+    "Beds": 8
+  },
+  "notes": [
+    "Recipe ingredient quantities and known nine-slot layouts transcribed from the public reference page.",
+    "Unknown or ambiguous shapes are marked null and must not be inferred.",
+    "No market prices are stored here; all buy/sale quotes are read live from AlarmaSFL P2P endpoints.",
+    "Non-tradable inputs without an AlarmaSFL P2P quote remain pending; NPC prices are not substituted."
+  ],
+  "recipes": {
+    "Angler Doll": {
+      "name": "Angler Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Kelp Fibre": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Kelp Fibre",
+        "Kelp Fibre",
+        "Kelp Fibre",
+        "Kelp Fibre",
+        "Doll",
+        "Kelp Fibre",
+        "Kelp Fibre",
+        "Kelp Fibre",
+        "Kelp Fibre"
+      ],
+      "layoutStatus": "known"
+    },
+    "Bigfin Doll": {
+      "name": "Bigfin Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Angler Doll": 8,
+        "Gilded Doll": 1
+      },
+      "layout": [
+        "Angler Doll",
+        "Angler Doll",
+        "Angler Doll",
+        "Angler Doll",
+        "Gilded Doll",
+        "Angler Doll",
+        "Angler Doll",
+        "Angler Doll",
+        "Angler Doll"
+      ],
+      "layoutStatus": "known"
+    },
+    "Bloom Doll": {
+      "name": "Bloom Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Prism Petal": 3,
+        "Celestial Frostbloom": 2,
+        "Doll": 1,
+        "Primula Enigma": 3
+      },
+      "layout": [
+        "Prism Petal",
+        "Prism Petal",
+        "Prism Petal",
+        "Celestial Frostbloom",
+        "Doll",
+        "Celestial Frostbloom",
+        "Primula Enigma",
+        "Primula Enigma",
+        "Primula Enigma"
+      ],
+      "layoutStatus": "known"
+    },
+    "Buzz Doll": {
+      "name": "Buzz Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Honey": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Honey",
+        "Honey",
+        "Honey",
+        "Honey",
+        "Doll",
+        "Honey",
+        "Honey",
+        "Honey",
+        "Honey"
+      ],
+      "layoutStatus": "known"
+    },
+    "Cluck Doll": {
+      "name": "Cluck Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Feather": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Feather",
+        "Feather",
+        "Feather",
+        "Feather",
+        "Doll",
+        "Feather",
+        "Feather",
+        "Feather",
+        "Feather"
+      ],
+      "layoutStatus": "known"
+    },
+    "Cosmo Doll": {
+      "name": "Cosmo Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Bloom Doll": 8,
+        "Gilded Doll": 1
+      },
+      "layout": [
+        "Bloom Doll",
+        "Bloom Doll",
+        "Bloom Doll",
+        "Bloom Doll",
+        "Gilded Doll",
+        "Bloom Doll",
+        "Bloom Doll",
+        "Bloom Doll",
+        "Bloom Doll"
+      ],
+      "layoutStatus": "known"
+    },
+    "Crude Doll": {
+      "name": "Crude Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Oil": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Oil",
+        "Oil",
+        "Oil",
+        "Oil",
+        "Doll",
+        "Oil",
+        "Oil",
+        "Oil",
+        "Oil"
+      ],
+      "layoutStatus": "known"
+    },
+    "Doll": {
+      "name": "Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Leather": 4,
+        "Wool": 5
+      },
+      "layout": [
+        "Leather",
+        "Wool",
+        "Leather",
+        "Wool",
+        "Wool",
+        "Wool",
+        "Leather",
+        "Wool",
+        "Leather"
+      ],
+      "layoutStatus": "known"
+    },
+    "Dune Doll": {
+      "name": "Dune Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Coral": 8,
+        "Lumber Doll": 1
+      },
+      "layout": [
+        "Coral",
+        "Coral",
+        "Coral",
+        "Coral",
+        "Lumber Doll",
+        "Coral",
+        "Coral",
+        "Coral",
+        "Coral"
+      ],
+      "layoutStatus": "known"
+    },
+    "Ember Doll": {
+      "name": "Ember Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Crimsteel": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Crimsteel",
+        "Crimsteel",
+        "Crimsteel",
+        "Crimsteel",
+        "Doll",
+        "Crimsteel",
+        "Crimsteel",
+        "Crimsteel",
+        "Crimsteel"
+      ],
+      "layoutStatus": "known"
+    },
+    "Frosty Doll": {
+      "name": "Frosty Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Celestial Frostbloom": 8,
+        "Harvest Doll": 1
+      },
+      "layout": [
+        "Celestial Frostbloom",
+        "Celestial Frostbloom",
+        "Celestial Frostbloom",
+        "Celestial Frostbloom",
+        "Harvest Doll",
+        "Celestial Frostbloom",
+        "Celestial Frostbloom",
+        "Celestial Frostbloom",
+        "Celestial Frostbloom"
+      ],
+      "layoutStatus": "known"
+    },
+    "Gilded Doll": {
+      "name": "Gilded Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Gold": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Gold",
+        "Gold",
+        "Gold",
+        "Gold",
+        "Doll",
+        "Gold",
+        "Gold",
+        "Gold",
+        "Gold"
+      ],
+      "layoutStatus": "known"
+    },
+    "Grubby Doll": {
+      "name": "Grubby Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Shadow Doll": 1,
+        "Ember Doll": 1,
+        "Gilded Doll": 1
+      },
+      "layout": null,
+      "layoutStatus": "unknown"
+    },
+    "Harvest Doll": {
+      "name": "Harvest Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Turnip": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Turnip",
+        "Turnip",
+        "Turnip",
+        "Turnip",
+        "Doll",
+        "Turnip",
+        "Turnip",
+        "Turnip",
+        "Turnip"
+      ],
+      "layoutStatus": "known"
+    },
+    "Juicy Doll": {
+      "name": "Juicy Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Tomato": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Tomato",
+        "Tomato",
+        "Tomato",
+        "Tomato",
+        "Doll",
+        "Tomato",
+        "Tomato",
+        "Tomato",
+        "Tomato"
+      ],
+      "layoutStatus": "known"
+    },
+    "Lumber Doll": {
+      "name": "Lumber Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Timber": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Timber",
+        "Timber",
+        "Timber",
+        "Timber",
+        "Doll",
+        "Timber",
+        "Timber",
+        "Timber",
+        "Timber"
+      ],
+      "layoutStatus": "known"
+    },
+    "Lunar Doll": {
+      "name": "Lunar Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Lunara": 3,
+        "Duskberry": 2,
+        "Doll": 1,
+        "Celestine": 3
+      },
+      "layout": [
+        "Lunara",
+        "Lunara",
+        "Lunara",
+        "Duskberry",
+        "Doll",
+        "Duskberry",
+        "Celestine",
+        "Celestine",
+        "Celestine"
+      ],
+      "layoutStatus": "known"
+    },
+    "Moo Doll": {
+      "name": "Moo Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Leather": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Leather",
+        "Leather",
+        "Leather",
+        "Leather",
+        "Doll",
+        "Leather",
+        "Leather",
+        "Leather",
+        "Leather"
+      ],
+      "layoutStatus": "known"
+    },
+    "Mouse Doll": {
+      "name": "Mouse Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Hardened Leather": 8,
+        "Cluck Doll": 1
+      },
+      "layout": [
+        "Hardened Leather",
+        "Hardened Leather",
+        "Hardened Leather",
+        "Hardened Leather",
+        "Cluck Doll",
+        "Hardened Leather",
+        "Hardened Leather",
+        "Hardened Leather",
+        "Hardened Leather"
+      ],
+      "layoutStatus": "known"
+    },
+    "Nefari Doll": {
+      "name": "Nefari Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Vase": 7,
+        "Royal Ornament": 1,
+        "Gilded Doll": 1
+      },
+      "layout": [
+        "Vase",
+        "Royal Ornament",
+        "Vase",
+        "Vase",
+        "Gilded Doll",
+        "Vase",
+        "Vase",
+        "Vase",
+        "Vase"
+      ],
+      "layoutStatus": "known"
+    },
+    "Pig Doll": {
+      "name": "Pig Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Truffle": 3,
+        "Pig Bristles": 5,
+        "Doll": 1
+      },
+      "layout": [
+        "Truffle",
+        "Truffle",
+        "Truffle",
+        "Pig Bristles",
+        "Doll",
+        "Pig Bristles",
+        "Pig Bristles",
+        "Pig Bristles",
+        "Pig Bristles"
+      ],
+      "layoutStatus": "known"
+    },
+    "Salt Doll": {
+      "name": "Salt Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Pickled Pepper": 3,
+        "Refined Salt": 5,
+        "Doll": 1
+      },
+      "layout": [
+        "Pickled Pepper",
+        "Pickled Pepper",
+        "Pickled Pepper",
+        "Refined Salt",
+        "Doll",
+        "Refined Salt",
+        "Refined Salt",
+        "Refined Salt",
+        "Refined Salt"
+      ],
+      "layoutStatus": "known"
+    },
+    "Shadow Doll": {
+      "name": "Shadow Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Obsidian": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Obsidian",
+        "Obsidian",
+        "Obsidian",
+        "Obsidian",
+        "Doll",
+        "Obsidian",
+        "Obsidian",
+        "Obsidian",
+        "Obsidian"
+      ],
+      "layoutStatus": "known"
+    },
+    "Sizzle Doll": {
+      "name": "Sizzle Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Synthetic Fabric": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Doll",
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Synthetic Fabric"
+      ],
+      "layoutStatus": "known"
+    },
+    "Solar Doll": {
+      "name": "Solar Doll",
+      "category": "Dolls",
+      "ingredients": {},
+      "layout": null,
+      "layoutStatus": "unknown"
+    },
+    "Wooly Doll": {
+      "name": "Wooly Doll",
+      "category": "Dolls",
+      "ingredients": {
+        "Merino Wool": 8,
+        "Doll": 1
+      },
+      "layout": [
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool",
+        "Doll",
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool"
+      ],
+      "layoutStatus": "known"
+    },
+    "Basic Bear": {
+      "name": "Basic Bear",
+      "category": "Ingredients",
+      "ingredients": {
+        "Wool": 6
+      },
+      "layout": null,
+      "layoutStatus": "unknown"
+    },
+    "Bee Box": {
+      "name": "Bee Box",
+      "category": "Ingredients",
+      "ingredients": {
+        "Honey": 8,
+        "Red Pansy": 1
+      },
+      "layout": [
+        "Honey",
+        "Honey",
+        "Honey",
+        "Honey",
+        "Red Pansy",
+        "Honey",
+        "Honey",
+        "Honey",
+        "Honey"
+      ],
+      "layoutStatus": "known"
+    },
+    "Crimsteel": {
+      "name": "Crimsteel",
+      "category": "Ingredients",
+      "ingredients": {
+        "Crimstone": 3,
+        "Iron": 3
+      },
+      "layout": null,
+      "layoutStatus": "unknown"
+    },
+    "Cushion": {
+      "name": "Cushion",
+      "category": "Ingredients",
+      "ingredients": {
+        "Feather": 9
+      },
+      "layout": [
+        "Feather",
+        "Feather",
+        "Feather",
+        "Feather",
+        "Feather",
+        "Feather",
+        "Feather",
+        "Feather",
+        "Feather"
+      ],
+      "layoutStatus": "known"
+    },
+    "Hardened Leather": {
+      "name": "Hardened Leather",
+      "category": "Ingredients",
+      "ingredients": {
+        "Leather": 9
+      },
+      "layout": [
+        "Leather",
+        "Leather",
+        "Leather",
+        "Leather",
+        "Leather",
+        "Leather",
+        "Leather",
+        "Leather",
+        "Leather"
+      ],
+      "layoutStatus": "known"
+    },
+    "Jacuzzi Bear": {
+      "name": "Jacuzzi Bear",
+      "category": "Ingredients",
+      "ingredients": {
+        "Refined Salt": 8,
+        "Basic Bear": 1
+      },
+      "layout": [
+        "Refined Salt",
+        "Refined Salt",
+        "Refined Salt",
+        "Refined Salt",
+        "Basic Bear",
+        "Refined Salt",
+        "Refined Salt",
+        "Refined Salt",
+        "Refined Salt"
+      ],
+      "layoutStatus": "known"
+    },
+    "Kelp Fibre": {
+      "name": "Kelp Fibre",
+      "category": "Ingredients",
+      "ingredients": {
+        "Seaweed": 9
+      },
+      "layout": [
+        "Seaweed",
+        "Seaweed",
+        "Seaweed",
+        "Seaweed",
+        "Seaweed",
+        "Seaweed",
+        "Seaweed",
+        "Seaweed",
+        "Seaweed"
+      ],
+      "layoutStatus": "known"
+    },
+    "Merino Cushion": {
+      "name": "Merino Cushion",
+      "category": "Ingredients",
+      "ingredients": {
+        "Merino Wool": 9
+      },
+      "layout": [
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool",
+        "Merino Wool"
+      ],
+      "layoutStatus": "known"
+    },
+    "Ocean's Treasure": {
+      "name": "Ocean's Treasure",
+      "category": "Ingredients",
+      "ingredients": {
+        "Coral": 5,
+        "Pearl": 2,
+        "Pirate Bounty": 1
+      },
+      "layout": null,
+      "layoutStatus": "unknown"
+    },
+    "Pig Plush": {
+      "name": "Pig Plush",
+      "category": "Ingredients",
+      "ingredients": {
+        "Truffle": 8,
+        "Basic Bear": 1
+      },
+      "layout": [
+        "Truffle",
+        "Truffle",
+        "Truffle",
+        "Truffle",
+        "Basic Bear",
+        "Truffle",
+        "Truffle",
+        "Truffle",
+        "Truffle"
+      ],
+      "layoutStatus": "known"
+    },
+    "Royal Bedding": {
+      "name": "Royal Bedding",
+      "category": "Ingredients",
+      "ingredients": {
+        "Merino Cushion": 5,
+        "Synthetic Fabric": 4
+      },
+      "layout": [
+        "Merino Cushion",
+        "Synthetic Fabric",
+        "Merino Cushion",
+        "Synthetic Fabric",
+        "Merino Cushion",
+        "Synthetic Fabric",
+        "Merino Cushion",
+        "Synthetic Fabric",
+        "Merino Cushion"
+      ],
+      "layoutStatus": "known"
+    },
+    "Royal Ornament": {
+      "name": "Royal Ornament",
+      "category": "Ingredients",
+      "ingredients": {
+        "Gold": 5,
+        "Crimstone": 4
+      },
+      "layout": [
+        "Gold",
+        "Gold",
+        "Gold",
+        "Gold",
+        "Crimstone",
+        "Gold",
+        "Crimstone",
+        "Crimstone",
+        "Crimstone"
+      ],
+      "layoutStatus": "known"
+    },
+    "Synthetic Fabric": {
+      "name": "Synthetic Fabric",
+      "category": "Ingredients",
+      "ingredients": {
+        "Oil": 6,
+        "Wool": 3
+      },
+      "layout": [
+        "Oil",
+        "Oil",
+        "Oil",
+        "Oil",
+        "Oil",
+        "Oil",
+        "Wool",
+        "Wool",
+        "Wool"
+      ],
+      "layoutStatus": "known"
+    },
+    "Timber": {
+      "name": "Timber",
+      "category": "Ingredients",
+      "ingredients": {
+        "Wood": 9
+      },
+      "layout": [
+        "Wood",
+        "Wood",
+        "Wood",
+        "Wood",
+        "Wood",
+        "Wood",
+        "Wood",
+        "Wood",
+        "Wood"
+      ],
+      "layoutStatus": "known"
+    },
+    "Basic Bed": {
+      "name": "Basic Bed",
+      "category": "Beds",
+      "ingredients": {
+        "Cushion": 4,
+        "Timber": 5
+      },
+      "layout": [
+        "Cushion",
+        "Cushion",
+        "Cushion",
+        "Timber",
+        "Cushion",
+        "Timber",
+        "Timber",
+        "Timber",
+        "Timber"
+      ],
+      "layoutStatus": "known"
+    },
+    "Fisher Bed": {
+      "name": "Fisher Bed",
+      "category": "Beds",
+      "ingredients": {
+        "Kelp Fibre": 6,
+        "Basic Bed": 1
+      },
+      "layout": null,
+      "layoutStatus": "unknown"
+    },
+    "Floral Bed": {
+      "name": "Floral Bed",
+      "category": "Beds",
+      "ingredients": {
+        "Prism Petal": 1,
+        "Celestial Frostbloom": 1,
+        "Primula Enigma": 1,
+        "Red Pansy": 1,
+        "Blue Pansy": 1,
+        "Yellow Pansy": 1,
+        "Basic Bed": 2,
+        "Bee Box": 1
+      },
+      "layout": [
+        "Prism Petal",
+        "Celestial Frostbloom",
+        "Primula Enigma",
+        "Red Pansy",
+        "Blue Pansy",
+        "Yellow Pansy",
+        "Basic Bed",
+        "Bee Box",
+        "Basic Bed"
+      ],
+      "layoutStatus": "known"
+    },
+    "Sturdy Bed": {
+      "name": "Sturdy Bed",
+      "category": "Beds",
+      "ingredients": {
+        "Merino Cushion": 3,
+        "Crimsteel": 5,
+        "Basic Bed": 1
+      },
+      "layout": [
+        "Merino Cushion",
+        "Merino Cushion",
+        "Merino Cushion",
+        "Crimsteel",
+        "Crimsteel",
+        "Crimsteel",
+        "Crimsteel",
+        "Basic Bed",
+        "Crimsteel"
+      ],
+      "layoutStatus": "known"
+    },
+    "Desert Bed": {
+      "name": "Desert Bed",
+      "category": "Beds",
+      "ingredients": {
+        "Synthetic Fabric": 8,
+        "Sturdy Bed": 1
+      },
+      "layout": [
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Synthetic Fabric",
+        "Sturdy Bed",
+        "Synthetic Fabric"
+      ],
+      "layoutStatus": "known"
+    },
+    "Cow Bed": {
+      "name": "Cow Bed",
+      "category": "Beds",
+      "ingredients": {
+        "Hardened Leather": 7,
+        "Sturdy Bed": 2
+      },
+      "layout": [
+        "Hardened Leather",
+        "Hardened Leather",
+        "Hardened Leather",
+        "Hardened Leather",
+        "Hardened Leather",
+        "Hardened Leather",
+        "Sturdy Bed",
+        "Hardened Leather",
+        "Sturdy Bed"
+      ],
+      "layoutStatus": "known"
+    },
+    "Pirate Bed": {
+      "name": "Pirate Bed",
+      "category": "Beds",
+      "ingredients": {
+        "Kelp Fibre": 3,
+        "Vase": 2,
+        "Ocean's Treasure": 1,
+        "Sturdy Bed": 3
+      },
+      "layout": [
+        "Kelp Fibre",
+        "Kelp Fibre",
+        "Kelp Fibre",
+        "Vase",
+        "Ocean's Treasure",
+        "Vase",
+        "Sturdy Bed",
+        "Sturdy Bed",
+        "Sturdy Bed"
+      ],
+      "layoutStatus": "known"
+    },
+    "Royal Bed": {
+      "name": "Royal Bed",
+      "category": "Beds",
+      "ingredients": {
+        "Royal Bedding": 3,
+        "Royal Ornament": 3,
+        "Sturdy Bed": 3
+      },
+      "layout": [
+        "Royal Bedding",
+        "Royal Bedding",
+        "Royal Bedding",
+        "Royal Ornament",
+        "Royal Ornament",
+        "Royal Ornament",
+        "Sturdy Bed",
+        "Sturdy Bed",
+        "Sturdy Bed"
+      ],
+      "layoutStatus": "known"
+    }
+  }
+}

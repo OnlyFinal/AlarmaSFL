@@ -134,6 +134,7 @@ const PIG_FEED_DATA=[
  {name:"Gourmet Slop",xp:[30,30,30,80],cost:0.0043}
 ];
 const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed",...PIG_FEED_DATA.map(x=>x.name),...BEETLES.map(x=>x.name)];
+let CRAFTING_DATA=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
@@ -1009,20 +1010,75 @@ function productionPage(){
  card("Invernadero","<p>Los tiempos de Rice y Olive proceden de la base actual de producción; el tiempo de Grape sigue pendiente de una referencia confirmada.</p>"+table(["Cultivo","Tiempo","Ciclos/24h","P2P/unidad","Beneficio"],greenhouseRows))+
  card("Auditoría de producción",'<p>La tabla de nodos y herramientas está en su apartado específico.</p>'+pageLink("resource-nodes","Abrir nodos de recursos","btn btn-soft"));
 }
+function recipeByName(name,kind=state.page){
+ return kind==="crafting"?(CRAFTING_DATA?.recipes?.[name]||null):(state.petData?.recipes?.[name]||null);
+}
+function craftingLayoutHTML(layout){
+ if(!Array.isArray(layout)||layout.length!==9)return note("La forma exacta de esta receta no está confirmada; se muestran solo sus ingredientes y cantidades.");
+ return '<div class="craft-layout-grid" aria-label="Forma de crafteo de nueve casillas">'+layout.map((name,index)=>
+  '<div class="craft-layout-cell"><span class="craft-slot">'+(index+1)+'</span><strong>'+esc(name||"Vacía")+'</strong></div>'
+ ).join("")+'</div>';
+}
+function fillRecipeForm(recipe){
+ if(!recipe)return false;
+ const put=(id,value)=>{const node=$("#"+id);if(node)node.value=value;};
+ put("recipeName",recipe.name||"");
+ put("recipeOutput","1");
+ put("recipeTime",recipe.cookingSeconds===null||recipe.cookingSeconds===undefined?"0":(Number(recipe.cookingSeconds)/60).toFixed(2));
+ put("recipeXP",recipe.experience===null||recipe.experience===undefined?"0":String(recipe.experience));
+ put("recipeIngredients",Object.entries(recipe.ingredients||{}).map(([name,qty])=>name+","+qty).join("\n"));
+ put("recipeLayout",Array.isArray(recipe.layout)?recipe.layout.map((name,index)=>(index+1)+": "+(name||"Vacía")).join("\n"):"Forma no confirmada");
+ const preview=$("#craftLayoutPreview");if(preview)preview.innerHTML=craftingLayoutHTML(recipe.layout);
+ return true;
+}
+function renderCraftingCatalog(){
+ const host=$("#craftingCatalog");if(!host)return;
+ const query=($("#craftSearch")?.value||"").trim().toLocaleLowerCase("es");
+ const category=$("#craftCategory")?.value||"";
+ const recipes=Object.values(CRAFTING_DATA?.recipes||{}).filter(recipe=>{
+  const haystack=[recipe.name,recipe.category,...Object.keys(recipe.ingredients||{})].join(" ").toLocaleLowerCase("es");
+  return (!query||haystack.includes(query))&&(!category||recipe.category===category);
+ }).sort((a,b)=>a.name.localeCompare(b.name,"es"));
+ const rows=recipes.map(recipe=>{
+  const ingredients=Object.entries(recipe.ingredients||{});
+  const missing=ingredients.filter(([name])=>marketBuyPrice(name)===null).map(([name])=>name);
+  const buyCost=!ingredients.length||missing.length?null:ingredients.reduce((sum,[name,qty])=>sum+Number(qty)*marketBuyPrice(name),0);
+  const outputPrice=marketPrice(recipe.name),fee=currentFee(recipe.name);
+  const outputNet=outputPrice!==null&&fee!==null?outputPrice*(1-fee):null;
+  const margin=buyCost!==null&&outputNet!==null?outputNet-buyCost:null;
+  const recipeShape=Array.isArray(recipe.layout)&&recipe.layout.length===9?"Forma conocida":"Forma pendiente";
+  return [esc(recipe.name),esc(recipe.category),esc(ingredients.map(([name,qty])=>name+" ×"+qty).join(" · ")),
+   flower(buyCost),flower(outputPrice),flower(margin),tag(recipeShape,Array.isArray(recipe.layout)?"positive":""),
+   '<button class="btn btn-sm btn-soft" type="button" data-craft-load="'+esc(recipe.name)+'">Cargar</button>'];
+ });
+ host.innerHTML=table(["Objeto","Grupo","Ingredientes","Coste compra P2P","Última venta P2P","Margen estimado","Forma",""],rows,
+  "No hay recetas que coincidan con el filtro.");
+}
 function recipePage(kind){
- const title=kind==="cooking"?"Cocina":"Crafteo";
- const desc=kind==="cooking"?"Tiempo, XP, raciones y coste completo de cada receta. Separa coste de compra de coste de oportunidad.":"Recetas de fabricación: ingredientes, cantidades, forma y posición cuando importe.";
- const official=state.petData?.recipes||{};
- const recipes=Object.values(official).filter(recipe=>kind==="cooking"?["Fire Pit","Kitchen","Bakery","Deli","Juice"].includes(recipe.building):recipe.source==="CRAFTING");
- const options=recipes.map(recipe=>[recipe.name,recipe.name+" · "+(recipe.building||"Estación no indicada")]);
+ const isCrafting=kind==="crafting",title=isCrafting?"Crafteo":"Cocina";
+ const desc=isCrafting
+  ?"Catálogo local de recetas de crafteo. La forma importa: cuando la fuente confirma las nueve casillas, se muestra la distribución. Los precios se consultan desde AlarmaSFL."
+  :"Tiempo, XP, raciones y coste de cada receta. El catálogo oficial incluye Fire Pit, Kitchen, Bakery, Deli y Smoothie Shack.";
+ const source=isCrafting?(CRAFTING_DATA?.recipes||{}):(state.petData?.recipes||{});
+ const recipes=Object.values(source).filter(recipe=>isCrafting||["Fire Pit","Kitchen","Bakery","Deli","Smoothie Shack"].includes(recipe.building));
+ const options=recipes.map(recipe=>[recipe.name,recipe.name+" · "+(recipe.building||recipe.category||"Estación no indicada")]);
+ const controls=isCrafting
+  ? '<div class="toolbar">'+field("Buscar objeto o ingrediente","craftSearch","Nombre del objeto o ingrediente")+
+    selectField("Categoría","craftCategory",[["","Todas"],["Dolls","Dolls"],["Ingredients","Ingredients"],["Beds","Beds"]])+'</div>'+
+    '<div id="craftingCatalog">'+table(["Objeto","Grupo","Ingredientes","Coste compra P2P","Última venta P2P","Margen estimado","Forma",""],[])+'</div>'+
+    '<div id="craftLayoutPreview"></div>'
+  : "";
+ const timeFields=isCrafting?"":field("Tiempo (minutos)","recipeTime","0","0","number")+field("XP","recipeXP","0","0","number");
  return card(title,desc+
-  (options.length?'<div class="toolbar">'+selectField("Receta oficial","officialRecipe",options,"")+actionButton("Cargar receta","recipe-load-official","btn btn-soft")+'</div>':'<p class="help">El catálogo oficial de recetas no está disponible sin conexión; puedes introducir una receta manualmente.</p>')+
-  '<div class="toolbar">'+field("Receta / objeto","recipeName","Nombre")+field("Unidades de salida","recipeOutput","1","1","number")+field("Tiempo (minutos)","recipeTime","0","0","number")+field("XP","recipeXP","0","0","number")+field("Precio P2P por unidad","recipeSalePrice","Auto si aparece en el mercado")+'</div>'+
- '<label class="field" style="width:100%">Ingredientes y cantidades (una línea por ingrediente)<textarea id="recipeIngredients" placeholder="Pumpkin,130&#10;Wheat,10&#10;Egg,30"></textarea></label>'+
- (kind==="crafting"?'<label class="field" style="width:100%">Distribución / forma de crafteo<textarea id="recipeLayout" placeholder="Describe la posición exacta de cada ingrediente en la cuadrícula."></textarea></label>':'')+
- '<p class="help">Coste de compra = floor P2P. Coste de oportunidad = última venta completada. La herramienta mostrará ambos por separado; ingredientes sin cotización quedan pendientes.</p>'+
- actionButton("Calcular receta","recipe-calc","btn btn-primary")+'<div id="recipeResult"></div>'+
- actionButton("Guardar receta","recipe-save","btn btn-soft")+'<div id="recipeSaved"></div>');
+  (options.length?'<div class="toolbar">'+selectField(isCrafting?"Receta de crafteo":"Receta oficial","officialRecipe",options,"")+actionButton("Cargar receta","recipe-load-official","btn btn-soft")+'</div>':'<p class="help">'+(isCrafting?"No se pudo cargar el catálogo de crafteo.":"El catálogo oficial de recetas no está disponible; puedes introducir una receta manualmente.")+'</p>')+
+  controls+
+  '<div class="toolbar">'+field(isCrafting?"Objeto / resultado":"Receta / plato","recipeName","Nombre")+field("Unidades de salida","recipeOutput","1","1","number")+
+  timeFields+field("Precio P2P por unidad de salida","recipeSalePrice","Automático si existe")+'</div>'+
+  '<label class="field" style="width:100%">Ingredientes y cantidades (una línea por ingrediente)<textarea id="recipeIngredients" placeholder="Pumpkin,130&#10;Wheat,10&#10;Egg,30"></textarea></label>'+
+  (isCrafting?'<label class="field" style="width:100%">Forma de crafteo<textarea id="recipeLayout" placeholder="La forma se rellena desde el catálogo."></textarea></label>':'')+
+  '<p class="help">Coste de compra = floor P2P. Coste de oportunidad = última venta completada. No se usan precios NPC. Los ingredientes sin cotización quedan pendientes.</p>'+
+  actionButton("Calcular "+(isCrafting?"crafteo":"receta"),"recipe-calc","btn btn-primary")+'<div id="recipeResult"></div>'+
+  actionButton("Guardar "+(isCrafting?"receta":"plato"),"recipe-save","btn btn-soft")+'<div id="recipeSaved"></div>');
 }
 function resourceNodesPage(){
  const rows=RESOURCE_MATERIALS.map(item=>{
@@ -1691,6 +1747,21 @@ function marketPage(){
 }
 function newsPage(){return card("Novedades de Sunflower Land","<p>Utiliza anuncios de Discord publicados por el equipo del juego. La fuente debe devolver el dato y la fecha; no se crean noticias manuales como si fueran oficiales.</p>"+actionButton("Actualizar novedades","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
 
+async function loadCraftingData(){
+ if(CRAFTING_DATA)return CRAFTING_DATA;
+ try{
+  const response=await fetch("./data/crafting-recipes.json",{cache:"force-cache"});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  const recipes=data?.recipes||{};
+  if(data.schema!=="alarmasfl-crafting-recipes-v1"||Object.keys(recipes).length!==48)throw new Error("Catálogo de crafteo incompleto o no válido.");
+  for(const recipe of Object.values(recipes)){
+   if(!recipe.name||!recipe.category||!recipe.ingredients||typeof recipe.ingredients!=="object")throw new Error("Receta incompleta: "+(recipe.name||"sin nombre"));
+   if(recipe.layout!==null&&(!Array.isArray(recipe.layout)||recipe.layout.length!==9))throw new Error("Forma de crafteo no válida: "+recipe.name);
+  }
+  CRAFTING_DATA=data;return data;
+ }catch(error){console.warn("No se pudo cargar el catálogo de crafteo:",error);return null;}
+}
 async function loadPetData(){
  if(state.petData)return state.petData;
  try{
@@ -1961,15 +2032,20 @@ function renderAlarms(){
  if(market==="sequence"&&!state.sequenceItems.length)loadSequencePrices().then(renderAlarms);
 }
 function bindRecipes(){
- const select=$("#officialRecipe");if(!select)return;
- select.addEventListener("change",()=>{const recipe=state.petData?.recipes?.[select.value];if(!recipe)return;
-  const ingredients=Object.entries(recipe.ingredients||{}).map(([name,qty])=>name+","+qty).join("\n");
-  const name=$("#recipeName"),units=$("#recipeOutput"),time=$("#recipeTime"),xp=$("#recipeXP"),lines=$("#recipeIngredients");
-  if(name)name.value=recipe.name;if(units)units.value="1";
-  if(time)time.value=recipe.cookingSeconds===null?"0":(Number(recipe.cookingSeconds)/60).toFixed(2);
-  if(xp)xp.value=recipe.experience===null?"0":String(recipe.experience);
-  if(lines)lines.value=ingredients;
+ const select=$("#officialRecipe");
+ if(select)select.addEventListener("change",()=>{const recipe=recipeByName(select.value);if(recipe)fillRecipeForm(recipe);});
+ const search=$("#craftSearch"),category=$("#craftCategory");
+ if(search)search.addEventListener("input",renderCraftingCatalog);
+ if(category)category.addEventListener("change",renderCraftingCatalog);
+ const catalog=$("#craftingCatalog");
+ if(catalog)catalog.addEventListener("click",event=>{
+  const button=event.target.closest("[data-craft-load]");if(!button)return;
+  const name=button.getAttribute("data-craft-load"),recipe=recipeByName(name,"crafting");
+  if(!fillRecipeForm(recipe))return;
+  if(select)select.value=name;
+  showToast("Receta cargada: "+name);
  });
+ if(state.page==="crafting")renderCraftingCatalog();
 }
 function bindPage(){
  if(state.page==="pets")bindPets();
@@ -2616,7 +2692,11 @@ function pageActions(action){
  }
  if(action==="recipe-calc"||action==="cooking-calc"||action==="crafting-calc"){
   const name=text("recipeName"),units=value("recipeOutput"),time=value("recipeTime"),xp=value("recipeXP"),
-    lines=safeIngredientLines(text("recipeIngredients")),cost=calcIngredientCost(lines),
+    lines=safeIngredientLines(text("recipeIngredients")),
+    selectedCraft=state.page==="crafting"?recipeByName(name,"crafting"):null,
+    cost=selectedCraft&&Object.keys(selectedCraft.ingredients||{}).length===0
+      ?{buyTotal:null,opportunityTotal:null,missingBuy:["Ingredientes no publicados"],missingOpportunity:["Ingredientes no publicados"],missingOpportunityTax:[]}
+      :calcIngredientCost(lines),
     explicit=value("recipeSalePrice"),salePrice=explicit??marketPrice(name),fee=currentFee(name);
   const gross=units!==null&&salePrice!==null?units*salePrice:null;
   const saleNet=gross!==null&&fee!==null?gross*(1-fee):null;
@@ -2680,12 +2760,9 @@ function pageActions(action){
   addAudit("Tiendas",text("shopName"),[stock,restock,demand,days],["Stock final = máximo(0, stock + (reposición − demanda) × días)"],fmt(projected));
  }
  if(action==="recipe-load-official"){
-  const name=text("officialRecipe"),recipe=state.petData?.recipes?.[name];
-  if(!recipe){showToast("Selecciona una receta oficial válida.");return;}
-  const ingredients=Object.entries(recipe.ingredients||{}).map(([item,qty])=>item+","+qty).join("\n");
-  const nameInput=$("#recipeName"),units=$("#recipeOutput"),time=$("#recipeTime"),xp=$("#recipeXP"),lines=$("#recipeIngredients");
-  if(nameInput)nameInput.value=recipe.name;if(units)units.value="1";if(time)time.value=recipe.cookingSeconds===null?"0":(Number(recipe.cookingSeconds)/60).toFixed(2);if(xp)xp.value=recipe.experience===null?"0":String(recipe.experience);if(lines)lines.value=ingredients;
-  showToast("Receta oficial cargada; revisa las cantidades antes de calcular.");return;
+  const name=text("officialRecipe"),recipe=recipeByName(name);
+  if(!recipe||!fillRecipeForm(recipe)){showToast("Selecciona una receta disponible.");return;}
+  showToast("Receta cargada; revisa ingredientes y forma antes de calcular.");return;
  }
  if(action==="recipe-save"){
   const saved=parseStored("sfl_recipe_book",[]),entry={page:state.page,name:text("recipeName"),units:value("recipeOutput"),minutes:value("recipeTime"),xp:value("recipeXP"),salePrice:value("recipeSalePrice"),ingredients:text("recipeIngredients"),layout:text("recipeLayout"),savedAt:Date.now()};
@@ -2980,6 +3057,7 @@ async function init(){
   navRender();
   await loadSkillCatalog();
   await loadPetData();
+  await loadCraftingData();
   await loadBumpkinData();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);

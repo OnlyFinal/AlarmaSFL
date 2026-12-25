@@ -71,7 +71,7 @@ test("official skill planner ships all 168 current skill definitions and works o
   assert.match(worker, /marketplaceProfile/);
   const sw = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
   assert.match(sw, /\.\/data\/bumpkin-skills\.json/);
-  assert.match(sw, /alarmasfl-shell-v21/);
+  assert.match(sw, /alarmasfl-shell-v22/);
   assert.match(sw, /\.\/data\/pets-and-recipes\.json/);
   assert.match(sw, /\.\/data\/bumpkin-progression\.json/);
   const bumpkin = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/bumpkin-progression.json"), "utf8"));
@@ -322,7 +322,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v21"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v22"/);
 });
 
 
@@ -800,4 +800,39 @@ test("cooking and crafting calculators can load official catalog recipes", () =>
   assert.match(app, /recipe-load-official/);
   assert.match(app, /state\.petData\?\.recipes/);
   assert.match(app, /officialRecipe/);
+});
+
+
+test("crafting reference catalog contains all 48 objects and never invents unknown forms", () => {
+  const data = JSON.parse(fs.readFileSync(path.join(root, "data/crafting-recipes.json"), "utf8"));
+  assert.equal(data.schema, "alarmasfl-crafting-recipes-v1");
+  assert.equal(data.recipeCount, 48);
+  assert.equal(Object.keys(data.recipes).length, 48);
+  assert.deepEqual(data.categories, { Dolls: 26, Ingredients: 14, Beds: 8 });
+  for (const recipe of Object.values(data.recipes)) {
+    assert.ok(recipe.name && recipe.category && recipe.ingredients);
+    assert.ok(recipe.layout === null || (Array.isArray(recipe.layout) && recipe.layout.length === 9));
+  }
+  assert.equal(data.recipes["Solar Doll"].layout, null);
+  assert.deepEqual(data.recipes["Solar Doll"].ingredients, {});
+  assert.match(app, /async function loadCraftingData\(\)/);
+  assert.match(app, /data-craft-load/);
+  assert.match(app, /recipeByName\(name,"crafting"\)/);
+  assert.match(app, /buyCost=!ingredients\.length\|\|missing\.length\?null/);
+});
+
+test("cooking catalogue includes all five official cooking stations including Smoothie Shack", () => {
+  assert.match(app, /\["Fire Pit","Kitchen","Bakery","Deli","Smoothie Shack"\]/);
+  const data = JSON.parse(fs.readFileSync(path.join(root, "data/pets-and-recipes.json"), "utf8"));
+  const counts = Object.values(data.recipes).reduce((result, recipe) => {
+    result[recipe.building] = (result[recipe.building] || 0) + 1;
+    return result;
+  }, {});
+  assert.equal(counts["Fire Pit"], 21);
+  assert.equal(counts["Kitchen"], 29);
+  assert.equal(counts["Bakery"], 18);
+  assert.equal(counts["Deli"], 9);
+  assert.equal(counts["Smoothie Shack"], 12);
+  assert.match(sw, /\.\/data\/crafting-recipes\.json/);
+  assert.match(sw, /alarmasfl-shell-v22/);
 });
