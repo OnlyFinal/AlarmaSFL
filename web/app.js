@@ -146,6 +146,7 @@ let CHAPTER_CALENDAR_DATA=null;
 let FACTION_ECONOMY_DATA=null;
 let AUCTION_DATA_CACHE=null;
 let AUCTION_DATA_UPDATED_AT=null;
+let AUCTION_DATA_PAYLOAD=null;
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
 const cachedMarketItems=Array.isArray(savedMarketCache?.items)?savedMarketCache.items:[];
@@ -3970,11 +3971,130 @@ async function loadAnnouncements(showToastMessage=true){
   renderAnnouncements(data);
  }catch(error){host.innerHTML=note("El Worker todavía no expone el proxy de anuncios: "+esc(error.message));if(showToastMessage)showToast("Anuncios no disponibles.");}
 }
+function auctionExtractRows(data){
+ const candidates=[
+  data?.auctions,data?.lots,data?.auctionLots,data?.items,data?.results,
+  data?.data?.auctions,data?.data?.lots,data?.data?.items,data?.data?.results,
+  data?.data,data?.results?.items
+ ];
+ const array=candidates.find(Array.isArray);
+ if(array)return array.filter(item=>item&&typeof item==="object").map((item,index)=>({...item,__auctionIndex:index}));
+ const object=data?.auctions||data?.lots||data?.data?.auctions||data?.data?.lots||data?.data||data;
+ if(object&&typeof object==="object"){
+  const entries=Object.entries(object).filter(([,value])=>value&&typeof value==="object"&&!Array.isArray(value));
+  if(entries.length)return entries.map(([key,value],index)=>({id:value.id??key,...value,__auctionIndex:index}));
+ }
+ return [];
+}
+function auctionStartDate(item){
+ return announcementDate(item?.startAt??item?.startTime??item?.startsAt??item?.startDate??
+  item?.start_date??item?.starts_at??item?.start??item?.auctionStart??item?.auction_start??item?.date);
+}
+function auctionEndDate(item){
+ return announcementDate(item?.endAt??item?.endTime??item?.endsAt??item?.endDate??
+  item?.end_date??item?.ends_at??item?.end??item?.auctionEnd??item?.auction_end??item?.expiresAt??item?.expiry);
+}
+function auctionRecordStatus(item,now=Date.now()){
+ const start=auctionStartDate(item),end=auctionEndDate(item);
+ if(end&&end.getTime()<now)return "Finalizada";
+ if(start&&start.getTime()>now)return "Próxima";
+ if(start&&start.getTime()<=now&&!end)return "Fin no publicada";
+ if(start&&start.getTime()<=now&&end&&end.getTime()>=now)return "En curso";
+ const explicit=String(item?.status??item?.state??"").trim().toLowerCase();
+ if(["finished","complete","completed","ended","closed","finalized","finalizada"].includes(explicit))return "Finalizada";
+ if(["upcoming","scheduled","pending","programada","próxima"].includes(explicit))return "Próxima";
+ if(["active","running","open","live","en curso"].includes(explicit)&&start&&end)return "En curso";
+ return "Estado no confirmado";
+}
+function auctionStatusFilterKey(status){
+ return status==="En curso"?"active":
+  status==="Próxima"?"upcoming":
+  status==="Finalizada"?"finished":"unknown";
+}
+function auctionValue(item,keys){
+ for(const key of keys){
+  const path=key.split(".");
+  let value=item;
+  for(const part of path)value=value?.[part];
+  if(value!==null&&value!==undefined&&value!=="")return value;
+ }
+ return null;
+}
+function auctionDisplayName(item){
+ const value=auctionValue(item,["name","item.name","itemName","item","collectible.name","nft.name","title","id"]);
+ return typeof value==="object"?value.name??value.id??"Lote sin nombre":value??"Lote sin nombre";
+}
+function auctionSource(item){
+ return announcementSourceUrl(item)||auctionValue(item,["source.url","sourceUrl","permalink","url","link"]);
+}
+function auctionDateText(date){
+ return date?date.toLocaleString("es-ES",{year:"numeric",month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit"}):"No publicada";
+}
+function renderAuctionsAdvanced(){
+ const host=$("#auctionRows");if(!host)return;
+ const rows=Array.isArray(AUCTION_DATA_CACHE)?AUCTION_DATA_CACHE:[];
+ const filter=$("#auctionStatusFilter")?.value||"";
+ const query=String($("#auctionSearch")?.value||"").trim().toLowerCase();
+ const normalized=rows.map((item,index)=>({
+  item,index,start:auctionStartDate(item),end:auctionEndDate(item),status:auctionRecordStatus(item)
+ })).sort((a,b)=>(a.start?.getTime()??Infinity)-(b.start?.getTime()??Infinity)||a.index-b.index);
+ const filtered=normalized.filter(entry=>{
+  if(filter&&auctionStatusFilterKey(entry.status)!==filter)return false;
+  if(!query)return true;
+  const item=entry.item;
+  const haystack=[
+   auctionDisplayName(item),auctionValue(item,["seller.name","seller.username","seller","owner.name","owner","username"]),
+   auctionValue(item,["winner.name","winner.username","winner","buyer.name","buyer","bidder"]),
+   auctionValue(item,["currency","payment","paymentToken","status","state","id"])
+  ].filter(value=>value!==null).join(" ").toLowerCase();
+  return haystack.includes(query);
+ });
+ const count=status=>normalized.filter(entry=>entry.status===status).length;
+ const updated=AUCTION_DATA_UPDATED_AT?new Date(AUCTION_DATA_UPDATED_AT).toLocaleString("es-ES"):"No actualizada";
+ if(!normalized.length){
+  host.innerHTML=emptyState("Sin subastas","Community API no devolvió lotes.")+
+   (AUCTION_DATA_PAYLOAD?'<details class="details"><summary>Ver respuesta de Community API</summary><pre class="api-debug">'+esc(JSON.stringify(AUCTION_DATA_PAYLOAD,null,2))+'</pre></details>':"");
+  return;
+ }
+ const tableRows=filtered.map(({item,start,end,status})=>{
+  const currency=auctionValue(item,["currency","payment","paymentToken","token"])??"—";
+  const price=auctionValue(item,["cost","price","startingPrice","currentPrice","highestBid","amount"]);
+  const quantity=auctionValue(item,["supply","quantity","amountAvailable","units"]);
+  const seller=auctionValue(item,["seller.name","seller.username","seller","owner.name","owner","username"]);
+  const winner=auctionValue(item,["winner.name","winner.username","winner","buyer.name","buyer","bidder"]);
+  const source=auctionSource(item);
+  return [
+   esc(auctionDisplayName(item)),tag(status,status==="En curso"?"good":status==="Finalizada"?"warn":""),
+   esc(auctionDateText(start)),esc(auctionDateText(end)),esc(currency),
+   price===null?"—":esc(fmt(price)),quantity===null?"—":esc(fmt(quantity)),
+   seller===null?"—":esc(typeof seller==="object"?seller.name??seller.username??JSON.stringify(seller):seller),
+   winner===null?"—":esc(typeof winner==="object"?winner.name??winner.username??JSON.stringify(winner):winner),
+   source?'<a href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Fuente</a>':"—"
+  ];
+ });
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Lotes recibidos",fmt(normalized.length),"Actualizado: "+updated)+
+  metric("En curso",fmt(count("En curso")),"Inicio y fin confirmados")+
+  metric("Próximas",fmt(count("Próxima")),"Fecha de inicio futura")+
+  metric("Finalizadas",fmt(count("Finalizada")),"Fecha final pasada")+
+  metric("Sin fin/estado confirmado",fmt(normalized.length-count("En curso")-count("Próxima")-count("Finalizada")),"No se consideran activas por defecto")+
+ '</div>'+
+ (filtered.length?table(["Lote","Estado","Inicio","Fin","Moneda","Precio/puja","Cantidad","Vendedor","Ganador","Fuente"],tableRows):
+  emptyState("Sin coincidencias","No hay lotes que coincidan con el filtro o la búsqueda."))+
+ '<p class="help">Se muestran '+fmt(filtered.length)+" de "+fmt(normalized.length)+' lotes. La fecha de cierre solo se muestra cuando la API la proporciona; sin inicio y fin confirmados un lote no se etiqueta como «En curso».</p>';
+}
+function bindAuctionsAdvanced(){
+ const filter=$("#auctionStatusFilter"),search=$("#auctionSearch");
+ if(filter)filter.addEventListener("change",renderAuctionsAdvanced);
+ if(search)search.addEventListener("input",renderAuctionsAdvanced);
+ if(AUCTION_DATA_CACHE)renderAuctionsAdvanced();
+}
 async function loadAuctions(){
  const host=$("#auctionRows");if(!host)return;
  host.innerHTML=note("Cargando lotes de subasta…");
  try{
   const data=await api("/v1/community-data?type=auctions");
+  AUCTION_DATA_PAYLOAD=data;
   AUCTION_DATA_CACHE=auctionExtractRows(data);
   AUCTION_DATA_UPDATED_AT=Date.now();
   renderAuctionsAdvanced();
@@ -4881,7 +5001,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-24").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-25").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
