@@ -16,7 +16,7 @@ const BOOSTS=[
  {id:"hourglass",name:"Gourmet Hourglass",group:"time",desc:"×0.5 Cooking Time · 4 horas.",factor:.5},
  {id:"gnome",name:"Desert Gnome",group:"time",desc:"×0.9 Cooking Time.",factor:.9},
  {id:"fastFeasts",name:"Fast Feasts",group:"rankTime",desc:"−10 / 15 / 20% en Fire Pit y Kitchen.",values:[.9,.85,.8],stations:["Fire Pit","Kitchen"]},
- {id:"swiftSizzle",name:"Swift Sizzle",group:"rankTime",desc:"−40 / 45 / 50% en Fire Pit con aceite.",values:[.6,.55,.5],stations:["Fire Pit"]},
+ {id:"swiftSizzle",name:"Swift Sizzle",group:"oilSkill",desc:"−40 / 45 / 50% en Fire Pit con aceite.",values:[.6,.55,.5],stations:["Fire Pit"]},
  {id:"fiery",name:"Fiery Jackpot",group:"rankFood",desc:"+20 / 35 / 50% de probabilidad de +1 comida en Fire Pit.",values:[.2,.35,.5],stations:["Fire Pit"]},
  {id:"doubleNom",name:"Double Nom",group:"rankYield",desc:"+1 / 2 / 3 comida; requiere ×2 / ×3 / ×4 ingredientes.",values:[1,2,3],stations:["Fire Pit","Kitchen","Bakery","Deli","Smoothie Shack"]},
  {id:"munching",name:"Munching Mastery",group:"rankXP",desc:"+5 / 7.5 / 10% Bumpkin XP.",values:[1.05,1.075,1.1]},
