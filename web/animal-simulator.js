@@ -109,57 +109,55 @@
   const rank=name=>Math.max(0,Math.min(3,Math.floor(Number(skills[name])||0)));
   const factors={feed:1,feedXp:1,sleep:1,sleepFixedMs:0};
   const feedBoosts=[],sleepBoosts=[];
-  const apply=(list,name,value,label)=>{
+  const applyFeed=(name,value,label)=>{
    if(!active.has(name))return;
-   factors.feed*=value;list.push({name,value,label});
+   factors.feed*=value;feedBoosts.push({name,value,label});
   };
   const feedBuff=animal?.feedBuff;
   const hasFeedBuff=feedBuff&&Number(feedBuff.harvestsRemaining)>0;
   if(animalType==="Chicken"){
-   apply(feedBoosts,"Fat Chicken",0.9,"Comida ×0.9");
-   apply(feed,"Cluckulator",0.75,"Comida ×0.75");
+   applyFeed("Fat Chicken",0.9,"Comida ×0.9");
+   applyFeed("Cluckulator",0.75,"Comida ×0.75");
   }
-  if(animalType==="Cow")apply(feed,"Dr Cow",0.95,"Comida ×0.95");
-  if(animalType==="Sheep")apply(feed,"Mermaid Sheep",0.95,"Comida ×0.95");
-  if(animalType==="Cow"||animalType==="Sheep")apply(feed,"Infernal Bullwhip",0.5,"Comida ×0.5");
+  if(animalType==="Cow")applyFeed("Dr Cow",0.95,"Comida ×0.95");
+  if(animalType==="Sheep")applyFeed("Mermaid Sheep",0.95,"Comida ×0.95");
+  if(animalType==="Cow"||animalType==="Sheep")applyFeed("Infernal Bullwhip",0.5,"Comida ×0.5");
   const efficient=rank("Efficient Feeding");
   if(efficient){const value=[0.95,0.94,0.925][efficient-1];factors.feed*=value;feedBoosts.push({name:"Efficient Feeding",value,label:"Comida ×"+value+" (rango "+efficient+")"});}
-  const diets=[
-   ["Clucky Grazing","Chicken"],["Sheepwise Diet","Sheep"],
-   ["Cow-Smart Nutrition","Cow"],["Swill Savvy","Pig"]
-  ];
+  const diets=[["Clucky Grazing","Chicken"],["Sheepwise Diet","Sheep"],["Cow-Smart Nutrition","Cow"],["Swill Savvy","Pig"]];
   for(const [name,target] of diets){
    const level=rank(name);if(!level)continue;
    const value=animalType===target?[0.75,0.65,0.5][level-1]:[1.5,1.55,1.65][level-1];
-   factors.feed*=value;feed.push({name,value,label:"Comida ×"+value+" (rango "+level+")"});
+   factors.feed*=value;feedBoosts.push({name,value,label:"Comida ×"+value+" (rango "+level+")"});
   }
   const chonky=rank("Chonky Feed");
   if(chonky){
    const xp=[2,2.5,3][chonky-1],quantity=[1.5,1.75,2][chonky-1];
    factors.feed*=quantity;factors.feedXp=xp;
-   feed.push({name:"Chonky Feed",value:quantity,label:"Comida ×"+quantity+"; XP ×"+xp+" (rango "+chonky+")"});
+   feedBoosts.push({name:"Chonky Feed",value:quantity,label:"Comida ×"+quantity+"; XP ×"+xp+" (rango "+chonky+")"});
   }
-  if(hasFeedBuff&&feedBuff.name==="Honey Treat"&&active.has("Honey Treat")){
-   factors.feed*=0.75;feed.push({name:"Honey Treat",value:0.75,label:"Comida ×0.75 · "+feedBuff.harvestsRemaining+" usos"});
+  if(hasFeedBuff&&feedBuff.name==="Honey Treat"){
+   factors.feed*=0.75;feedBoosts.push({name:"Honey Treat",value:0.75,label:"Comida ×0.75 · "+feedBuff.harvestsRemaining+" usos"});
   }
   if(animalType==="Chicken"){
    for(const [name,value,label] of [["El Pollo Veloz",null,"Sueño −2 h"],["Speed Chicken",0.9,"Sueño ×0.9"],["Janitor Chicken",0.95,"Sueño ×0.95"],["Flamingo Chicken",0.975,"Sueño ×0.975"]]){
     if(!active.has(name))continue;
     if(value===null)factors.sleepFixedMs+=2*60*60*1000;else factors.sleep*=value;
-    sleep.push({name,value,label});
+    sleepBoosts.push({name,value,label});
    }
   }
   if(animalType==="Sheep"){
-   for(const [name,value] of [["Dream Scarf",0.8],["Farm Dog",0.75],["Beetle Sheep",0.925]])if(active.has(name)){factors.sleep*=value;sleep.push({name,value,label:"Sueño ×"+value});}
+   for(const [name,value] of [["Dream Scarf",0.8],["Farm Dog",0.75],["Beetle Sheep",0.925]])if(active.has(name)){factors.sleep*=value;sleepBoosts.push({name,value,label:"Sueño ×"+value});}
   }
   if(animalType==="Cow"){
-   for(const [name,value] of [["Mammoth",0.75],["Ascended Cow",0.975]])if(active.has(name)){factors.sleep*=value;sleep.push({name,value,label:"Sueño ×"+value});}
+   for(const [name,value] of [["Mammoth",0.75],["Ascended Cow",0.975]])if(active.has(name)){factors.sleep*=value;sleepBoosts.push({name,value,label:"Sueño ×"+value});}
   }
-  const inventoryAmount=amount(farm?.inventory?.Wrangler);
-  if(inventoryAmount>0){factors.sleep*=0.9;sleepBoosts.push({name:"Wrangler",value:0.9,label:"Sueño ×0.9"});}
+  if(amount(farm?.inventory?.Wrangler)>0){factors.sleep*=0.9;sleepBoosts.push({name:"Wrangler",value:0.9,label:"Sueño ×0.9"});}
   const restless=rank("Restless Animals");
-  if(restless){const value=[0.9,0.85,0.8][restless-1];factors.sleep*=value;sleep.push({name:"Restless Animals",value,label:"Sueño ×"+value+" (rango "+restless+")"});}
-  if(hasFeedBuff&&feedBuff.name==="Truffle Seasoning"&&active.has("Truffle Seasoning")){factors.sleep*=0.5;sleep.push({name:"Truffle Seasoning",value:0.5,label:"Próximo sueño ×0.5 · "+feedBuff.harvestsRemaining+" usos"});}
+  if(restless){const value=[0.9,0.85,0.8][restless-1];factors.sleep*=value;sleepBoosts.push({name:"Restless Animals",value,label:"Sueño ×"+value+" (rango "+restless+")"});}
+  if(hasFeedBuff&&feedBuff.name==="Truffle Seasoning"){
+   factors.sleep*=0.5;sleepBoosts.push({name:"Truffle Seasoning",value:0.5,label:"Próximo sueño ×0.5 · "+feedBuff.harvestsRemaining+" usos"});
+  }
   return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,feedBoosts,sleepBoosts,feedVerified:true,sleepVerified:true};
  }
  function render(referenceHtml){
