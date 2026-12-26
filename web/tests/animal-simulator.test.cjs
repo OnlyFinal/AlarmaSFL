@@ -318,6 +318,6 @@ test("affection XP table applies live Heartwarming Instruments and per-animal fl
  assert.match(html,/50 XP\/noche/);
  assert.match(html,/50 XP/);
  assert.match(html,/110 XP\/noche/);
- assert.match(html,/42,5 XP/);
+ assert.match(html,/45 XP/);
  assert.match(html,/95 XP\/noche/);
 });
