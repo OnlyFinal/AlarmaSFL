@@ -189,3 +189,17 @@ test("active animal shrines reduce feed only while their seven-day window is val
  const expired=context.window.AlarmSFLAnimalSimulator.auditBoosts({bumpkin:{skills:{}},collectibles:{"Bantam Shrine":[{coordinates:{x:1,y:1},createdAt:now-8*24*60*60*1000}]}},now);
  assert.equal(expired.find(item=>item.name==="Bantam Shrine").active,false);
 });
+
+ 
+test("official feed XP is level-specific for all four animal types",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const xp=context.window.AlarmSFLAnimalSimulator.getFeedXP;
+ assert.equal(xp("Chicken",1,"Kernel Blend"),60);
+ assert.equal(xp("Chicken",3,"Kernel Blend"),10);
+ assert.equal(xp("Cow",3,"Hay"),60);
+ assert.equal(xp("Pig",6,"Rich Slop"),60);
+ assert.equal(xp("Pig",6,"Basic Slop"),10);
+});
