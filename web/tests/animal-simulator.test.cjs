@@ -172,3 +172,20 @@ test("golden animal assets make the next feed free only for covered species",()=
  assert.equal(chicken.freeFeed,"Gold Egg");
  assert.equal(pig.freeFeed,null);
 });
+
+ 
+test("active animal shrines reduce feed only while their seven-day window is valid",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const now=1000000000;
+ const farm={bumpkin:{equipped:{},skills:{}},collectibles:{"Bantam Shrine":[{coordinates:{x:1,y:1},createdAt:now-1000}]}};
+ const audit=context.window.AlarmSFLAnimalSimulator.auditBoosts(farm,now);
+ assert.equal(audit.find(item=>item.name==="Bantam Shrine").active,true);
+ const effects=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Chicken",now);
+ assert.equal(effects.feedMultiplier,0.95);
+ assert.ok(effects.sleepBoosts.some(item=>item.name==="Bantam Shrine"));
+ const expired=context.window.AlarmSFLAnimalSimulator.auditBoosts({bumpkin:{skills:{}},collectibles:{"Bantam Shrine":[{coordinates:{x:1,y:1},createdAt:now-8*24*60*60*1000}]}},now);
+ assert.equal(expired.find(item=>item.name==="Bantam Shrine").active,false);
+});
