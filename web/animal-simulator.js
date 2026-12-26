@@ -10,10 +10,22 @@
  const state={tab:"animals",animalSelection:"Gallina",scope:"all",animal:"all",kind:"all",query:""};
  const chip=(label,attr,value,selected)=>'<button type="button" class="animal-filter-chip'+(selected?" is-active":"")+'" data-'+attr+'="'+esc(value)+'" aria-pressed="'+selected+'">'+esc(label)+'</button>';
  const tab=(id,label)=>'<button type="button" role="tab" class="animal-sim-tab'+(state.tab===id?" is-active":"")+'" data-animal-tab="'+id+'" aria-selected="'+(state.tab===id)+'">'+label+'</button>';
- function foodsPanel(){
+ function feedXPResult(farm,animalType,level,food,mud){
+  const animal=mud?{mud:{harvestsRemaining:1}}:{};
+  const result=calculateAnimalFeedXP(farm,animal,animalType,level,food);
+  const breakdown=result.boosts.map(boost=>'<span>'+esc(boost.name)+' ×'+boost.value+'</span>').join("");
+  return '<div class="animal-feed-xp-result"><strong>'+result.amount.toLocaleString("es-ES")+' XP por comida</strong><div class="animal-chip-list"><span>Base: '+result.base.toLocaleString("es-ES")+' XP</span><span>Multiplicador: ×'+result.multiplier+'</span>'+(result.isBeetle?'<span>Escarabajo · unidad completa</span>':'')+breakdown+'</div>'+(result.base===0?'<p class="help">No hay XP registrada para esa combinación de animal, nivel y comida.</p>':'')+'</div>';
+ }
+ function feedXPPanel(farm){
+  const types=[["Chicken","Gallina"],["Cow","Vaca"],["Sheep","Oveja"],["Pig","Cerdo"]];
+  const type="Chicken",level=1;
+  const foods=[...Object.keys(DATA.feedXP.animalTypes.Chicken["1"]),...DATA.beetles.map(item=>item.name)];
+  return '<section class="animal-feed-xp"><h3>Calculadora de XP al alimentar</h3><p class="muted">XP según especie, nivel y alimento. Los escarabajos cuentan como comida y se consumen completos; Pig Onesie no les añade su 5%, pero Chonky Feed y Mud sí se aplican.</p><div class="animal-feed-xp-controls"><label>Animal<select data-feed-xp-animal>'+types.map(([value,label])=>'<option value="'+value+'"'+(value===type?' selected':'')+'>'+label+'</option>').join("")+'</select></label><label>Nivel<select data-feed-xp-level>'+Array.from({length:16},(_,i)=>'<option value="'+i+'"'+(i===level?' selected':'')+'>'+i+'</option>').join("")+'</select></label><label>Comida<select data-feed-xp-food>'+foods.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("")+'</select></label><label class="animal-feed-xp-mud"><input type="checkbox" data-feed-xp-mud> Mud activo</label></div><div data-feed-xp-result>'+feedXPResult(farm,type,level,foods[0],false)+'</div></section>';
+ }
+ function foodsPanel(farm){
   const cards=DATA.foods.map(food=>{const chooseOne=food.recipeMode==="choose-one";return '<article class="animal-data-card"><header><strong>'+esc(food.name)+'</strong><span class="animal-kind">'+(food.name==="Barn Delight"?"Medicina":"Comida")+(chooseOne?" · Tier "+food.tier:"")+'</span></header><p><b>'+(chooseOne?"Ingredientes posibles · elige uno":"Ingredientes")+'</b></p><div class="animal-chip-list">'+food.ingredients.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>'+(chooseOne?'<p class="help">Para mezclar 1 Slop se elige un solo ingrediente de esta lista y se consume la cantidad indicada. No se consumen todos a la vez.</p>':"")+'<p><b>Raciones por animal</b></p><div class="animal-chip-list">'+food.meals.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div></article>'}).join("");
   const beetles=DATA.beetles.map(b=>'<tr><td>'+esc(b.name)+'</td><td>'+b.xp+' XP</td><td>1 escarabajo completo</td></tr>').join("");
-  return '<div class="animal-data-intro">Alimentos, ingredientes y raciones según la referencia. Los precios y costes se calculan por separado con datos P2P de AlarmaSFL.</div><div class="animal-data-grid">'+cards+'</div><h3>Escarabajos: también son alimento</h3><p class="muted">Se consumen por unidades completas, no por fracciones. Se incluyen como alternativa de alimentación para los cuatro animales.</p><div class="table-wrap"><table><thead><tr><th>Escarabajo</th><th>XP por unidad</th><th>Consumo</th></tr></thead><tbody>'+beetles+'</tbody></table></div><p class="help">Omnifeed usa Gem y Barn Delight es medicina para curar animales enfermos; no se tratan como si fueran comida P2P normal.</p>';
+  return '<div class="animal-data-intro">Alimentos, ingredientes y raciones según la referencia. Los precios y costes se calculan por separado con datos P2P de AlarmaSFL.</div><div class="animal-data-grid">'+cards+'</div><h3>Escarabajos: también son alimento</h3><p class="muted">Se consumen por unidades completas, no por fracciones. Se incluyen como alternativa de alimentación para los cuatro animales.</p><div class="table-wrap"><table><thead><tr><th>Escarabajo</th><th>XP por unidad</th><th>Consumo</th></tr></thead><tbody>'+beetles+'</tbody></table></div>'+feedXPPanel(farm)+'<p class="help">Omnifeed usa Gem y Barn Delight es medicina para curar animales enfermos; no se tratan como si fueran comida P2P normal.</p>';
  }
  function buildingsPanel(){
   return '<div class="animal-data-intro">Costes oficiales por edificio y nivel. Coins se mantienen separados de FLOWER; los materiales faltantes se valorarán con cotizaciones P2P propias cuando se conecte el cálculo de construcción.</div><div class="animal-data-grid">'+DATA.buildings.map(b=>'<article class="animal-data-card"><header><strong>'+esc(b.name)+'</strong><span class="animal-kind">'+esc(b.intro)+'</span></header>'+b.levels.map((level,i)=>'<section class="animal-building-level"><div class="animal-level-heading"><b>'+esc(level.label)+'</b><span>'+esc(level.capacity)+'</span></div><div class="animal-chip-list">'+level.resources.map(r=>'<span>'+esc(r.name)+' ×'+r.amount.toLocaleString("es-ES")+'</span>').join("")+'</div></section>').join("")+'<p class="help">'+(b.name==="Hen House"?"Chicken Coop":b.name==="Barn"?"Barn Blueprint":"Sin bonus de capacidad indicado en la referencia")+(b.name==="Pigpen"?"":' añade +5 de capacidad por nivel del edificio cuando está colocado y activo.')+'</p></article>').join("")+'</div>';
@@ -354,8 +366,9 @@
  }
 
  function render(referenceHtml,farm=null){
+  window.__ALARMASFL_FARM_CONTEXT=farm;
   referenceHtml=filterAnimalReference(referenceHtml);
-  return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel(farm)+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
+  return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+''>+foodsPanel(farm)+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel(farm)+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
  }
  function refreshBoosts(){
   const root=document.querySelector(".animal-sim-panel[data-animal-panel=boosts]");
@@ -380,6 +393,17 @@
  });
  document.addEventListener("input",event=>{
   if(event.target.matches("[data-animal-boost-search]")){state.query=event.target.value;const pos=event.target.selectionStart;refreshBoosts();const next=document.querySelector("[data-animal-boost-search]");next?.focus();next?.setSelectionRange(pos,pos);}
+ });
+ document.addEventListener("change",event=>{
+  if(!event.target.matches("[data-feed-xp-animal],[data-feed-xp-level],[data-feed-xp-food],[data-feed-xp-mud]"))return;
+  const panel=event.target.closest(".animal-sim-panel");
+  if(!panel)return;
+  const animalType=panel.querySelector("[data-feed-xp-animal]")?.value||"Chicken";
+  const level=Number(panel.querySelector("[data-feed-xp-level]")?.value||1);
+  const food=panel.querySelector("[data-feed-xp-food]")?.value||"";
+  const mud=!!panel.querySelector("[data-feed-xp-mud]")?.checked;
+  const output=panel.querySelector("[data-feed-xp-result]");
+  if(output)output.innerHTML=feedXPResult(window.__ALARMASFL_FARM_CONTEXT||null,animalType,level,food,mud);
  });
  window.AlarmSFLAnimalSimulator={render,auditBoosts,calculateAnimalBoostEffects,calculateAnimalAffectionXP,calculateAnimalProduce,calculatePigBristlePayout,getFeedXP,calculateAnimalFeedXP};
 })();
