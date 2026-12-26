@@ -1,0 +1,966 @@
+[
+  {
+    "name": "Wishing Well",
+    "question": "An old wishing well glows faintly under the stars. Toss a coin and make a wish?",
+    "options": [
+      {
+        "answer": "Toss a coin",
+        "rewards": {
+          "Coins": 200
+        }
+      },
+      {
+        "answer": "Walk past",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ghostly Harvest",
+    "question": "Strange crops have sprouted overnight, glowing under the moonlight. Investigate?",
+    "options": [
+      {
+        "answer": "Investigate › Decode the crop symbol",
+        "rewards": {
+          "Pumpkin": 10
+        }
+      },
+      {
+        "answer": "Investigate › Step away from the glow",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Iron": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Magic Storm",
+    "question": "A vibrant magic storm rolls across Sunflower Land. Will you brave it?",
+    "options": [
+      {
+        "answer": "Dance in the storm",
+        "rewards": {
+          "Axe": 10
+        }
+      },
+      {
+        "answer": "Hide inside",
+        "rewards": {
+          "Wood": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Gambit's Bet",
+    "question": "Gambit offers a risky game with high rewards. Do you play?",
+    "options": [
+      {
+        "answer": "Investigate › Start the scavenger hunt",
+        "rewards": {
+          "Wheat Seed": 5
+        }
+      },
+      {
+        "answer": "Investigate › Decline the risky bet",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Chicken Race",
+    "question": "A cheeky chicken challenges you to a race around the farm. Villagers are watching!",
+    "options": [
+      {
+        "answer": "Race the chicken",
+        "rewards": {
+          "Axe": 5,
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Let it strut",
+        "rewards": {
+          "Kale": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Sunken Bottle",
+    "question": "A mysterious bottle washed ashore. It holds an old, crumpled note. Open it?",
+    "options": [
+      {
+        "answer": "Investigate › Search the marked shoreline",
+        "rewards": {
+          "Iron Pickaxe": 5
+        }
+      },
+      {
+        "answer": "Investigate › Crumple the soggy note",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 100
+        }
+      }
+    ]
+  },
+  {
+    "name": "Jester’s Prank",
+    "question": "The Jester plans to replace Victoria’s crown with a fake one during the royal procession. Help?",
+    "options": [
+      {
+        "answer": "Investigate › Swap the crown!",
+        "rewards": {
+          "Pumpkin": 10
+        }
+      },
+      {
+        "answer": "Investigate › Warn the queen",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Gold": 1
+        }
+      }
+    ]
+  },
+  {
+    "name": "Timmy’s Trouble",
+    "question": "Timmy swears he saw a Goblin stealing honey. Investigate the scene?",
+    "options": [
+      {
+        "answer": "Investigate › Follow the sticky trail",
+        "rewards": {
+          "Honey": 5
+        }
+      },
+      {
+        "answer": "Investigate › Leave the hive be",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 100
+        }
+      }
+    ]
+  },
+  {
+    "name": "Goblin Dance Party",
+    "question": "The Goblins have set up a wild dance party in the fields. Join them?",
+    "options": [
+      {
+        "answer": "Join them",
+        "rewards": {
+          "Love Charm": 15
+        }
+      },
+      {
+        "answer": "Stay away",
+        "rewards": {
+          "Stone": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Whispers in the Wind",
+    "question": "A strange wind blows through the Plaza, carrying soft whispers that only you seem to hear.",
+    "options": [
+      {
+        "answer": "Listen carefully › Dig beneath the tree",
+        "rewards": {
+          "Celestine Seed": 1
+        }
+      },
+      {
+        "answer": "Listen carefully › Ignore the voices",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Block your ears",
+        "rewards": {
+          "Wood": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Help Old Cornwell",
+    "question": "Wise Old Cornwell waves you over, arms full of freshly picked Kale. Will you help?",
+    "options": [
+      {
+        "answer": "Help him",
+        "rewards": {
+          "Kale": 5,
+          "Love Charm": 10
+        }
+      },
+      {
+        "answer": "Ignore him",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Raven’s Vision",
+    "question": "Raven speaks of a vision involving a rare flower and a lunar event. Search for it?",
+    "options": [
+      {
+        "answer": "Investigate › Wait beneath the moonlight",
+        "rewards": {
+          "Gem": 8
+        }
+      },
+      {
+        "answer": "Investigate › Skip the lunar ritual",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Red Pansy": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "Bard’s Visit",
+    "question": "A traveling bard plays a lively tune and asks for a small gift to bless your harvest.",
+    "options": [
+      {
+        "answer": "Give him mushrooms",
+        "rewards": {
+          "Wild Mushroom": 5,
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore him",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Bert’s Portal",
+    "question": "Bert says a mushroom ring is a portal to another land. Try jumping in?",
+    "options": [
+      {
+        "answer": "Investigate › Step into the ring",
+        "rewards": {
+          "Gold": 1
+        }
+      },
+      {
+        "answer": "Investigate › Back away slowly",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Red Pansy": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "Pete’s Fishing Challenge",
+    "question": "Pete boasts about his fishing skills by the lake. He challenges you to a contest. Accept?",
+    "options": [
+      {
+        "answer": "Compete!",
+        "rewards": {
+          "Rod": 5
+        }
+      },
+      {
+        "answer": "Decline",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Golden Fish",
+    "question": "A Golden Fish is flopping by the river, its scales glistening in the sunlight. Take the risk?",
+    "options": [
+      {
+        "answer": "Catch it!",
+        "rewards": {
+          "Gem": 15
+        }
+      },
+      {
+        "answer": "Let it go",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Raven’s Secret",
+    "question": "Who is Raven secretly related to?",
+    "options": [
+      {
+        "answer": "Queen Victoria",
+        "rewards": {
+          "Love Charm": 5
+        }
+      },
+      {
+        "answer": "The Blacksmith",
+        "rewards": {
+          "Coins": 100,
+          "Gem": 5
+        }
+      },
+      {
+        "answer": "A Moonseeker",
+        "rewards": {
+          "Love Charm": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Whispering Flowers",
+    "question": "Your sunflowers whisper secrets in the breeze. Lean in closer?",
+    "options": [
+      {
+        "answer": "Listen closely",
+        "rewards": {
+          "Coins": 100
+        }
+      },
+      {
+        "answer": "Ignore them",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Cornwell’s Curiosity",
+    "question": "What is Cornwell’s profession in Sunflower Land?",
+    "options": [
+      {
+        "answer": "Wizard",
+        "rewards": {}
+      },
+      {
+        "answer": "Librarian",
+        "rewards": {
+          "Coins": 100,
+          "Gem": 5
+        }
+      },
+      {
+        "answer": "Blacksmith",
+        "rewards": {}
+      }
+    ]
+  },
+  {
+    "name": "Mushroom Circle",
+    "question": "A glowing circle of mushrooms has formed near your farm. Dare to step inside?",
+    "options": [
+      {
+        "answer": "Step inside",
+        "rewards": {
+          "Wild Mushroom": 3
+        }
+      },
+      {
+        "answer": "Walk around it",
+        "rewards": {
+          "Wood": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Treasure Scroll",
+    "question": "A crumpled scroll blows into your path, possibly leading to treasure. Will you read it?",
+    "options": [
+      {
+        "answer": "Read it",
+        "rewards": {
+          "Pickaxe": 5
+        }
+      },
+      {
+        "answer": "Burn it",
+        "rewards": {
+          "Wood": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Moonlight Crops",
+    "question": "Your crops glisten under the full moon. What will you do?",
+    "options": [
+      {
+        "answer": "Harvest them",
+        "rewards": {
+          "Kale": 5,
+          "Wood": 10
+        }
+      },
+      {
+        "answer": "Wait till morning",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Fox Theft",
+    "question": "A fox is spotted stealing berries from your farm. Quick thinking might save your harvest!",
+    "options": [
+      {
+        "answer": "Shoo it away",
+        "rewards": {
+          "Wild Mushroom": 5
+        }
+      },
+      {
+        "answer": "Let it go",
+        "rewards": {
+          "Kale": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Finley’s Fish",
+    "question": "Finley saw a huge shadow in the ocean. Try to catch it?",
+    "options": [
+      {
+        "answer": "Investigate › Cast Finley’s rod",
+        "rewards": {
+          "Stone": 5
+        }
+      },
+      {
+        "answer": "Investigate › Sit by the shore instead",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Purple Pansy": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "Goblin Upgrade",
+    "question": "A shady Goblin offers to upgrade your tools. His grin is unsettling. Trust him?",
+    "options": [
+      {
+        "answer": "Agree",
+        "rewards": {
+          "Rod": 5,
+          "Pickaxe": 5
+        }
+      },
+      {
+        "answer": "Decline",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ancient Totem",
+    "question": "While digging, you unearth a strange humming totem covered in runes. What will you do?",
+    "options": [
+      {
+        "answer": "Touch it",
+        "rewards": {
+          "Coins": 100
+        }
+      },
+      {
+        "answer": "Bury it again",
+        "rewards": {
+          "Stone": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Victoria’s Command",
+    "question": "Queen Victoria demands a tribute of rare flowers. Comply or resist?",
+    "options": [
+      {
+        "answer": "Investigate › Sneak into the garden",
+        "rewards": {
+          "Iron": 5
+        }
+      },
+      {
+        "answer": "Investigate › Bow out gracefully",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Carrot": 10
+        }
+      }
+    ]
+  },
+  {
+    "name": "Tywin’s Tax",
+    "question": "All Bumpkins must pay a special crop tax! Tywin demands payment, but something feels off.",
+    "options": [
+      {
+        "answer": "Tell Raven › Sabotage his supply crate",
+        "rewards": {
+          "Kale": 10
+        }
+      },
+      {
+        "answer": "Tell Raven › Do nothing",
+        "rewards": {
+          "Coins": 100
+        }
+      },
+      {
+        "answer": "Pay the tax",
+        "rewards": {
+          "Gem": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "Lost Pirate Map",
+    "question": "You stumble upon a torn pirate map buried in the sand. Will you follow it?",
+    "options": [
+      {
+        "answer": "Follow it",
+        "rewards": {
+          "Gem": 10
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Beach Banter",
+    "question": "Petro and Corale are arguing over a washed-up relic. Help settle the dispute?",
+    "options": [
+      {
+        "answer": "Investigate › Decode the vase’s map",
+        "rewards": {
+          "Kale Seed": 5
+        }
+      },
+      {
+        "answer": "Investigate › Let the waves claim it",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "White Pansy": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "Desert Rune",
+    "question": "A glowing rune was found in the desert. Touch it or report it?",
+    "options": [
+      {
+        "answer": "Investigate › Touch the glowing rune",
+        "rewards": {
+          "Corn": 10
+        }
+      },
+      {
+        "answer": "Investigate › Leave it undisturbed",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Cornwell’s Riddle",
+    "question": "Cornwell challenges you with a cryptic riddle tied to a hidden stash. Try to solve it?",
+    "options": [
+      {
+        "answer": "Investigate › Investigate the answer",
+        "rewards": {
+          "Kale": 10
+        }
+      },
+      {
+        "answer": "Investigate › Close the riddle book",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 150
+        }
+      }
+    ]
+  },
+  {
+    "name": "Goblin Trade",
+    "question": "A sneaky Goblin jingles a bag of shiny stones, offering a suspicious trade for your crops. Trust him?",
+    "options": [
+      {
+        "answer": "Accept trade",
+        "rewards": {
+          "Pickaxe": 5
+        }
+      },
+      {
+        "answer": "Refuse",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Miranda’s Song",
+    "question": "Miranda found a seashell that sings. Listen to it?",
+    "options": [
+      {
+        "answer": "Investigate › Follow the music trail",
+        "rewards": {
+          "Carrot Seed": 5
+        }
+      },
+      {
+        "answer": "Investigate › Ignore the melody",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Treasure Dust",
+    "question": "Old Salty is sneezing—says it’s the scent of nearby treasure. Follow his nose?",
+    "options": [
+      {
+        "answer": "Investigate › Dig where he points",
+        "rewards": {
+          "Pumpkin Seed": 5
+        }
+      },
+      {
+        "answer": "Investigate › Respect the boundaries",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Yellow Pansy": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "Mysterious Merchant",
+    "question": "A cloaked figure appears at the edge of your farm, offering rare goods for an unusual price.",
+    "options": [
+      {
+        "answer": "Investigate › Select the glowing package",
+        "rewards": {
+          "Kale Seed": 3
+        }
+      },
+      {
+        "answer": "Investigate › Choose the wooden box",
+        "rewards": {
+          "Coins": 100,
+          "Wood": 2
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Wood": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Merchant’s Mystery Box",
+    "question": "A wandering merchant offers you a sealed mystery box. He promises great rewards inside. Will you buy it?",
+    "options": [
+      {
+        "answer": "Buy the box",
+        "rewards": {
+          "Axe": 5
+        }
+      },
+      {
+        "answer": "Decline",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Wild Creature",
+    "question": "Cornwell spots a wild creature near the woods. Dangerous—or valuable?",
+    "options": [
+      {
+        "answer": "Investigate",
+        "rewards": {
+          "Gem": 5
+        }
+      },
+      {
+        "answer": "Stay safe",
+        "rewards": {
+          "Stone": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Lost Scroll",
+    "question": "Cornwell misplaced a scroll that could reveal ancient truths. Help find it?",
+    "options": [
+      {
+        "answer": "Investigate › Enter the hidden room",
+        "rewards": {
+          "Celestine Seed": 1
+        }
+      },
+      {
+        "answer": "Investigate › Leave the library",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Red Pansy": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "Goblin Scheme",
+    "question": "A shady goblin whispers about a shortcut to wealth. Trust him?",
+    "options": [
+      {
+        "answer": "Investigate › Enter the mountain lair",
+        "rewards": {
+          "Corn Seed": 5
+        }
+      },
+      {
+        "answer": "Investigate › Ignore the goblin’s tip",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Wood": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Pete’s Parade",
+    "question": "The plaza is setting up a parade, but Pete’s float is broken! Help him fix it?",
+    "options": [
+      {
+        "answer": "Investigate › Scour the dusty barn",
+        "rewards": {
+          "Rod": 5
+        }
+      },
+      {
+        "answer": "Investigate › Leave the float unfinished",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Yellow Pansy": 3
+        }
+      }
+    ]
+  },
+  {
+    "name": "Chase the Rainbow",
+    "question": "A dazzling rainbow arcs across Sunflower Land. It’s said treasures lie at its base. Will you chase it?",
+    "options": [
+      {
+        "answer": "Chase it!",
+        "rewards": {
+          "Gem": 10
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  },
+  {
+    "name": "Grimbly’s Feast",
+    "question": "Grimbly is preparing a Goblin feast but needs one last ingredient. Help him?",
+    "options": [
+      {
+        "answer": "Investigate › Search behind the falls",
+        "rewards": {
+          "Gem": 7
+        }
+      },
+      {
+        "answer": "Investigate › Refuse the recipe",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 100
+        }
+      }
+    ]
+  },
+  {
+    "name": "Plaza Whispers",
+    "question": "Betty says the plaza is whispering secrets at night. Investigate the sound?",
+    "options": [
+      {
+        "answer": "Investigate › Uncover the fountain’s secret",
+        "rewards": {
+          "Beetroot": 10
+        }
+      },
+      {
+        "answer": "Investigate › Walk into the night",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Egg": 5
+        }
+      }
+    ]
+  },
+  {
+    "name": "Mystic Well",
+    "question": "A bubbling well behind the plaza is glowing. Drop something in?",
+    "options": [
+      {
+        "answer": "Investigate › Drop your treasured item",
+        "rewards": {
+          "Stone": 5
+        }
+      },
+      {
+        "answer": "Investigate › Investigate and keep your belongings",
+        "rewards": {
+          "Coins": 50
+        }
+      },
+      {
+        "answer": "Ignore it",
+        "rewards": {
+          "Coins": 50
+        }
+      }
+    ]
+  }
+]
