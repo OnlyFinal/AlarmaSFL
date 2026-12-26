@@ -1,4 +1,4 @@
-const CACHE_NAME = "alarmasfl-shell-v74";
+const CACHE_NAME = "alarmasfl-shell-v75";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -25,7 +25,7 @@ const SHELL_ASSETS = [
   "./assets/flower-token.webp",
   "./flowers.js",
   "./fishing.js?v=20261226-parity-38",
-  "./animal-simulator.js?v=20261226-animal-effects-4",
+  "./animal-simulator.js?v=20261226-animal-affection-5",
   "./data/animal-simulator.json",
   "./manifest.json",
   "./icon.svg"
