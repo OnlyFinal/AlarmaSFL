@@ -1143,7 +1143,7 @@ function animalNextFeedPlan(animal,raw,farm){
   const boostedXP=xpPerServing*effects.feedXpMultiplier;
   const servings=whole?Math.ceil(xpNeeded/boostedXP):xpNeeded/boostedXP;
   const total=servings*quote.price*effects.feedMultiplier;
-  candidates.push({name,servings,total,source:quote.source,whole,favorite:name===stage.food,feedMultiplier:effects.feed,feedXpMultiplier:effects.feedXp});
+  candidates.push({name,servings,total,source:quote.source,whole,favorite:name===stage.food,feedMultiplier:effects.feedMultiplier,feedXpMultiplier:effects.feedXpMultiplier});
  };
  const animalIndex=animal.name==="Gallina"?0:animal.name==="Vaca"?1:animal.name==="Oveja"?2:-1;
  if(animalIndex>=0){
