@@ -1608,6 +1608,12 @@ function productionProfileCounts(){
  return {connected:!!farm,crops,fruitPatches,greenhousePots,machines:machines.length,machinePacks,
   machineSeeds:machinePacks.reduce((sum,pack)=>sum+(number(pack?.seeds)||0),0)};
 }
+function productionSkillEffects(kind,item){
+ return window.AlarmSFLProductionEffects?.calculate?.(kind,item,state.skillCatalog,farmObject(),state.skillRanks)||{
+  effectiveGrowthSeconds:item.growthSeconds,yieldPerHarvest:number(item.baseYieldPerHarvest)??1,
+  seedMultiplier:1,seedExtraPerCycle:0,applied:[],pending:[],effectsLabel:""
+ };
+}
 function productionEconomy(item,harvests,plots,seedRate){
  const units=harvests*plots*(number(item.baseYieldPerHarvest)??1);
  const sale=marketPrice(item.name),fee=currentFee(item.name);
@@ -1634,37 +1640,46 @@ function cropProductionRows(){
  source.sort((a,b)=>sort==="time"?a.growthSeconds-b.growthSeconds:
   sort==="cycles"?b.harvestCyclesPerDay-a.harvestCyclesPerDay:a.name.localeCompare(b.name,"es"));
  return source.map(item=>{
-  const cycles=CORE.cyclesPerDay(item.growthSeconds);
-  const economics=productionEconomy(item,cycles,plots,cycles);
+  const effects=productionSkillEffects("crop",item);
+  const cycles=CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
+  const economics=productionEconomy({...item,baseYieldPerHarvest:effects.yieldPerHarvest},cycles,plots,
+   cycles*effects.seedMultiplier+effects.seedExtraPerCycle);
   return [marketItemCell(item.name),PRODUCTION_DATA.cropGroups[item.group]||item.group,
-   productionDuration(item.growthSeconds),fmt(cycles),fmt(economics.units),
+   productionDuration(effects.effectiveGrowthSeconds),fmt(cycles),fmt(economics.units),
    flower(economics.sale),flower(economics.netRevenue),fmt(economics.seedRequired),
    fmt(economics.seedFromStock),flower(economics.seedCashCost),flower(economics.seedReplacementCost),
    flower(economics.cashResult),flower(economics.economicMargin),
+   esc([effects.effectsLabel,effects.pending.join(" · ")].filter(Boolean).join(" | ")||"Sin skills aplicables"),
    '<button class="btn btn-sm btn-soft" data-crop-audit="'+esc(item.name)+'">Auditar</button>'];
  });
 }
 function fruitProductionRows(){
  const plots=Math.max(1,Math.floor(number($("#productionFruitPatches")?.value)||1));
  return (PRODUCTION_DATA?.fruits||[]).map(item=>{
-  const harvests=CORE.cyclesPerDay(item.growthSeconds);
+  const effects=productionSkillEffects("fruit",item);
+  const harvests=CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
   const expectedSeeds=harvests/item.expectedHarvestsPerPlant;
-  const economics=productionEconomy(item,harvests,plots,expectedSeeds);
-  return [marketItemCell(item.name),productionDuration(item.growthSeconds),fmt(harvests),fmt(item.minHarvestsPerPlant)+"–"+fmt(item.maxHarvestsPerPlant),
+  const economics=productionEconomy({...item,baseYieldPerHarvest:effects.yieldPerHarvest},harvests,plots,
+   expectedSeeds*effects.seedMultiplier+effects.seedExtraPerCycle);
+  return [marketItemCell(item.name),productionDuration(effects.effectiveGrowthSeconds),fmt(harvests),fmt(item.minHarvestsPerPlant)+"–"+fmt(item.maxHarvestsPerPlant),
    fmt(economics.seedRequired),flower(economics.sale),flower(economics.netRevenue),
    fmt(economics.seedFromStock),flower(economics.seedCashCost),flower(economics.seedReplacementCost),
-   flower(economics.cashResult),flower(economics.economicMargin)];
+   flower(economics.cashResult),flower(economics.economicMargin),
+   esc([effects.effectsLabel,effects.pending.join(" · ")].filter(Boolean).join(" | ")||"Sin skills aplicables")];
  });
 }
 function greenhouseProductionRows(){
  const pots=Math.max(1,Math.floor(number($("#productionGreenhousePots")?.value)||1));
  return (PRODUCTION_DATA?.greenhouse||[]).map(item=>{
-  const cycles=CORE.cyclesPerDay(item.growthSeconds);
-  const economics=productionEconomy(item,cycles,pots,cycles);
-  return [marketItemCell(item.name),productionDuration(item.growthSeconds),fmt(cycles),fmt(economics.units),
+  const effects=productionSkillEffects("greenhouse",item);
+  const cycles=CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
+  const economics=productionEconomy({...item,baseYieldPerHarvest:effects.yieldPerHarvest},cycles,pots,
+   cycles*effects.seedMultiplier+effects.seedExtraPerCycle);
+  return [marketItemCell(item.name),productionDuration(effects.effectiveGrowthSeconds),fmt(cycles),fmt(economics.units),
    flower(economics.sale),flower(economics.netRevenue),fmt(economics.seedRequired),
    fmt(economics.seedFromStock),flower(economics.seedCashCost),flower(economics.seedReplacementCost),
-   flower(economics.cashResult),flower(economics.economicMargin)];
+   flower(economics.cashResult),flower(economics.economicMargin),
+   esc([effects.effectsLabel,effects.pending.join(" · ")].filter(Boolean).join(" | ")||"Sin skills aplicables")];
  });
 }
 function cropMachineProductionCard(){
@@ -1700,17 +1715,17 @@ function productionPage(){
    selectField("Grupo","cropGroup",[["","Todos"],["B","Básicos"],["M","Medios"],["A","Avanzados"]])+
    selectField("Ordenar","cropSort",[["name","Nombre"],["time","Tiempo"],["cycles","Cosechas/24h"]])+
    field("Buscar","cropSearch","Cultivo")+'</div>'+
-  '<div id="cropTable">'+table(["Cultivo","Grupo","Crecimiento","Cosechas/24h/parcela","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico",""],cropRows)+'</div>'+
+  '<div id="cropTable">'+table(["Cultivo","Grupo","Crecimiento ajustado","Cosechas/24h/parcela","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico","Skills aplicadas",""],cropRows)+'</div>'+
   note("Las semillas propias se descuentan del gasto inmediato solo cuando la granja está conectada. El margen económico siempre incluye el coste de reposición de todas las semillas; si falta el floor P2P, queda pendiente. No se sustituye ninguna cotización ausente por un precio NPC."))+
  card("Frutas y árboles · media de 4 cosechas por plantón",
   '<p>El juego asigna aleatoriamente entre 3 y 5 cosechas por plantón. Se utiliza una media de 4 únicamente para estimar cuántas semillas se consumirían; no garantiza cuatro cosechas en cada árbol. Cada cosecha posterior vuelve a pasar por el tiempo de crecimiento.</p>'+
   '<div class="toolbar">'+field("Fruit Patches a simular","productionFruitPatches","1",String(fruitPatches),"number")+'</div>'+
-  '<div id="fruitProductionTable">'+table(["Fruta","Crecimiento/reposición","Cosechas/24h/parche","Cosechas por plantón","Plantones esperados","Última venta P2P","Ingreso neto P2P","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico"],fruitRows)+'</div>'+
+  '<div id="fruitProductionTable">'+table(["Fruta","Crecimiento ajustado","Cosechas/24h/parche","Cosechas por plantón","Plantones esperados","Última venta P2P","Ingreso neto P2P","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico","Skills aplicadas"],fruitRows)+'</div>'+
   note("Los plantones esperados son una media estadística. Los árboles individuales pueden dar 3, 4 o 5 cosechas; no se incluyen boosts de crecimiento ni rendimiento."))+
  card("Invernadero",
   '<p>Datos base sin skills ni mejoras: Grape, Rice y Olive. El rendimiento base es 1 unidad por cosecha/pot. Los efectos de mejoras del invernadero se incorporarán desde el perfil cuando podamos validar todos sus modificadores.</p>'+
   '<div class="toolbar">'+field("Pots a simular","productionGreenhousePots","1",String(greenhousePots),"number")+'</div>'+
-  '<div id="greenhouseProductionTable">'+table(["Cultivo","Crecimiento","Cosechas/24h/pot","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico"],greenRows)+'</div>')+
+  '<div id="greenhouseProductionTable">'+table(["Cultivo","Crecimiento ajustado","Cosechas/24h/pot","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico","Skills aplicadas"],greenRows)+'</div>')+
  cropMachineProductionCard()+
  card("Auditoría de producción",'<p>Todos los cultivos pueden auditarse desde su botón Auditar. La producción de nodos y herramientas se mantiene en su apartado específico.</p>'+pageLink("resource-nodes","Abrir nodos de recursos","btn btn-soft"));
 }
@@ -2504,12 +2519,25 @@ function animalBoostSimulatorPanel(){
  });
  return card("Boosts activos aplicados al simulador de animales",'<p>Detecta ropa equipada, coleccionables colocados/listos, habilidades y buffs con usos restantes. Solo se aplican efectos verificables.</p>'+table(["Animal","Consumo comida","Tiempo sueño","XP cariño","Coins recompensa","Efectos activos"],rows)+note("Comida, sueño, cariño y Coins son dimensiones distintas. No se convierten en un multiplicador universal de FLOWER."));
 }
+function simulatorProfileAssetPanel(){
+ const farm=farmObject(),engine=window.AlarmSFLProductionEffects;
+ if(!farm||!engine?.profileAssets)return card("NFTs, wearables y Buds del perfil",note("Conecta una granja para auditar tus objetos."));
+ const a=engine.profileAssets(farm);
+ const names=a.collectibles.map(x=>x.name+" · "+x.location+(x.ready?" · listo":x.used?" · usado":" · pendiente"));
+ const rows=[["Wearables equipados",a.wearables.length,a.wearables.join(", ")||"No detectados"],
+  ["Coleccionables colocados",a.collectibles.length,names.join(" | ")||"No detectados"],
+  ["Buds",a.buds.length,a.buds.join(", ")||"No detectados"],
+  ["Mascotas NFT",a.petNfts.length,a.petNfts.join(", ")||"No detectadas"]];
+ return card("NFTs, wearables y Buds del perfil",
+  '<p>Lectura del perfil conectado. Los objetos se reconocen por su estado real; no se les asigna un porcentaje por el nombre. Los efectos verificados de animales se calculan en su panel propio.</p>'+
+  table(["Categoría","Cantidad","Objetos detectados"],rows)+a.pending.map(x=>note(esc(x),"warn")).join(""));
+}
 function simulatorPage(){
- return card("Simulador de mejoras, NFTs y wearables","<p>Activa una mejora por efecto y compara el rendimiento antes y después. No se suman porcentajes de categorías diferentes automáticamente: introduce el multiplicador final validado por cada cálculo.</p>"+
+ return card("Simulador de mejoras, NFTs y wearables","<p>Compara escenarios de FLOWER/día y ROI. Las skills con alcance y fórmula explícitos se aplican a las proyecciones de cultivos, frutas e invernadero; los efectos contextuales quedan separados para no inventar stacking.</p>"+
  '<div class="grid grid-auto">'+field("FLOWER base / día","simBase","0")+field("Multiplicador actual","simCurrent","1","1")+field("Multiplicador con mejora","simNext","1","1")+field("Coste de compra P2P","simCost","0")+field("Valor de reventa P2P","simResale","0")+field("Días de uso previstos","simDays","30","30")+'</div>'+
  actionButton("Comparar escenario","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
  card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>')+
- animalBoostSimulatorPanel()+simulatorProfileSkillPanel());
+ animalBoostSimulatorPanel()+simulatorProfileSkillPanel()+simulatorProfileAssetPanel());
 }
 
 async function loadSkillCatalog(){
@@ -4470,9 +4498,9 @@ function bindSkills(){
 
 function bindProduction(){
  const draw=()=>{
-  $("#cropTable").innerHTML=table(["Cultivo","Grupo","Crecimiento","Cosechas/24h/parcela","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico",""],cropProductionRows());
-  $("#fruitProductionTable").innerHTML=table(["Fruta","Crecimiento/reposición","Cosechas/24h/parche","Cosechas por plantón","Plantones esperados","Última venta P2P","Ingreso neto P2P","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico"],fruitProductionRows());
-  $("#greenhouseProductionTable").innerHTML=table(["Cultivo","Crecimiento","Cosechas/24h/pot","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico"],greenhouseProductionRows());
+  $("#cropTable").innerHTML=table(["Cultivo","Grupo","Crecimiento ajustado","Cosechas/24h/parcela","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico","Skills aplicadas",""],cropProductionRows());
+  $("#fruitProductionTable").innerHTML=table(["Fruta","Crecimiento ajustado","Cosechas/24h/parche","Cosechas por plantón","Plantones esperados","Última venta P2P","Ingreso neto P2P","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico","Skills aplicadas"],fruitProductionRows());
+  $("#greenhouseProductionTable").innerHTML=table(["Cultivo","Crecimiento ajustado","Cosechas/24h/pot","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico","Skills aplicadas"],greenhouseProductionRows());
  };
  for(const id of ["cropGroup","cropSort"]){const node=$("#"+id);if(node)node.addEventListener("change",draw);}
  const search=$("#cropSearch");if(search)search.addEventListener("input",draw);
@@ -5906,7 +5934,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261226-animal-shrine-sleep-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261226-skills-nft-production-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
