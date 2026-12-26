@@ -3990,11 +3990,59 @@ function petsPage(){
  );
 }
 
+function peteRewardQuote(rewards){
+  const rows=Object.entries(rewards||{}).map(([name,quantity])=>{
+   const price=marketPrice(name),fee=currentFee(name),net=price!==null&&fee!==null?price*(1-fee):null;
+   return {name,quantity,price,fee,net,total:net!==null?net*quantity:null};
+  });
+  const complete=rows.length>0&&rows.every(row=>row.total!==null);
+  return {rows,complete,total:complete?rows.reduce((sum,row)=>sum+row.total,0):null};
+}
+function renderPeteMissions(){
+  const host=$("#peteMissionRows");if(!host)return;
+  const query=String($("#peteSearch")?.value||"").trim().toLocaleLowerCase("es");
+  const missions=state.peteMissions||[];
+  const filtered=missions.filter(mission=>{
+   const text=[mission.name,mission.question,...mission.options.flatMap(option=>[option.answer,...Object.keys(option.rewards||{})])].join(" ").toLocaleLowerCase("es");
+   return !query||text.includes(query);
+  });
+  const quotes=filtered.map(mission=>({mission,options:mission.options.map(option=>({option,quote:peteRewardQuote(option.rewards)}))}));
+  host.innerHTML=quotes.map(item=>{
+   const allPriced=item.options.every(option=>option.quote.complete);
+   const best=allPriced?Math.max(...item.options.map(option=>option.quote.total)):null;
+   const choices=item.options.map(({option,quote})=>{
+    const rewards=quote.rows.length?quote.rows.map(row=>fmt(row.quantity)+" "+esc(row.name)).join(" · "):"Sin premio registrado";
+    const value=quote.complete?flower(quote.total):'<span class="muted">Valor P2P pendiente</span>';
+    const isBest=best!==null&&quote.complete&&Math.abs(quote.total-best)<1e-9;
+    const details=quote.rows.map(row=>row.total===null?esc(row.name)+": sin cotización P2P":esc(row.name)+": "+flower(row.net)+" neto/unidad").join(" · ");
+    return '<div class="pete-choice'+(isBest?' is-best':'')+'"><div class="pete-choice-main"><b>'+esc(option.answer)+'</b>'+(isBest?tag("Mejor valor P2P","good"):"")+'<div class="help">'+rewards+'</div></div><div class="pete-choice-value"><b>'+value+'</b><small>'+esc(details||"No hay objetos para valorar")+'</small></div></div>';
+   }).join("");
+   return '<article class="pete-mission"><h3>'+esc(item.mission.name)+'</h3><p>'+esc(item.mission.question)+'</p>'+choices+'</article>';
+  }).join("")||'<div class="empty-state">No hay misiones que coincidan con la búsqueda.</div>';
+  const count=$("#peteMissionCount");if(count)count.textContent=filtered.length+" / "+missions.length+" misiones";
+}
+function bindPeteMissions(){
+  const search=$("#peteSearch");if(search)search.addEventListener("input",renderPeteMissions);
+  if(Array.isArray(state.peteMissions)){renderPeteMissions();return;}
+  if(state.peteMissionsLoading)return;
+  state.peteMissionsLoading=true;
+  fetch("./data/pumpkin-pete-missions.json",{cache:"no-cache"}).then(response=>{
+   if(!response.ok)throw new Error("HTTP "+response.status);return response.json();
+  }).then(data=>{
+   if(!Array.isArray(data)||data.length!==45)throw new Error("El catálogo debe contener 45 misiones.");
+   state.peteMissions=data;renderPeteMissions();
+  }).catch(error=>{
+   console.error("No se pudo cargar Pumpkin Pete:",error);
+   const host=$("#peteMissionRows");if(host)host.innerHTML='<div class="note warn">No se pudo cargar el catálogo de misiones. Comprueba la conexión y vuelve a abrir esta sección.</div>';
+  }).finally(()=>{state.peteMissionsLoading=false;});
+}
 function petePage(){
- return card("Misiones de Pumpkin Pete","<p>Las misiones se reciben desde el bot oficial de Telegram vinculado a la cuenta. Puedes guardar preguntas y respuestas conocidas y evaluar el coste de los materiales con precios P2P.</p>"+
- '<div class="grid grid-auto">'+field("Pregunta / misión","peteQuestion","Pregunta")+field("Respuesta","peteAnswer","Respuesta")+field("Recompensa FLOWER","peteReward","0")+field("Coste de ingredientes P2P","peteCost","0")+'</div>'+
- actionButton("Evaluar misión","pete-calc","btn btn-primary")+'<div id="peteResult"></div>'+
- '<p class="help">Vincular Telegram es un paso externo al sitio. AlarmaSFL no solicita acceso a tus cuentas.</p>');
+  return card("Misiones de Pumpkin Pete",
+   '<p>Catálogo comunitario de preguntas, respuestas y recompensas del bot. El valor se calcula con cotizaciones P2P netas de comisión de AlarmaSFL; Coins, Gems y objetos sin cotización no se convierten artificialmente a FLOWER.</p>'+
+   '<div class="pete-telegram"><b>Cómo recibir la misión diaria</b><ol><li>Vincula Telegram en Ajustes → Cuentas vinculadas de Sunflower Land.</li><li>Inicia <a href="https://t.me/pumpkin_pete_bot" target="_blank" rel="noopener">@pumpkin_pete_bot</a>.</li><li>Únete al <a href="https://t.me/sunflowerland" target="_blank" rel="noopener">canal de anuncios</a>.</li><li>Responde la misión en Telegram; la recompensa llega a tu granja.</li></ol></div>'+
+   '<div class="toolbar"><input id="peteSearch" type="search" placeholder="Buscar misión, pregunta, respuesta o recompensa…" aria-label="Buscar misiones"><span id="peteMissionCount" class="help">Cargando 45 misiones…</span></div>'+
+   '<div id="peteMissionRows" class="pete-mission-list"><div class="empty-state">Cargando catálogo de misiones…</div></div>'+
+   '<p class="help">Las recompensas pueden cambiar si el bot las actualiza. Las etiquetas de mejor opción solo aparecen cuando todas las recompensas de esa misión tienen una cotización P2P válida; si falta una cotización, se deja pendiente en lugar de asignarle valor cero.</p>');
 }
 function shopCatalogItem(name){
  return SHOP_CATALOG_DATA?.items?.find(item=>item.name===name)||null;
