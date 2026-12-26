@@ -262,3 +262,38 @@ test("pig bristle payout applies generic boosts, Bristle Payout, then sickness",
   assert.ok(Math.abs(pigProduce[0].amount - 4.34) < 1e-9);
   assert.equal(pigProduce[0].boosts.filter(boost => boost.name.startsWith("Bud #")).length, 1);
 });
+
+
+test("animal care, sickness, healing and bounty boosts expose verified numeric effects",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const farm={
+  bumpkin:{equipped:{},skills:{"Heartwarming Instruments":2,"Bountiful Bounties":3,"Healthy Livestock":1}},
+  collectibles:{
+   "Baby Cow":[{coordinates:{x:1,y:1},readyAt:0}],
+   "Oracle Syringe":[{coordinates:{x:2,y:1},readyAt:0}]
+  }
+ };
+ const cow=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Cow");
+ assert.equal(cow.careXpMultiplier,1.6);
+ assert.equal(cow.careXpFlat,10);
+ assert.equal(cow.bountyCoinMultiplier,2);
+ assert.equal(cow.sicknessChanceMultiplier,0.5);
+ assert.equal(cow.healingCostMultiplier,0);
+ assert.ok(cow.careBoosts.some(item=>item.name==="Baby Cow"));
+ assert.ok(cow.careBoosts.some(item=>item.name==="Oracle Syringe"));
+});
+
+test("Spa Sheep adds five affection XP and Medic Apron halves healing cost",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const farm={bumpkin:{equipped:{shirt:"Medic Apron"},skills:{"Heartwarming Instruments":1}},collectibles:{"Spa Sheep":[{coordinates:{x:1,y:1},readyAt:0}]}};
+ const sheep=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Sheep");
+ assert.equal(sheep.careXpMultiplier,1.5);
+ assert.equal(sheep.careXpFlat,5);
+ assert.equal(sheep.healingCostMultiplier,0.5);
+});
