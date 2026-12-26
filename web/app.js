@@ -98,7 +98,7 @@ const RESOURCE_MATERIALS = [
  {name:"Stone",seconds:14400,yield:2.2,nodes:17,tool:"Pickaxe",coins:20,recipe:[["Wood",3]],stock:60,restock:15},
  {name:"Iron",seconds:28800,yield:.5,nodes:10,tool:"Stone Pickaxe",coins:20,recipe:[["Wood",3],["Stone",5]],stock:20,restock:5},
  {name:"Gold",seconds:86400,yield:1,nodes:6,tool:"Iron Pickaxe",coins:80,recipe:[["Wood",3],["Iron",5]],stock:5,restock:1},
- {name:"Crimstone",seconds:86400,yield:1,nodes:2,tool:"Gold Pickaxe",coins:100,recipe:[["Wood",3],["Gold",3]],stock:5,restock:0},
+ {name:"Crimstone",seconds:14400,yield:1,nodes:2,tool:"Gold Pickaxe",coins:100,recipe:[["Wood",3],["Gold",3]],stock:5,restock:0},
  {name:"Sunstone",seconds:259200,yield:null,nodes:null,tool:"Gold Pickaxe",coins:100,recipe:[["Wood",3],["Gold",3]],stock:5,restock:0},
  {name:"Oil",seconds:72000,yield:null,nodes:null,tool:"Oil Drill",coins:100,recipe:[["Wood",20],["Iron",9],["Leather",10]],stock:5,restock:0}
 ];
