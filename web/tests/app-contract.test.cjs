@@ -128,6 +128,7 @@ test("net proceeds require a known marketplace fee", () => {
 test("live farm animal page estimates the next feed using P2P prices and whole beetles", () => {
   assert.match(app, /function animalNextFeedPlan\(animal,raw,farm\)/);
   assert.match(app, /const feeds=Math\.ceil\(xpNeeded\/boostedXP\)/);
+  assert.match(app, /getFeedXP\?\.\(type,progression\.level,name\)/);
   assert.match(app, /const requiredQty=\{Chicken:1,Cow:5,Sheep:3,Pig:1\}/);
   assert.match(app, /whole\?effects\.mudXpMultiplier:effects\.feedXpMultiplier\*effects\.mudXpMultiplier/);
   assert.match(app, /const feedingRows=roster\.map/);
