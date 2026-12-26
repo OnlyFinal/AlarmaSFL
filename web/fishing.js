@@ -123,14 +123,92 @@
     },
     additionalFish: ["Battle Fish"],
     marineMarvels: [
-      "Starlight Tuna",
-      "Twilight Anglerfish",
-      "Gilded Swordfish",
-      "Radiant Ray",
-      "Phantom Barracuda",
-      "Macropinna",
-      "Betta",
-      "Manatee"
-    ]
+      "Starlight Tuna","Twilight Anglerfish","Gilded Swordfish","Radiant Ray",
+      "Phantom Barracuda","Macropinna","Betta","Manatee"
+    ],
+    parity: {
+      counts:{fish:63,codex:8,guaranteed:38,fishMarket:4,crustaceans:16,maps:18,boosts:10,fishXP:38},
+      codex:[
+        {name:"Novice Angler",reward:"Sunflower Rod",effect:"+10% de probabilidad de +1 pez",goal:"Pescar todos los peces básicos"},
+        {name:"Advanced Angler",reward:"Fishing Hat",goal:"Pescar todos los peces avanzados"},
+        {name:"Expert Angler",reward:"Angler Waders",effect:"+10 carretes diarios",goal:"Pescar todos los peces expertos"},
+        {name:"Fish Encyclopedia",reward:"Bucket O' Worms",goal:"Completar el Codex de peces"},
+        {name:"Master Angler",reward:"Trident",goal:"Completar los objetivos de pesca"},
+        {name:"Marine Marvel Master",reward:"Luminous Anglerfish Topper",effect:"+50% XP de peces",goal:"Completar las maravillas marinas"},
+        {name:"Deep Sea Diver",reward:"Deep Sea Helm",effect:"+100% probabilidad de piezas de mapa",goal:"Completar objetivos de aguas profundas"},
+        {name:"Marine Biologist",reward:"Radiant Dumbo",goal:"Completar la colección marina"}
+      ],
+      guaranteed:[
+        {bait:"Earthworm",chum:"Carrot ×10",fish:"Anchovy"},
+        {bait:"Earthworm",chum:"Egg ×5",fish:"Anchovy"},
+        {bait:"Grub",chum:"Orange ×3",fish:"Tuna"},
+        {bait:"Grub",chum:"Wild Mushroom ×1",fish:"Tuna"},
+        {bait:"Fish Flake",fish:"Anchovy; Butterflyfish; Halibut; Blowfish; Porgy; Clownfish; Sea Bass; Sea Horse; Muskellunge; Horse Mackerel; Squid; Moray Eel; Olive Flounder; Tilapia; Napoleanfish; Surgeonfish; Zebra Turkeyfish; Walleye; Angelfish; Ray"},
+        {bait:"Fish Stick",fish:"Rock Blackfish; Hammerhead shark; Tuna; Mahi Mahi; Blue Marlin; Weakfish; Oarfish; Football fish; Sunfish; Cobia"},
+        {bait:"Crab Stick",fish:"Barred Knifejaw; Whale Shark; White Shark; Parrotfish"},
+        {bait:"Fish Oil",fish:"Barred Knifejaw; Trout; Coelacanth; Saw Shark"}
+      ],
+      fishMarket:[
+        {name:"Fish Flake",hours:1,always:[["Anchovy",4]],seasonal:{Primavera:[["Porgy",2],["Sea Bass",2]],Verano:[["Butterflyfish",2],["Sea Horse",2]],Otoño:[["Halibut",2],["Muskellunge",2]],Invierno:[["Blowfish",2],["Clownfish",2]]},selectable:20},
+        {name:"Fish Stick",hours:2,always:[["Red Snapper",6]],seasonal:{Primavera:[["Olive Flounder",2],["Zebra Turkeyfish",2]],Verano:[["Surgeonfish",2],["Tilapia",2]],Otoño:[["Moray Eel",2],["Napoleanfish",2]],Invierno:[["Walleye",2],["Angelfish",2]]},selectable:10},
+        {name:"Crab Stick",hours:4,always:[["Crab",1]],seasonal:{Primavera:[["Blue Crab",1],["Hermit Crab",1],["Sea Slug",1]],Verano:[["Mussel",1],["Isopod",1],["Sea Snail",1]],Otoño:[["Shrimp",1],["Lobster",1],["Barnacle",1]],Invierno:[["Oyster",1],["Isopod",1],["Garden Eel",1]]},selectable:4},
+        {name:"Fish Oil",hours:16,always:[["Tuna",8]],seasonal:{Primavera:[["Weakfish",2],["Oarfish",2]],Verano:[["Cobia",2],["Sunfish",2]],Otoño:[["Mahi Mahi",4],["Crab",2]],Invierno:[["Blue Marlin",2],["Football fish",2]]},selectable:4}
+      ],
+      crustaceans:[
+        {name:"Anemone",pot:"Crab Pot",chum:["Fish Oil ×2","Crab Stick ×2"]},
+        {name:"Barnacle",pot:"Mariner Pot",chum:["Sin chum"]},
+        {name:"Blue Crab",pot:"Crab Pot",chum:["Heart leaf ×3","Ribbon ×3"]},
+        {name:"Garden Eel",pot:"Mariner Pot",chum:["Dewberry ×3","Duskberry ×3"]},
+        {name:"Hermit Crab",pot:"Crab Pot",chum:["Grape ×5","Rice ×5"]},
+        {name:"Horseshoe Crab",pot:"Mariner Pot",chum:["Crab Stick ×2"]},
+        {name:"Isopod",pot:"Crab Pot",chum:["Sin chum"]},
+        {name:"Lobster",pot:"Crab Pot",chum:["Chum de temporada"]},
+        {name:"Mussel",pot:"Crab Pot",chum:["Moonfur ×1"]},
+        {name:"Octopus",pot:"Mariner Pot",chum:["Moonfur ×1"]},
+        {name:"Oyster",pot:"Crab Pot",chum:["Chum de temporada"]},
+        {name:"Sea Grapes",pot:"Mariner Pot",chum:["Lunara ×3"]},
+        {name:"Sea Slug",pot:"Crab Pot",chum:["Crimstone ×2"]},
+        {name:"Sea Snail",pot:"Mariner Pot",chum:["Chewed Bone ×3","Ruffroot ×3"]},
+        {name:"Sea Urchin",pot:"Mariner Pot",chum:["Fish Stick ×2"]},
+        {name:"Shrimp",pot:"Crab Pot",chum:["Chum de temporada"]}
+      ],
+      pots:[{name:"Crab Pot",hours:4,level:18,coins:250,materials:["Feather ×5","Wool ×3"]},{name:"Mariner Pot",hours:8,level:24,coins:500,materials:["Feather ×10","Merino Wool ×10"]}],
+      maps:[
+        {name:"Starlight Tuna",status:"Permanente",drops:[["Horse Mackerel",36],["Halibut",2.5]]},
+        {name:"Twilight Anglerfish",status:"Permanente",drops:[["Parrotfish",21],["Clownfish",2.5]]},
+        {name:"Gilded Swordfish",status:"Permanente",drops:[["White Shark",30],["Rock Blackfish",5]]},
+        {name:"Radiant Ray",status:"Permanente",drops:[["Hammerhead shark",5],["Trout",2]]},
+        {name:"Phantom Barracuda",status:"Permanente",drops:[["Squid",5],["Mahi Mahi",0.18]]},
+        {name:"Macropinna",status:"Permanente",drops:[["Coelacanth",1],["Moray Eel",1.5]]},
+        {name:"Betta",status:"Permanente",drops:[["Blowfish",1],["Muskellunge",2],["Zebra Turkeyfish",1]]},
+        {name:"Manatee",status:"Permanente",drops:[["Sea Bass",0.2],["Whale Shark",0.4]]}
+      ],
+      mapBoosts:["Luna llena +100%","Deep Sea Helm +100%","Navigation Table +100%","Guardian de temporada +100%"],
+      dailyRolls:[
+        {name:"Angler Waders",amount:10,type:"Ropa"},
+        {name:"Reelmaster's Chair",amount:5,type:"Coleccionable"},
+        {name:"Nautilus",amount:5,type:"Marine marvel"},
+        {name:"Deep Sea Slug",amount:5,type:"Marine marvel"},
+        {name:"Otty the Otter",amount:5,type:"Coleccionable"},
+        {name:"Saw Fish",amount:5,type:"Ropa"},
+        {name:"Fisherman's 5 Fold",amount:"5/7/10",type:"Habilidad"},
+        {name:"Fisherman's 10 Fold",amount:"10/18/25",type:"Habilidad"},
+        {name:"More With Less",amount:"10/30/50",type:"Habilidad"},
+        {name:"VIP Access",amount:5,type:"VIP"}
+      ],
+      xpBoosts:[
+        {name:"Golden Spatula",value:10,kind:"all"},
+        {name:"Blossombeard",value:10,kind:"all"},
+        {name:"Luminous Anglerfish Topper",value:50,kind:"fish"},
+        {name:"Pan",value:25,kind:"all"},
+        {name:"Observatory",value:5,kind:"all"},
+        {name:"Skill Shrimpy",value:20,kind:"fish"},
+        {name:"VIP Access",value:10,kind:"all"}
+      ],
+      rankedXP:[{name:"Munching Mastery",values:[5,7.5,10]},{name:"Fishy Feast",values:[20,30,40],kind:"fish"}],
+      factionPet:[10,20,30,50],
+      notes:["El juego permite 20 lanzamientos diarios antes de sumar ropa, coleccionables y habilidades.","Luna llena, Deep Sea Helm, Navigation Table y Guardian de temporada añaden +100% cada uno a la probabilidad de piezas; se suman.","Las piezas de una maravilla que ya tienes dejan de caer.","Fish Market garantiza el pez elegido; la receta depende de la temporada.","Los peces no cotizan directamente en P2P: su coste se obtiene desde la ruta de pesca garantizada."]
+    }
+
   };
 })(window);
