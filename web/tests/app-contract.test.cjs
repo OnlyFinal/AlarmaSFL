@@ -1441,3 +1441,11 @@ test("resource purchase quotes reject stale and future-dated verified floors", (
   assert.match(app, /function resourceFloorIsFresh\(item,now=Date\.now\(\)\)[\s\S]*?age>=0&&age<=45\*60\*1000/);
   assert.match(app, /function marketBuyPrice\(nameOrKey\)[\s\S]*?resourceFloorIsFresh\(item\)\?number\(item\.floor\):null/);
 });
+
+
+test("resource node timers preserve the user's corrected Crimstone duration", () => {
+  assert.match(app, /\{name:"Wood",seconds:7200/);
+  assert.match(app, /\{name:"Stone",seconds:14400/);
+  assert.match(app, /\{name:"Iron",seconds:28800/);
+  assert.match(app, /\{name:"Crimstone",seconds:14400/);
+});
