@@ -108,7 +108,7 @@ test("profile connection is asynchronous before using await", () => {
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css(?:\?[^"]*)?"/);
   const coreIndex = html.indexOf('<script src="core.js"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261226-fishing-4"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261226-fishing-5"></script>');
   assert.ok(coreIndex >= 0 && appIndex > coreIndex);
   assert.match(app, /const CORE = window\.AlarmSFLCore/);
   assert.match(core, /root\.AlarmSFLCore = api/);
@@ -482,12 +482,12 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 });
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
-  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261226-parity-37"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261226-fishing-4"></script>');
+  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261226-parity-38"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261226-fishing-5"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.ok(sw.includes('"./fishing.js?v=20261226-parity-37"'));
-  assert.ok(sw.includes('"./app.js?v=20261226-fishing-4"'));
+  assert.ok(sw.includes('"./fishing.js?v=20261226-parity-38"'));
+  assert.ok(sw.includes('"./app.js?v=20261226-fishing-5"'));
   assert.ok(sw.includes('"./animal-simulator.js?v=20261226-animal-engine-3"'));
 });
 
@@ -860,7 +860,7 @@ test("PrimerasCripto cooking parity module loads before the app and exposes boos
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   const cookingIndex = html.indexOf('<script src="cooking.js?v=20261226-cooking-6"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261226-fishing-4"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20261226-fishing-5"></script>');
   assert.ok(cookingIndex >= 0 && cookingIndex < appIndex);
   assert.ok(sw.includes('"./cooking.js?v=20261226-cooking-6"'));
   const module = fs.readFileSync(path.join(root, "cooking.js"), "utf8");
