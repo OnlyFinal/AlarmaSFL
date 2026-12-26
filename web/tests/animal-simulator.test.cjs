@@ -134,3 +134,16 @@ test("farm hand equipment is included in active wearable detection",()=>{
  assert.equal(boost.active,true);
  assert.match(boost.status,/equipado/);
 });
+
+ 
+test("pig truffle yield uses its multiplicative rank and flat bonuses",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const farm={bumpkin:{equipped:{},skills:{"Truffle Yield":2}},inventory:{"Barn Manager":1}};
+ const result=context.window.AlarmSFLAnimalSimulator.calculateAnimalProduce(farm,{multiplier:1.1,feedBuff:{name:"Salt Lick",harvestsRemaining:1}},"Pig",4);
+ assert.equal(result[0].multiplier,1.386);
+ assert.equal(result[0].flat,0.1);
+ assert.equal(result[0].amount,2.87);
+});
