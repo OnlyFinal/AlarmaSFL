@@ -130,7 +130,7 @@
   const base=beetle?Number(beetle.xp)||0:getFeedXP(animalType,level,food);
   if(!base)return {food,base:0,multiplier:1,amount:0,isBeetle:!!beetle,boosts:[]};
   const effects=calculateAnimalBoostEffects(farm,animal,animalType,now);
-  const multiplier=Number((effects.mudXpMultiplier*(beetle?1:effects.feedXpMultiplier)).toFixed(6));
+  const multiplier=Number((effects.mudXpMultiplier*effects.chonkyFeedXpMultiplier*(beetle?1:effects.pigOnesieXpMultiplier)).toFixed(6));
   const boosts=[];
   if(!beetle&&effects.feedXpMultiplier!==1)boosts.push({name:"XP de alimentación",value:effects.feedXpMultiplier});
   if(effects.mudXpMultiplier!==1)boosts.push({name:"Mud",value:effects.mudXpMultiplier});
@@ -146,7 +146,7 @@
   const active=new Set(audit.filter(item=>item.active).map(item=>item.name));
   const skills=farm?.bumpkin?.skills||{};
   const rank=name=>Math.max(0,Math.min(3,Math.floor(Number(skills[name])||0)));
-  const factors={feed:1,feedXp:1,mudXp:1,sleep:1,sleepFixedMs:0,careXp:1,careXpFlat:0,bountyCoins:1,healingCost:1,sicknessChance:1};
+  const factors={feed:1,feedXp:1,pigOnesieXp:1,chonkyFeedXp:1,mudXp:1,sleep:1,sleepFixedMs:0,careXp:1,careXpFlat:0,bountyCoins:1,healingCost:1,sicknessChance:1};
   const feedBoosts=[],sleepBoosts=[],careBoosts=[];
   const applyFeed=(name,value,label)=>{
    if(!active.has(name))return;
@@ -171,12 +171,12 @@
    factors.feed*=value;feedBoosts.push({name,value,label:"Comida ×"+value+" (rango "+level+")"});
   }
   const pigOnesie=active.has("Pig Onesie");
-  if(pigOnesie){factors.feedXp*=1.05;feedBoosts.push({name:"Pig Onesie",value:1.05,label:"XP de comida ×1.05 (no escarabajos)"});}
+  if(pigOnesie){factors.pigOnesieXp=1.05;factors.feedXp*=1.05;feedBoosts.push({name:"Pig Onesie",value:1.05,label:"XP de comida ×1.05 (no escarabajos)"});}
   if(animal?.mud&&Number(animal.mud.harvestsRemaining)>0){factors.mudXp=1.25;feedBoosts.push({name:"Mud",value:1.25,label:"XP de comida ×1.25 (incluye escarabajos)"});}
   const chonky=rank("Chonky Feed");
   if(chonky){
    const xp=[2,2.5,3][chonky-1],quantity=[1.5,1.75,2][chonky-1];
-   factors.feed*=quantity;factors.feedXp*=xp;
+   factors.feed*=quantity;factors.chonkyFeedXp=xp;factors.feedXp*=xp;
    feedBoosts.push({name:"Chonky Feed",value:quantity,label:"Comida ×"+quantity+"; XP ×"+xp+" (rango "+chonky+")"});
   }
   if(hasFeedBuff&&feedBuff.name==="Honey Treat"){
@@ -220,7 +220,7 @@
   if(active.has("Vibraphone"))careBoosts.push({name:"Vibraphone",value:6,label:"Salt Lick / Honey Treat: 6 producciones"});
   const freeFeed=animalType==="Chicken"&&active.has("Gold Egg")?"Gold Egg":animalType==="Cow"&&active.has("Golden Cow")?"Golden Cow":animalType==="Sheep"&&active.has("Golden Sheep")?"Golden Sheep":null;
   const sleepDurationMs=Math.max(0,(24*60*60*1000-factors.sleepFixedMs)*factors.sleep);
-  return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,mudXpMultiplier:factors.mudXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,sleepDurationMs,careXpMultiplier:factors.careXp,careXpFlat:factors.careXpFlat,bountyCoinMultiplier:factors.bountyCoins,healingCostMultiplier:factors.healingCost,sicknessChanceMultiplier:factors.sicknessChance,feedBoosts,sleepBoosts,careBoosts,freeFeed,feedVerified:true,sleepVerified:true};
+  return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,pigOnesieXpMultiplier:factors.pigOnesieXp,chonkyFeedXpMultiplier:factors.chonkyFeedXp,mudXpMultiplier:factors.mudXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,sleepDurationMs,careXpMultiplier:factors.careXp,careXpFlat:factors.careXpFlat,bountyCoinMultiplier:factors.bountyCoins,healingCostMultiplier:factors.healingCost,sicknessChanceMultiplier:factors.sicknessChance,feedBoosts,sleepBoosts,careBoosts,freeFeed,feedVerified:true,sleepVerified:true};
  }
 
 
