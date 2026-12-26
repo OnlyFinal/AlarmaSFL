@@ -4256,7 +4256,7 @@ function bindPage(){
  if(state.page==="factions"){renderFactionItems();loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de marks");}
  if(state.page==="chapter"){renderChapterItems();loadCommunityLeaderboard("ticketLeaderboard","ticketLeaderboard","ranking de tickets");}
  if(state.page==="statistics")loadCommunityLeaderboard("statsLeaderboard","statsLeaderboard","estadísticas globales");
- if(state.page==="cooking"){window.AlarmSFLCooking?.bind?.({marketBuyPrice,marketPrice,currentFee,addAudit,showToast});} 
+ if(state.page==="cooking"){window.AlarmSFLCooking?.bind?.({recipes:state.petData?.recipes||{},marketBuyPrice,marketPrice,currentFee,addAudit,showToast});} 
  if(state.page==="crafting"){bindRecipes();renderRecipeSaved();}
  if(state.page==="simulator")renderBoostNotes();
  if(state.page==="animals"&&$("#animalMode")){
