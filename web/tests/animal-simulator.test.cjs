@@ -79,3 +79,17 @@ test("animal feed and sleep modifiers use verified rank multipliers", () => {
   assert.ok(result.feedBoosts.some(item=>item.name==="Chonky Feed"));
   assert.ok(result.sleepBoosts.some(item=>item.name==="Speed Chicken"));
 });
+
+ 
+test("inventory-based animal boosts are recognized as active",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const audit=context.window.AlarmSFLAnimalSimulator.auditBoosts({inventory:{Wrangler:1,"Barn Manager":1}});
+ for(const name of ["Wrangler","Barn Manager"]){
+  const boost=audit.find(item=>item.name===name);
+  assert.equal(boost.active,true);
+  assert.match(boost.status,/inventario/);
+ }
+});
