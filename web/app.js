@@ -1327,7 +1327,7 @@ function myAnimalsPage(){
   const raw=groups.flatMap(group=>group.entries).find(([id,value])=>String(value.id||id)===item.id)?.[1]||{};
   const produce=animalProduceProjection(farm,raw,item.animalType,item.level);
   return [esc(item.animal),esc(item.id),fmt(item.level),
-   produce.map(row=>esc(row.resource)+": "+fmt(row.amount)+" (base "+fmt(row.base)+" ×"+fmt(row.multiplier)+", bonus "+(row.flat>=0?"+":"")+fmt(row.flat)+")").join(" · ")||"Sin producción en nivel 0",
+   produce.map(row=>esc(row.resource)+": "+fmt(row.amount)+" (base "+fmt(row.base)+" ×"+fmt(row.multiplier)+", bonus "+(row.flat>=0?"+":"")+fmt(row.flat)+")").join(" · ")||(item.level===null?"Nivel/XP no disponible":"Sin producción en nivel 0"),
    produce.map(row=>row.boosts.map(boost=>boost.name+" "+(typeof boost.value==="number"?(boost.value>=0?"+":"")+fmt(boost.value):boost.value)).join(", ")).filter(Boolean).join(" · ")||"Sin bonos aplicados"];
  });
  const feedingRows=roster.map(item=>{
