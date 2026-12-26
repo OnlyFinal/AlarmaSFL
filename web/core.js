@@ -344,7 +344,7 @@
     const seedTotal = cycles !== null && seed !== null ? cycles * seed : null;
     const profit = saleNet !== null && seedTotal !== null ? saleNet - seedTotal : null;
     return {horizonSeconds:horizon,cycles,unitsPerHarvest:units,produced,gross,saleNet,seedTotal,profit,
-      profitPerHour:profit===null?null:profit/24,
+      profitPerHour:profit===null||horizon<=0?null:profit/(horizon/3600),
       remainingSeconds:seconds!==null&&cycles!==null?horizon-cycles*seconds:null,
       status:profit===null?"incomplete":"complete"};
   }
@@ -387,9 +387,10 @@
   }
   function buySell(input) {
     const investment=number(input.investment),buy=number(input.buyPrice),sell=number(input.sellPrice);
-    const fee=clampRate(number(input.feePercent)/100);
+    const feePercent=number(input.feePercent);
+    const fee=feePercent===null?null:clampRate(feePercent/100);
     if(investment===null||investment<=0||buy===null||buy<=0||fee===null)
-      return {status:"incomplete",reason:"Investment, purchase price and fee must be valid."};
+      return {status:"incomplete",reason:"Investment, purchase price and selling fee must be valid."};
     const units=investment/buy,breakEven=buy/(1-fee);
     const saleGross=sell!==null&&sell>0?units*sell:null;
     const saleNet=saleGross!==null?saleGross*(1-fee):null,profit=saleNet!==null?saleNet-investment:null;
