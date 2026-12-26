@@ -492,7 +492,7 @@ test("fishing reference is loaded before app.js and cached for offline shell", (
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
   assert.ok(sw.includes('"./fishing.js?v=20261226-parity-38"'));
   assert.ok(sw.includes('"./app.js?v=20261226-fishing-5"'));
-  assert.ok(sw.includes('"./animal-simulator.js?v=20261226-animal-engine-3"'));
+  assert.ok(sw.includes('"./animal-simulator.js?v=20261226-animal-affection-5"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
