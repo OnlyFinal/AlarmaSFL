@@ -397,3 +397,21 @@ test("Paw Aura makes pet feeding cost and cost per energy zero even when ingredi
  assert.equal(plan.costPerEnergy,0);
  assert.equal(plan.costKnown,true);
 });
+
+
+test("crop profit per hour scales with the requested calculation horizon", () => {
+  const result = C.crop24h({
+    growthSeconds: 3600, horizonSeconds: 12 * 3600, unitsPerHarvest: 5,
+    seedCostPerCycle: 0.02, pricePerUnit: 0.01, feeRate: 0
+  });
+  assert.equal(result.cycles, 12);
+  assert.ok(Math.abs(result.profit - 0.36) < 1e-12);
+  assert.ok(Math.abs(result.profitPerHour - 0.03) < 1e-12);
+});
+
+test("buy/sell calculator does not silently treat a missing fee as zero", () => {
+  const result = C.buySell({ investment: 10, buyPrice: 2, sellPrice: 2.5 });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.saleNet, undefined);
+  assert.match(result.reason, /selling fee/i);
+});
