@@ -1142,7 +1142,8 @@ function animalNextFeedPlan(animal,raw,farm){
   return {level:progression.level,xpNeeded,stage,best,candidates:[best],loop,comparisonSource:"Gratis",effects};
  }
  const requiredQty={Chicken:1,Cow:5,Sheep:3,Pig:1}[type]||1;
- const add=(name,xpPerServing,fallbackCost,whole=false)=>{
+ const add=(name,fallbackCost,whole=false,beetleXP=null)=>{
+  const xpPerServing=whole?beetleXP:(window.AlarmSFLAnimalSimulator?.getFeedXP?.(type,progression.level,name)||0);
   if(!(xpPerServing>0))return;
   const quote=animalFeedQuote(name,fallbackCost);
   if(quote.price===null)return;
@@ -1155,11 +1156,11 @@ function animalNextFeedPlan(animal,raw,farm){
  };
  const animalIndex=animal.name==="Gallina"?0:animal.name==="Vaca"?1:animal.name==="Oveja"?2:-1;
  if(animalIndex>=0){
-  STANDARD_FEED_DATA.forEach(feed=>add(feed.name,feed.xp[animalIndex],feed.cost[animalIndex]));
+  STANDARD_FEED_DATA.forEach(feed=>add(feed.name,feed.cost[animalIndex]));
  }else{
-  PIG_FEED_DATA.forEach(feed=>add(feed.name,feed.xp[stageIndex],feed.cost));
+  PIG_FEED_DATA.forEach(feed=>add(feed.name,feed.cost));
  }
- BEETLES.forEach(beetle=>add(beetle.name,beetle.xp,null,true));
+ BEETLES.forEach(beetle=>add(beetle.name,null,true,beetle.xp));
  const p2pCandidates=candidates.filter(candidate=>candidate.source==="Floor P2P actual");
  const bestPool=p2pCandidates.length?p2pCandidates:candidates;
  bestPool.sort((a,b)=>a.total-b.total);
