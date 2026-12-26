@@ -1110,7 +1110,7 @@ function farmPetRoster(farm=farmObject()){
 }
 
 function animalProduceProjection(farm,animal,type,level){return window.AlarmSFLAnimalSimulator?.calculateAnimalProduce?.(farm,animal,type,level)||[];}
-function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feedMultiplier:1,feedXpMultiplier:1,sleepMultiplier:1,sleepFixedMs:0,feedBoosts:[],sleepBoosts:[]};}
+function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feedMultiplier:1,feedXpMultiplier:1,mudXpMultiplier:1,sleepMultiplier:1,sleepFixedMs:0,feedBoosts:[],sleepBoosts:[],freeFeed:null};}
 function animalBoostAudit(farm=farmObject()){
  return window.AlarmSFLAnimalSimulator?.auditBoosts?.(farm)||[];
 }
@@ -1137,14 +1137,21 @@ function animalNextFeedPlan(animal,raw,farm){
  if(!stage||xpNeeded===null)return {level:progression.level,xpNeeded,stage,best:null,candidates:[],loop};
  const candidates=[];
  const effects=animalBoostEffects(farm,raw,type);
+ if(effects.freeFeed){
+  const best={name:"Comida gratis · "+effects.freeFeed,servings:0,feeds:1,total:0,source:"Boost gratuito",whole:false,favorite:true};
+  return {level:progression.level,xpNeeded,stage,best,candidates:[best],loop,comparisonSource:"Gratis",effects};
+ }
+ const requiredQty={Chicken:1,Cow:5,Sheep:3,Pig:1}[type]||1;
  const add=(name,xpPerServing,fallbackCost,whole=false)=>{
   if(!(xpPerServing>0))return;
   const quote=animalFeedQuote(name,fallbackCost);
   if(quote.price===null)return;
-  const boostedXP=xpPerServing*effects.feedXpMultiplier;
-  const servings=whole?Math.ceil(xpNeeded/boostedXP):xpNeeded/boostedXP;
-  const total=servings*quote.price*effects.feedMultiplier;
-  candidates.push({name,servings,total,source:quote.source,whole,favorite:name===stage.food,feedMultiplier:effects.feedMultiplier,feedXpMultiplier:effects.feedXpMultiplier});
+  const xpMultiplier=whole?effects.mudXpMultiplier:effects.feedXpMultiplier*effects.mudXpMultiplier;
+  const boostedXP=xpPerServing*xpMultiplier;
+  const feeds=Math.ceil(xpNeeded/boostedXP);
+  const servings=whole?feeds:feeds*requiredQty*effects.feedMultiplier;
+  const total=servings*quote.price;
+  candidates.push({name,servings,feeds,total,source:quote.source,whole,favorite:name===stage.food,feedMultiplier:whole?1:effects.feedMultiplier,feedXpMultiplier:xpMultiplier});
  };
  const animalIndex=animal.name==="Gallina"?0:animal.name==="Vaca"?1:animal.name==="Oveja"?2:-1;
  if(animalIndex>=0){
@@ -1328,7 +1335,7 @@ function myAnimalsPage(){
   const plan=animalNextFeedPlan(animal,{...raw,type:item.animalType,experience:item.xp},farm);
   if(plan.level===null)return [esc(item.animal),esc(item.id),"—","XP no disponible","Pendiente","—","—"];
   if(!plan.best)return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),"Sin cotización P2P disponible","—",plan.loop?"Bucle de nivel 15":"Siguiente nivel"];
-  const qty=fmt(plan.best.servings)+(plan.best.whole?" unidades":" raciones");
+  const qty=plan.best.source==="Boost gratuito"?"sin coste":fmt(plan.best.servings)+(plan.best.whole?" unidades":" raciones · "+fmt(plan.best.feeds)+" alimentaciones");
   const effectLabel=plan.effects?.feedBoosts?.length?plan.effects.feedBoosts.map(effect=>effect.label).join(" · "):"Sin modificadores de comida detectados";
   return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),esc(plan.best.name)+" · "+qty+" · "+flower(plan.best.total)+" · "+effectLabel,
    tag(plan.best.source==="Floor P2P actual"?"Floor P2P":"Referencia",plan.best.source==="Floor P2P actual"?"good":"warn"),
