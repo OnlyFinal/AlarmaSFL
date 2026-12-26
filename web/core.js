@@ -430,7 +430,7 @@
     if (!outputs || typeof outputs !== "object" || Array.isArray(outputs) ||
         !prices || typeof prices !== "object" || Array.isArray(prices) ||
         !feeRates || typeof feeRates !== "object" || Array.isArray(feeRates)) {
-      return { gross: null, saleNet: null, missing: [], missingTax: [], quantities: {} };
+      return { gross: null, saleNet: null, missing: [], missingTax: [], missingQuantity: [], quantities: {} };
     }
     let gross = 0, saleNet = 0;
     const missing = [], missingTax = [], missingQuantity = [], quantities = {};

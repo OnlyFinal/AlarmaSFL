@@ -84,7 +84,6 @@ const NAV_GROUPS = [
   ["npc-deliveries","Entregas de NPC","Pedidos reales de tu granja","⇢","COMUNIDAD"],
   ["pets","Mascotas","Mascotas detectadas y proyección","♡","COMUNIDAD"],
   ["pumpkin-pete-quests","Misiones de Pumpkin Pete","Preguntas y recompensas","?","COMUNIDAD"],
-  ["videos","Vídeos","Guías y tutoriales","▷","COMUNIDAD"]
  ]},
  {title:"ALARMASFL",items:[
   ["alerts","Alarmas","Avisos de compra y venta","◷"],
@@ -659,7 +658,6 @@ function pageContent(id){
   case"resource-nodes":return resourceNodesPage();
   case"shops":return shopsPage();
   case"statistics":return statisticsPage();
-  case"videos":return referencesPage("videos");
   case"alerts":return alertsPage();
   case"calculators":return calculatorsPage();
   case"audit":return auditPage();

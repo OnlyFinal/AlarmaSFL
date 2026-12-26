@@ -439,3 +439,14 @@ test("animal production basket never silently converts missing or negative quant
   assert.equal(validZero.quantities.Egg, 3);
   assert.ok(Math.abs(validZero.gross - 0.06) < 1e-12);
 });
+
+
+test("invalid product basket input always exposes a stable incomplete-result shape", () => {
+  const invalid = C.productBasketValue(null, {}, {});
+  assert.equal(invalid.gross, null);
+  assert.equal(invalid.saleNet, null);
+  assert.deepEqual(invalid.missing, []);
+  assert.deepEqual(invalid.missingTax, []);
+  assert.deepEqual(invalid.missingQuantity, []);
+  assert.deepEqual(invalid.quantities, {});
+});
