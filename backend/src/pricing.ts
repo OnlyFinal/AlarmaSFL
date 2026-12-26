@@ -80,12 +80,14 @@ export function isFreshVerifiedResourceFloor(
   isPepper = false
 ): boolean {
   const updatedAt = numberValue(value.floorUpdatedAt);
+  const ageSeconds = updatedAt === null ? null : now - updatedAt;
   const floor = value.floor === null ? null : numberValue(value.floor);
   const validFloor = value.floor === null || (floor !== null && floor > 0);
   return value.floorCalculationVersion === 2 &&
     value.floorVerified === true &&
-    updatedAt !== null &&
-    now - updatedAt <= maxAgeSeconds &&
+    ageSeconds !== null &&
+    ageSeconds >= 0 &&
+    ageSeconds <= maxAgeSeconds &&
     validFloor &&
     !(isPepper && floor !== null && floor > 1);
 }
