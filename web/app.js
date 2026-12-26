@@ -3366,12 +3366,15 @@ function renderFishingTab(tab){
   '<div class="grid grid-auto">'+(p.dailyRolls||[]).map((x,i)=>'<label class="field"><span><input type="checkbox" data-fishing-roll="'+i+'" '+(readLocal("sfl_fishing_roll_"+i,"false")==="true"?"checked":"")+'> '+esc(x.name)+' · +'+esc(x.amount)+' · '+esc(x.type)+'</span></label>').join("")+'</div>'+
   '<div class="metric-card"><div class="metric-label">Lanzamientos diarios estimados</div><div class="metric-value" id="fishingDailyRolls">'+fmt(20+(p.dailyRolls||[]).reduce((sum,x,i)=>sum+(readLocal("sfl_fishing_roll_"+i,"false")==="true"?(Number(String(x.amount).split("/").pop())||0):0),0))+'</div><div class="metric-note">20 base + boosts marcados. Rangos variables calculados al máximo indicado.</div></div>'+
   '<p><b>Bonos de piezas de mapa:</b> '+esc((p.mapBoosts||[]).join(" · "))+'</p>';
- if(tab==="xp")return '<p>La tabla oficial muestra XP normal y las dos salidas de Aging Shed. El coste se calcula aparte con el precio de pescar el pez y la Salt necesaria para madurarlo.</p>'+
+ if(tab==="xp")return '<p>La tabla oficial muestra XP normal y las dos salidas de Aging Shed. Selecciona los boosts y rangos que tengas activos para proyectar la XP; el coste de pesca y la Salt se calculan aparte.</p>'+
   '<div class="grid grid-auto">'+(p.xpBoosts||[]).map((x,i)=>'<label class="field"><span><input type="checkbox" data-fishing-xp="'+i+'"> '+esc(x.name)+' · +'+x.value+'% '+(x.kind==="fish"?"de peces":"XP")+'</span></label>').join("")+
+  (p.rankedXP||[]).map((x,i)=>'<label class="field"><span>'+esc(x.name)+'</span><select data-fishing-rank="'+i+'"><option value="0">No activo</option><option value="1">Rango 1 · +'+x.values[0]+'%</option><option value="2">Rango 2 · +'+x.values[1]+'%</option><option value="3">Rango 3 · +'+x.values[2]+'%</option></select></label>').join("")+
+  '<label class="field"><span>Faction Pet</span><select id="fishingFactionPet"><option value="0">No activo</option>'+(p.factionPet||[]).map(v=>'<option value="'+v+'">+'+v+'%</option>').join("")+'</select></label>'+
+  '<label class="field"><span><input type="checkbox" id="fishingPortBud"> Port Bud · +10% XP de peces</span></label>'+
   '<label class="field"><span><input type="checkbox" id="fishingAstrolabe"> Astrolabe · +5% XP de pez madurado</span></label></div>'+
   '<div id="fishingXPTable">'+table(["Pez","XP normal","XP madurado","XP madurado prime","Salt"],(p.xpFish||[]).map(x=>[esc(x[0]),fmt(x[1]),fmt(x[2]),fmt(x[3]),fmt(x[4])]))+'</div>'+
   actionButton("Aplicar boosts a la tabla","fishing-xp-calc","btn btn-primary")+'<div id="fishingXPResult"></div>'+
-  note("Los multiplicadores de Aging Shed son los publicados por la guía: la variante prime añade un 30% sobre el pez madurado. Astrolabe suma +5% de XP madurado.");
+  note("Munching Mastery, Fishy Feast y Faction Pet se suman según el rango elegido. Port Bud añade XP de peces; Astrolabe añade +5% a la XP madurada. La variante prime añade un 30% sobre el pez madurado.");
  return "";
 }
 function fishingIngredientCost(lines){
@@ -3413,7 +3416,9 @@ function bindFishingGuide(){
   if(action==="fishing-clear"){["fishGuideSearch","fishGuideType","fishGuideSeason","fishGuideBait"].forEach(id=>{const n=$("#"+id);if(n)n.value="";});render();}
   if(action==="fishing-xp-calc"){
    const selected=[...panel.querySelectorAll("[data-fishing-xp]:checked")].map(n=>Number(FISHING_DATA.parity.xpBoosts[Number(n.dataset.fishingXp)]?.value||0));
-   const bonus=selected.reduce((a,b)=>a+b,0),agedAstrolabe=$("#fishingAstrolabe")?.checked===true;
+   const ranked=[...panel.querySelectorAll("[data-fishing-rank]")].reduce((sum,n)=>{const item=FISHING_DATA.parity.rankedXP[Number(n.dataset.fishingRank)];return sum+(item?.values[Number(n.value)-1]||0);},0);
+   const faction=Number($("#fishingFactionPet")?.value||0),port=$("#fishingPortBud")?.checked?10:0;
+   const bonus=selected.reduce((a,b)=>a+b,0)+ranked+faction+port,agedAstrolabe=$("#fishingAstrolabe")?.checked===true;
    const rows=(FISHING_DATA.parity.xpFish||[]).map(x=>[esc(x[0]),fmt(x[1]*(1+bonus/100)),fmt(x[2]*(1+bonus/100+(agedAstrolabe?5:0)/100)),fmt(x[3]*(1+bonus/100+(agedAstrolabe?5:0)/100)),fmt(x[4])]);
    const result=$("#fishingXPResult");if(result)result.innerHTML=table(["Pez","XP normal con boosts","XP madurado","XP madurado prime","Salt"],rows);
   }
