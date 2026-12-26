@@ -65,6 +65,7 @@ function costFor(recipe,priceBuy,priceSale,fee){
  const sale=priceSale(recipe.name),net=sale!==null&&fee(recipe.name)!==null?sale*(1-fee(recipe.name)):null;
  return {buy,opp,sale,net,missing:missing.map(x=>x[0]),oppMissing:oppMissing.map(x=>x[0])};
 }
+function setBoosts(value){active=value||{};}
 function render(recipes){
  try{active=JSON.parse(localStorage.getItem("sfl_cooking_boosts")||"{}")}catch{active={}}
  const list=Object.values(recipes||{}).filter(r=>STATIONS.includes(r.building));
@@ -128,5 +129,5 @@ function bind(ctx){
  ["cook-current-xp","cook-target-xp","cook-hours"].forEach(id=>root.querySelector("#"+id)?.addEventListener("input",updateLevel));
  draw();updateLevel();
 }
-root.AlarmSFLCooking={render,bind,boosts:BOOSTS};
+root.AlarmSFLCooking={render,bind,boosts:BOOSTS,setBoosts,effects:multiplier};
 })(typeof window!=="undefined"?window:globalThis);
