@@ -187,6 +187,7 @@
  }
 
  function calculateAnimalProduce(farm,animal={},animalType,level=1){
+  if(level===null||level===undefined||!Number.isFinite(Number(level)))return [];
   const drops={
    Chicken:{1:{Egg:1},2:{Egg:1},3:{Egg:1,Feather:1},4:{Egg:2,Feather:1},5:{Egg:2,Feather:1},6:{Egg:2,Feather:1},7:{Egg:2,Feather:1},8:{Egg:3,Feather:1},9:{Egg:3,Feather:2},10:{Egg:3,Feather:2},11:{Egg:3,Feather:2},12:{Egg:3,Feather:2},13:{Egg:4,Feather:2},14:{Egg:4,Feather:2},15:{Egg:5,Feather:3}},
    Cow:{1:{Milk:1,Leather:1},2:{Milk:1,Leather:1},3:{Milk:1,Leather:1},4:{Milk:2,Leather:1},5:{Milk:2,Leather:1},6:{Milk:2,Leather:2},7:{Milk:2,Leather:2},8:{Milk:3,Leather:2},9:{Milk:3,Leather:2},10:{Milk:3,Leather:3},11:{Milk:3,Leather:3},12:{Milk:3,Leather:3},13:{Milk:3,Leather:3},14:{Milk:3,Leather:3},15:{Milk:4,Leather:4}},
