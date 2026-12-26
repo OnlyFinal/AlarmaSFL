@@ -25,6 +25,10 @@ const BOOSTS=[
  {id:"luminous",name:"Luminous Anglerfish Topper",group:"fishXP",desc:"+50% Bumpkin XP from Fish.",factor:1.5},
  {id:"shrimpy",name:"Skill Shrimpy",group:"fishXP",desc:"+20% Bumpkin XP from Fish.",factor:1.2},
  {id:"portBud",name:"Port Bud",group:"fishXP",desc:"+10% Bumpkin XP from Fish.",factor:1.1},
+ {id:"grainGrinder",name:"Grain Grinder",group:"cakeXP",desc:"+20% Bumpkin XP from cakes.",factor:1.2},
+ {id:"juicyBoost",name:"Juicy Boost",group:"rankJuiceXP",desc:"+10 / 20 / 30% XP en Smoothie Shack.",values:[1.1,1.2,1.3],stations:["Smoothie Shack"]},
+ {id:"driveThroughDeli",name:"Drive-Through Deli",group:"rankDeliXP",desc:"+15 / 20 / 25% XP en Deli.",values:[1.15,1.2,1.25],stations:["Deli"]},
+ {id:"buzzworthyTreats",name:"Buzzworthy Treats",group:"rankHoneyXP",desc:"+10 / 20 / 30% XP en recetas con miel.",values:[1.1,1.2,1.3]},
  {id:"golden",name:"Golden Spatula",group:"xp",desc:"+10% Bumpkin XP.",factor:1.1},
  {id:"blossom",name:"Blossombeard",group:"xp",desc:"+10% Bumpkin XP.",factor:1.1},
  {id:"pan",name:"Pan",group:"xp",desc:"+25% Bumpkin XP.",factor:1.25},
@@ -45,13 +49,20 @@ function multiplier(recipe){
  for(const id of ids){
   const b=BOOSTS.find(x=>x.id===id);if(!b)continue;
   if(b.stations&&!b.stations.includes(station))continue;
-  if(b.group==="time")time*=b.factor;
-  if(b.group==="rankTime"){if(id!=="swiftSizzle"||active.oil)time*=b.values[Number(active[id])-1]||1;}
+  if(b.group==="time"){if(id!=="oil"||!active.swiftSizzle)time*=b.factor;}
+  if(b.group==="rankTime")time*=b.values[Number(active[id])-1]||1;
+  if(b.group==="oilSkill"&&active.oil)time*=b.values[Number(active[id])-1]||1;
+  if(b.group==="rankCakeTime"&&/cake|tart/i.test(recipe.name))time*=b.values[Number(active[id])-1]||1;
   if(b.group==="rankXP")xp*=b.values[Number(active[id])-1]||1;
   if(b.group==="rankFishXP"&&/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" ")))xp*=b.values[Number(active[id])-1]||1;
   if(b.group==="rankFood")extra+=b.values[Number(active[id])-1]||0;
   if(b.group==="rankYield"){extra+=Number(active[id]);ingredient=Math.max(ingredient,Number(active[id])+1);}
   if(b.group==="xp")xp*=b.factor;
+  if(b.group==="fishXP"&&/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" ")))xp*=b.factor;
+  if(b.group==="cakeXP"&&/cake|tart/i.test(recipe.name))xp*=b.factor;
+  if(b.group==="rankJuiceXP"&&station==="Smoothie Shack")xp*=b.values[Number(active[id])-1]||1;
+  if(b.group==="rankDeliXP"&&station==="Deli")xp*=b.values[Number(active[id])-1]||1;
+  if(b.group==="rankHoneyXP"&&Object.keys(recipe.ingredients||{}).some(n=>/honey/i.test(n)))xp*=b.values[Number(active[id])-1]||1;
   if(b.group==="fishXP"&&/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" ")))xp*=b.factor;
   if(b.group==="truffleXP"){const fish=/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" "));if(!fish)xp*=station==="Deli"||station==="Smoothie Shack"?1.6:1.3;}
   if(b.group==="cheeseXP"&&/cheese/i.test(recipe.name))extra+=0;
