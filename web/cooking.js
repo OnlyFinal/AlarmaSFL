@@ -151,5 +151,5 @@ function bind(ctx){
  ["cook-current-xp","cook-target-xp","cook-hours"].forEach(id=>root.querySelector("#"+id)?.addEventListener("input",updateLevel));
  draw();updateLevel();
 }
-root.AlarmSFLCooking={render,bind,boosts:BOOSTS,setBoosts,effects:multiplier};
+root.AlarmSFLCooking={render,bind,boosts:BOOSTS,setBoosts,effects:multiplier,costFor};
 })(typeof window!=="undefined"?window:globalThis);
