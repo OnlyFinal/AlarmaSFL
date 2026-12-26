@@ -15,12 +15,15 @@ const pricing = fs.readFileSync(path.resolve(root, "../backend/src/pricing.ts"),
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 
 function navIds() {
-  const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)\n\];/);
+  const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)
+\];/);
   assert.ok(match, "NAV_GROUPS must exist");
   return [...match[1].matchAll(/\["([^"]+)","[^"]+"/g)].map(item => item[1]);
 }
 function pageCases() {
-  const match = app.match(/function pageContent\(id\)\{([\s\S]*?)\n\}\nfunction overviewPage/);
+  const match = app.match(/function pageContent\(id\)\{([\s\S]*?)
+\}
+function overviewPage/);
   assert.ok(match, "pageContent switch must exist");
   return [...match[1].matchAll(/case"([^"]+)":return/g)].map(item => item[1]);
 }
@@ -42,7 +45,8 @@ test("application initializes state before reading its persisted page", () => {
 });
 
 test("Finance section is included with a local P2P ledger and portfolio snapshots", () => {
-  const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)\n\];/);
+  const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)
+\];/);
   assert.match(match[1], /\["finance","Finanzas"/);
   assert.match(app, /case"finance":return financePage\(\)/);
   assert.match(app, /function financePage\(\)/);
@@ -208,10 +212,14 @@ test("recipe opportunity cost uses after-tax proceeds, while purchases use floor
 
 
 test("animal progression exposes the level-15 loop XP for each animal", () => {
-  assert.match(app, /Gallina[^\n]*loopXP:320/);
-  assert.match(app, /Vaca[^\n]*loopXP:960/);
-  assert.match(app, /Oveja[^\n]*loopXP:640/);
-  assert.match(app, /Cerdo[^\n]*loopXP:960/);
+  assert.match(app, /Gallina[^
+]*loopXP:320/);
+  assert.match(app, /Vaca[^
+]*loopXP:960/);
+  assert.match(app, /Oveja[^
+]*loopXP:640/);
+  assert.match(app, /Cerdo[^
+]*loopXP:960/);
   assert.match(app, /Bucle en nivel 15: '\+animal\.loopXP/);
 });
 
@@ -465,7 +473,9 @@ test("flower data is included in the offline shell", () => {
 
 
 test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", () => {
-  const fishingContext = { window: {} };\n  vm.runInNewContext(fishing, fishingContext);\n  assert.equal(fishingContext.window.ALARMASFL_FISHING.fish.length, 38);
+  const fishingContext = { window: {} };
+  vm.runInNewContext(fishing, fishingContext);
+  assert.equal(fishingContext.window.ALARMASFL_FISHING.fish.length, 38);
   for (const name of [
     "Starlight Tuna", "Twilight Anglerfish", "Gilded Swordfish", "Radiant Ray",
     "Phantom Barracuda", "Macropinna", "Betta", "Manatee"
@@ -618,11 +628,14 @@ test("market screen keeps an independent current-price lookup for the selected s
 
 test("Sequence parser matches Android recursive extraction for nested maps and arrays", () => {
   const guardStart = app.indexOf("function isPlausibleSequenceQuote(");
-  const guardEnd = app.indexOf("\nfunction sequencePrice(", guardStart);
+  const guardEnd = app.indexOf("
+function sequencePrice(", guardStart);
   const start = app.indexOf("function findSequenceNode");
   const end = app.indexOf("function recordSequencePriceSnapshots()", start);
   assert.ok(guardStart >= 0 && guardEnd > guardStart && start >= 0 && end > start);
-  const parser = app.slice(guardStart, guardEnd) + "\n" + app.slice(start, end) + "\nthis.sequenceItemsFromPayload = sequenceItemsFromPayload;";
+  const parser = app.slice(guardStart, guardEnd) + "
+" + app.slice(start, end) + "
+this.sequenceItemsFromPayload = sequenceItemsFromPayload;";
   const context = {
     number(value) {
       if (value === null || value === undefined) return null;
@@ -682,7 +695,8 @@ test("resource item helper accepts string and object arguments without temporal-
   const start = app.indexOf("function isResourceItem(nameOrItem,itemOverride=null){");
   const end = app.indexOf("function marketPrice(", start);
   assert.ok(start >= 0 && end > start);
-  const helper = app.slice(start, end) + "\nthis.isResourceItem = isResourceItem;";
+  const helper = app.slice(start, end) + "
+this.isResourceItem = isResourceItem;";
   const context = { state: { catalog: { tradeResources: ["Pepper", "Wood"] } } };
   vm.runInNewContext(helper, context);
   assert.equal(context.isResourceItem("Pepper"), true);
@@ -703,7 +717,8 @@ test("market resources are classified into the agreed catalog-backed categories"
   const start = app.indexOf("const RESOURCE_CATEGORY_LABELS=");
   const end = app.indexOf("function marketPrice(", start);
   assert.ok(start >= 0 && end > start);
-  const helpers = app.slice(start, end) + "\nthis.resourceCategoryForItem=resourceCategoryForItem;";
+  const helpers = app.slice(start, end) + "
+this.resourceCategoryForItem=resourceCategoryForItem;";
   const context = {
     state: { catalog: {
       tradeResources: ["Pepper","Blueberry","Grape","Milk","Wood","Honey","Saltwort","Crystal Leaf","Ruffroot","Heart leaf","Green Beetle"],
@@ -752,7 +767,8 @@ test("all tradeable resources resolve a catalog-backed official image", () => {
   const start = app.indexOf("function resourceInventoryId(");
   const end = app.indexOf("function marketItemImageUrl(", start);
   assert.ok(start >= 0 && end > start);
-  const helpers = app.slice(start, end) + "\nthis.resourceImageUrl=resourceImageUrl;";
+  const helpers = app.slice(start, end) + "
+this.resourceImageUrl=resourceImageUrl;";
   const context = { state: { catalog } };
   vm.runInNewContext(helpers, context);
   assert.deepEqual(Array.from(catalog.tradeResources.filter(name => !context.resourceImageUrl(name))), []);
@@ -808,9 +824,11 @@ test("Pepper quotes parsed as thousands of FLOWER are excluded", () => {
   assert.match(app, /key!=="pepper"\|\|price<=1/);
   assert.match(app, /priceWarning:!valid/);
   const start = app.indexOf("function isPlausibleSequenceQuote(");
-  const end = app.indexOf("\nfunction sequencePrice(", start);
+  const end = app.indexOf("
+function sequencePrice(", start);
   const context = {};
-  vm.runInNewContext(app.slice(start,end)+"\nthis.check=isPlausibleSequenceQuote;",context);
+  vm.runInNewContext(app.slice(start,end)+"
+this.check=isPlausibleSequenceQuote;",context);
   assert.equal(context.check("Pepper",2000),false);
   assert.equal(context.check("Pepper",0.008),true);
 });
