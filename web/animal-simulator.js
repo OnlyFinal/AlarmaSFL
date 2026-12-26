@@ -97,8 +97,14 @@
     const placements=collectibleLocations.flatMap(location=>{
      const value=location[boost.name];return Array.isArray(value)?value:value?[value]:[];
     }).filter(item=>item&&item.coordinates&&!item.removedAt&&!item.used);
-    status=placements.length?"Colocado · vigencia pendiente":"No detectado";
-    detail=placements.length?"Se detectó la colocación, pero no se activa el efecto sin validar su ventana temporal.":"No aparece colocado.";
+    if(boost.name==="Collie Shrine"||boost.name==="Bantam Shrine"){
+     const current=placements.filter(item=>(Number(item.createdAt)||0)+7*24*60*60*1000+(Number(item.extendedMs)||0)>now);
+     if(current.length){active=true;status="Activo · ventana temporal";detail="Vigente según createdAt + 7 días + extendedMs. Afecta comida ahora; el sueño requiere cálculo por ventanas.";}
+     else{status=placements.length?"Colocado · expirado":"No detectado";detail=placements.length?"La ventana de 7 días terminó.":"No aparece colocado.";}
+    }else{
+     status=placements.length?"Colocado · vigencia pendiente":"No detectado";
+     detail=placements.length?"Se detectó la colocación, pero su duración no se ha validado para este módulo.":"No aparece colocado.";
+    }
    }else{
     status="Pendiente de conexión";detail="Este tipo requiere una fuente específica adicional.";
    }
@@ -125,11 +131,12 @@
   const feedBuff=animal?.feedBuff;
   const hasFeedBuff=feedBuff&&Number(feedBuff.harvestsRemaining)>0;
   if(animalType==="Chicken"){
+   applyFeed("Bantam Shrine",0.95,"Comida ×0.95 · ventana temporal");
    applyFeed("Fat Chicken",0.9,"Comida ×0.9");
    applyFeed("Cluckulator",0.75,"Comida ×0.75");
   }
-  if(animalType==="Cow")applyFeed("Dr Cow",0.95,"Comida ×0.95");
-  if(animalType==="Sheep")applyFeed("Mermaid Sheep",0.95,"Comida ×0.95");
+  if(animalType==="Cow"){applyFeed("Collie Shrine",0.95,"Comida ×0.95 · ventana temporal");applyFeed("Dr Cow",0.95,"Comida ×0.95");}
+  if(animalType==="Sheep"){applyFeed("Collie Shrine",0.95,"Comida ×0.95 · ventana temporal");applyFeed("Mermaid Sheep",0.95,"Comida ×0.95");}
   if(animalType==="Cow"||animalType==="Sheep")applyFeed("Infernal Bullwhip",0.5,"Comida ×0.5");
   const efficient=rank("Efficient Feeding");
   if(efficient){const value=[0.95,0.94,0.925][efficient-1];factors.feed*=value;feedBoosts.push({name:"Efficient Feeding",value,label:"Comida ×"+value+" (rango "+efficient+")"});}
@@ -145,13 +152,14 @@
   const chonky=rank("Chonky Feed");
   if(chonky){
    const xp=[2,2.5,3][chonky-1],quantity=[1.5,1.75,2][chonky-1];
-   factors.feed*=quantity;factors.feedXp=xp;
+   factors.feed*=quantity;factors.feedXp*=xp;
    feedBoosts.push({name:"Chonky Feed",value:quantity,label:"Comida ×"+quantity+"; XP ×"+xp+" (rango "+chonky+")"});
   }
   if(hasFeedBuff&&feedBuff.name==="Honey Treat"){
    factors.feed*=0.75;feedBoosts.push({name:"Honey Treat",value:0.75,label:"Comida ×0.75 · "+feedBuff.harvestsRemaining+" usos"});
   }
   if(animalType==="Chicken"){
+   if(active.has("Bantam Shrine"))sleepBoosts.push({name:"Bantam Shrine",value:0.75,label:"Sueño −25% durante ventana · proyección temporal pendiente"});
    for(const [name,value,label] of [["El Pollo Veloz",null,"Sueño −2 h"],["Speed Chicken",0.9,"Sueño ×0.9"],["Janitor Chicken",0.95,"Sueño ×0.95"],["Flamingo Chicken",0.975,"Sueño ×0.975"]]){
     if(!active.has(name))continue;
     if(value===null)factors.sleepFixedMs+=2*60*60*1000;else factors.sleep*=value;
@@ -159,9 +167,11 @@
    }
   }
   if(animalType==="Sheep"){
+   if(active.has("Collie Shrine"))sleepBoosts.push({name:"Collie Shrine",value:0.75,label:"Sueño −25% durante ventana · proyección temporal pendiente"});
    for(const [name,value] of [["Dream Scarf",0.8],["Farm Dog",0.75],["Beetle Sheep",0.925]])if(active.has(name)){factors.sleep*=value;sleepBoosts.push({name,value,label:"Sueño ×"+value});}
   }
   if(animalType==="Cow"){
+   if(active.has("Collie Shrine"))sleepBoosts.push({name:"Collie Shrine",value:0.75,label:"Sueño −25% durante ventana · proyección temporal pendiente"});
    for(const [name,value] of [["Mammoth",0.75],["Ascended Cow",0.975]])if(active.has(name)){factors.sleep*=value;sleepBoosts.push({name,value,label:"Sueño ×"+value});}
   }
   if(itemAmount(farm?.inventory?.Wrangler)>0){factors.sleep*=0.9;sleepBoosts.push({name:"Wrangler",value:0.9,label:"Sueño ×0.9"});}
