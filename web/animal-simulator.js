@@ -129,7 +129,7 @@
     }).filter(item=>item&&item.coordinates&&!item.removedAt&&!item.used);
     if(boost.name==="Collie Shrine"||boost.name==="Bantam Shrine"){
      const current=placements.filter(item=>(Number(item.createdAt)||0)+7*24*60*60*1000+(Number(item.extendedMs)||0)>now);
-     if(current.length){active=true;status="Activo · ventana temporal";detail="Vigente según createdAt + 7 días + extendedMs. Afecta comida ahora; el sueño requiere cálculo por ventanas.";}
+     if(current.length){active=true;status="Activo · ventana temporal";detail="Vigente según createdAt + 7 días + extendedMs. Afecta comida y reduce 25% el próximo sueño mientras la ventana siga activa." ;}
      else{status=placements.length?"Colocado · expirado":"No detectado";detail=placements.length?"La ventana de 7 días terminó.":"No aparece colocado.";}
     }else{
      status=placements.length?"Colocado · vigencia pendiente":"No detectado";
@@ -202,7 +202,7 @@
    factors.feed*=0.75;feedBoosts.push({name:"Honey Treat",value:0.75,label:"Comida ×0.75 · "+feedBuff.harvestsRemaining+" usos"});
   }
   if(animalType==="Chicken"){
-   if(active.has("Bantam Shrine"))sleepBoosts.push({name:"Bantam Shrine",value:0.75,label:"Sueño −25% durante ventana · proyección temporal pendiente"});
+   if(active.has("Bantam Shrine")){factors.sleep*=0.75;sleepBoosts.push({name:"Bantam Shrine",value:0.75,label:"Sueño ×0.75 · ventana temporal activa"});}
    for(const [name,value,label] of [["El Pollo Veloz",null,"Sueño −2 h"],["Speed Chicken",0.9,"Sueño ×0.9"],["Janitor Chicken",0.95,"Sueño ×0.95"],["Flamingo Chicken",0.975,"Sueño ×0.975"]]){
     if(!active.has(name))continue;
     if(value===null)factors.sleepFixedMs+=2*60*60*1000;else factors.sleep*=value;
@@ -210,7 +210,7 @@
    }
   }
   if(animalType==="Sheep"){
-   if(active.has("Collie Shrine"))sleepBoosts.push({name:"Collie Shrine",value:0.75,label:"Sueño −25% durante ventana · proyección temporal pendiente"});
+   if(active.has("Collie Shrine")){factors.sleep*=0.75;sleepBoosts.push({name:"Collie Shrine",value:0.75,label:"Sueño ×0.75 · ventana temporal activa"});}
    for(const [name,value] of [["Dream Scarf",0.8],["Farm Dog",0.75],["Beetle Sheep",0.925]])if(active.has(name)){factors.sleep*=value;sleepBoosts.push({name,value,label:"Sueño ×"+value});}
   }
   if(animalType==="Cow"){
