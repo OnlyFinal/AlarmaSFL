@@ -182,7 +182,8 @@
    factors.sleep*=0.5;sleepBoosts.push({name:"Truffle Seasoning",value:0.5,label:"Próximo sueño ×0.5 · "+feedBuff.harvestsRemaining+" usos"});
   }
   const freeFeed=animalType==="Chicken"&&active.has("Gold Egg")?"Gold Egg":animalType==="Cow"&&active.has("Golden Cow")?"Golden Cow":animalType==="Sheep"&&active.has("Golden Sheep")?"Golden Sheep":null;
-  return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,mudXpMultiplier:factors.mudXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,feedBoosts,sleepBoosts,freeFeed,feedVerified:true,sleepVerified:true};
+  const sleepDurationMs=Math.max(0,(24*60*60*1000-factors.sleepFixedMs)*factors.sleep);
+  return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,mudXpMultiplier:factors.mudXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,sleepDurationMs,feedBoosts,sleepBoosts,freeFeed,feedVerified:true,sleepVerified:true};
  }
 
  function calculateAnimalProduce(farm,animal={},animalType,level=1){
