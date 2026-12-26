@@ -1513,3 +1513,12 @@ test("simulator previews verified animal boost dimensions from connected farm", 
   assert.match(app, /engine\.calculateAnimalBoostEffects\(farm,\{\},type\)/);
   assert.match(app, /No se convierten en un multiplicador universal de FLOWER/);
 });
+
+
+test("active animal shrines reduce the next sleep cycle by 25 percent", () => {
+  const module = fs.readFileSync(path.join(root, "animal-simulator.js"), "utf8");
+  assert.match(module, /if\(active\.has\("Bantam Shrine"\)\)\{factors\.sleep\*=0\.75/);
+  assert.match(module, /if\(active\.has\("Collie Shrine"\)\)\{factors\.sleep\*=0\.75/);
+  assert.match(module, /ventana temporal activa/);
+  assert.match(module, /sleepDurationMs=Math\.max\(0,/);
+});
