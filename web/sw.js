@@ -1,4 +1,4 @@
-const CACHE_NAME = "alarmasfl-shell-v70";
+const CACHE_NAME = "alarmasfl-shell-v71";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
