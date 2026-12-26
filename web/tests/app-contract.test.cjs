@@ -1495,3 +1495,21 @@ test("inventory, market and finance expose CSV exports with safe spreadsheet cel
   assert.match(sw, /alarmasfl-shell-v83/);
   assert.match(html, /app\.js\?v=20261226-csv-exports-1/);
 });
+
+test("Fish Market selects seasonal ingredients and calculates exact P2P recipe cost", () => {
+  assert.match(app, /data-fish-market-pick/);
+  assert.match(app, /fish-market-calc/);
+  assert.match(app, /fishingIngredientCost\(lines\)/);
+});
+test("animal boost panel audits profile conditions for all reference boosts", () => {
+  const module = fs.readFileSync(path.join(root, "animal-simulator.js"), "utf8");
+  assert.match(module, /function boostAuditPanel\(farm\)/);
+  assert.match(module, /boostAuditPanel\(farm\)/);
+  assert.match(module, /auditBoosts\(farm\)/);
+  assert.match(module, /Catálogo auditado/);
+});
+test("simulator previews verified animal boost dimensions from connected farm", () => {
+  assert.match(app, /function animalBoostSimulatorPanel\(\)/);
+  assert.match(app, /engine\.calculateAnimalBoostEffects\(farm,\{\},type\)/);
+  assert.match(app, /No se convierten en un multiplicador universal de FLOWER/);
+});

@@ -2495,12 +2495,21 @@ function bindSimulatorSkills(){
  const select=$("#simSkillTree");
  if(select)select.addEventListener("change",()=>{writeLocal("sfl_sim_skill_tree",select.value);render();});
 }
+function animalBoostSimulatorPanel(){
+ const farm=farmObject(),engine=window.AlarmSFLAnimalSimulator;
+ if(!farm||!engine?.calculateAnimalBoostEffects)return card("Boosts de animales detectados",note("Conecta una granja para calcular los efectos activos. Los boosts no detectados no se aplican."));
+ const rows=[["Chicken","Gallina"],["Cow","Vaca"],["Sheep","Oveja"],["Pig","Cerdo"]].map(([type,label])=>{
+  const e=engine.calculateAnimalBoostEffects(farm,{},type),active=[...(e.feedBoosts||[]),...(e.sleepBoosts||[]),...(e.careBoosts||[])];
+  return [label,fmt(e.feedMultiplier)+"×",fmt(e.sleepMultiplier)+"×",fmt(e.careXpMultiplier)+"×",fmt(e.bountyCoinMultiplier)+"×",active.length?active.map(x=>x.name).join(", "):"Sin modificadores detectados"];
+ });
+ return card("Boosts activos aplicados al simulador de animales",'<p>Detecta ropa equipada, coleccionables colocados/listos, habilidades y buffs con usos restantes. Solo se aplican efectos verificables.</p>'+table(["Animal","Consumo comida","Tiempo sueño","XP cariño","Coins recompensa","Efectos activos"],rows)+note("Comida, sueño, cariño y Coins son dimensiones distintas. No se convierten en un multiplicador universal de FLOWER."));
+}
 function simulatorPage(){
  return card("Simulador de mejoras, NFTs y wearables","<p>Activa una mejora por efecto y compara el rendimiento antes y después. No se suman porcentajes de categorías diferentes automáticamente: introduce el multiplicador final validado por cada cálculo.</p>"+
  '<div class="grid grid-auto">'+field("FLOWER base / día","simBase","0")+field("Multiplicador actual","simCurrent","1","1")+field("Multiplicador con mejora","simNext","1","1")+field("Coste de compra P2P","simCost","0")+field("Valor de reventa P2P","simResale","0")+field("Días de uso previstos","simDays","30","30")+'</div>'+
  actionButton("Comparar escenario","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
  card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>')+
- simulatorProfileSkillPanel());
+ animalBoostSimulatorPanel()+simulatorProfileSkillPanel());
 }
 
 async function loadSkillCatalog(){
@@ -3366,8 +3375,11 @@ function renderFishingTab(tab){
   card("Calculadora de coste esperado","<p>Introduce la probabilidad observada; no se infiere una tasa a partir del cebo.</p><div class=\"grid grid-auto\">"+field("Cebo","fishBait","Nombre")+field("Pez obtenido","fishCatch","Nombre exacto")+field("Coste P2P del cebo","fishBaitCost","Auto si existe")+field("Coste del chum","fishChumCost","0")+field("Intentos","fishAttempts","0")+field("Probabilidad (%)","fishChance","0")+field("Precio P2P del pez","fishPrice","Auto si existe")+"</div>"+actionButton("Calcular coste esperado","fishing-calc","btn btn-primary")+"<div id=\"fishingResult\"></div>")+
   note("Fish Flake, Fish Stick, Crab Stick y Fish Oil son rutas del Fish Market; no equivalen a probabilidades de captura libre.");
  if(tab==="market")return '<div class="toolbar">'+selectField("Temporada de receta","fishMarketSeason",FISHING_DATA.seasons.map(x=>[x,x]),season)+'</div>'+
-  (p.fishMarket||[]).map(x=>'<article class="card"><h3>'+esc(x.name)+'</h3><div class="grid grid-auto">'+metric("Tiempo",x.hours+" h")+metric("Peces a elegir",x.selectable)+metric("Coste de ingredientes fijos P2P",flower(fishingIngredientCost(x.always)))+'</div><p><b>Ingredientes fijos:</b> '+esc(x.always.map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Temporada '+esc(season)+':</b> '+esc((x.seasonal[season]||[]).map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Coste de compra de ingredientes:</b> '+flower(fishingIngredientCost([...(x.always||[]),...(x.seasonal[season]||[])]))+'</p></article>').join("")+
-  note("El tiempo y las cantidades proceden de la tabla de recetas. El coste se deja pendiente si falta una cotización P2P; no se sustituyen precios ausentes por NPC.");
+  (p.fishMarket||[]).map((x,index)=>{
+   const seasonal=x.seasonal[season]||[];
+   return '<article class="card fish-market-recipe" data-fish-market-recipe="'+index+'"><h3>'+esc(x.name)+'</h3><div class="grid grid-auto">'+metric("Tiempo",x.hours+" h")+metric("Selecciones permitidas",x.selectable)+metric("Coste fijo P2P",flower(fishingIngredientCost(x.always)))+'</div><p><b>Ingredientes fijos:</b> '+esc(x.always.map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Opciones de temporada '+esc(season)+':</b></p><div class="grid grid-auto">'+seasonal.map((y,i)=>'<label class="field"><span><input type="checkbox" data-fish-market-pick="'+i+'" data-recipe-index="'+index+'"> '+esc(y[0])+' ×'+fmt(y[1])+'</span></label>').join("")+'</div><p><b>Selecciona hasta '+fmt(x.selectable)+' opciones y calcula el coste real de compra.</b></p><button type="button" class="btn btn-primary btn-sm" data-action="fish-market-calc" data-recipe-index="'+index+'">Calcular receta seleccionada</button><div data-fish-market-result="'+index+'"></div></article>';
+  }).join("")+
+  note("El cálculo usa cantidades publicadas, temporada elegida y floor P2P de compra de AlarmaSFL. Si falta una cotización, el coste total queda pendiente; no se usan precios NPC.");
  if(tab==="crustaceos")return '<p>Las nasas no usan caña: colocas el chum y esperas. La ruta del crustáceo depende del tipo de nasa y de la receta de chum.</p>'+
   table(["Crustáceo","Nasa","Chum admitido","Tiempo base"],(p.crustaceans||[]).map(x=>[esc(x.name),esc(x.pot),esc(x.chum.join(" · ")),x.pot==="Crab Pot"?"4 h":"8 h"]))+
   table(["Nasa","Nivel Bumpkin","Tiempo","Coins","Materiales de fabricación"],(p.pots||[]).map(x=>[esc(x.name),x.level,x.hours+" h",fmt(x.coins),esc(x.materials.join(" · "))]));
@@ -3429,6 +3441,21 @@ function bindFishingGuide(){
   const tab=event.target.closest("[data-fishing-tab]");if(tab){FISHING_ACTIVE_TAB=tab.dataset.fishingTab;writeLocal("sfl_fishing_tab",FISHING_ACTIVE_TAB);render();return;}
   const action=event.target.closest("[data-action]")?.dataset.action;
   if(action==="fishing-clear"){["fishGuideSearch","fishGuideType","fishGuideSeason","fishGuideBait"].forEach(id=>{const n=$("#"+id);if(n)n.value="";});render();}
+  if(action==="fish-market-calc"){
+   const index=Number(event.target.closest("[data-recipe-index]")?.dataset.recipeIndex);
+   const recipe=(FISHING_DATA.parity?.fishMarket||[])[index],season=FISHING_ACTIVE_SEASON;
+   const host=panel.querySelector('[data-fish-market-result="'+index+'"]');
+   if(recipe&&host){
+    const selected=[...panel.querySelectorAll('[data-fish-market-pick][data-recipe-index="'+index+'"]:checked')].map(input=>(recipe.seasonal[season]||[])[Number(input.dataset.fishMarketPick)]).filter(Boolean);
+    const max=Number(recipe.selectable)||0;
+    if(!selected.length||selected.length>max)host.innerHTML=note("Selecciona entre 1 y "+max+" opciones de temporada.");
+    else{
+     const lines=[...(recipe.always||[]),...selected],cost=fishingIngredientCost(lines);
+     const missing=lines.filter(([name])=>marketBuyPrice(name)===null).map(([name])=>name);
+     host.innerHTML='<div class="grid grid-auto">'+metric("Opciones seleccionadas",selected.length+"/"+max)+metric("Tiempo de preparación",recipe.hours+" h")+metric("Coste total P2P",flower(cost))+metric("Coste por hora",cost===null?"Pendiente":flower(cost/Number(recipe.hours)))+'</div><p><b>Ingredientes calculados:</b> '+esc(lines.map(([name,qty])=>name+" ×"+qty).join(" · "))+'</p>'+note(missing.length?"Faltan floors P2P de: "+missing.join(", ")+". No se estimó un total.":"Coste calculado con los floors P2P de compra disponibles; no representa una venta garantizada del producto.");
+    }
+   }
+  }
   if(action==="fishing-calc"){
    const read=id=>{const value=$("#"+id)?.value;return value===undefined||value===""?null:Number(value);};
    const baitName=String($("#fishBait")?.value||"").trim(),fishName=String($("#fishCatch")?.value||"").trim();
