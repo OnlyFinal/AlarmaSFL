@@ -1111,7 +1111,7 @@ function farmPetRoster(farm=farmObject()){
 
 function animalProduceProjection(farm,animal,type,level){return window.AlarmSFLAnimalSimulator?.calculateAnimalProduce?.(farm,animal,type,level)||[];}
 function animalBristlePayoutProjection(farm,pig,level,sick=false){return window.AlarmSFLAnimalSimulator?.calculatePigBristlePayout?.(farm,pig,level,sick)||null;}
-function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feedMultiplier:1,feedXpMultiplier:1,mudXpMultiplier:1,sleepMultiplier:1,sleepFixedMs:0,sleepDurationMs:24*60*60*1000,careXpMultiplier:1,careXpFlat:0,bountyCoinMultiplier:1,healingCostMultiplier:1,sicknessChanceMultiplier:1,feedBoosts:[],sleepBoosts:[],careBoosts:[],freeFeed:null};}
+function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feedMultiplier:1,feedXpMultiplier:1,chonkyFeedXpMultiplier:1,mudXpMultiplier:1,sleepMultiplier:1,sleepFixedMs:0,sleepDurationMs:24*60*60*1000,careXpMultiplier:1,careXpFlat:0,bountyCoinMultiplier:1,healingCostMultiplier:1,sicknessChanceMultiplier:1,feedBoosts:[],sleepBoosts:[],careBoosts:[],freeFeed:null};}
 function animalBoostAudit(farm=farmObject()){
  return window.AlarmSFLAnimalSimulator?.auditBoosts?.(farm)||[];
 }
@@ -1148,7 +1148,7 @@ function animalNextFeedPlan(animal,raw,farm){
   if(!(xpPerServing>0))return;
   const quote=animalFeedQuote(name,fallbackCost);
   if(quote.price===null)return;
-  const xpMultiplier=whole?effects.mudXpMultiplier:effects.feedXpMultiplier*effects.mudXpMultiplier;
+  const xpMultiplier=whole?effects.chonkyFeedXpMultiplier*effects.mudXpMultiplier:effects.feedXpMultiplier*effects.mudXpMultiplier;
   const boostedXP=xpPerServing*xpMultiplier;
   const feeds=Math.ceil(xpNeeded/boostedXP);
   const servings=whole?feeds:feeds*requiredQty*effects.feedMultiplier;
