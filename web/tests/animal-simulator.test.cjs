@@ -235,11 +235,22 @@ test("pig bristle payout applies generic boosts, Bristle Payout, then sickness",
   const window = {};
   vm.runInNewContext(source, { window, document: { addEventListener() {} }, Date, Math, Number, String, Object, Array, Set, Map, JSON });
   const calculate = window.AlarmSFLAnimalSimulator.calculatePigBristlePayout;
-  const farm = { bumpkin: { skills: { "Bristle Payout": 3 } }, inventory: { "Barn Manager": 1 } };
+  const farm = {
+    bumpkin: { skills: { "Bristle Payout": 3 } },
+    inventory: { "Barn Manager": 1 },
+    buds: {
+      "1": { type: "Retreat", stem: "Acorn Hat", aura: "Green", coordinates: { x: 1, y: 1 } },
+      "2": { type: "Retreat", stem: "Acorn Hat", aura: "Basic", coordinates: { x: 2, y: 2 } }
+    }
+  };
   assert.equal(calculate(farm, {}, 2, false).eligible, false);
   const healthy = calculate(farm, {}, 15, false);
   const sick = calculate(farm, {}, 15, true);
   assert.equal(healthy.base, 12);
-  assert.ok(Math.abs(healthy.amount - 15.73) < 1e-9);
-  assert.ok(Math.abs(sick.amount - 11.7975) < 1e-9);
+  assert.ok(Math.abs(healthy.beforeSickness - 15.94) < 1e-9);
+  assert.ok(Math.abs(healthy.amount - 15.94) < 1e-9);
+  assert.ok(Math.abs(sick.amount - 11.96) < 1e-9);
+  const pigProduce = window.AlarmSFLAnimalSimulator.calculateAnimalProduce(farm, {}, "Pig", 15);
+  assert.ok(Math.abs(pigProduce[0].amount - 4.24) < 1e-9);
+  assert.equal(pigProduce[0].boosts.filter(boost => boost.name.startsWith("Bud #")).length, 1);
 });
