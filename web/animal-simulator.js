@@ -108,7 +108,7 @@
   const skills=farm?.bumpkin?.skills||{};
   const rank=name=>Math.max(0,Math.min(3,Math.floor(Number(skills[name])||0)));
   const factors={feed:1,feedXp:1,sleep:1,sleepFixedMs:0};
-  const feed=[],sleep=[];
+  const feedBoosts=[],sleepBoosts=[];
   const apply=(list,name,value,label)=>{
    if(!active.has(name))return;
    factors.feed*=value;list.push({name,value,label});
@@ -116,14 +116,14 @@
   const feedBuff=animal?.feedBuff;
   const hasFeedBuff=feedBuff&&Number(feedBuff.harvestsRemaining)>0;
   if(animalType==="Chicken"){
-   apply(feed,"Fat Chicken",0.9,"Comida ×0.9");
+   apply(feedBoosts,"Fat Chicken",0.9,"Comida ×0.9");
    apply(feed,"Cluckulator",0.75,"Comida ×0.75");
   }
   if(animalType==="Cow")apply(feed,"Dr Cow",0.95,"Comida ×0.95");
   if(animalType==="Sheep")apply(feed,"Mermaid Sheep",0.95,"Comida ×0.95");
   if(animalType==="Cow"||animalType==="Sheep")apply(feed,"Infernal Bullwhip",0.5,"Comida ×0.5");
   const efficient=rank("Efficient Feeding");
-  if(efficient){const value=[0.95,0.94,0.925][efficient-1];factors.feed*=value;feed.push({name:"Efficient Feeding",value,label:"Comida ×"+value+" (rango "+efficient+")"});}
+  if(efficient){const value=[0.95,0.94,0.925][efficient-1];factors.feed*=value;feedBoosts.push({name:"Efficient Feeding",value,label:"Comida ×"+value+" (rango "+efficient+")"});}
   const diets=[
    ["Clucky Grazing","Chicken"],["Sheepwise Diet","Sheep"],
    ["Cow-Smart Nutrition","Cow"],["Swill Savvy","Pig"]
@@ -156,11 +156,11 @@
    for(const [name,value] of [["Mammoth",0.75],["Ascended Cow",0.975]])if(active.has(name)){factors.sleep*=value;sleep.push({name,value,label:"Sueño ×"+value});}
   }
   const inventoryAmount=amount(farm?.inventory?.Wrangler);
-  if(inventoryAmount>0){factors.sleep*=0.9;sleep.push({name:"Wrangler",value:0.9,label:"Sueño ×0.9"});}
+  if(inventoryAmount>0){factors.sleep*=0.9;sleepBoosts.push({name:"Wrangler",value:0.9,label:"Sueño ×0.9"});}
   const restless=rank("Restless Animals");
   if(restless){const value=[0.9,0.85,0.8][restless-1];factors.sleep*=value;sleep.push({name:"Restless Animals",value,label:"Sueño ×"+value+" (rango "+restless+")"});}
   if(hasFeedBuff&&feedBuff.name==="Truffle Seasoning"&&active.has("Truffle Seasoning")){factors.sleep*=0.5;sleep.push({name:"Truffle Seasoning",value:0.5,label:"Próximo sueño ×0.5 · "+feedBuff.harvestsRemaining+" usos"});}
-  return {...factors,feed,sleep,feedVerified:true,sleepVerified:true};
+  return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,feedBoosts,sleepBoosts,feedVerified:true,sleepVerified:true};
  }
  function render(referenceHtml){
   referenceHtml=filterAnimalReference(referenceHtml);
