@@ -1,11 +1,11 @@
-const CACHE_NAME = "alarmasfl-shell-v69";
+const CACHE_NAME = "alarmasfl-shell-v70";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./styles.css?v=20261226-cooking-1",
   "./core.js",
   "./cooking.js?v=20261226-cooking-6",
-  "./app.js?v=20261226-fishing-4",
+  "./app.js?v=20261226-fishing-5",
   "./data/bumpkin-skills.json",
   "./data/pets-and-recipes.json",
   "./data/crafting-recipes.json",
@@ -23,7 +23,7 @@ const SHELL_ASSETS = [
   "./catalog.json",
   "./assets/flower-token.webp",
   "./flowers.js",
-  "./fishing.js?v=20261226-parity-37",
+  "./fishing.js?v=20261226-parity-38",
   "./animal-simulator.js?v=20261226-animal-engine-3",
   "./data/animal-simulator.json",
   "./manifest.json",
