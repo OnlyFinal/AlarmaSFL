@@ -261,7 +261,8 @@
     expectedMapAttempts({baseProbabilityPercent,pieces=9,activeBoosts=0}) {
       const probability=Number(baseProbabilityPercent),count=Number(pieces),boosts=Number(activeBoosts);
       if(!Number.isFinite(probability)||probability<=0||probability>100||!Number.isFinite(count)||count<=0||!Number.isInteger(count)||!Number.isFinite(boosts)||boosts<0||!Number.isInteger(boosts)) return null;
-      const effectiveProbability=probability*(1+boosts);
+      // Probability bonuses increase the base rate, but a probability cannot exceed 100%.
+      const effectiveProbability=Math.min(100,probability*(1+boosts));
       return {baseProbability:probability,activeBoosts:boosts,effectiveProbability,expectedAttempts:count*100/effectiveProbability};
     },
     expectedCost({baitCost,chumCost=0,attempts,probabilityPercent,fishPrice=null}) {
