@@ -72,10 +72,10 @@ test("animal feed and sleep modifiers use verified rank multipliers", () => {
    inventory:{}
   };
   const result=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Chicken");
-  assert.equal(result.feed,0.9*0.925*1.75);
-  assert.equal(result.feedXp,2.5);
-  assert.equal(result.sleep,0.9*0.9);
+  assert.equal(result.feedMultiplier,0.9*0.925*1.75);
+  assert.equal(result.feedXpMultiplier,2.5);
+  assert.equal(result.sleepMultiplier,0.9*0.9);
   assert.equal(result.sleepFixedMs,0);
-  assert.ok(result.feed.some(item=>item.name==="Chonky Feed"));
-  assert.ok(result.sleep.some(item=>item.name==="Speed Chicken"));
+  assert.ok(result.feedBoosts.some(item=>item.name==="Chonky Feed"));
+  assert.ok(result.sleepBoosts.some(item=>item.name==="Speed Chicken"));
 });
