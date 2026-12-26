@@ -255,7 +255,7 @@
     });
     return {
       petType, nft, level, currentXP, targetLevel, targetXP, xpRemaining, daysToTarget,
-      requests: counts, dailyXP, dailyEnergy, dailyCost: costKnown ? dailyCost : null,
+      requests: counts, dailyXP, dailyEnergy, dailyCost: (freeFeeding || costKnown) ? dailyCost : null,
       partialDailyCost: freeFeeding ? 0 : dailyCost, costKnown: freeFeeding || costKnown,
       costPerEnergy, freeFeeding, tiers: tierRows, foodRows: allFoodRows,
       fetches, unpricedFoodCount, usedRequests,
