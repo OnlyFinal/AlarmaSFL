@@ -270,10 +270,9 @@ test("animal care, sickness, healing and bounty boosts expose verified numeric e
  const context={window:{},document:{addEventListener(){}},Date,console};
  vm.runInNewContext(source,context);
  const farm={
-  bumpkin:{equipped:{},skills:{"Heartwarming Instruments":2,"Bountiful Bounties":3,"Healthy Livestock":1}},
+  bumpkin:{equipped:{hat:"Oracle Syringe"},skills:{"Heartwarming Instruments":2,"Bountiful Bounties":3,"Healthy Livestock":1}},
   collectibles:{
-   "Baby Cow":[{coordinates:{x:1,y:1},readyAt:0}],
-   "Oracle Syringe":[{coordinates:{x:2,y:1},readyAt:0}]
+   "Baby Cow":[{coordinates:{x:1,y:1},readyAt:0}]
   }
  };
  const cow=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Cow");
