@@ -84,7 +84,10 @@ test("official skill planner ships all 168 current skill definitions and works o
   const pets = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/pets-and-recipes.json"), "utf8"));
   assert.equal(pets.schema, "alarmasfl-official-pet-and-recipe-data-v1");
   assert.equal(Object.keys(pets.foodXP.easy).length + Object.keys(pets.foodXP.medium).length + Object.keys(pets.foodXP.hard).length, 67);
-  assert.equal(pets.shrines.length, 15);
+  assert.equal(pets.shrines.length, 16);
+  assert.deepEqual(pets.shrines.find(x => x.name === "Obsidian Shrine"), { name: "Obsidian Shrine", durationHours: 336, effect: "Bulk harvest, plant and fertilise crops, fruit and greenhouse", ingredients: { Obsidian: 1, Moonfur: 3, Acorn: 15 } });
+  assert.match(app, /Suministro NFT/);
+  assert.match(app, /type\.amount/);
 });
 test("all declared action buttons have a dispatcher branch", () => {
   const actions = [...new Set(
