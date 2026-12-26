@@ -257,4 +257,17 @@
     }
 
   };
+  root.ALARMASFL_FISHING_MATH = {
+    expectedCost({baitCost,chumCost=0,attempts,probabilityPercent,fishPrice=null}) {
+      const bait=Number(baitCost),chum=Number(chumCost),tries=Number(attempts),chance=Number(probabilityPercent);
+      if(!Number.isFinite(bait)||bait<0||!Number.isFinite(chum)||chum<0||
+         !Number.isFinite(tries)||tries<=0||!Number.isFinite(chance)||chance<=0||chance>100) return null;
+      const costPerAttempt=bait+chum,totalCost=costPerAttempt*tries,expectedCatches=tries*chance/100;
+      const costPerExpectedCatch=totalCost/expectedCatches;
+      const price=fishPrice===null||fishPrice===""?null:Number(fishPrice);
+      const gross=price!==null&&Number.isFinite(price)&&price>=0?expectedCatches*price:null;
+      return {costPerAttempt,totalCost,expectedCatches,costPerExpectedCatch,fishPrice:price,
+        expectedGross:gross,expectedNet:gross===null?null:gross-totalCost};
+    }
+  };
 })(window);
