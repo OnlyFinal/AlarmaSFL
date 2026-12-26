@@ -73,7 +73,7 @@ test("official skill planner ships all 168 current skill definitions and works o
   assert.match(worker, /marketplaceProfile/);
   const sw = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
   assert.match(sw, /\.\/data\/bumpkin-skills\.json/);
-  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(sw, /alarmasfl-shell-v70/);
   assert.match(sw, /\.\/data\/pets-and-recipes\.json/);
   assert.match(sw, /\.\/data\/bumpkin-progression\.json/);
   const bumpkin = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/bumpkin-progression.json"), "utf8"));
@@ -281,6 +281,13 @@ test("obsolete duplicate renderers and tax helper are not reintroduced", () => {
 });
 
 
+test("fishing map calculator is wired to additive map boosts and validated math",()=>{
+ assert.match(app,/data-fishing-map-boost=/);
+ assert.match(app,/action==="fishing-map-calc"/);
+ assert.match(fishing,/expectedMapAttempts/);
+ assert.match(html,/fishing.js\\?v=20261226-parity-38/);
+});
+ 
 test("fishing calculator uses live P2P buy and sale prices before manual fallback", () => {
   assert.match(app, /cost=value\("fishBaitCost"\)\?\?marketBuyPrice\(bait\)/);
   assert.match(app, /price=value\("fishPrice"\)\?\?\(fish\?marketPrice\(fish\):null\)/);
