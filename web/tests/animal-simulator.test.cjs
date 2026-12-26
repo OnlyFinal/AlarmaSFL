@@ -56,3 +56,26 @@ test("boost audit distinguishes active effects from inventory ownership", () => 
   assert.equal(find("Salt Lick").active, true);
   assert.equal(find("Rich Chicken").active, false);
 });
+
+ 
+test("animal feed and sleep modifiers use verified rank multipliers", () => {
+  const vm=require("node:vm");
+  const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+  const context={window:{},document:{addEventListener(){}},Date,console};
+  vm.runInNewContext(source,context);
+  const farm={
+   bumpkin:{equipped:{},skills:{"Efficient Feeding":3,"Chonky Feed":2,"Restless Animals":1}},
+   collectibles:{
+    "Fat Chicken":[{coordinates:{x:1,y:1},readyAt:0}],
+    "Speed Chicken":[{coordinates:{x:2,y:1},readyAt:0}]
+   },
+   inventory:{}
+  };
+  const result=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Chicken");
+  assert.equal(result.feed,0.9*0.925*1.75);
+  assert.equal(result.feedXp,2.5);
+  assert.equal(result.sleep,0.9*0.9);
+  assert.equal(result.sleepFixedMs,0);
+  assert.ok(result.feed.some(item=>item.name==="Chonky Feed"));
+  assert.ok(result.sleep.some(item=>item.name==="Speed Chicken"));
+});
