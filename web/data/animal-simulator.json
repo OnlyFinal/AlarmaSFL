@@ -86,7 +86,9 @@
       ],
       "meals": [
         "Pig ×1"
-      ]
+      ],
+      "recipeMode": "choose-one",
+      "tier": 1
     },
     {
       "name": "Hearty Slop",
@@ -102,7 +104,9 @@
       ],
       "meals": [
         "Pig ×1"
-      ]
+      ],
+      "recipeMode": "choose-one",
+      "tier": 2
     },
     {
       "name": "Rich Slop",
@@ -137,7 +141,9 @@
       ],
       "meals": [
         "Pig ×1"
-      ]
+      ],
+      "recipeMode": "choose-one",
+      "tier": 3
     },
     {
       "name": "Gourmet Slop",
@@ -194,7 +200,9 @@
       ],
       "meals": [
         "Pig ×1"
-      ]
+      ],
+      "recipeMode": "choose-one",
+      "tier": 4
     },
     {
       "name": "Barn Delight",
