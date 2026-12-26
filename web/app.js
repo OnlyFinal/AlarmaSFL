@@ -3799,7 +3799,7 @@ function marketPage(){
  selectField("Mercado","marketSource",[["p2p","Plaza (P2P)"],["sequence","Sequence"]],state.marketSource)+
  selectField("Espacio 1","priceWidgetItem1",priceWidgetOptionRows(),state.priceWidgetItems[0]||"Pepper")+
  selectField("Espacio 2","priceWidgetItem2",priceWidgetOptionRows(),state.priceWidgetItems[1]||"Blueberry")+
- selectField("Período","priceWidgetPeriod",[["1h","1 hora"],["6h","6 horas"],["24h","24 horas"],["7d","7 días"]],state.priceWidgetPeriod)+
+ selectField("Período","priceWidgetPeriod",[["1h","1 hora"],["6h","6 horas"],["24h","24 horas"],["7d","7 días"],["30d","30 días"],["1y","1 año"]],state.priceWidgetPeriod)+
  '</div><div class="page-actions">'+actionButton("Guardar configuración","save-market-widget","btn btn-primary")+' '+actionButton("Actualizar precios ahora","refresh-market","btn btn-soft")+'</div>'+
  '<div id="priceWidgetStatus" class="statline"></div><div id="priceWidgetRows" class="grid grid-auto"></div>')+
  card("Consultar precio actual","<p>Consulta la cotización actual de un objeto en el mercado seleccionado, separada del floor y de las ofertas de listado.</p>"+
@@ -4632,7 +4632,7 @@ function renderMarketFiltered(){
  renderMarketCategoryFilters(source);
  $("#marketTable").innerHTML=marketTableRows(items);
 }
-function rangeDurationMs(range){return ({"1h":3600000,"6h":21600000,"24h":86400000,"7d":604800000})[range]||86400000;}
+function rangeDurationMs(range){return ({"1h":3600000,"6h":21600000,"24h":86400000,"7d":604800000,"30d":2592000000,"1y":31536000000})[range]||86400000;}
 function priceWidgetHistory(name,market,range){
  if(market==="sequence"){
   const cutoff=Date.now()-rangeDurationMs(range);

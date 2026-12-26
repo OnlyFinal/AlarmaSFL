@@ -1449,3 +1449,16 @@ test("resource node timers preserve the user's corrected Crimstone duration", ()
   assert.match(app, /\{name:"Iron",seconds:28800/);
   assert.match(app, /\{name:"Crimstone",seconds:14400/);
 });
+
+
+test("market history exposes every backend-supported range and trims Sequence history consistently", () => {
+  assert.match(app, /\["30d","30 días"\]/);
+  assert.match(app, /\["1y","1 año"\]/);
+  assert.match(app, /"30d":2592000000/);
+  assert.match(app, /"1y":31536000000/);
+  assert.match(app, /function priceWidgetHistory\(name,market,range\)/);
+  assert.match(app, /range=encodeURIComponent\(range\)/);
+  assert.match(sw, /alarmasfl-shell-v80/);
+  assert.match(sw, /app\.js\?v=20261226-history-range-2/);
+  assert.match(html, /app\.js\?v=20261226-history-range-2/);
+});
