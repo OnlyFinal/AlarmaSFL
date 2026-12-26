@@ -28,6 +28,7 @@ jobs:
           node --check web/app.js
           node --check web/fishing.js
           node --check web/animal-simulator.js
+          node --check web/cooking.js
 
       - name: Run calculation and app contract tests
         run: node --test web/tests/*.test.cjs
