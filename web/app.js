@@ -337,8 +337,8 @@ function marketItemCell(itemOrName){
   '</span><span class="market-item-name">'+esc(name)+'</span></span>';
 }
 function resourceFloorIsFresh(item,now=Date.now()){
- const updated=number(item?.floorUpdatedAt);
- return item?.floorCalculationVersion===2&&item?.floorVerified===true&&updated!==null&&updated>0&&now-updated*1000<=45*60*1000;
+ const updated=number(item?.floorUpdatedAt),age=updated===null?null:now-updated*1000;
+ return item?.floorCalculationVersion===2&&item?.floorVerified===true&&age!==null&&age>=0&&age<=45*60*1000;
 }
 function marketPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
@@ -352,7 +352,8 @@ function marketFloor(nameOrKey){
 }
 function marketBuyPrice(nameOrKey){
  const item=getMarketItem(nameOrKey);
- return item?(isResourceItem(item)&&item.floorVerified!==true?null:number(item.floor)):null;
+ if(!item)return null;
+ return isResourceItem(item)?(resourceFloorIsFresh(item)?number(item.floor):null):number(item.floor);
 }
 function hasActiveTradingShrine(farm,now=Date.now()){
  if(!farm)return false;
