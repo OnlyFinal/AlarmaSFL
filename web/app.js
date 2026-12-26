@@ -3348,6 +3348,7 @@ function renderFishingTab(tab){
   (p.codex||[]).map((x,i)=>'<article class="card"><div class="metric-label">MISIÓN '+(i+1)+'</div><h3>'+esc(x.name)+'</h3><p><b>Recompensa:</b> '+esc(x.reward)+'</p>'+(x.effect?'<p>'+esc(x.effect)+'</p>':'')+'<p>'+esc(x.goal)+'</p></article>').join("");
  if(tab==="garantizados")return '<p>Rutas que aseguran la especie indicada. Los precios se calculan con el floor P2P de los ingredientes y el coste del cebo; las recetas incompletas se muestran sin inventar cantidades.</p>'+
   table(["Cebo","Chum","Captura garantizada"],(p.guaranteed||[]).map(x=>[esc(x.bait),esc(x.chum||"—"),esc(x.fish)]))+
+  card("Calculadora de coste esperado","<p>Introduce la probabilidad observada; no se infiere una tasa a partir del cebo.</p><div class=\"grid grid-auto\">"+field("Cebo","fishBait","Nombre")+field("Pez obtenido","fishCatch","Nombre exacto")+field("Coste P2P del cebo","fishBaitCost","Auto si existe")+field("Coste del chum","fishChumCost","0")+field("Intentos","fishAttempts","0")+field("Probabilidad (%)","fishChance","0")+field("Precio P2P del pez","fishPrice","Auto si existe")+"</div>"+actionButton("Calcular coste esperado","fishing-calc","btn btn-primary")+"<div id=\"fishingResult\"></div>")+
   note("Fish Flake, Fish Stick, Crab Stick y Fish Oil son rutas del Fish Market; no equivalen a probabilidades de captura libre.");
  if(tab==="market")return '<div class="toolbar">'+selectField("Temporada de receta","fishMarketSeason",FISHING_DATA.seasons.map(x=>[x,x]),season)+'</div>'+
   (p.fishMarket||[]).map(x=>'<article class="card"><h3>'+esc(x.name)+'</h3><div class="grid grid-auto">'+metric("Tiempo",x.hours+" h")+metric("Peces a elegir",x.selectable)+metric("Coste chum P2P",flower(fishingIngredientCost(x.always)))+'</div><p><b>Ingredientes fijos:</b> '+esc(x.always.map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Temporada '+esc(season)+':</b> '+esc((x.seasonal[season]||[]).map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Coste de compra de ingredientes:</b> '+flower(fishingIngredientCost([...(x.always||[]),...(x.seasonal[season]||[])]))+'</p></article>').join("")+
@@ -3358,6 +3359,7 @@ function renderFishingTab(tab){
  if(tab==="mapas")return '<p>Las piezas se obtienen pescando las especies indicadas. Las capturas estimadas son una referencia matemática de 9 piezas / probabilidad, no una promesa de resultado.</p>'+
   (p.maps||[]).map(x=>'<article class="card"><h3>'+esc(x.name)+'</h3><p>'+esc(x.status)+' · 9 piezas</p>'+table(["Pez que suelta piezas","Probabilidad por pesca","Media aproximada para 9 piezas"],x.drops.map(d=>[esc(d[0]),fmt(d[1])+"%",fmt(900/d[1])]))+'</article>').join("")+
   '<p><b>Multiplicadores de probabilidad:</b> '+esc((p.mapBoosts||[]).join(" · "))+'</p>'+
+  '<h3>Marine Marvels</h3><div class="fish-marvel-grid">'+FISHING_DATA.marineMarvels.map(name=>'<div class="fish-marvel-card">'+fishingSpriteCell(name)+'<span class="fish-marvel-name">'+esc(name)+'</span></div>').join("")+'</div>'+
   note("La media aproximada es 9 / p. Los bonos de probabilidad se suman según la guía. Si ya tienes la maravilla, sus piezas dejan de caer.");
  if(tab==="boosts")return '<p>El límite base es de 20 lanzamientos diarios. Marca los objetos y rangos que tienes para calcular tu límite personal.</p>'+
   '<div class="grid grid-auto">'+(p.dailyRolls||[]).map((x,i)=>'<label class="field"><span><input type="checkbox" data-fishing-roll="'+i+'" '+(readLocal("sfl_fishing_roll_"+i,"false")==="true"?"checked":"")+'> '+esc(x.name)+' · +'+esc(x.amount)+' · '+esc(x.type)+'</span></label>').join("")+'</div>'+
@@ -3376,8 +3378,10 @@ function fishingIngredientCost(lines){
  for(const [name,qty] of lines){const price=marketBuyPrice(name);if(price===null)return null;total+=price*Number(qty);}
  return total;
 }
+function renderFishingGuide(){const host=$("#fishingGuideRows");if(host)host.innerHTML=fishingRowsHTML(FISHING_DATA.fish);}
 function fishingRowsHTML(rows){
- return table(["Sprite","Pez","Temporada","Cebos","Le atrae","Cebo garantizado"],rows.map(f=>[
+ const spriteCount=FISHING_DATA.fish.filter(f=>FISHING_DATA.sprites?.[f.name]).length;
+ return '<div class="statline">'+tag(rows.length+" peces")+" "+tag(spriteCount+" sprites")+"</div>"+table(["Sprite","Pez","Temporada","Cebos","Le atrae","Cebo garantizado"],rows.map(f=>[
   fishingSpriteCell(f.name),esc(f.name),esc(f.seasons.join(", ")),esc(f.baits.join(", ")),
   esc(f.likes.map(x=>x.name||x).join(", ")),esc(f.marketBaits.join(", ")||"No indicado")
  ]),"No hay peces que coincidan con estos filtros.");
