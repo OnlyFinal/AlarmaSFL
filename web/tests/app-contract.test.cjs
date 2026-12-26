@@ -111,7 +111,7 @@ test("profile connection is asynchronous before using await", () => {
 
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css(?:\?[^"]*)?"/);
-  const coreIndex = html.indexOf('<script src="core.js"></script>');
+  const coreIndex = html.indexOf('<script src="core.js?v=20261226-audit-1"></script>');
   const appIndex = html.indexOf('<script src="app.js?v=20261226-audit-1"></script>');
   assert.ok(coreIndex >= 0 && appIndex > coreIndex);
   assert.match(app, /const CORE = window\.AlarmSFLCore/);
