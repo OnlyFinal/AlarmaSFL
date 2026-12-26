@@ -341,3 +341,16 @@ test("affection XP table applies live Heartwarming Instruments and per-animal fl
  assert.equal(api.calculateAnimalAffectionXP(farm,"Sheep",25,50).perCare,45);
  assert.equal(api.calculateAnimalAffectionXP(farm,"Sheep",25,50).perNight,90);
 });
+
+test("animal food tab exposes a live feed XP calculator for all species and beetles",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const html=context.window.AlarmSFLAnimalSimulator.render("",null);
+ assert.match(html,/data-feed-xp-animal/);
+ assert.match(html,/data-feed-xp-level/);
+ assert.match(html,/data-feed-xp-food/);
+ assert.match(html,/Amber Beetle/);
+ assert.match(html,/XP por comida/);
+});
