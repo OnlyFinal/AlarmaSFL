@@ -296,3 +296,28 @@ test("Spa Sheep adds five affection XP and Medic Apron halves healing cost",()=>
  assert.equal(sheep.careXpFlat,5);
  assert.equal(sheep.healingCostMultiplier,0.5);
 });
+
+
+test("affection XP table applies live Heartwarming Instruments and per-animal flat XP boosts",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const farm={
+  bumpkin:{equipped:{},skills:{"Heartwarming Instruments":2}},
+  collectibles:{
+   "Baby Cow":[{coordinates:{x:1,y:1},readyAt:0}],
+   "Spa Sheep":[{coordinates:{x:2,y:1},readyAt:0}]
+  }
+ };
+ const html=context.window.AlarmSFLAnimalSimulator.render("",farm);
+ assert.match(html,/Gallinas/);
+ assert.match(html,/Vacas/);
+ assert.match(html,/Ovejas/);
+ assert.match(html,/25 XP/);
+ assert.match(html,/50 XP\/noche/);
+ assert.match(html,/50 XP/);
+ assert.match(html,/110 XP\/noche/);
+ assert.match(html,/42,5 XP/);
+ assert.match(html,/95 XP\/noche/);
+});
