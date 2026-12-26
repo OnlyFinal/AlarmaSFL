@@ -76,9 +76,13 @@ function costFor(recipe,priceBuy,priceSale,fee){
  const ing=Object.entries(recipe.ingredients||{}),missing=ing.filter(([n])=>priceBuy(n)===null);
  const buy=missing.length?null:ing.reduce((s,[n,q])=>s+Number(q)*priceBuy(n),0);
  const oppMissing=ing.filter(([n])=>priceSale(n)===null);
- const opp=oppMissing.length?null:ing.reduce((s,[n,q])=>s+Number(q)*priceSale(n),0);
+ let opp=oppMissing.length?null:ing.reduce((s,[n,q])=>s+Number(q)*priceSale(n),0);
+ const oilRequired=active.oil&&recipe.building==="Fire Pit"?(Number(recipe.cookingSeconds)||0)/86400:0;
+ const oilBuy=oilRequired?priceBuy("Oil"):0,oilSale=oilRequired?priceSale("Oil"):0;
+ if(buy!==null)buy=oilRequired&&oilBuy===null?null:buy+oilRequired*(oilBuy||0);
+ if(opp!==null)opp=oilRequired&&oilSale===null?null:opp+oilRequired*(oilSale||0);
  const sale=priceSale(recipe.name),net=sale!==null&&fee(recipe.name)!==null?sale*(1-fee(recipe.name)):null;
- return {buy,opp,sale,net,missing:missing.map(x=>x[0]),oppMissing:oppMissing.map(x=>x[0])};
+ return {buy,opp,sale,net,oilRequired,oilBuy,oilSale,missing:missing.map(x=>x[0]),oppMissing:oppMissing.map(x=>x[0])};
 }
 function setBoosts(value){active=value||{};}
 function render(recipes){
@@ -124,8 +128,9 @@ function bind(ctx){
   const fee=context.currentFee?.(x.r.name),sale=x.cost.net;
   const gross=sale===null?null:sale/(1-(fee||0));
   const net=sale===null?null:sale;
-  const profit=x.cost.buy!==null&&net!==null?net-x.cost.buy*x.m.ingredient:null;
-  host.innerHTML='<article class="card"><div class="cook-selected-head"><div><div class="eyebrow">'+esc(x.r.building)+'</div><h3>'+esc(x.r.name)+'</h3></div><div class="cook-xp">'+fmt(x.xp)+' XP</div></div><div class="grid grid-auto"><div class="metric"><span>Tiempo con boosts</span><b>'+fmt(x.time/60)+' min</b></div><div class="metric"><span>XP por hora</span><b>'+fmt(x.xpHour)+'</b></div><div class="metric"><span>Ingredientes</span><b>×'+fmt(x.m.ingredient)+'</b></div><div class="metric"><span>Raciones promedio</span><b>'+fmt(1+x.m.extra)+'</b></div><div class="metric"><span>Coste de compra</span><b>'+(x.cost.buy===null?"Pendiente":fmt(x.cost.buy*x.m.ingredient)+" FLOWER")+'</b></div><div class="metric"><span>Coste oportunidad</span><b>'+(x.cost.opp===null?"Pendiente":fmt(x.cost.opp*x.m.ingredient)+" FLOWER")+'</b></div><div class="metric"><span>Venta neta P2P</span><b>'+(net===null?"Pendiente":fmt(net)+" FLOWER")+'</b></div><div class="metric"><span>Beneficio comprando</span><b>'+(profit===null?"Pendiente":fmt(profit)+" FLOWER")+'</b></div></div><p><b>Ingredientes por elaboración</b></p><ul class="cook-ingredients">'+ingredients+'</ul><p class="help">Las raciones extra por probabilidad son promedios; Double Nom multiplica ingredientes. El coste del aceite de cocina no se estima hasta disponer de su consumo y precio verificables.</p></article>';
+  const servings=1+x.m.extra;
+  const profit=x.cost.buy!==null&&net!==null?net*servings-x.cost.buy*x.m.ingredient:null;
+  host.innerHTML='<article class="card"><div class="cook-selected-head"><div><div class="eyebrow">'+esc(x.r.building)+'</div><h3>'+esc(x.r.name)+'</h3></div><div class="cook-xp">'+fmt(x.xp)+' XP</div></div><div class="grid grid-auto"><div class="metric"><span>Tiempo con boosts</span><b>'+fmt(x.time/60)+' min</b></div><div class="metric"><span>XP por hora</span><b>'+fmt(x.xpHour)+'</b></div><div class="metric"><span>Ingredientes</span><b>×'+fmt(x.m.ingredient)+'</b></div><div class="metric"><span>Raciones promedio</span><b>'+fmt(servings)+'</b></div><div class="metric"><span>Coste de compra</span><b>'+(x.cost.buy===null?"Pendiente":fmt(x.cost.buy*x.m.ingredient)+" FLOWER · "+fmt((x.cost.buy*x.m.ingredient)/servings)+" / ración")+'</b></div><div class="metric"><span>Coste oportunidad</span><b>'+(x.cost.opp===null?"Pendiente":fmt(x.cost.opp*x.m.ingredient)+" FLOWER")+'</b></div><div class="metric"><span>Venta neta P2P</span><b>'+(net===null?"Pendiente":fmt(net)+" FLOWER")+'</b></div><div class="metric"><span>Beneficio comprando</span><b>'+(profit===null?"Pendiente":fmt(profit)+" FLOWER")+'</b></div></div><p><b>Ingredientes por elaboración</b></p><ul class="cook-ingredients">'+ingredients+'</ul><p class="help">Las raciones extra por probabilidad son promedios; Double Nom multiplica ingredientes. El aceite, cuando está activado, se calcula como 1 Oil por día de tiempo base del Fire Pit y necesita cotización P2P verificable.</p></article>';
  }
  function updateLevel(){
   const current=Number(root.querySelector("#cook-current-xp")?.value)||0,target=Number(root.querySelector("#cook-target-xp")?.value)||0,hours=Number(root.querySelector("#cook-hours")?.value)||0;
