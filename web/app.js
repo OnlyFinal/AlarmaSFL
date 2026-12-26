@@ -4551,11 +4551,16 @@ function syncPriceWidgetControls(){
 }
 function renderMarketCategoryFilters(source){
  const host=$("#marketCategoryFilters");if(!host)return;
- const resources=dedupeResourceItems((source||[]).filter(item=>isResourceItem(item)));
+ const items=dedupeResourceItems(source||[]);
+ const resources=items.filter(item=>isResourceItem(item));
  const counts=Object.fromEntries(RESOURCE_CATEGORY_ORDER.map(category=>[category,resources.filter(item=>resourceCategoryForItem(item)===category).length]));
+ const collectionCounts=Object.fromEntries(["collectibles","wearables"].map(category=>[category,items.filter(item=>String(item.collection||item.category||"").toLowerCase()===category).length]));
  const selected=$("#marketGroup")?.value||"";
- const buttons=[["resource","Todos los recursos",resources.length],...RESOURCE_CATEGORY_ORDER.map(category=>["resource-"+category.toLowerCase(),RESOURCE_CATEGORY_LABELS[category],counts[category]])];
- host.innerHTML='<div class="market-category-caption">Recursos por categoría</div>'+buttons.map(([key,label,count])=>
+ const primary=[["resource","Recursos",resources.length],["collectibles","Coleccionables",collectionCounts.collectibles],["wearables","Wearables",collectionCounts.wearables]];
+ const buttons=[...primary,...RESOURCE_CATEGORY_ORDER.map(category=>["resource-"+category.toLowerCase(),RESOURCE_CATEGORY_LABELS[category],counts[category]])];
+ host.innerHTML='<div class="market-category-caption">Mercado · categorías principales</div><div class="market-primary-tabs">'+primary.map(([key,label,count])=>
+  '<button type="button" class="market-category-chip market-primary-tab'+(selected===key?" active":"")+'" data-market-category="'+key+'">'+esc(label)+' <span>'+count+'</span></button>'
+ ).join("")+'</div><div class="market-category-caption">Recursos por categoría</div>'+buttons.slice(3).map(([key,label,count])=>
   '<button type="button" class="market-category-chip'+(selected===key?" active":"")+'" data-market-category="'+key+'">'+esc(label)+' <span>'+count+'</span></button>'
  ).join("");
 }
