@@ -43,13 +43,13 @@ function multiplier(recipe){
   const b=BOOSTS.find(x=>x.id===id);if(!b)continue;
   if(b.stations&&!b.stations.includes(station))continue;
   if(b.group==="time")time*=b.factor;
-  if(b.group==="rankTime")time*=b.values[Number(active[id])-1]||1;
+  if(b.group==="rankTime"){if(id!=="swiftSizzle"||active.oil)time*=b.values[Number(active[id])-1]||1;}
   if(b.group==="rankXP")xp*=b.values[Number(active[id])-1]||1;
   if(b.group==="rankFishXP"&&/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" ")))xp*=b.values[Number(active[id])-1]||1;
   if(b.group==="rankFood")extra+=b.values[Number(active[id])-1]||0;
   if(b.group==="rankYield"){extra+=Number(active[id]);ingredient=Math.max(ingredient,Number(active[id])+1);}
   if(b.group==="xp")xp*=b.factor;
-  if(b.group==="truffleXP")xp*=station==="Deli"||station==="Smoothie Shack"?2:1.3;
+  if(b.group==="truffleXP"){const fish=/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" "));if(!fish)xp*=station==="Deli"||station==="Smoothie Shack"?2:1.3;}
   if(b.group==="cheeseXP"&&/cheese/i.test(recipe.name))extra+=0;
  }
  if(active.cleaver)extra+=.1;
@@ -66,6 +66,7 @@ function costFor(recipe,priceBuy,priceSale,fee){
  return {buy,opp,sale,net,missing:missing.map(x=>x[0]),oppMissing:oppMissing.map(x=>x[0])};
 }
 function render(recipes){
+ try{active=JSON.parse(localStorage.getItem("sfl_cooking_boosts")||"{}")}catch{active={}}
  const list=Object.values(recipes||{}).filter(r=>STATIONS.includes(r.building));
  const counts=Object.fromEntries(STATIONS.map(s=>[s,list.filter(r=>r.building===s).length]));
  const tabs=STATIONS.map(s=>'<button class="btn btn-soft cook-tab" data-cook-station="'+s+'">'+s+' <span>'+counts[s]+'</span></button>').join("");
