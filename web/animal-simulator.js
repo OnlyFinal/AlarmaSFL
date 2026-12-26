@@ -40,6 +40,67 @@
  function filterAnimalReference(referenceHtml){
   return referenceHtml.replace(/<div class="animal-reference-entry" data-animal-reference="([^"]+)">/g,(match,name)=>state.animalSelection==="Todos"||name===state.animalSelection?match:match.replace("<div ","<div hidden "));
  }
+
+ function auditBoosts(farm,now=Date.now()){
+  if(!farm)return [];
+  const collectibleLocations=[
+   farm.collectibles,farm.home?.collectibles,
+   farm.interior?.ground?.collectibles,farm.interior?.level_one?.collectibles
+  ].filter(Boolean);
+  const equippedSets=[
+   farm.bumpkin?.equipped,
+   ...Object.values(farm.farmHands||{}).map(hand=>hand?.equipped).filter(Boolean)
+  ].filter(Boolean);
+  const skills=farm.bumpkin?.skills||{};
+  const animalRecords=["henHouse","barn","pigpen"].flatMap(key=>
+   Object.values(farm[key]?.animals||{}).filter(value=>value&&typeof value==="object")
+  );
+  const amount=value=>{
+   if(typeof value==="number"||typeof value==="string")return Number(value)||0;
+   if(value&&typeof value==="object")return Number(value.amount??value.quantity??value.value??value.count??value.balance)||0;
+   return 0;
+  };
+  return DATA.boosts.map(boost=>{
+   let status="No verificado",detail="El perfil no expone una condición activa reconocible.";
+   let active=false,rank=null;
+   if(boost.kind==="Coleccionable"){
+    const placements=collectibleLocations.flatMap(location=>{
+     const value=location[boost.name];return Array.isArray(value)?value:value?[value]:[];
+    }).filter(item=>item&&item.coordinates&&!item.removedAt);
+    const ready=placements.filter(item=>(Number(item.readyAt)||0)<=now&&!item.used);
+    const owned=amount(farm.inventory?.[boost.name]);
+    if(ready.length){active=true;status="Activo · colocado";detail=ready.length+" colocación(es) listas y no usadas en collectibles.";}
+    else if(placements.length){status="Colocado · inactivo";detail="La colocación no está lista o figura como usada.";}
+    else if(owned>0){status="En inventario · no activo";detail="Hay "+owned+" en inventory, pero no aparece colocado.";}
+    else{status="No detectado";detail="No aparece colocado ni en inventory.";}
+   }else if(boost.kind==="Ropa"){
+    const slots=equippedSets.flatMap(set=>Object.entries(set).filter(([,item])=>item===boost.name).map(([slot])=>slot));
+    if(slots.length){active=true;status="Activo · equipado";detail="Equipado en "+slots.join(", ")+". Fuente: bumpkin.equipped / farmHands.equipped.";}
+    else if(amount(farm.inventory?.[boost.name])>0){status="En inventario · no equipado";detail="Poseído, pero no equipado en el Bumpkin ni en farm hands.";}
+    else{status="No detectado";detail="No aparece equipado ni en inventory.";}
+   }else if(boost.kind==="Habilidad"){
+    rank=Number(skills[boost.name])||0;
+    if(rank>0){active=true;status="Activo · rango "+rank;detail="Rango leído directamente de bumpkin.skills.";}
+    else{status="No detectado";detail="No se encontró rango positivo en bumpkin.skills.";}
+   }else if(boost.kind==="Comida"){
+    const matches=animalRecords.filter(animal=>{
+     const buff=animal.feedBuff;
+     return (buff?.name===boost.name||animal.feedBuffName===boost.name)&&Number(buff?.harvestsRemaining??animal.feedBuffRemaining??0)>0;
+    });
+    if(matches.length){active=true;status="Activo · "+matches.length+" animal(es)";detail="Buff presente en feedBuff con usos restantes.";}
+    else{status="No detectado";detail="No aparece en feedBuff de los animales con usos restantes.";}
+   }else if(boost.kind==="Temporal"){
+    const placements=collectibleLocations.flatMap(location=>{
+     const value=location[boost.name];return Array.isArray(value)?value:value?[value]:[];
+    }).filter(item=>item&&item.coordinates&&!item.removedAt&&!item.used);
+    status=placements.length?"Colocado · vigencia pendiente":"No detectado";
+    detail=placements.length?"Se detectó la colocación, pero no se activa el efecto sin validar su ventana temporal.":"No aparece colocado.";
+   }else{
+    status="Pendiente de conexión";detail="Este tipo requiere una fuente específica adicional.";
+   }
+   return {...boost,active,status,detail,rank};
+  });
+ }
  function render(referenceHtml){
   referenceHtml=filterAnimalReference(referenceHtml);
   return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel()+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
@@ -68,5 +129,5 @@
  document.addEventListener("input",event=>{
   if(event.target.matches("[data-animal-boost-search]")){state.query=event.target.value;const pos=event.target.selectionStart;refreshBoosts();const next=document.querySelector("[data-animal-boost-search]");next?.focus();next?.setSelectionRange(pos,pos);}
  });
- window.AlarmSFLAnimalSimulator={render};
+ window.AlarmSFLAnimalSimulator={render,auditBoosts};
 })();
