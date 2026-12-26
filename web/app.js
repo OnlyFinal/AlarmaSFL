@@ -3975,9 +3975,13 @@ function petsPage(){
   card("Mascotas detectadas en tu granja",table(["Mascota","Tipo","Clase","Nivel","XP","Energía","Colocación",""],petRows,"El perfil no incluye mascotas colocadas o el formato aún no se ha reconocido.")+
    (farmPets.length?"":'<p class="help">Puedes seleccionar especie y XP manualmente. No se modifica la granja.</p>'))+
   card("Razas, categorías y recursos",
-   table(["Tipo","Mascotas","Categorías","Recursos de búsqueda"],Object.entries(data.petTypes).map(([name,type])=>[
-    esc(name+(type.nft?" · NFT":" · común")),esc((type.commonNames||[]).join(", ")+(type.nft?" · NFT disponible":"")),esc(type.categories.join(", ")),esc(type.fetches.map(x=>x[0]+" (nivel "+x[1]+")").join(" · "))
-   ])))+
+   '<p>El catálogo distingue las mascotas comunes y las NFT. El suministro indicado es el total publicado para cada colección NFT; el huevo de mascota común cuesta 150.000 Coins.</p>'+
+   table(["Raza","Mascotas comunes / NFT","Suministro NFT","Categorías","Recursos de búsqueda"],Object.entries(data.petTypes).map(([name,type])=>[
+    esc(name),esc((type.commonNames||[]).join(", ")||(type.nft?"Colección NFT":"—")),
+    type.nft?fmt(type.amount)+" ejemplares":"—",esc(type.categories.join(", ")),
+    esc(type.fetches.map(x=>x[0]+" (nivel "+x[1]+")").join(" · "))
+   ]))+
+   '<p class="help">Coste del huevo común: 150.000 Coins. No se convierte a FLOWER ni se mezcla con los costes de comida.</p>')+
   card("Niveles y perks de mascota",table(["Nivel","XP total","Perk"],data.levels.map(x=>[fmt(x.level),fmt(x.xp),esc(x.perk)])))+
   card("Santuarios y coste de activación",
    '<p>El coste usa los precios P2P de sus materiales. Acorn no es comerciable, por lo que algunos santuarios quedan parciales y se deben valorar con el coste de energía de búsqueda.</p>'+
