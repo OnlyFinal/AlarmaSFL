@@ -1477,7 +1477,7 @@ test("animal production basket reports unknown quantities instead of treating th
 test("video tutorial section is excluded from the product navigation", () => {
   assert.doesNotMatch(app, /\["videos","Vídeos"/);
   assert.doesNotMatch(app, /case"videos":/);
-  assert.match(app, /ids\.length, 38/);
+  assert.equal(navIds().length, 38);
   assert.match(core, /missingQuantity: \[\]/);
   assert.match(sw, /alarmasfl-shell-v82/);
   assert.match(html, /core\.js\?v=20261226-video-pruned-basket-shape-3/);
