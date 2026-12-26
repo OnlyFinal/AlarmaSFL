@@ -215,6 +215,30 @@
         {name:"Skill Shrimpy",value:20,kind:"fish"},
         {name:"VIP Access",value:10,kind:"all"}
       ],
+      fishTypes:{
+        "Anchovy":"Básico","Blowfish":"Básico","Butterflyfish":"Básico","Clownfish":"Básico","Halibut":"Básico","Horse Mackerel":"Básico","Muskellunge":"Básico","Porgy":"Básico","Sea Bass":"Básico","Sea Horse":"Básico","Squid":"Básico",
+        "Angelfish":"Avanzado","Barred Knifejaw":"Avanzado","Hammerhead shark":"Avanzado","Moray Eel":"Avanzado","Napoleanfish":"Avanzado","Olive Flounder":"Avanzado","Ray":"Avanzado","Red Snapper":"Avanzado","Rock Blackfish":"Avanzado","Surgeonfish":"Avanzado","Tilapia":"Avanzado","Walleye":"Avanzado","Zebra Turkeyfish":"Avanzado",
+        "Blue Marlin":"Experto","Cobia":"Experto","Coelacanth":"Experto","Football fish":"Experto","Mahi Mahi":"Experto","Oarfish":"Experto","Parrotfish":"Experto","Saw Shark":"Experto","Sunfish":"Experto","Trout":"Experto","Tuna":"Experto","Weakfish":"Experto","Whale Shark":"Experto","White Shark":"Experto"
+      },
+      pastFish:[
+        {name:"Battle Fish",baits:["Earthworm","Grub","Fishing Lure"],type:"Capítulos pasados",mapRequired:false},
+        {name:"Crimson Carp",baits:["Grub","Fishing Lure"],type:"Capítulos pasados",mapRequired:false},
+        {name:"Crocodile",baits:[],type:"Capítulos pasados",mapRequired:true},
+        {name:"Crystal Shrimp",baits:[],type:"Capítulos pasados",mapRequired:true},
+        {name:"Deep Sea Pig",baits:[],type:"Capítulos pasados",mapRequired:true},
+        {name:"Deep Sea Slug",baits:[],type:"Capítulos pasados",mapRequired:true},
+        {name:"Dollocaris",baits:[],type:"Capítulos pasados",mapRequired:true},
+        {name:"Dumbo Octopus",baits:[],type:"Capítulos pasados",mapRequired:true},
+        {name:"Giant Isopod",baits:[],type:"Capítulos pasados",mapRequired:true},
+        {name:"Jellyfish",baits:["Grub","Red Wiggler","Fishing Lure"],type:"Capítulos pasados",mapRequired:false},
+        {name:"Lemon Shark",baits:["Grub","Fishing Lure"],type:"Capítulos pasados",mapRequired:false},
+        {name:"Longhorn Cowfish",baits:["Red Wiggler","Fishing Lure"],type:"Capítulos pasados",mapRequired:false},
+        {name:"Nautilus",baits:[],type:"Capítulos pasados",mapRequired:true},
+        {name:"Pink Dolphin",baits:["Grub","Red Wiggler","Fishing Lure"],type:"Capítulos pasados",mapRequired:false},
+        {name:"Poseidon",baits:["Grub","Red Wiggler","Fishing Lure"],type:"Capítulos pasados",mapRequired:false},
+        {name:"Seahorse Dad",baits:[],type:"Capítulos pasados",mapRequired:true},
+        {name:"Super Star",baits:[],type:"Capítulos pasados",mapRequired:true}
+      ],
       xpFish:[
         ["Anchovy",80,240,312,5],["Butterflyfish",110,330,429,7],["Blowfish",170,510,663,10],["Clownfish",210,840,1092,17],
         ["Sea Bass",140,420,546,8],["Sea Horse",240,960,1248,19],["Horse Mackerel",250,1000,1300,20],["Squid",250,1000,1300,20],
