@@ -74,15 +74,15 @@ function multiplier(recipe){
 }
 function costFor(recipe,priceBuy,priceSale,fee){
  const ing=Object.entries(recipe.ingredients||{}),missing=ing.filter(([n])=>priceBuy(n)===null);
- const buy=missing.length?null:ing.reduce((s,[n,q])=>s+Number(q)*priceBuy(n),0);
+ const buy=missing.length?null:ing.reduce((sum,[n,q])=>sum+Number(q)*priceBuy(n),0);
  const oppMissing=ing.filter(([n])=>priceSale(n)===null);
- let opp=oppMissing.length?null:ing.reduce((s,[n,q])=>s+Number(q)*priceSale(n),0);
+ const opp=oppMissing.length?null:ing.reduce((sum,[n,q])=>sum+Number(q)*priceSale(n),0);
  const oilRequired=active.oil&&recipe.building==="Fire Pit"?(Number(recipe.cookingSeconds)||0)/86400:0;
- const oilBuy=oilRequired?priceBuy("Oil"):0,oilSale=oilRequired?priceSale("Oil"):0;
- if(buy!==null)buy=oilRequired&&oilBuy===null?null:buy+oilRequired*(oilBuy||0);
- if(opp!==null)opp=oilRequired&&oilSale===null?null:opp+oilRequired*(oilSale||0);
+ const oilUnitBuy=oilRequired?priceBuy("Oil"):0,oilUnitSale=oilRequired?priceSale("Oil"):0;
+ const oilBuyCost=oilRequired?(oilUnitBuy===null?null:oilRequired*oilUnitBuy):0;
+ const oilOppCost=oilRequired?(oilUnitSale===null?null:oilRequired*oilUnitSale):0;
  const sale=priceSale(recipe.name),net=sale!==null&&fee(recipe.name)!==null?sale*(1-fee(recipe.name)):null;
- return {buy,opp,sale,net,oilRequired,oilBuy,oilSale,missing:missing.map(x=>x[0]),oppMissing:oppMissing.map(x=>x[0])};
+ return {buy,opp,sale,net,oilRequired,oilBuyCost,oilOppCost,missing:missing.map(x=>x[0]),oppMissing:oppMissing.map(x=>x[0])};
 }
 function setBoosts(value){active=value||{};}
 function render(recipes){
@@ -118,7 +118,7 @@ function bind(ctx){
    const xpHour=time>0?xp*3600/time:null;
    return {r,m,cost,time,xp,xpHour};
   });
-  rows.sort((a,b)=>sort?.value==="name"?a.r.name.localeCompare(b.r.name):sort?.value==="time"?a.time-b.time:sort?.value==="cost"?(a.cost.buy??Infinity)-(b.cost.buy??Infinity):(b.xpHour??-1)-(a.xpHour??-1));
+  rows.sort((a,b)=>sort?.value==="name"?a.r.name.localeCompare(b.r.name):sort?.value==="time"?a.time-b.time:sort?.value==="cost"?((a.cost.buy===null?Infinity:a.cost.buy*a.m.ingredient+(a.cost.oilBuyCost||0))-(b.cost.buy===null?Infinity:b.cost.buy*b.m.ingredient+(b.cost.oilBuyCost||0)):(b.xpHour??-1)-(a.xpHour??-1));
   host.innerHTML=rows.map(x=>'<button class="cook-recipe '+(selected===x.r.name?"selected":"")+'" data-cook-recipe="'+esc(x.r.name)+'"><b>'+esc(x.r.name)+'</b><span>'+fmt(x.time/60)+' min · '+fmt(x.xp)+' XP</span><small>XP/h '+fmt(x.xpHour)+' · coste '+(x.cost.buy===null?"Pendiente":fmt(x.cost.buy))+' FLOWER</small></button>').join("")||'<p class="help">No hay recetas para este filtro.</p>';
   const chosen=rows.find(x=>x.r.name===selected)||rows[0];if(chosen){selected=chosen.r.name;drawSelected(chosen);}
  }
@@ -129,8 +129,10 @@ function bind(ctx){
   const gross=sale===null?null:sale/(1-(fee||0));
   const net=sale===null?null:sale;
   const servings=1+x.m.extra;
-  const profit=x.cost.buy!==null&&net!==null?net*servings-x.cost.buy*x.m.ingredient:null;
-  host.innerHTML='<article class="card"><div class="cook-selected-head"><div><div class="eyebrow">'+esc(x.r.building)+'</div><h3>'+esc(x.r.name)+'</h3></div><div class="cook-xp">'+fmt(x.xp)+' XP</div></div><div class="grid grid-auto"><div class="metric"><span>Tiempo con boosts</span><b>'+fmt(x.time/60)+' min</b></div><div class="metric"><span>XP por hora</span><b>'+fmt(x.xpHour)+'</b></div><div class="metric"><span>Ingredientes</span><b>×'+fmt(x.m.ingredient)+'</b></div><div class="metric"><span>Raciones promedio</span><b>'+fmt(servings)+'</b></div><div class="metric"><span>Coste de compra</span><b>'+(x.cost.buy===null?"Pendiente":fmt(x.cost.buy*x.m.ingredient)+" FLOWER · "+fmt((x.cost.buy*x.m.ingredient)/servings)+" / ración")+'</b></div><div class="metric"><span>Coste oportunidad</span><b>'+(x.cost.opp===null?"Pendiente":fmt(x.cost.opp*x.m.ingredient)+" FLOWER")+'</b></div><div class="metric"><span>Venta neta P2P</span><b>'+(net===null?"Pendiente":fmt(net)+" FLOWER")+'</b></div><div class="metric"><span>Beneficio comprando</span><b>'+(profit===null?"Pendiente":fmt(profit)+" FLOWER")+'</b></div></div><p><b>Ingredientes por elaboración</b></p><ul class="cook-ingredients">'+ingredients+'</ul><p class="help">Las raciones extra por probabilidad son promedios; Double Nom multiplica ingredientes. El aceite, cuando está activado, se calcula como 1 Oil por día de tiempo base del Fire Pit y necesita cotización P2P verificable.</p></article>';
+  const buyTotal=x.cost.buy!==null&&x.cost.oilBuyCost!==null?x.cost.buy*x.m.ingredient+x.cost.oilBuyCost:null;
+  const oppTotal=x.cost.opp!==null&&x.cost.oilOppCost!==null?x.cost.opp*x.m.ingredient+x.cost.oilOppCost:null;
+  const profit=buyTotal!==null&&net!==null?net*servings-buyTotal:null;
+  host.innerHTML='<article class="card"><div class="cook-selected-head"><div><div class="eyebrow">'+esc(x.r.building)+'</div><h3>'+esc(x.r.name)+'</h3></div><div class="cook-xp">'+fmt(x.xp)+' XP</div></div><div class="grid grid-auto"><div class="metric"><span>Tiempo con boosts</span><b>'+fmt(x.time/60)+' min</b></div><div class="metric"><span>XP por hora</span><b>'+fmt(x.xpHour)+'</b></div><div class="metric"><span>Ingredientes</span><b>×'+fmt(x.m.ingredient)+'</b></div><div class="metric"><span>Raciones promedio</span><b>'+fmt(servings)+'</b></div><div class="metric"><span>Coste de compra</span><b>'+(buyTotal===null?"Pendiente":fmt(buyTotal)+" FLOWER · "+fmt(buyTotal/servings)+" / ración")+'</b></div><div class="metric"><span>Coste oportunidad</span><b>'+(oppTotal===null?"Pendiente":fmt(oppTotal)+" FLOWER")+'</b></div><div class="metric"><span>Venta neta P2P</span><b>'+(net===null?"Pendiente":fmt(net)+" FLOWER")+'</b></div><div class="metric"><span>Beneficio comprando</span><b>'+(profit===null?"Pendiente":fmt(profit)+" FLOWER")+'</b></div></div><p><b>Ingredientes por elaboración</b></p><ul class="cook-ingredients">'+ingredients+'</ul><p class="help">Las raciones extra por probabilidad son promedios; Double Nom multiplica ingredientes. El aceite, cuando está activado, se calcula como 1 Oil por día de tiempo base del Fire Pit y necesita cotización P2P verificable.</p></article>';
  }
  function updateLevel(){
   const current=Number(root.querySelector("#cook-current-xp")?.value)||0,target=Number(root.querySelector("#cook-target-xp")?.value)||0,hours=Number(root.querySelector("#cook-hours")?.value)||0;
