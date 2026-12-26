@@ -73,7 +73,7 @@ test("official skill planner ships all 168 current skill definitions and works o
   assert.match(worker, /marketplaceProfile/);
   const sw = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
   assert.match(sw, /\.\/data\/bumpkin-skills\.json/);
-  assert.match(sw, /alarmasfl-shell-v65/);
+  assert.match(sw, /alarmasfl-shell-v66/);
   assert.match(sw, /\.\/data\/pets-and-recipes\.json/);
   assert.match(sw, /\.\/data\/bumpkin-progression\.json/);
   const bumpkin = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/bumpkin-progression.json"), "utf8"));
