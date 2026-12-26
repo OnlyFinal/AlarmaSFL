@@ -106,6 +106,11 @@
   });
  }
 
+ function itemAmount(value){
+  if(typeof value==="number"||typeof value==="string")return Number(value)||0;
+  if(value&&typeof value==="object")return Number(value.amount??value.quantity??value.value??value.count??value.balance)||0;
+  return 0;
+ }
  function calculateAnimalBoostEffects(farm,animal={},animalType,now=Date.now()){
   const audit=auditBoosts(farm,now);
   const active=new Set(audit.filter(item=>item.active).map(item=>item.name));
@@ -156,7 +161,7 @@
   if(animalType==="Cow"){
    for(const [name,value] of [["Mammoth",0.75],["Ascended Cow",0.975]])if(active.has(name)){factors.sleep*=value;sleepBoosts.push({name,value,label:"Sueño ×"+value});}
   }
-  if(amount(farm?.inventory?.Wrangler)>0){factors.sleep*=0.9;sleepBoosts.push({name:"Wrangler",value:0.9,label:"Sueño ×0.9"});}
+  if(itemAmount(farm?.inventory?.Wrangler)>0){factors.sleep*=0.9;sleepBoosts.push({name:"Wrangler",value:0.9,label:"Sueño ×0.9"});}
   const restless=rank("Restless Animals");
   if(restless){const value=[0.9,0.85,0.8][restless-1];factors.sleep*=value;sleepBoosts.push({name:"Restless Animals",value,label:"Sueño ×"+value+" (rango "+restless+")"});}
   if(hasFeedBuff&&feedBuff.name==="Truffle Seasoning"){
@@ -177,7 +182,7 @@
   const active=new Set(audit.filter(item=>item.active).map(item=>item.name));
   const skills=farm?.bumpkin?.skills||{};
   const rank=name=>Math.max(0,Math.min(3,Math.floor(Number(skills[name])||0)));
-  const inventoryAmount=amount(farm?.inventory?.["Barn Manager"]);
+  const inventoryAmount=itemAmount(farm?.inventory?.["Barn Manager"]);
   const multiplier=(Number(animal?.multiplier)||1)*(animal?.feedBuff?.name==="Salt Lick"&&Number(animal.feedBuff.harvestsRemaining)>0?1.05:1);
   const add=(resource)=>{
    let flat=0;const used=[];
@@ -226,7 +231,7 @@
     const baleEconomy=!!skills["Bale Economy"];
     if(active.has("Bale")&&(resource==="Milk"||baleEconomy)){
      const double=rank("Double Bale");const value=0.1*(double?[2,2.5,3][double-1]:1);
-     plus("Bale",value);if(baleEconomy&&resource!=="Egg")plus("Bale Economy",0.1);
+     plus("Bale",value);if(baleEconomy&&resource!=="Egg")used.push({name:"Bale Economy",value:0.1});
      if(double)plus("Double Bale",value-0.1);
     }
    }
