@@ -1110,7 +1110,7 @@ function farmPetRoster(farm=farmObject()){
 }
 
 function animalProduceProjection(farm,animal,type,level){return window.AlarmSFLAnimalSimulator?.calculateAnimalProduce?.(farm,animal,type,level)||[];}
-function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feedMultiplier:1,feedXpMultiplier:1,mudXpMultiplier:1,sleepMultiplier:1,sleepFixedMs:0,feedBoosts:[],sleepBoosts:[],freeFeed:null};}
+function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feedMultiplier:1,feedXpMultiplier:1,mudXpMultiplier:1,sleepMultiplier:1,sleepFixedMs:0,sleepDurationMs:24*60*60*1000,feedBoosts:[],sleepBoosts:[],freeFeed:null};}
 function animalBoostAudit(farm=farmObject()){
  return window.AlarmSFLAnimalSimulator?.auditBoosts?.(farm)||[];
 }
@@ -1313,7 +1313,7 @@ function myAnimalsPage(){
  const animalRows=roster.map(item=>{
   const raw=groups.flatMap(group=>group.entries).find(([id,value])=>String(value.id||id)===item.id)?.[1]||{};
   const effects=animalBoostEffects(farm,raw,item.animalType);
-  const effectText=[...effects.feedBoosts.map(effect=>effect.label),...effects.sleepBoosts.map(effect=>effect.label)].join(" · ")||"Sin boosts de producción/comida/sueño verificados";
+  const effectText=[...effects.feedBoosts.map(effect=>effect.label),...effects.sleepBoosts.map(effect=>effect.label),"Sueño permanente estimado "+fmt(effects.sleepDurationMs/3600000)+" h (sin ventanas temporales)"].join(" · ");
   return [
   esc(item.building),esc(item.animal),esc(item.id),fmt(item.level),fmt(item.xp),fmt(item.toNext),
   tag(item.state,item.state==="ready"?"good":item.state==="sick"?"bad":""),
