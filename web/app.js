@@ -1313,7 +1313,7 @@ function myAnimalsPage(){
  const animalRows=roster.map(item=>{
   const raw=groups.flatMap(group=>group.entries).find(([id,value])=>String(value.id||id)===item.id)?.[1]||{};
   const effects=animalBoostEffects(farm,raw,item.animalType);
-  const effectText=[...effects.feedBoosts.map(effect=>effect.label),...effects.sleepBoosts.map(effect=>effect.label),...(effects.careBoosts||[]).map(effect=>effect.label),"XP de cariño ×"+fmt(effects.careXpMultiplier||1)+(effects.careXpFlat?" · XP extra +"+fmt(effects.careXpFlat):""),"Sueño permanente estimado "+fmt(effects.sleepDurationMs/3600000)+" h (sin ventanas temporales)"].join(" · ");
+  const effectText=[...effects.feedBoosts.map(effect=>effect.label),...effects.sleepBoosts.map(effect=>effect.label),...(effects.careBoosts||[]).map(effect=>effect.label),"XP de cariño ×"+fmt(effects.careXpMultiplier||1)+(effects.careXpFlat?" · XP extra +"+fmt(effects.careXpFlat):""),"Sueño estimado por ciclo "+fmt(effects.sleepDurationMs/3600000)+" h (incluye ventanas temporales activas)"].join(" · ");
   return [
   esc(item.building),esc(item.animal),esc(item.id),fmt(item.level),fmt(item.xp),fmt(item.toNext),
   tag(item.state,item.state==="ready"?"good":item.state==="sick"?"bad":""),
