@@ -18,13 +18,22 @@
  function buildingsPanel(){
   return '<div class="animal-data-intro">Costes oficiales por edificio y nivel. Coins se mantienen separados de FLOWER; los materiales faltantes se valorarán con cotizaciones P2P propias cuando se conecte el cálculo de construcción.</div><div class="animal-data-grid">'+DATA.buildings.map(b=>'<article class="animal-data-card"><header><strong>'+esc(b.name)+'</strong><span class="animal-kind">'+esc(b.intro)+'</span></header>'+b.levels.map((level,i)=>'<section class="animal-building-level"><div class="animal-level-heading"><b>'+esc(level.label)+'</b><span>'+esc(level.capacity)+'</span></div><div class="animal-chip-list">'+level.resources.map(r=>'<span>'+esc(r.name)+' ×'+r.amount.toLocaleString("es-ES")+'</span>').join("")+'</div></section>').join("")+'<p class="help">'+(b.name==="Hen House"?"Chicken Coop":b.name==="Barn"?"Barn Blueprint":"Sin bonus de capacidad indicado en la referencia")+(b.name==="Pigpen"?"":' añade +5 de capacidad por nivel del edificio cuando está colocado y activo.')+'</p></article>').join("")+'</div>';
  }
- function lovePanel(){
-  const animals=["Gallinas","Vacas","Ovejas","Cerdos"];
+ function lovePanel(farm){
+  const animals=[["Gallinas","Chicken"],["Vacas","Cow"],["Ovejas","Sheep"],["Cerdos","Pig"]];
+  const fmt=value=>Number(value.toFixed(2)).toLocaleString("es-ES");
   const rows=DATA.loveRows.map(row=>{
    const toys=[...row.toys,...row.noToy];
-   return '<tr><td>'+row.level+'</td><td>'+esc(row.chances.join(" · ")||"—")+'</td><td>'+esc(row.xp)+'</td>'+animals.map((_,i)=>'<td>'+esc(toys[i]||"—")+'</td>').join("")+'</tr>';
+   const base=(String(row.xp).match(/([0-9]+(?:\\.[0-9]+)?)/g)||[]).map(Number);
+   const perCare=base[0]||0,perNight=base[1]||perCare*2;
+   const xpCells=animals.map(([label,type])=>{
+    const effects=farm?calculateAnimalBoostEffects(farm,{},type):{careXpMultiplier:1,careXpFlat:0};
+    const one=perCare*(effects.careXpMultiplier||1)+(effects.careXpFlat||0);
+    const night=perNight*(effects.careXpMultiplier||1)+(effects.careXpFlat||0)*2;
+    return '<td><b>'+fmt(one)+' XP</b><small>'+fmt(night)+' XP/noche</small></td>';
+   }).join("");
+   return '<tr><td>'+row.level+'</td><td>'+esc(row.chances.join(" · ")||"—")+'</td>'+xpCells+animals.map((_,i)=>'<td>'+esc(toys[i]||"—")+'</td>').join("")+'</tr>';
   }).join("");
-  return '<div class="animal-data-intro">Mientras duerme, cada animal puede recibir dos mimos por noche. La XP es un promedio según la probabilidad de pedir cada herramienta.</div><div class="table-wrap"><table><thead><tr><th>Nivel</th><th>Probabilidad por herramienta</th><th>XP por mimo / noche</th><th>Muñeco gallina</th><th>Muñeco vaca</th><th>Muñeco oveja</th><th>Muñeco cerdo</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="animal-note">Herramientas: Petting Hand +25 XP, Brush +40 XP, Music Box +50 XP. En el nivel 15 los animales ya no se despiertan con muñecos.</div>';
+  return '<div class="animal-data-intro">Mientras duerme, cada animal puede recibir dos mimos por noche. XP ajustada con las habilidades y coleccionables activos del perfil conectado; sin perfil, se muestran los valores base.</div><div class="table-wrap"><table><thead><tr><th>Nivel</th><th>Probabilidad por herramienta</th><th>XP gallina</th><th>XP vaca</th><th>XP oveja</th><th>XP cerdo</th><th>Muñeco gallina</th><th>Muñeco vaca</th><th>Muñeco oveja</th><th>Muñeco cerdo</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="animal-note">Herramientas: Petting Hand +25 XP, Brush +40 XP, Music Box +50 XP. En el nivel 15 los animales ya no se despiertan con muñecos. Los bonus de XP se aplican a la XP de herramientas; los bonus fijos se suman por cada mimo.</div>';
  }
  function boostsPanel(){
   const scopes=["all","yield","feed","sleep","xp","capacity","other"];
@@ -330,9 +339,9 @@
   return {eligible:true,level:numericLevel,base,beforeSickness,amount,payoutMultiplier,animalMultiplier,saltLick,sickPenalty,boosts,reason:sick?"Reducción por enfermedad aplicada al final y redondeada a 2 decimales.":"Recompensa estimada; el cerdo debe estar despierto para entregarlo."};
  }
 
- function render(referenceHtml){
+ function render(referenceHtml,farm=null){
   referenceHtml=filterAnimalReference(referenceHtml);
-  return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel()+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
+  return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel(farm)+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
  }
  function refreshBoosts(){
   const root=document.querySelector(".animal-sim-panel[data-animal-panel=boosts]");
