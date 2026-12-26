@@ -118,8 +118,8 @@ function bind(ctx){
    const xpHour=time>0?xp*3600/time:null;
    return {r,m,cost,time,xp,xpHour};
   });
-  rows.sort((a,b)=>sort?.value==="name"?a.r.name.localeCompare(b.r.name):sort?.value==="time"?a.time-b.time:sort?.value==="cost"?((a.cost.buy===null?Infinity:a.cost.buy*a.m.ingredient+(a.cost.oilBuyCost||0))-(b.cost.buy===null?Infinity:b.cost.buy*b.m.ingredient+(b.cost.oilBuyCost||0)):(b.xpHour??-1)-(a.xpHour??-1));
-  host.innerHTML=rows.map(x=>'<button class="cook-recipe '+(selected===x.r.name?"selected":"")+'" data-cook-recipe="'+esc(x.r.name)+'"><b>'+esc(x.r.name)+'</b><span>'+fmt(x.time/60)+' min · '+fmt(x.xp)+' XP</span><small>XP/h '+fmt(x.xpHour)+' · coste '+(x.cost.buy===null?"Pendiente":fmt(x.cost.buy))+' FLOWER</small></button>').join("")||'<p class="help">No hay recetas para este filtro.</p>';
+  rows.sort((a,b)=>sort?.value==="name"?a.r.name.localeCompare(b.r.name):sort?.value==="time"?a.time-b.time:sort?.value==="cost"?((a.cost.buy===null?Infinity:a.cost.buy*a.m.ingredient+(a.cost.oilBuyCost||0))-(b.cost.buy===null?Infinity:b.cost.buy*b.m.ingredient+(b.cost.oilBuyCost||0))):((b.xpHour??-1)-(a.xpHour??-1)));
+  host.innerHTML=rows.map(x=>'<button class="cook-recipe '+(selected===x.r.name?"selected":"")+'" data-cook-recipe="'+esc(x.r.name)+'"><b>'+esc(x.r.name)+'</b><span>'+fmt(x.time/60)+' min · '+fmt(x.xp)+' XP</span><small>XP/h '+fmt(x.xpHour)+' · coste '+(x.cost.buy===null?"Pendiente":fmt(x.cost.buy*x.m.ingredient+(x.cost.oilBuyCost||0)))+' FLOWER</small></button>').join("")||'<p class="help">No hay recetas para este filtro.</p>';
   const chosen=rows.find(x=>x.r.name===selected)||rows[0];if(chosen){selected=chosen.r.name;drawSelected(chosen);}
  }
  function drawSelected(x){
