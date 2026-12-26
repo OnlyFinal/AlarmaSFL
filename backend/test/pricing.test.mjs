@@ -88,3 +88,13 @@ testCase("falls back to per-unit listings only when the official floor field is 
   assert.equal(tradeableResourceFloor(payload), 0.012);
   assert.throws(() => tradeableResourceFloor({ data: { message: "unexpected response" } }), /no devolvió floor ni listings/i);
 });
+
+testCase("rejects a verified floor timestamp that is in the future", () => {
+  const future = {
+    floor: 0.01,
+    floorVerified: true,
+    floorUpdatedAt: 10_031,
+    floorCalculationVersion: 2,
+  };
+  assert.equal(isFreshVerifiedResourceFloor(future, 10_030, 2_700), false);
+});
