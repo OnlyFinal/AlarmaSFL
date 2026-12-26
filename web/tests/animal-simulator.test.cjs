@@ -147,3 +147,28 @@ test("pig truffle yield uses its multiplicative rank and flat bonuses",()=>{
  assert.equal(result[0].flat,0.1);
  assert.equal(result[0].amount,2.87);
 });
+
+ 
+test("Pig Onesie and Mud affect feed XP but Chonky skips beetles",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const farm={bumpkin:{equipped:{onesie:"Pig Onesie"},skills:{"Chonky Feed":2}},inventory:{}};
+ const result=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{mud:{harvestsRemaining:1}},"Pig");
+ assert.equal(result.feedXpMultiplier,2.5*1.05);
+ assert.equal(result.mudXpMultiplier,1.25);
+ assert.equal(result.feedMultiplier,1.75);
+});
+ 
+test("golden animal assets make the next feed free only for covered species",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const farm={bumpkin:{equipped:{},skills:{}},collectibles:{"Gold Egg":[{coordinates:{x:1,y:1},readyAt:0}]}};
+ const chicken=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Chicken");
+ const pig=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Pig");
+ assert.equal(chicken.freeFeed,"Gold Egg");
+ assert.equal(pig.freeFeed,null);
+});
