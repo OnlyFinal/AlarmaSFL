@@ -1421,7 +1421,7 @@ test("Pumpkin Pete catalogue contains all 45 missions and renders P2P-only rewar
   assert.match(app, /function renderPeteMissions\(\)/);
   assert.match(app, /function bindPeteMissions\(\)/);
   assert.match(app, /marketPrice\(name\),fee=currentFee\(name\)/);
-  assert.match(app, /if\(allPriced\)\?Math\.max/);
+  assert.match(app, /const best=allPriced\?Math\.max/);
   assert.match(app, /Valor P2P pendiente/);
   assert.match(app, /if\(state\.page==="pumpkin-pete-quests"\)bindPeteMissions\(\)/);
   assert.match(sw, /\.\/data\/pumpkin-pete-missions\.json/);
