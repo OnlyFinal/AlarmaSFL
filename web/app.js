@@ -1110,6 +1110,7 @@ function farmPetRoster(farm=farmObject()){
 }
 
 function animalProduceProjection(farm,animal,type,level){return window.AlarmSFLAnimalSimulator?.calculateAnimalProduce?.(farm,animal,type,level)||[];}
+function animalBristlePayoutProjection(farm,pig,level,sick=false){return window.AlarmSFLAnimalSimulator?.calculatePigBristlePayout?.(farm,pig,level,sick)||null;}
 function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feedMultiplier:1,feedXpMultiplier:1,mudXpMultiplier:1,sleepMultiplier:1,sleepFixedMs:0,sleepDurationMs:24*60*60*1000,feedBoosts:[],sleepBoosts:[],freeFeed:null};}
 function animalBoostAudit(farm=farmObject()){
  return window.AlarmSFLAnimalSimulator?.auditBoosts?.(farm)||[];
@@ -1328,7 +1329,8 @@ function myAnimalsPage(){
   const produce=animalProduceProjection(farm,raw,item.animalType,item.level);
   return [esc(item.animal),esc(item.id),fmt(item.level),
    produce.map(row=>esc(row.resource)+": "+fmt(row.amount)+" (base "+fmt(row.base)+" ×"+fmt(row.multiplier)+", bonus "+(row.flat>=0?"+":"")+fmt(row.flat)+")").join(" · ")||(item.level===null?"Nivel/XP no disponible":"Sin producción en nivel 0"),
-   produce.map(row=>row.boosts.map(boost=>boost.name+" "+(typeof boost.value==="number"?(boost.value>=0?"+":"")+fmt(boost.value):boost.value)).join(", ")).filter(Boolean).join(" · ")||"Sin bonos aplicados"];
+   produce.map(row=>row.boosts.map(boost=>boost.name+" "+(typeof boost.value==="number"?(boost.value>=0?"+":"")+fmt(boost.value):boost.value)).join(", ")).filter(Boolean).join(" · ")||"Sin bonos aplicados",
+   item.animalType==="Pig"?(()=>{const payout=animalBristlePayoutProjection(farm,raw,item.level,item.state==="sick");return payout?.eligible?"Pig Bristles al entregar: "+fmt(payout.amount)+" (base "+fmt(payout.base)+", ×"+fmt(payout.payoutMultiplier||1)+(payout.sickPenalty<1?", enfermo ×0.75":"")+") · "+payout.boosts.map(boost=>boost.name).join(", "):"Pig Bristles: no elegible hasta nivel 3";})():"—"];
  });
  const feedingRows=roster.map(item=>{
   const animal=ANIMALS.find(entry=>entry.name===item.animal);
