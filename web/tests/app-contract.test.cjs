@@ -63,14 +63,14 @@ test("Finance section is included with a local P2P ledger and portfolio snapshot
 });
 
 test("production skill effects are applied to crops, fruit and greenhouse and cached offline", () => {
-  assert.match(html, /production-effects\\.js/);
-  assert.match(app, /productionSkillEffects\\("crop"/);
-  assert.match(app, /productionSkillEffects\\("fruit"/);
-  assert.match(app, /productionSkillEffects\\("greenhouse"/);
-  assert.match(app, /simulatorProfileAssetPanel/);
+  assert.ok(html.includes("production-effects.js"));
+  assert.ok(app.includes('productionSkillEffects("crop"'));
+  assert.ok(app.includes('productionSkillEffects("fruit"'));
+  assert.ok(app.includes('productionSkillEffects("greenhouse"'));
+  assert.ok(app.includes("simulatorProfileAssetPanel"));
   const sw = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
-  assert.match(sw, /production-effects\\.js/);
-  assert.match(sw, /alarmasfl-shell-v86/);
+  assert.ok(sw.includes("production-effects.js"));
+  assert.ok(sw.includes("alarmasfl-shell-v86"));
 });
 
 test("official skill planner ships all 168 current skill definitions and works offline", () => {
