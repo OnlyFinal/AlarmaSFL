@@ -380,3 +380,20 @@ test("official Bumpkin progression covers legacy levels and ascension bands", ()
   assert.equal(ready.level,3);
   assert.equal(ready.readyToAscend,true);
 });
+
+test("Paw Aura makes pet feeding cost and cost per energy zero even when ingredient prices are unavailable",()=>{
+ const catalog={
+  foodXP:{easy:{Soup:10},medium:{Cake:50},hard:{Pie:100}},
+  recipes:{Soup:{ingredients:{Potato:2}},Cake:{ingredients:{Wheat:3}},Pie:{ingredients:{Egg:2}}},
+  petTypes:{Dog:{fetches:[]}}
+ };
+ const plan=C.petPlan(catalog,{
+  petType:"Dog",level:10,currentXP:0,targetLevel:3,
+  selectedFoods:{Soup:true,Cake:true,Pie:true},
+  prices:{},boosts:{pawAura:true}
+ });
+ assert.equal(plan.freeFeeding,true);
+ assert.equal(plan.dailyCost,0);
+ assert.equal(plan.costPerEnergy,0);
+ assert.equal(plan.costKnown,false);
+});
