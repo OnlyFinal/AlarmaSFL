@@ -164,6 +164,87 @@
   }
   return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,feedBoosts,sleepBoosts,feedVerified:true,sleepVerified:true};
  }
+
+ function calculateAnimalProduce(farm,animal={},animalType,level=1){
+  const drops={
+   Chicken:{1:{Egg:1},2:{Egg:1},3:{Egg:1,Feather:1},4:{Egg:2,Feather:1},5:{Egg:2,Feather:1},6:{Egg:2,Feather:1},7:{Egg:2,Feather:1},8:{Egg:3,Feather:1},9:{Egg:3,Feather:2},10:{Egg:3,Feather:2},11:{Egg:3,Feather:2},12:{Egg:3,Feather:2},13:{Egg:4,Feather:2},14:{Egg:4,Feather:2},15:{Egg:5,Feather:3}},
+   Cow:{1:{Milk:1,Leather:1},2:{Milk:1,Leather:1},3:{Milk:1,Leather:1},4:{Milk:2,Leather:1},5:{Milk:2,Leather:1},6:{Milk:2,Leather:2},7:{Milk:2,Leather:2},8:{Milk:3,Leather:2},9:{Milk:3,Leather:2},10:{Milk:3,Leather:3},11:{Milk:3,Leather:3},12:{Milk:3,Leather:3},13:{Milk:3,Leather:3},14:{Milk:3,Leather:3},15:{Milk:4,Leather:4}},
+   Sheep:{1:{Wool:1,"Merino Wool":1},2:{Wool:1,"Merino Wool":1},3:{Wool:1,"Merino Wool":1},4:{Wool:2,"Merino Wool":1},5:{Wool:2,"Merino Wool":1},6:{Wool:2,"Merino Wool":2},7:{Wool:2,"Merino Wool":2},8:{Wool:3,"Merino Wool":2},9:{Wool:3,"Merino Wool":2},10:{Wool:3,"Merino Wool":3},11:{Wool:3,"Merino Wool":3},12:{Wool:3,"Merino Wool":3},13:{Wool:3,"Merino Wool":3},14:{Wool:3,"Merino Wool":3},15:{Wool:4,"Merino Wool":4}},
+   Pig:{1:{Truffle:1},2:{Truffle:1},3:{Truffle:1},4:{Truffle:2},5:{Truffle:2},6:{Truffle:2},7:{Truffle:2},8:{Truffle:3},9:{Truffle:3},10:{Truffle:3},11:{Truffle:3},12:{Truffle:3},13:{Truffle:3},14:{Truffle:3},15:{Truffle:4}}
+  };
+  const base=drops[animalType]?.[Math.max(1,Math.min(15,Number(level)||1))]||{};
+  const audit=auditBoosts(farm);
+  const active=new Set(audit.filter(item=>item.active).map(item=>item.name));
+  const skills=farm?.bumpkin?.skills||{};
+  const rank=name=>Math.max(0,Math.min(3,Math.floor(Number(skills[name])||0)));
+  const inventoryAmount=amount(farm?.inventory?.["Barn Manager"]);
+  const multiplier=(Number(animal?.multiplier)||1)*(animal?.feedBuff?.name==="Salt Lick"&&Number(animal.feedBuff.harvestsRemaining)>0?1.05:1);
+  const add=(resource)=>{
+   let flat=0;const used=[];
+   const plus=(name,value,condition=true)=>{if(condition){flat+=value;used.push({name,value});}};
+   if(resource==="Egg"){
+    plus("Chicken Coop",1,active.has("Chicken Coop"));
+    for(const [name,value] of [["Rich Chicken",0.1],["Undead Rooster",0.1],["Ayam Cemani",0.2],["Squid Chicken",0.1],["Ascended Chicken",0.1]])plus(name,value,active.has(name));
+    const abundant=rank("Abundant Harvest");if(abundant)plus("Abundant Harvest",[0.2,0.35,0.5][abundant-1]);
+   }
+   if(resource==="Feather"){
+    plus("Chicken Suit",1,active.has("Chicken Suit"));
+    plus("Alien Chicken",0.1,active.has("Alien Chicken"));
+   }
+   if(resource==="Wool"){
+    plus("Black Sheep Onesie",2,active.has("Black Sheep Onesie"));
+    plus("White Sheep Onesie",0.25,active.has("White Sheep Onesie"));
+    plus("Astronaut Sheep",0.1,active.has("Astronaut Sheep"));
+    plus("Ascended Sheep",0.05,active.has("Ascended Sheep"));
+    const abundant=rank("Abundant Harvest");if(abundant)plus("Abundant Harvest",[0.2,0.35,0.5][abundant-1]);
+   }
+   if(resource==="Merino Wool"){
+    plus("Merino Jumper",1,active.has("Merino Jumper"));
+    plus("Toxic Tuft",0.1,active.has("Toxic Tuft"));
+   }
+   if(resource==="Milk"){
+    plus("Longhorn Cowfish",0.2,active.has("Longhorn Cowfish"));
+    plus("Spa Cow",0.1,active.has("Spa Cow"));
+    plus("Milk Apron",0.5,active.has("Milk Apron"));
+    plus("Cowbell Necklace",2,active.has("Cowbell Necklace"));
+    const abundant=rank("Abundant Harvest");if(abundant)plus("Abundant Harvest",[0.2,0.35,0.5][abundant-1]);
+   }
+   if(resource==="Leather"){
+    plus("Moo-ver",0.25,active.has("Moo-ver"));
+    plus("Mootant",0.1,active.has("Mootant"));
+    plus("Training Whistle",1,active.has("Training Whistle"));
+   }
+   const fine=rank("Fine Fibers");
+   if(["Feather","Leather","Merino Wool"].includes(resource)&&fine)plus("Fine Fibers",[0.1,0.15,0.2][fine-1]);
+   const fibreSkills=[["Featherweight","Feather", [0.35,0.45,0.55],[0.1,0.15,0.2]],["Merino Whisperer","Merino Wool",[0.35,0.6,0.9],[0.1,0.15,0.2]],["Leathercraft Mastery","Leather",[0.35,0.6,0.8],[0.1,0.15,0.2]]];
+   for(const [name,favoured,buffs,debuffs] of fibreSkills){
+    const level=rank(name);if(!level)continue;
+    const value=resource===favoured?buffs[level-1]:(["Feather","Leather","Merino Wool"].includes(resource)?-debuffs[level-1]:0);
+    if(value)plus(name,value);
+   }
+   if(resource==="Wool"||resource==="Milk"){
+    const baleEconomy=!!skills["Bale Economy"];
+    if(active.has("Bale")&&(resource==="Milk"||baleEconomy)){
+     const double=rank("Double Bale");const value=0.1*(double?[2,2.5,3][double-1]:1);
+     plus("Bale",value);if(baleEconomy&&resource!=="Egg")plus("Bale Economy",0.1);
+     if(double)plus("Double Bale",value-0.1);
+    }
+   }
+   if(resource==="Egg"&&active.has("Bale")){
+    const double=rank("Double Bale");const value=0.1*(double?[2,2.5,3][double-1]:1);
+    plus("Bale",value);if(double)plus("Double Bale",value-0.1);
+   }
+   if(active.has("Cattlegrim"))plus("Cattlegrim",0.25);
+   if(inventoryAmount>0)plus("Barn Manager",0.1);
+   let amountBeforeFlat=(Number(base[resource])||0)*multiplier;
+   if(resource==="Truffle"){
+    const truffle=rank("Truffle Yield");if(truffle){const value=[1.1,1.2,1.3][truffle-1];amountBeforeFlat*=value;used.push({name:"Truffle Yield",value:"×"+value});}
+   }
+   const result=Number((amountBeforeFlat+flat).toFixed(2));
+   return {resource,base:Number(base[resource])||0,multiplier,flat,amount:result,boosts:used};
+  };
+  return Object.keys(base).map(add);
+ }
  function render(referenceHtml){
   referenceHtml=filterAnimalReference(referenceHtml);
   return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel()+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
@@ -192,5 +273,5 @@
  document.addEventListener("input",event=>{
   if(event.target.matches("[data-animal-boost-search]")){state.query=event.target.value;const pos=event.target.selectionStart;refreshBoosts();const next=document.querySelector("[data-animal-boost-search]");next?.focus();next?.setSelectionRange(pos,pos);}
  });
- window.AlarmSFLAnimalSimulator={render,auditBoosts,calculateAnimalBoostEffects};
+ window.AlarmSFLAnimalSimulator={render,auditBoosts,calculateAnimalBoostEffects,calculateAnimalProduce};
 })();
