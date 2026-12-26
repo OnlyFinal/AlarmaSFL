@@ -13,7 +13,7 @@
     baits: ["Earthworm", "Grub", "Red Wiggler", "Fishing Lure"],
     fish: [
       {name:"Anchovy",seasons:["Primavera","Verano","Otoño","Invierno"],baits:["Earthworm"],likes:["Carrot","Egg"],marketBaits:["Fish Flake"]},
-      {name:"Angelfish",seasons:["Verano","Invierno"],baits:["Grub","Fishing Lure"],likes:["Banana"],marketBaits:["Fish Flake"]},
+      {name:"Angelfish",seasons:["Primavera","Verano","Otoño","Invierno"],baits:["Grub","Fishing Lure"],likes:["Banana"],marketBaits:["Fish Flake"]},
       {name:"Barred Knifejaw",seasons:["Primavera","Verano"],baits:["Grub","Fishing Lure"],likes:["Anchovy"],marketBaits:["Fish Oil","Crab Stick"]},
       {name:"Blue Marlin",seasons:["Verano","Invierno"],baits:["Grub","Red Wiggler","Fishing Lure"],likes:["Wheat"],marketBaits:["Fish Stick"]},
       {name:"Blowfish",seasons:["Invierno"],baits:["Earthworm"],likes:["Yam"],marketBaits:["Fish Flake"]},
@@ -258,6 +258,12 @@
 
   };
   root.ALARMASFL_FISHING_MATH = {
+    expectedMapAttempts({baseProbabilityPercent,pieces=9,activeBoosts=0}) {
+      const probability=Number(baseProbabilityPercent),count=Number(pieces),boosts=Number(activeBoosts);
+      if(!Number.isFinite(probability)||probability<=0||probability>100||!Number.isFinite(count)||count<=0||!Number.isInteger(count)||!Number.isFinite(boosts)||boosts<0||!Number.isInteger(boosts)) return null;
+      const effectiveProbability=probability*(1+boosts);
+      return {baseProbability:probability,activeBoosts:boosts,effectiveProbability,expectedAttempts:count*100/effectiveProbability};
+    },
     expectedCost({baitCost,chumCost=0,attempts,probabilityPercent,fishPrice=null}) {
       if(baitCost===null||baitCost===undefined||baitCost==="") return null;
       const bait=Number(baitCost),chum=Number(chumCost),tries=Number(attempts),chance=Number(probabilityPercent);
