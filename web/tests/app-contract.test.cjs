@@ -346,7 +346,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-37")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261226-animal-feed-xp-7")'));
 });
 
 
@@ -496,7 +496,7 @@ test("fishing reference is loaded before app.js and cached for offline shell", (
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-37")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261226-animal-feed-xp-7")'));
 });
 
 test("fishing page retains expected-catch calculator and adds the eight PrimerasCripto sections", () => {
@@ -1333,7 +1333,7 @@ test("animal roster and pet metadata use the official farm profile schema and ca
   assert.ok(app.includes("const placementSource=farm?.petHouse?.pets||{},placements={};"));
   assert.ok(app.includes("petHouse.pets solo registra las colocaciones"));
   assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v76";'));
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-37")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261226-animal-feed-xp-7")'));
 });
 
 test("pet feeding planner reuses the unified common and NFT roster and shows Pet House placement state", () => {
@@ -1350,7 +1350,7 @@ test("pet feeding planner reuses the unified common and NFT roster and shows Pet
 
 test("pet planner cache revision is updated for unified roster imports", () => {
   assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v76";'));
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-37")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261226-animal-feed-xp-7")'));
 });
 
 test("collectible profile view reads official placement locations and temporary expiry rules", () => {
@@ -1396,7 +1396,7 @@ test("simulator lists live profile skills and official numerical rankEffects/ran
   assert.ok(app.includes("function simulatorProfileSkillPanel()"));
   assert.match(app,/if\(state\.page==="simulator"\)bindSimulatorSkills\(\);/);
   assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v76";'));
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261225-parity-37")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261226-animal-feed-xp-7")'));
 });
 
 test("PrimerasCripto fishing parity contains 63 fish entries, 18 map records and 38 XP rows", () => {
