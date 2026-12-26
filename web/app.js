@@ -3416,22 +3416,6 @@ function fishingSpriteCell(fishName,additional=false){
  const onError="if(this.dataset.fallback){this.src=this.dataset.fallback;this.dataset.fallback='';}else{this.onerror=null;this.classList.add('fish-sprite-missing');this.alt='Sprite no disponible';}";
  return '<img class="fish-sprite" src="'+esc(sprite.url)+'"'+fallback+' alt="'+esc(fishName)+'" title="'+esc(fishName)+' · '+esc(sprite.source)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="'+onError+'">';
 }
-function renderFishingGuide(){
- const host=$("#fishingGuideRows");if(!host)return;
- const query=($("#fishGuideSearch")?.value||"").trim().toLocaleLowerCase("es");
- const season=$("#fishGuideSeason")?.value||"",bait=$("#fishGuideBait")?.value||"";
- const rows=FISHING_DATA.fish.filter(fish=>{
-  const searchable=[fish.name,...fish.baits,...fish.likes,...fish.marketBaits].join(" ").toLocaleLowerCase("es");
-  return (!query||searchable.includes(query))&&(!season||fish.seasons.includes(season))&&(!bait||fish.baits.includes(bait));
- });
- const meta=$("#fishingGuideMeta");
- const spriteCount=FISHING_DATA.fish.filter(fish=>FISHING_DATA.sprites?.[fish.name]).length;
- if(meta)meta.innerHTML=tag(rows.length+" de "+FISHING_DATA.fish.length+" peces")+" "+tag(spriteCount+" sprites")+" "+(season?tag(season):tag("Todas las temporadas"))+" "+(bait?tag(bait):tag("Todos los cebos"));
- host.innerHTML=table(["Sprite","Pez","Temporada","Cebos aceptados","Le gusta","Cebo de mercado"],rows.map(fish=>[
-  fishingSpriteCell(fish.name),esc(fish.name),esc(fish.seasons.join(", ")),esc(fish.baits.join(", ")),esc(fish.likes.join(", ")),
-  fish.marketBaits.length?esc(fish.marketBaits.join(", ")):"No indicado"
- ]),"No hay peces que coincidan con estos filtros.");
-}
 const FLOWER_DATA=window.ALARMASFL_FLOWERS||{flowers:[],seeds:{},giftBonuses:{}};
 const FLOWER_IMAGE_ROOT="https://chuckfresco.com/assets/sunflower-land/flowers/";
 const FLOWER_GAME_ASSETS="https://raw.githubusercontent.com/sunflower-land/sunflower-land/main/src/assets/flowers/";
