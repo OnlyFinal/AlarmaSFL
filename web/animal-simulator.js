@@ -186,6 +186,20 @@
   return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,mudXpMultiplier:factors.mudXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,sleepDurationMs,feedBoosts,sleepBoosts,freeFeed,feedVerified:true,sleepVerified:true};
  }
 
+
+ function getAnimalBudYieldBoost(farm,resource){
+  const aura={Basic:1.05,Green:1.2,Rare:2,Mythical:5};
+  const buds=farm?.buds&&typeof farm.buds==="object"?Object.entries(farm.buds):[];
+  let best={amount:0,name:null};
+  for(const [id,bud] of buds){
+   if(!bud||!bud.coordinates)continue;
+   const typeBoost=bud.type==="Retreat"?0.2:0;
+   const stemBoost=resource==="Egg"&&bud.stem==="Egg Head"?0.2:0;
+   const boost=Number(((typeBoost+stemBoost)*(aura[bud.aura]||1)).toFixed(4));
+   if(boost>best.amount)best={amount:boost,name:"Bud #"+id};
+  }
+  return best;
+ }
  function calculateAnimalProduce(farm,animal={},animalType,level=1){
   if(level===null||level===undefined||!Number.isFinite(Number(level)))return [];
   const drops={
@@ -265,34 +279,43 @@
     const truffle=rank("Truffle Yield");if(truffle){const value=[1.1,1.2,1.3][truffle-1];effectiveMultiplier*=value;used.push({name:"Truffle Yield",value:"×"+value});}
    }
    const amountBeforeFlat=(Number(base[resource])||0)*effectiveMultiplier;
+   const budBoost=getAnimalBudYieldBoost(farm,resource);
+   if(budBoost.amount>0){flat+=budBoost.amount;used.push({name:budBoost.name,value:budBoost.amount});}
    const result=Number((amountBeforeFlat+flat).toFixed(2));
    return {resource,base:Number(base[resource])||0,multiplier:Number(effectiveMultiplier.toFixed(6)),flat:Number(flat.toFixed(2)),amount:result,boosts:used};
   };
   return Object.keys(base).map(add);
  }
 
+
  function calculatePigBristlePayout(farm,pig={},level,sick=false){
   const bristlesByLevel=[0,0,0,1,1,2,3,3,4,5,6,6,7,8,9,12];
   const numericLevel=Math.max(0,Math.min(15,Math.floor(Number(level)||0)));
   const base=bristlesByLevel[numericLevel]||0;
-  if(numericLevel<3)return {eligible:false,level:numericLevel,base,flat:0,multiplier:1,sickPenalty:sick?0.75:1,amount:0,boosts:[],reason:"Un cerdo debe alcanzar el nivel 3."};
+  if(numericLevel<3)return {eligible:false,level:numericLevel,base,beforeSickness:0,amount:0,boosts:[],reason:"Un cerdo debe alcanzar el nivel 3."};
   const audit=auditBoosts(farm);
   const active=new Set(audit.filter(item=>item.active).map(item=>item.name));
   const skills=farm?.bumpkin?.skills||{};
   const rank=Math.max(0,Math.min(3,Math.floor(Number(skills["Bristle Payout"])||0)));
-  const animalMultiplier=(Number(pig?.multiplier)||1)*(pig?.feedBuff?.name==="Salt Lick"&&Number(pig.feedBuff.harvestsRemaining)>0?1.05:1);
-  let flat=0;const boosts=[];
-  if(active.has("Cattlegrim")){flat+=0.25;boosts.push({name:"Cattlegrim",value:0.25});}
-  if(itemAmount(farm?.inventory?.["Barn Manager"])>0){flat+=0.1;boosts.push({name:"Barn Manager",value:0.1});}
-  if(animalMultiplier!==1)boosts.push({name:"Multiplicador del cerdo",value:"×"+animalMultiplier});
-  const generic=(base*animalMultiplier)+flat;
   const payoutMultiplier=rank?[1.1,1.2,1.3][rank-1]:1;
+  const animalMultiplier=Number(pig?.multiplier)||1;
+  const saltLick=pig?.feedBuff?.name==="Salt Lick"?1.05:1;
+  const boosts=[];
+  let beforeSickness=base*payoutMultiplier*animalMultiplier*saltLick;
   if(rank)boosts.push({name:"Bristle Payout",value:"×"+payoutMultiplier});
+  if(animalMultiplier!==1)boosts.push({name:"Multiplicador del cerdo",value:"×"+animalMultiplier});
+  if(saltLick!==1)boosts.push({name:"Salt Lick",value:"×1.05"});
+  if(active.has("Cattlegrim")){beforeSickness+=0.25;boosts.push({name:"Cattlegrim",value:0.25});}
+  if(itemAmount(farm?.inventory?.["Barn Manager"])>0){beforeSickness+=0.1;boosts.push({name:"Barn Manager",value:0.1});}
+  const budBoost=getAnimalBudYieldBoost(farm,"Pig Bristles");
+  if(budBoost.amount>0){beforeSickness+=budBoost.amount;boosts.push({name:budBoost.name,value:budBoost.amount});}
+  beforeSickness=Number(beforeSickness.toFixed(2));
   const sickPenalty=sick?0.75:1;
+  const amount=sick?Math.round((beforeSickness*sickPenalty+Number.EPSILON)*100)/100:beforeSickness;
   if(sick)boosts.push({name:"Enfermedad",value:"×0.75"});
-  const amount=generic*payoutMultiplier*sickPenalty;
-  return {eligible:true,level:numericLevel,base,flat,multiplier:animalMultiplier,payoutMultiplier,sickPenalty,amount,boosts,reason:sick?"Reducción por enfermedad aplicada al final.":"Recompensa estimada; el cerdo debe estar despierto para entregarlo."};
+  return {eligible:true,level:numericLevel,base,beforeSickness,amount,payoutMultiplier,animalMultiplier,saltLick,sickPenalty,boosts,reason:sick?"Reducción por enfermedad aplicada al final y redondeada a 2 decimales.":"Recompensa estimada; el cerdo debe estar despierto para entregarlo."};
  }
+
  function render(referenceHtml){
   referenceHtml=filterAnimalReference(referenceHtml);
   return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel()+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
