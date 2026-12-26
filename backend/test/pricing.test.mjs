@@ -98,3 +98,14 @@ testCase("rejects a verified floor timestamp that is in the future", () => {
   };
   assert.equal(isFreshVerifiedResourceFloor(future, 10_030, 2_700), false);
 });
+
+
+testCase("treats blank numeric strings as missing instead of zero-priced listings", () => {
+  assert.equal(lowestTradeableListing({
+    data: { listings: [
+      { sfl: " ", quantity: "10" },
+      { sfl: "1.5", quantity: " " },
+      { sfl: "2", quantity: "100" },
+    ] },
+  }), 0.02);
+});
