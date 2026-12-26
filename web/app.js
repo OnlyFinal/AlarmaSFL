@@ -3352,7 +3352,7 @@ function renderFishingTab(tab){
   card("Calculadora de coste esperado","<p>Introduce la probabilidad observada; no se infiere una tasa a partir del cebo.</p><div class=\"grid grid-auto\">"+field("Cebo","fishBait","Nombre")+field("Pez obtenido","fishCatch","Nombre exacto")+field("Coste P2P del cebo","fishBaitCost","Auto si existe")+field("Coste del chum","fishChumCost","0")+field("Intentos","fishAttempts","0")+field("Probabilidad (%)","fishChance","0")+field("Precio P2P del pez","fishPrice","Auto si existe")+"</div>"+actionButton("Calcular coste esperado","fishing-calc","btn btn-primary")+"<div id=\"fishingResult\"></div>")+
   note("Fish Flake, Fish Stick, Crab Stick y Fish Oil son rutas del Fish Market; no equivalen a probabilidades de captura libre.");
  if(tab==="market")return '<div class="toolbar">'+selectField("Temporada de receta","fishMarketSeason",FISHING_DATA.seasons.map(x=>[x,x]),season)+'</div>'+
-  (p.fishMarket||[]).map(x=>'<article class="card"><h3>'+esc(x.name)+'</h3><div class="grid grid-auto">'+metric("Tiempo",x.hours+" h")+metric("Peces a elegir",x.selectable)+metric("Coste chum P2P",flower(fishingIngredientCost(x.always)))+'</div><p><b>Ingredientes fijos:</b> '+esc(x.always.map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Temporada '+esc(season)+':</b> '+esc((x.seasonal[season]||[]).map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Coste de compra de ingredientes:</b> '+flower(fishingIngredientCost([...(x.always||[]),...(x.seasonal[season]||[])]))+'</p></article>').join("")+
+  (p.fishMarket||[]).map(x=>'<article class="card"><h3>'+esc(x.name)+'</h3><div class="grid grid-auto">'+metric("Tiempo",x.hours+" h")+metric("Peces a elegir",x.selectable)+metric("Coste de ingredientes fijos P2P",flower(fishingIngredientCost(x.always)))+'</div><p><b>Ingredientes fijos:</b> '+esc(x.always.map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Temporada '+esc(season)+':</b> '+esc((x.seasonal[season]||[]).map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Coste de compra de ingredientes:</b> '+flower(fishingIngredientCost([...(x.always||[]),...(x.seasonal[season]||[])]))+'</p></article>').join("")+
   note("El tiempo y las cantidades proceden de la tabla de recetas. El coste se deja pendiente si falta una cotización P2P; no se sustituyen precios ausentes por NPC.");
  if(tab==="crustaceos")return '<p>Las nasas no usan caña: colocas el chum y esperas. La ruta del crustáceo depende del tipo de nasa y de la receta de chum.</p>'+
   table(["Crustáceo","Nasa","Chum admitido","Tiempo base"],(p.crustaceans||[]).map(x=>[esc(x.name),esc(x.pot),esc(x.chum.join(" · ")),x.pot==="Crab Pot"?"4 h":"8 h"]))+
@@ -5830,7 +5830,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261226-animal-feed-xp-7").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261226-fishing-probability-8").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
