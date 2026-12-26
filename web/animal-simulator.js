@@ -63,7 +63,11 @@
   return DATA.boosts.map(boost=>{
    let status="No verificado",detail="El perfil no expone una condición activa reconocible.";
    let active=false,rank=null;
-   if(boost.kind==="Coleccionable"){
+   if(boost.name==="Wrangler"||boost.name==="Barn Manager"){
+    const owned=amount(farm.inventory?.[boost.name]);
+    if(owned>0){active=true;status="Activo · inventario";detail="El motor del juego consulta este efecto directamente en inventory; cantidad "+owned+".";}
+    else{status="No detectado";detail="No aparece en inventory.";}
+   }else if(boost.kind==="Coleccionable"){
     const placements=collectibleLocations.flatMap(location=>{
      const value=location[boost.name];return Array.isArray(value)?value:value?[value]:[];
     }).filter(item=>item&&item.coordinates&&!item.removedAt);
