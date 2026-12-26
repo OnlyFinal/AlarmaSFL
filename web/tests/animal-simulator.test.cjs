@@ -200,6 +200,26 @@ test("active animal shrines reduce feed only while their seven-day window is val
 });
 
  
+test("animal feeding XP treats beetles as whole-item food and excludes normal-food XP boosts",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const calculate=context.window.AlarmSFLAnimalSimulator.calculateAnimalFeedXP;
+ const farm={bumpkin:{equipped:{shirt:"Pig Onesie"},skills:{"Chonky Feed":2}},inventory:{}};
+ const animal={mud:{harvestsRemaining:1}};
+ const beetle=calculate(farm,animal,"Chicken",1,"Amber Beetle");
+ const normal=calculate(farm,animal,"Chicken",1,"Kernel Blend");
+ assert.equal(beetle.base,800);
+ assert.equal(beetle.multiplier,1.25);
+ assert.equal(beetle.amount,1000);
+ assert.equal(beetle.isBeetle,true);
+ assert.equal(normal.base,60);
+ assert.equal(normal.multiplier,2.5*1.05*1.25);
+ assert.equal(normal.amount,196.88);
+ assert.equal(calculate(farm,{},"Chicken",1,"Unknown Food").amount,0);
+});
+
 test("official feed XP is level-specific for all four animal types",()=>{
  const vm=require("node:vm");
  const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
