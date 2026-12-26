@@ -242,7 +242,7 @@
     }
     const freeFeeding = Boolean(boosts.pawAura);
     if (freeFeeding) dailyCost = 0;
-    const costPerEnergy = dailyEnergy > 0 && costKnown ? dailyCost / dailyEnergy : null;
+    const costPerEnergy = dailyEnergy > 0 && (freeFeeding || costKnown) ? dailyCost / dailyEnergy : null;
     const targetXP = petXPForLevel(targetLevel);
     const xpRemaining = Math.max(0, targetXP - currentXP);
     const daysToTarget = dailyXP > 0 ? xpRemaining / dailyXP : null;
