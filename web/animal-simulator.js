@@ -270,6 +270,29 @@
   };
   return Object.keys(base).map(add);
  }
+
+ function calculatePigBristlePayout(farm,pig={},level,sick=false){
+  const bristlesByLevel=[0,0,0,1,1,2,3,3,4,5,6,6,7,8,9,12];
+  const numericLevel=Math.max(0,Math.min(15,Math.floor(Number(level)||0)));
+  const base=bristlesByLevel[numericLevel]||0;
+  if(numericLevel<3)return {eligible:false,level:numericLevel,base,flat:0,multiplier:1,sickPenalty:sick?0.75:1,amount:0,boosts:[],reason:"Un cerdo debe alcanzar el nivel 3."};
+  const audit=auditBoosts(farm);
+  const active=new Set(audit.filter(item=>item.active).map(item=>item.name));
+  const skills=farm?.bumpkin?.skills||{};
+  const rank=Math.max(0,Math.min(3,Math.floor(Number(skills["Bristle Payout"])||0)));
+  const animalMultiplier=(Number(pig?.multiplier)||1)*(pig?.feedBuff?.name==="Salt Lick"&&Number(pig.feedBuff.harvestsRemaining)>0?1.05:1);
+  let flat=0;const boosts=[];
+  if(active.has("Cattlegrim")){flat+=0.25;boosts.push({name:"Cattlegrim",value:0.25});}
+  if(itemAmount(farm?.inventory?.["Barn Manager"])>0){flat+=0.1;boosts.push({name:"Barn Manager",value:0.1});}
+  if(animalMultiplier!==1)boosts.push({name:"Multiplicador del cerdo",value:"×"+animalMultiplier});
+  const generic=(base*animalMultiplier)+flat;
+  const payoutMultiplier=rank?[1.1,1.2,1.3][rank-1]:1;
+  if(rank)boosts.push({name:"Bristle Payout",value:"×"+payoutMultiplier});
+  const sickPenalty=sick?0.75:1;
+  if(sick)boosts.push({name:"Enfermedad",value:"×0.75"});
+  const amount=generic*payoutMultiplier*sickPenalty;
+  return {eligible:true,level:numericLevel,base,flat,multiplier:animalMultiplier,payoutMultiplier,sickPenalty,amount,boosts,reason:sick?"Reducción por enfermedad aplicada al final.":"Recompensa estimada; el cerdo debe estar despierto para entregarlo."};
+ }
  function render(referenceHtml){
   referenceHtml=filterAnimalReference(referenceHtml);
   return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel()+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
@@ -298,5 +321,5 @@
  document.addEventListener("input",event=>{
   if(event.target.matches("[data-animal-boost-search]")){state.query=event.target.value;const pos=event.target.selectionStart;refreshBoosts();const next=document.querySelector("[data-animal-boost-search]");next?.focus();next?.setSelectionRange(pos,pos);}
  });
- window.AlarmSFLAnimalSimulator={render,auditBoosts,calculateAnimalBoostEffects,calculateAnimalProduce,getFeedXP};
+ window.AlarmSFLAnimalSimulator={render,auditBoosts,calculateAnimalBoostEffects,calculateAnimalProduce,calculatePigBristlePayout,getFeedXP};
 })();
