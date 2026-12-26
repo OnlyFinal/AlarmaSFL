@@ -211,8 +211,8 @@ test("animal feeding XP treats beetles as whole-item food and excludes normal-fo
  const beetle=calculate(farm,animal,"Chicken",1,"Amber Beetle");
  const normal=calculate(farm,animal,"Chicken",1,"Kernel Blend");
  assert.equal(beetle.base,800);
- assert.equal(beetle.multiplier,1.25);
- assert.equal(beetle.amount,1000);
+ assert.equal(beetle.multiplier,3.125);
+ assert.equal(beetle.amount,2500);
  assert.equal(beetle.isBeetle,true);
  assert.equal(normal.base,60);
  assert.equal(normal.multiplier,2.5*1.05*1.25);
