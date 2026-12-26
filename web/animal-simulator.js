@@ -49,7 +49,7 @@
   ].filter(Boolean);
   const equippedSets=[
    farm.bumpkin?.equipped,
-   ...Object.values(farm.farmHands||{}).map(hand=>hand?.equipped).filter(Boolean)
+   ...Object.values(farm.farmHands?.bumpkins||{}).map(hand=>hand?.equipped).filter(Boolean)
   ].filter(Boolean);
   const skills=farm.bumpkin?.skills||{};
   const animalRecords=["henHouse","barn","pigpen"].flatMap(key=>
