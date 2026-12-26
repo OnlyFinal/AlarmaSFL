@@ -5,7 +5,7 @@ const SHELL_ASSETS = [
   "./styles.css?v=20261226-pet-free-feed-9",
   "./core.js?v=20261226-primeras-3-functions-1",
   "./cooking.js?v=20261226-cooking-6",
-  "./app.js?v=20261226-csv-exports-1",
+  "./app.js?v=20261226-primeras-3-functions-1",
   "./data/bumpkin-skills.json",
   "./data/pets-and-recipes.json",
   "./data/crafting-recipes.json",
