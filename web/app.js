@@ -3335,8 +3335,9 @@ function fishingPage(){
 function renderFishingTab(tab){
  const p=FISHING_DATA.parity||{},season=FISHING_ACTIVE_SEASON;
  if(tab==="peces"){
-  const query=($("#fishGuideSearch")?.value||"").trim().toLocaleLowerCase("es"),type=$("#fishGuideType")?.value||"",bait=$("#fishGuideBait")?.value||"";
-  const rows=FISHING_DATA.fish.filter(f=>{const text=[f.name,...f.baits,...f.likes,...f.marketBaits].join(" ").toLowerCase();return(!query||text.includes(query))&&(!bait||f.baits.includes(bait))&&(!type||type==="Todos"||((type==="Maravilla marina")===FISHING_DATA.marineMarvels.includes(f.name)));});
+  const query=($("#fishGuideSearch")?.value||"").trim().toLocaleLowerCase("es"),type=$("#fishGuideType")?.value||"",bait=$("#fishGuideBait")?.value||"",season=$("#fishGuideSeason")?.value||"";
+  const catalog=[...FISHING_DATA.fish,...(p.pastFish||[]),...FISHING_DATA.marineMarvels.map(name=>({name,baits:[],likes:[],marketBaits:[],seasons:[],type:"Maravilla marina",mapRequired:true}))];
+  const rows=catalog.filter(f=>{const category=f.type||p.fishTypes?.[f.name]||"Básico",text=[f.name,...(f.baits||[]),...(f.likes||[]),...(f.marketBaits||[])].join(" ").toLowerCase();return(!query||text.includes(query))&&(!bait||(f.baits||[]).includes(bait))&&(!type||category===type)&&(!season||(f.seasons||[]).includes(season));});
   return '<div class="toolbar">'+field("Buscar pez, cebo o chum","fishGuideSearch","Nombre de pez, ingrediente o cebo")+
    selectField("Tipo","fishGuideType",[["","Todos"],["Maravilla marina","Maravilla marina"],["Básico","Básico"],["Avanzado","Avanzado"],["Experto","Experto"],["Capítulos pasados","Capítulos pasados"]],"")+
    selectField("Temporada","fishGuideSeason",[["","Todas"],...FISHING_DATA.seasons.map(x=>[x,x])],"")+
