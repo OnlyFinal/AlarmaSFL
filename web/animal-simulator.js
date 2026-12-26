@@ -23,7 +23,7 @@
   const fmt=value=>Number(value.toFixed(2)).toLocaleString("es-ES");
   const rows=DATA.loveRows.map(row=>{
    const toys=[...row.toys,...row.noToy];
-   const base=(String(row.xp).match(/([0-9]+(?:\\.[0-9]+)?)/g)||[]).map(Number);
+   const base=(String(row.xp).match(/([0-9]+(?:\.[0-9]+)?)/g)||[]).map(Number);
    const perCare=base[0]||0,perNight=base[1]||perCare*2;
    const xpCells=animals.map(([label,type])=>{
     const effects=farm?calculateAnimalBoostEffects(farm,{},type):{careXpMultiplier:1,careXpFlat:0};
