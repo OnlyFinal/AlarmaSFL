@@ -415,3 +415,27 @@ test("buy/sell calculator does not silently treat a missing fee as zero", () => 
   assert.equal(result.saleNet, undefined);
   assert.match(result.reason, /selling fee/i);
 });
+
+
+test("animal production basket never silently converts missing or negative quantities to zero", () => {
+  const missing = C.productBasketValue(
+    { Egg: [1, null, 2], Feather: [1] },
+    { Egg: 0.02, Feather: 0.01 },
+    { Egg: 0.1, Feather: 0.1 }
+  );
+  assert.equal(missing.quantities.Egg, null);
+  assert.deepEqual(missing.missingQuantity, ["Egg"]);
+  assert.equal(missing.gross, null);
+  assert.equal(missing.saleNet, null);
+  const negative = C.productBasketValue(
+    { Egg: [1, -1, 2] }, { Egg: 0.02 }, { Egg: 0.1 }
+  );
+  assert.equal(negative.quantities.Egg, null);
+  assert.deepEqual(negative.missingQuantity, ["Egg"]);
+  assert.equal(negative.gross, null);
+  const validZero = C.productBasketValue(
+    { Egg: [1, 0, 2] }, { Egg: 0.02 }, { Egg: 0.1 }
+  );
+  assert.equal(validZero.quantities.Egg, 3);
+  assert.ok(Math.abs(validZero.gross - 0.06) < 1e-12);
+});

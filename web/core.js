@@ -433,14 +433,17 @@
       return { gross: null, saleNet: null, missing: [], missingTax: [], quantities: {} };
     }
     let gross = 0, saleNet = 0;
-    const missing = [], missingTax = [], quantities = {};
+    const missing = [], missingTax = [], missingQuantity = [], quantities = {};
     for (const [name, rawAmounts] of Object.entries(outputs)) {
       const amounts = Array.isArray(rawAmounts) ? rawAmounts : [rawAmounts];
-      const quantity = amounts.reduce((sum, amount) => {
-        const parsed = number(amount);
-        return parsed === null || parsed < 0 ? sum : sum + parsed;
-      }, 0);
+      const parsedAmounts = amounts.map(number);
+      const quantityKnown = parsedAmounts.length > 0 &&
+        parsedAmounts.every(amount => amount !== null && amount >= 0);
+      const quantity = quantityKnown
+        ? parsedAmounts.reduce((sum, amount) => sum + amount, 0)
+        : null;
       quantities[name] = quantity;
+      if (!quantityKnown) missingQuantity.push(name);
       const price = number(prices[name]);
       const fee = feeRates[name] === null || feeRates[name] === undefined
         ? null : clampRate(feeRates[name]);
@@ -448,6 +451,7 @@
         missing.push(name);
         continue;
       }
+      if (quantity === null) continue;
       gross += quantity * price;
       if (fee === null) {
         missingTax.push(name);
@@ -456,9 +460,9 @@
       saleNet += quantity * price * (1 - fee);
     }
     return {
-      gross: missing.length ? null : gross,
-      saleNet: missing.length || missingTax.length ? null : saleNet,
-      missing, missingTax, quantities
+      gross: missing.length || missingQuantity.length ? null : gross,
+      saleNet: missing.length || missingTax.length || missingQuantity.length ? null : saleNet,
+      missing, missingTax, missingQuantity, quantities
     };
   }
   function expectedValue(entries) {
