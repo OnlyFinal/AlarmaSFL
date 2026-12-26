@@ -182,7 +182,7 @@ const state={
  marketplaceProfileUpdatedAt:number(readLocal("sfl_marketplace_profile_updated",0))||0,
  marketplaceProfileLoading:false,
  skillCatalog:null,
- petData:null,
+ petData:null,peteMissions:null,peteMissionsLoading:false,
  bumpkinData:null,
  bumpkinTotalXP:number(readLocal("sfl_bumpkin_total_xp",0))||0,
  bumpkinAscension:number(readLocal("sfl_bumpkin_ascension",0))||0,
@@ -4372,6 +4372,7 @@ function bindRecipes(){
 function bindPage(){
  if(state.page==="map")bindMap();
  if(state.page==="pets")bindPets();
+ if(state.page==="pumpkin-pete-quests")bindPeteMissions();
  if(state.page==="buildings")bindBuildings();
  if(state.page==="aging-shed")bindAgingShed();
  if(state.page==="resource-nodes")bindResourceNodes();
