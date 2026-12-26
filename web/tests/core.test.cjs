@@ -395,5 +395,5 @@ test("Paw Aura makes pet feeding cost and cost per energy zero even when ingredi
  assert.equal(plan.freeFeeding,true);
  assert.equal(plan.dailyCost,0);
  assert.equal(plan.costPerEnergy,0);
- assert.equal(plan.costKnown,false);
+ assert.equal(plan.costKnown,true);
 });
