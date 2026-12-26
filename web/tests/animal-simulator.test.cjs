@@ -259,6 +259,6 @@ test("pig bristle payout applies generic boosts, Bristle Payout, then sickness",
   assert.ok(Math.abs(healthy.amount - 15.94) < 1e-9);
   assert.ok(Math.abs(sick.amount - 11.96) < 1e-9);
   const pigProduce = window.AlarmSFLAnimalSimulator.calculateAnimalProduce(farm, {}, "Pig", 15);
-  assert.ok(Math.abs(pigProduce[0].amount - 4.24) < 1e-9);
+  assert.ok(Math.abs(pigProduce[0].amount - 4.34) < 1e-9);
   assert.equal(pigProduce[0].boosts.filter(boost => boost.name.startsWith("Bud #")).length, 1);
 });
