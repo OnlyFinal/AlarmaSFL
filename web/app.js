@@ -1086,7 +1086,7 @@ function farmPetRoster(farm=farmObject()){
  if(!farm)return {common:[],nfts:[],placements:{},placedCommon:0};
  const placementSource=farm?.petHouse?.pets||{},placements={};
  for(const [name,raw] of Object.entries(placementSource)){
-  const placed=Array.isArray(raw)?raw.filter(item=>item&&item.coordinates&&(number(item.readyAt??0)??0)<=Date.now()&&!item.used):[];
+  const placed=Array.isArray(raw)?raw.filter(item=>item&&item.coordinates&&!item.removedAt&&(number(item.readyAt??0)??0)<=Date.now()&&!item.used):[];
   if(placed.length)placements[name]=placed.length;
  }
  const commonSource=farm?.pets?.common||{};
@@ -1107,6 +1107,10 @@ function farmPetRoster(farm=farmObject()){
   if(!knownNames.has(name))common.push({id:name,name,xp:null,energy:null,pettedAt:null,placedCount:count,requestFoods:[],foodFed:[],fetches:{},placementOnly:true});
  }
  return {common,nfts,placements,placedCommon:Object.values(placements).reduce((sum,value)=>sum+value,0)};
+}
+
+function animalBoostAudit(farm=farmObject()){
+ return window.AlarmSFLAnimalSimulator?.auditBoosts?.(farm)||[];
 }
 function animalMarketRevenue(animal){
  const names=Object.keys(animal.produce);
@@ -1280,6 +1284,9 @@ function myAnimalsPage(){
    mud:raw.mud?.harvestsRemaining??null};
  }));
  const petData=farmPetRoster(farm);
+ const boostAudit=animalBoostAudit(farm);
+ const boostActive=boostAudit.filter(boost=>boost.active).length;
+ const boostRows=boostAudit.map(boost=>[esc(boost.name),esc(boost.kind),esc(boost.animals.join(", ")),esc(boost.effect),tag(boost.status,boost.active?"good":boost.status.includes("pendiente")?"warn":""),esc(boost.detail)]);
  const total=roster.length,ready=roster.filter(item=>item.state==="ready").length,sick=roster.filter(item=>item.state==="sick").length;
  const buildingRows=farmAnimalBuildingSummary(groups).map(row=>[
   esc(row.building),row.types.map(esc).join(" / "),fmt(row.level),fmt(row.count),
@@ -1330,6 +1337,16 @@ function myAnimalsPage(){
    metric("Mascotas NFT",fmt(petData.nfts.length),"pets.nfts")+
   '</div>'+
   table(["Edificio","Tipos","Nivel","Animales","Capacidad base","Bonus detectados","Capacidad total","Huecos","Estado","Sin tipo"],buildingRows,"No se recibieron edificios de animales.")+
+
+ card("Auditoría de los 75 boosts del perfil",
+  '<div class="grid grid-auto">'+
+   metric("Boosts catalogados",fmt(boostAudit.length),"Catálogo de referencia")+
+   metric("Condiciones activas verificadas",fmt(boostActive),"Solo colocados, equipados, rangos y buffs confirmados")+
+   metric("Pendientes / inactivos",fmt(boostAudit.length-boostActive),"No se aplican a producción")+
+  '</div>'+
+  table(["Boost","Tipo","Animales","Efecto de referencia","Estado del perfil","Evidencia / condición"],boostRows)+
+  note("Esta auditoría no confunde posesión con activación. Coleccionables: colocación lista y no usada; ropa: equipada; habilidades: rango en bumpkin.skills; comida: feedBuff con usos restantes. Los boosts temporales se muestran como colocados, pero no se aplican hasta verificar su ventana de vigencia. Los resultados se mantienen fuera de la rentabilidad hasta validar cada condición.") )+
+
   table(["Corral","Tipo","ID","Nivel","XP","XP al siguiente","Estado","Despierta","Mejora activa"],animalRows,"No se han encontrado animales en los corrales del perfil.")+
   table(["Animal","ID","Nivel actual","XP hasta el objetivo","Mejor alimento disponible","Fuente","Objetivo"],feedingRows,"No hay animales para planificar.")+
   note("La alimentación estima el coste para el siguiente nivel o la vuelta de nivel 15. Las comidas normales/slops conservan raciones fraccionarias; los escarabajos se compran y consumen en unidades completas. Se elige el mejor coste solo entre cotizaciones P2P disponibles; si no existe ninguna, se usa la referencia y se etiqueta. Nunca se mezcla P2P con referencia para escoger ganador. No se aplican aún boosts no verificados.")+
