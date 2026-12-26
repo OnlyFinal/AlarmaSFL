@@ -3382,11 +3382,28 @@ function fishingIngredientCost(lines){
 }
 function renderFishingGuide(){const host=$("#fishingGuideRows");if(host)host.innerHTML=fishingRowsHTML(FISHING_DATA.fish);}
 function fishingRowsHTML(rows){
- const spriteCount=FISHING_DATA.fish.filter(f=>FISHING_DATA.sprites?.[f.name]).length;
- return '<div class="statline">'+tag(rows.length+" peces")+" "+tag(spriteCount+" sprites")+"</div>"+table(["Sprite","Pez","Temporada","Cebos","Le atrae","Cebo garantizado"],rows.map(f=>[
-  fishingSpriteCell(f.name),esc(f.name),esc(f.seasons.join(", ")),esc(f.baits.join(", ")),
-  esc(f.likes.map(x=>x.name||x).join(", ")),esc(f.marketBaits.join(", ")||"No indicado")
+ const spriteCount=rows.filter(f=>FISHING_DATA.sprites?.[f.name]||FISHING_DATA.additionalSprites?.[f.name]).length;
+ return '<div class="statline">'+tag(rows.length+" peces")+' '+tag(spriteCount+" sprites")+'</div>'+table(["Sprite","Pez","Tipo / temporada","Cebos","Le atrae","Cebo garantizado"],rows.map(f=>[
+  fishingSpriteCell(f.name,!!FISHING_DATA.additionalSprites?.[f.name]),esc(f.name),
+  esc((f.seasons||[]).join(", ")||(f.mapRequired?"Mapa requerido":f.type||"Capítulo pasado")),
+  esc((f.baits||[]).join(", ")||"—"),esc((f.likes||[]).map(x=>x.name||x).join(", ")),
+  esc((f.marketBaits||[]).join(", ")||"No indicado")
  ]),"No hay peces que coincidan con estos filtros.");
+}
+function fishingFilteredRows(){
+ const p=FISHING_DATA.parity||{},query=($("#fishGuideSearch")?.value||"").trim().toLowerCase(),
+  type=$("#fishGuideType")?.value||"",bait=$("#fishGuideBait")?.value||"",season=$("#fishGuideSeason")?.value||"";
+ const catalog=[...FISHING_DATA.fish,...(p.pastFish||[]),...FISHING_DATA.marineMarvels.map(name=>({name,baits:[],likes:[],marketBaits:[],seasons:[],type:"Maravilla marina",mapRequired:true}))];
+ return catalog.filter(f=>{
+  const category=f.type||p.fishTypes?.[f.name]||"Básico";
+  const text=[f.name,...(f.baits||[]),...(f.likes||[]),...(f.marketBaits||[])].join(" ").toLowerCase();
+  return(!query||text.includes(query))&&(!bait||(f.baits||[]).includes(bait))&&(!type||category===type)&&(!season||(f.seasons||[]).includes(season));
+ });
+}
+function renderFishingFishRows(){
+ const rows=fishingFilteredRows(),host=$("#fishingGuideRows"),meta=$("#fishingGuideMeta");
+ if(host)host.innerHTML=fishingRowsHTML(rows);
+ if(meta)meta.textContent=rows.length+" de 63 peces";
 }
 function bindFishingGuide(){
  const panel=$("#fishingParityPanel");if(!panel)return;
@@ -3407,9 +3424,9 @@ function bindFishingGuide(){
    writeLocal("sfl_fishing_roll_"+event.target.dataset.fishingRoll,event.target.checked);
    const value=$("#fishingDailyRolls");if(value){let total=20;panel.querySelectorAll("[data-fishing-roll]:checked").forEach(n=>{const item=FISHING_DATA.parity.dailyRolls[Number(n.dataset.fishingRoll)];total+=Number(String(item.amount).split("/").pop())||0;});value.textContent=fmt(total);}
   }
-  if(["fishGuideSeason","fishGuideBait","fishGuideType"].includes(event.target.id))renderFishingTab("peces");
+  if(["fishGuideSeason","fishGuideBait","fishGuideType"].includes(event.target.id))renderFishingFishRows();
  });
- panel.addEventListener("input",event=>{if(event.target.id==="fishGuideSearch"){const host=$("#fishingGuideRows");if(host)host.innerHTML=fishingRowsHTML(FISHING_DATA.fish.filter(f=>[f.name,...f.baits,...f.likes,...f.marketBaits].join(" ").toLowerCase().includes(event.target.value.toLowerCase())));}});
+ panel.addEventListener("input",event=>{if(event.target.id==="fishGuideSearch")renderFishingFishRows();});
  if(FISHING_ACTIVE_TAB==="peces")renderFishingTab("peces");
 }
 function fishingSpriteCell(fishName,additional=false){
