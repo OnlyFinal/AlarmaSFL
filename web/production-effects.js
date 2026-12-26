@@ -35,7 +35,7 @@ function calculate(kind,item,catalog,farm,manual){
   const seedy=scalar("Seedy Business","Coste de semillas del invernadero.");if(seedy!==null)out.seedMultiplier*=seedy;
   if(find("Greenhouse Guru"))out.pending.push("Greenhouse Guru: poder de cosecha con cooldown; no se asume disponible en cada ciclo.");
  }
- out.effectiveGrowthSeconds=Math.max(1,Math.ceil(Number(item.growthSeconds)*out.growthMultiplier));
+ out.effectiveGrowthSeconds=Math.max(1,Math.ceil(Number(item.growthSeconds)*out.growthMultiplier-1e-9));
  out.yieldPerHarvest=Math.max(0,Number(item.baseYieldPerHarvest??1)+out.yieldBonus+out.expectedBonus);
  out.effectsLabel=out.applied.map(x=>x.name+" ("+x.value+")").join(", ");
  return out;
