@@ -259,6 +259,7 @@
   };
   root.ALARMASFL_FISHING_MATH = {
     expectedCost({baitCost,chumCost=0,attempts,probabilityPercent,fishPrice=null}) {
+      if(baitCost===null||baitCost===undefined||baitCost==="") return null;
       const bait=Number(baitCost),chum=Number(chumCost),tries=Number(attempts),chance=Number(probabilityPercent);
       if(!Number.isFinite(bait)||bait<0||!Number.isFinite(chum)||chum<0||
          !Number.isFinite(tries)||tries<=0||!Number.isFinite(chance)||chance<=0||chance>100) return null;
