@@ -17,7 +17,9 @@ function numberValue(value: unknown, depth = 0): NullableNumber {
   if (depth > 3 || value === null || value === undefined) return null;
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value === "string") {
-    const parsed = Number(value.trim().replace(",", "."));
+    const normalized = value.trim();
+    if (normalized === "") return null;
+    const parsed = Number(normalized.replace(",", "."));
     return Number.isFinite(parsed) ? parsed : null;
   }
   const object = asRecord(value);
