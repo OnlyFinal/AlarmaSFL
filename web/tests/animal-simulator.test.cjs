@@ -120,3 +120,17 @@ test("animal produce projection stacks official flat and multiplicative boosts",
  assert.equal(feather.amount,2.91);
  assert.equal(feather.flat,1.65);
 });
+
+ 
+test("farm hand equipment is included in active wearable detection",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const audit=context.window.AlarmSFLAnimalSimulator.auditBoosts({
+  farmHands:{bumpkins:{hand1:{equipped:{shirt:"Chicken Suit"}}}}
+ });
+ const boost=audit.find(item=>item.name==="Chicken Suit");
+ assert.equal(boost.active,true);
+ assert.match(boost.status,/equipado/);
+});
