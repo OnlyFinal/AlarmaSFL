@@ -218,7 +218,8 @@ test("permanent sleep projection applies fixed hours before percentage reduction
  assert.ok(Math.abs(result.sleepDurationMs/3600000-17.82)<1e-9);
 });
 
-\ntest("pig bristle trade-in curve matches level milestones and eligibility", () => {
+
+test("pig bristle trade-in curve matches level milestones and eligibility", () => {
   assert.deepEqual(data.bristleLevels, [0,0,0,1,1,2,3,3,4,5,6,6,7,8,9,12]);
   assert.equal(data.bristleLevels[2], 0);
   assert.equal(data.bristleLevels[3], 1);
@@ -227,7 +228,8 @@ test("permanent sleep projection applies fixed hours before percentage reduction
   assert.equal(data.bristleLevels[15], 12);
 });
 
-\ntest("pig bristle payout applies generic boosts, Bristle Payout, then sickness", () => {
+
+test("pig bristle payout applies generic boosts, Bristle Payout, then sickness", () => {
   const source = fs.readFileSync(path.join(__dirname, "../animal-simulator.js"), "utf8");
   const window = {};
   vm.runInNewContext(source, { window, document: { addEventListener() {} }, Date, Math, Number, String, Object, Array, Set, Map, JSON });
