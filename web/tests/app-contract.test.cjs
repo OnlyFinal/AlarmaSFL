@@ -503,7 +503,7 @@ test("fishing catalogue keeps the provided source URLs and official fallback spr
   assert.ok(fishing.includes("https://primerascripto.com/sprites/items/barred_knifejaw.png"));
   assert.ok(fishing.includes("https://primerascripto.com/sprites/items/battle_fish.png"));
   assert.ok(app.includes("function fishingSpriteCell(fishName,additional=false)"));
-  assert.ok(app.includes('table(["Sprite","Pez","Temporada"'));
+  assert.ok(app.includes('table(["Sprite","Pez","Tipo / temporada"'));
 });
 
 
