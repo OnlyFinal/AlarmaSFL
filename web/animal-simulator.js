@@ -116,7 +116,7 @@
   const active=new Set(audit.filter(item=>item.active).map(item=>item.name));
   const skills=farm?.bumpkin?.skills||{};
   const rank=name=>Math.max(0,Math.min(3,Math.floor(Number(skills[name])||0)));
-  const factors={feed:1,feedXp:1,sleep:1,sleepFixedMs:0};
+  const factors={feed:1,feedXp:1,mudXp:1,sleep:1,sleepFixedMs:0};
   const feedBoosts=[],sleepBoosts=[];
   const applyFeed=(name,value,label)=>{
    if(!active.has(name))return;
@@ -139,6 +139,9 @@
    const value=animalType===target?[0.75,0.65,0.5][level-1]:[1.5,1.55,1.65][level-1];
    factors.feed*=value;feedBoosts.push({name,value,label:"Comida ×"+value+" (rango "+level+")"});
   }
+  const pigOnesie=active.has("Pig Onesie");
+  if(pigOnesie){factors.feedXp*=1.05;feedBoosts.push({name:"Pig Onesie",value:1.05,label:"XP de comida ×1.05 (no escarabajos)"});}
+  if(animal?.mud&&Number(animal.mud.harvestsRemaining)>0){factors.mudXp=1.25;feedBoosts.push({name:"Mud",value:1.25,label:"XP de comida ×1.25 (incluye escarabajos)"});}
   const chonky=rank("Chonky Feed");
   if(chonky){
    const xp=[2,2.5,3][chonky-1],quantity=[1.5,1.75,2][chonky-1];
@@ -167,7 +170,8 @@
   if(hasFeedBuff&&feedBuff.name==="Truffle Seasoning"){
    factors.sleep*=0.5;sleepBoosts.push({name:"Truffle Seasoning",value:0.5,label:"Próximo sueño ×0.5 · "+feedBuff.harvestsRemaining+" usos"});
   }
-  return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,feedBoosts,sleepBoosts,feedVerified:true,sleepVerified:true};
+  const freeFeed=animalType==="Chicken"&&active.has("Gold Egg")?"Gold Egg":animalType==="Cow"&&active.has("Golden Cow")?"Golden Cow":animalType==="Sheep"&&active.has("Golden Sheep")?"Golden Sheep":null;
+  return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,mudXpMultiplier:factors.mudXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,feedBoosts,sleepBoosts,freeFeed,feedVerified:true,sleepVerified:true};
  }
 
  function calculateAnimalProduce(farm,animal={},animalType,level=1){
