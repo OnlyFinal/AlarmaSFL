@@ -1267,8 +1267,8 @@ function animalPageContent(showFarm){
    '<p class="muted small">XP exacta por nivel. El coste se calcula con el floor P2P actual de la comida favorita cuando existe; si no hay floor, se muestra el coste de referencia guardado, marcado como tal. Los productos se valoran con ventas P2P y sus impuestos, sin asumir boosts.</p>'+
    table(["Nivel","XP del nivel","XP acumulada","Comida favorita","Coste feed (P2P/ref.)","Fuente","Productos por nivel"],levelRows)+
    '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),feedAuditNote)+
-   metric("Valor bruto P2P niveles 1–15",flower(animalRevenue),production.missingQuantity?.length?"Faltan cantidades de producción: "+production.missingQuantity.join(", "):production.missing.length?"Faltan cotizaciones: "+production.missing.join(", "):"Suma de todos los productos por nivel")+
-   metric("Valor neto tras impuestos",flower(netRevenue),production.missingQuantity?.length?"Pendiente: faltan cantidades de "+production.missingQuantity.join(", "):production.missingTax.length?"Falta impuesto de: "+production.missingTax.join(", "):"Impuesto aplicado por tipo de producto e isla")+
+   metric("Valor bruto P2P niveles 1–15",flower(animalRevenue),production.missing.length?"Faltan cotizaciones: "+production.missing.join(", "):"Suma de todos los productos por nivel")+
+   metric("Valor neto tras impuestos",flower(netRevenue),production.missingTax.length?"Falta impuesto de: "+production.missingTax.join(", "):"Impuesto aplicado por tipo de producto e isla")+
    metric("Balance total 1–15",flower(netBalance),allStagesLivePriced?"Producción neta total − coste feed P2P actual":feedCostConsistent?"Balance contra coste de referencia guardado; no es precio actual":"Pendiente por discrepancia en los costes de comida")+'</div>'+
    '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta. El cálculo de rentabilidad no incluye construcción, Coins ni buffs aún no conectados.</p>"+
    '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>')+'</div>';

@@ -203,6 +203,7 @@ test("resource tax applies VIP and Trading Shrine adjustments in the core", () =
 test("net animal production applies each product's own tax rate", () => {
   assert.match(app, /const fees=Object\.fromEntries\(names\.map\(name=>\[name,currentFee\(name\)\]\)\)/);
   assert.match(app, /CORE\.productBasketValue\(animal\.produce,prices,fees\)/);
+  assert.match(app, /production\.missingQuantity\?\.length\?"Faltan cantidades de producción:/);
 });
 
 test("recipe opportunity cost uses after-tax proceeds, while purchases use floor", () => {
@@ -1459,8 +1460,8 @@ test("market history exposes every backend-supported range and trims Sequence hi
   assert.match(app, /function priceWidgetHistory\(name,market,range\)/);
   assert.match(app, /&range="\+encodeURIComponent\(range\)/);
   assert.match(sw, /alarmasfl-shell-v82/);
-  assert.match(sw, /app\.js\?v=20261226-history-range-2/);
-  assert.match(html, /app\.js\?v=20261226-history-range-2/);
+  assert.match(sw, /app\.js\?v=20261226-video-pruned-basket-shape-3/);
+  assert.match(html, /app\.js\?v=20261226-video-pruned-basket-shape-3/);
 });
 
 
@@ -1469,15 +1470,15 @@ test("animal production basket reports unknown quantities instead of treating th
   assert.match(core, /parsedAmounts\.every\(amount => amount !== null && amount >= 0\)/);
   assert.match(core, /missing\.length \|\| missingQuantity\.length \? null : gross/);
   assert.match(sw, /alarmasfl-shell-v82/);
-  assert.match(sw, /core\.js\?v=20261226-basket-guard-2/);
-  assert.match(html, /core\.js\?v=20261226-basket-guard-2/);
+  assert.match(sw, /core\.js\?v=20261226-video-pruned-basket-shape-3/);
+  assert.match(html, /core\.js\?v=20261226-video-pruned-basket-shape-3/);
 });
 
 
 test("video tutorial section is excluded from the product navigation", () => {
   assert.doesNotMatch(app, /\["videos","Vídeos"/);
   assert.doesNotMatch(app, /case"videos":/);
-  assert.match(app, /assert\.equal\(ids\.length, 38/);
+  assert.equal(navIds().length, 38);
   assert.match(core, /missingQuantity: \[\]/);
   assert.match(sw, /alarmasfl-shell-v82/);
   assert.match(html, /core\.js\?v=20261226-video-pruned-basket-shape-3/);
