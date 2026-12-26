@@ -285,7 +285,7 @@ test("fishing map calculator is wired to additive map boosts and validated math"
  assert.match(app,/data-fishing-map-boost=/);
  assert.match(app,/action==="fishing-map-calc"/);
  assert.match(fishing,/expectedMapAttempts/);
- assert.match(html,/fishing.js\\?v=20261226-parity-38/);
+ assert.match(html,/fishing\.js\?v=20261226-parity-38/);
 });
  
 test("fishing calculator uses live P2P buy and sale prices before manual fallback", () => {
