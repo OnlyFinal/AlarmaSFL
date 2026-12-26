@@ -181,7 +181,17 @@
         {name:"Phantom Barracuda",status:"Permanente",drops:[["Squid",5],["Mahi Mahi",0.18]]},
         {name:"Macropinna",status:"Permanente",drops:[["Coelacanth",1],["Moray Eel",1.5]]},
         {name:"Betta",status:"Permanente",drops:[["Blowfish",1],["Muskellunge",2],["Zebra Turkeyfish",1]]},
-        {name:"Manatee",status:"Permanente",drops:[["Sea Bass",0.2],["Whale Shark",0.4]]}
+        {name:"Manatee",status:"Permanente",drops:[["Sea Bass",0.2],["Whale Shark",0.4]]},
+        {name:"Super Star",status:"Capítulo pasado · Paw Prints",drops:[["Whale Shark",10],["Red Snapper",1]]},
+        {name:"Giant Isopod",status:"Capítulo pasado · Crabs and Traps",drops:[["Oarfish",3],["Anchovy",0.8]]},
+        {name:"Nautilus",status:"Capítulo pasado · Crabs and Traps",drops:[["Sea Horse",1],["Tuna",0.2]]},
+        {name:"Dollocaris",status:"Capítulo pasado · Crabs and Traps",drops:[["Sunfish",0.5],["Football fish",0.5]]},
+        {name:"Crystal Shrimp",status:"Capítulo pasado · Salt Awakening",drops:[["Sea Bass",3],["Tuna",0.8]]},
+        {name:"Deep Sea Slug",status:"Capítulo pasado · Salt Awakening",drops:[["Barred Knifejaw",1],["Surgeonfish",0.1]]},
+        {name:"Deep Sea Pig",status:"Capítulo pasado · Salt Awakening",drops:[["Sunfish",0.5],["Coelacanth",0.5]]},
+        {name:"Crocodile",status:"Capítulo pasado · Ascension Age",drops:[["Moray Eel",1.5],["Red Snapper",0.5]]},
+        {name:"Dumbo Octopus",status:"Capítulo pasado · Ascension Age",drops:[["Olive Flounder",0.5],["Napoleanfish",0.5]]},
+        {name:"Seahorse Dad",status:"Capítulo pasado · Ascension Age",drops:[["Porgy",1],["Angelfish",0.1]]}
       ],
       mapBoosts:["Luna llena +100%","Deep Sea Helm +100%","Navigation Table +100%","Guardian de temporada +100%"],
       dailyRolls:[
@@ -204,6 +214,18 @@
         {name:"Observatory",value:5,kind:"all"},
         {name:"Skill Shrimpy",value:20,kind:"fish"},
         {name:"VIP Access",value:10,kind:"all"}
+      ],
+      xpFish:[
+        ["Anchovy",80,240,312,5],["Butterflyfish",110,330,429,7],["Blowfish",170,510,663,10],["Clownfish",210,840,1092,17],
+        ["Sea Bass",140,420,546,8],["Sea Horse",240,960,1248,19],["Horse Mackerel",250,1000,1300,20],["Squid",250,1000,1300,20],
+        ["Red Snapper",100,300,390,6],["Moray Eel",220,880,1144,18],["Olive Flounder",180,540,702,11],["Napoleanfish",180,540,702,11],
+        ["Surgeonfish",210,840,1092,17],["Zebra Turkeyfish",220,880,1144,18],["Ray",430,2150,2795,43],["Hammerhead shark",750,3750,4875,75],
+        ["Barred Knifejaw",580,2900,3770,58],["Tuna",200,600,780,12],["Mahi Mahi",200,600,780,12],["Blue Marlin",200,600,780,12],
+        ["Oarfish",220,880,1144,18],["Football fish",200,600,780,12],["Sunfish",200,600,780,12],["Coelacanth",410,2050,2665,41],
+        ["Whale Shark",1370,6850,8905,137],["Saw Shark",1920,9600,12480,192],["White Shark",2000,10000,13000,200],["Angelfish",250,1000,1300,20],
+        ["Halibut",220,880,1144,18],["Parrotfish",440,2200,2860,44],["Porgy",250,1000,1300,20],["Muskellunge",250,1000,1300,20],
+        ["Trout",330,1320,1716,26],["Walleye",210,840,1092,17],["Weakfish",210,840,1092,17],["Rock Blackfish",320,1280,1664,26],
+        ["Cobia",310,1240,1612,25],["Tilapia",190,570,741,11]
       ],
       rankedXP:[{name:"Munching Mastery",values:[5,7.5,10]},{name:"Fishy Feast",values:[20,30,40],kind:"fish"}],
       factionPet:[10,20,30,50],
