@@ -1109,6 +1109,7 @@ function farmPetRoster(farm=farmObject()){
  return {common,nfts,placements,placedCommon:Object.values(placements).reduce((sum,value)=>sum+value,0)};
 }
 
+function animalProduceProjection(farm,animal,type,level){return window.AlarmSFLAnimalSimulator?.calculateAnimalProduce?.(farm,animal,type,level)||[];}
 function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feedMultiplier:1,feedXpMultiplier:1,sleepMultiplier:1,sleepFixedMs:0,feedBoosts:[],sleepBoosts:[]};}
 function animalBoostAudit(farm=farmObject()){
  return window.AlarmSFLAnimalSimulator?.auditBoosts?.(farm)||[];
@@ -1314,6 +1315,13 @@ function myAnimalsPage(){
    (item.loves!==null?" · cariños "+fmt(item.loves):"")+" · "+esc(effectText)
  ];
  });
+ const produceRows=roster.map(item=>{
+  const raw=groups.flatMap(group=>group.entries).find(([id,value])=>String(value.id||id)===item.id)?.[1]||{};
+  const produce=animalProduceProjection(farm,raw,item.animalType,item.level);
+  return [esc(item.animal),esc(item.id),fmt(item.level),
+   produce.map(row=>esc(row.resource)+": "+fmt(row.amount)+" (base "+fmt(row.base)+", bonus "+(row.flat>=0?"+":"")+fmt(row.flat)+")").join(" · ")||"Sin producción en nivel 0",
+   produce.map(row=>row.boosts.map(boost=>boost.name+" "+(typeof boost.value==="number"?(boost.value>=0?"+":"")+fmt(boost.value):boost.value)).join(", ")).filter(Boolean).join(" · ")||"Sin bonos aplicados"];
+ });
  const feedingRows=roster.map(item=>{
   const animal=ANIMALS.find(entry=>entry.name===item.animal);
   const raw=groups.flatMap(group=>group.entries).find(([id,value])=>String(value.id||id)===item.id)?.[1]||{};
@@ -1359,8 +1367,9 @@ function myAnimalsPage(){
   note("Esta auditoría no confunde posesión con activación. Coleccionables: colocación lista y no usada; ropa: equipada; habilidades: rango en bumpkin.skills; comida: feedBuff con usos restantes. Los boosts temporales se muestran como colocados, pero no se aplican hasta verificar su ventana de vigencia. Los resultados se mantienen fuera de la rentabilidad hasta validar cada condición.") )+
 
   table(["Corral","Tipo","ID","Nivel","XP","XP al siguiente","Estado","Despierta","Buff y efectos calculados"],animalRows,"No se han encontrado animales en los corrales del perfil.")+
+  table(["Animal","ID","Nivel","Producción calculada por recogida","Bonos aplicados"],produceRows,"No hay producción para mostrar.")+
   table(["Animal","ID","Nivel actual","XP hasta el objetivo","Mejor alimento disponible","Fuente","Objetivo"],feedingRows,"No hay animales para planificar.")+
-  note("La alimentación estima el coste para el siguiente nivel o la vuelta de nivel 15. Las comidas normales/slops conservan raciones fraccionarias; los escarabajos se compran y consumen en unidades completas. Se elige el mejor coste solo entre cotizaciones P2P disponibles; si no existe ninguna, se usa la referencia y se etiqueta. Nunca se mezcla P2P con referencia para escoger ganador. Se aplican al cálculo del coste los modificadores verificados de comida y XP: Efficient Feeding, dietas por animal, Chonky Feed y buffs individuales. Los multiplicadores de sueño se muestran por separado; las ventanas temporales aún no se aplican.")+
+  note("La alimentación estima el coste para el siguiente nivel o la vuelta de nivel 15. Las comidas normales/slops conservan raciones fraccionarias; los escarabajos se compran y consumen en unidades completas. Se elige el mejor coste solo entre cotizaciones P2P disponibles; si no existe ninguna, se usa la referencia y se etiqueta. Nunca se mezcla P2P con referencia para escoger ganador. Se aplican al cálculo del coste los modificadores verificados de comida y XP: Efficient Feeding, dietas por animal, Chonky Feed y buffs individuales. Los multiplicadores de sueño se muestran por separado; las ventanas temporales aún no se aplican. La producción por recogida aplica los bonos fijos y multiplicadores reconocidos del perfil; los bonos de Bud aún no están incluidos.")+
   note("Capacidad base oficial: Hen House/Barn = 10 + 5 × (nivel − 1); Pigpen = 3/6/9. Chicken Coop y Barn Blueprint añaden +5 por nivel cuando están colocados, listos y no usados. Solo se aplican esos bonus si el perfil incluye su colocación.") )+
  card("Mascotas de tu granja",
   '<div class="grid grid-auto">'+
