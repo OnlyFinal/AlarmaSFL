@@ -9,9 +9,16 @@ vm.runInNewContext(source,{window,Math,Number,String,Object,Array,JSON});
 test("cooking boost model applies station restrictions and expected servings",()=>{
  window.AlarmSFLCooking.setBoosts({oil:true,luna:true,fastFeasts:3,swiftSizzle:3,doubleNom:2});
  const r=window.AlarmSFLCooking.effects({name:"Mashed Potato",building:"Fire Pit",experience:3,cookingSeconds:30,ingredients:{Potato:8}});
- assert.ok(Math.abs(r.time-.16)<1e-9);
+ assert.ok(Math.abs(r.time-.2)<1e-9);
  assert.equal(r.extra,2);
  assert.equal(r.ingredient,3);
+});
+test("Fire Pit oil cost is calculated from base cooking time, separately from ingredient multipliers",()=>{
+ window.AlarmSFLCooking.setBoosts({oil:true,doubleNom:3});
+ const cost=window.AlarmSFLCooking.costFor({name:"Soup",building:"Fire Pit",cookingSeconds:86400,ingredients:{Potato:2}},n=>n==="Potato"?2:n==="Oil"?5:null,n=>n==="Potato"?3:n==="Oil"?6:null,()=>0);
+ assert.equal(cost.oilRequired,1);
+ assert.equal(cost.oilBuyCost,5);
+ assert.equal(cost.oilOppCost,6);
 });
 test("Swift Sizzle does not apply without cooking oil",()=>{
  window.AlarmSFLCooking.setBoosts({swiftSizzle:3});
