@@ -230,23 +230,26 @@
    if(resource==="Wool"||resource==="Milk"){
     const baleEconomy=!!skills["Bale Economy"];
     if(active.has("Bale")&&(resource==="Milk"||baleEconomy)){
-     const double=rank("Double Bale");const value=0.1*(double?[2,2.5,3][double-1]:1);
-     plus("Bale",value);if(baleEconomy&&resource!=="Egg")used.push({name:"Bale Economy",value:0.1});
-     if(double)plus("Double Bale",value-0.1);
+     const double=rank("Double Bale");const baseBale=0.1,value=baseBale*(double?[2,2.5,3][double-1]:1);
+     flat+=value;used.push({name:"Bale",value:baseBale});if(double)used.push({name:"Double Bale",value});
+     if(baleEconomy&&resource!=="Egg")used.push({name:"Bale Economy",value:0.1});
     }
    }
    if(resource==="Egg"&&active.has("Bale")){
-    const double=rank("Double Bale");const value=0.1*(double?[2,2.5,3][double-1]:1);
-    plus("Bale",value);if(double)plus("Double Bale",value-0.1);
+    const double=rank("Double Bale");const baseBale=0.1,value=baseBale*(double?[2,2.5,3][double-1]:1);
+    flat+=value;used.push({name:"Bale",value:baseBale});if(double)used.push({name:"Double Bale",value});
    }
    if(active.has("Cattlegrim"))plus("Cattlegrim",0.25);
    if(inventoryAmount>0)plus("Barn Manager",0.1);
-   let amountBeforeFlat=(Number(base[resource])||0)*multiplier;
+   let effectiveMultiplier=multiplier;
+   if(Number(animal?.multiplier)>0&&Number(animal.multiplier)!==1)used.push({name:"Animal multiplier",value:"×"+Number(animal.multiplier)});
+   if(animal?.feedBuff?.name==="Salt Lick"&&Number(animal.feedBuff.harvestsRemaining)>0)used.push({name:"Salt Lick",value:"×1.05"});
    if(resource==="Truffle"){
-    const truffle=rank("Truffle Yield");if(truffle){const value=[1.1,1.2,1.3][truffle-1];amountBeforeFlat*=value;used.push({name:"Truffle Yield",value:"×"+value});}
+    const truffle=rank("Truffle Yield");if(truffle){const value=[1.1,1.2,1.3][truffle-1];effectiveMultiplier*=value;used.push({name:"Truffle Yield",value:"×"+value});}
    }
+   const amountBeforeFlat=(Number(base[resource])||0)*effectiveMultiplier;
    const result=Number((amountBeforeFlat+flat).toFixed(2));
-   return {resource,base:Number(base[resource])||0,multiplier,flat,amount:result,boosts:used};
+   return {resource,base:Number(base[resource])||0,multiplier:effectiveMultiplier,flat,amount:result,boosts:used};
   };
   return Object.keys(base).map(add);
  }
