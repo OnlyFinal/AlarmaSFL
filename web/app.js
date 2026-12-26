@@ -3325,34 +3325,85 @@ function bindExpansions(){
 }
 
 const FISHING_DATA=window.ALARMASFL_FISHING||{source:"ChuckFresco",sourceUrl:"https://chuckfresco.com/sfl/fishing",fishMarketUrl:"https://chuckfresco.com/sfl/fish-market",marineMarvelsUrl:"https://chuckfresco.com/sfl/marine-marvels",seasons:[],baits:[],fish:[],marineMarvels:[]};
+let FISHING_ACTIVE_TAB=readLocal("sfl_fishing_tab","peces");
+let FISHING_ACTIVE_SEASON=readLocal("sfl_fishing_season","Primavera");
 function fishingPage(){
- return card("Pesca: coste de cebos y captura esperada","<p>Separa coste de cebo, chum y captura. Introduce la probabilidad observada de una captura; el valor neto descuenta el impuesto del pez si su nombre y comisión son conocidos.</p>"+
- '<div class="grid grid-auto">'+field("Cebo","fishBait","Nombre")+field("Pez obtenido","fishCatch","Nombre exacto")+field("Coste P2P del cebo (auto si existe)","fishBaitCost","Auto si está en mercado")+field("Coste del chum","fishChumCost","0")+field("Intentos","fishAttempts","0")+field("Probabilidad de captura (%)","fishChance","0")+field("Precio P2P del pez (auto si existe)","fishPrice","Auto si está en mercado")+'</div>'+
- actionButton("Calcular coste esperado","fishing-calc","btn btn-primary")+'<div id="fishingResult"></div>'+
- note("Esta calculadora conserva la probabilidad observada que introduzcas: no inventa tasas de captura ni las deduce del cebo.")+
- '<p class="help">Los precios se leen del mercado P2P cuando existen. Si un pez o cebo no tiene cotización verificable, el valor permanece pendiente.</p>')+
- card("Guía de peces · ChuckFresco","<p>Busca por especie, cebo u objeto que le gusta. Combina los filtros de temporada y cebo para encontrar las especies que puedes intentar capturar.</p>"+
- '<div class="grid grid-auto">'+
- field("Buscar pez, cebo u objeto que le gusta","fishGuideSearch","Ej. Tuna, Earthworm, Carrot")+
- selectField("Temporada","fishGuideSeason",[["","Todas"],...FISHING_DATA.seasons.map(item=>[item,item])])+
- selectField("Cebo aceptado","fishGuideBait",[["","Todos"],...FISHING_DATA.baits.map(item=>[item,item])])+
- '</div><div id="fishingGuideMeta" class="statline"></div><div id="fishingGuideRows"></div>'+
- '<p class="help">«Cebo de mercado» reproduce la asociación de la guía de ChuckFresco; no significa captura garantizada ni sustituye una receta del Fish Market.</p>')+
- card("Marine Marvels","<p>Las ocho especies especiales de la guía, ahora con sus sprites oficiales del juego.</p>"+
- '<div class="fish-marvel-grid">'+FISHING_DATA.marineMarvels.map(name=>'<div class="fish-marvel-card">'+fishingSpriteCell(name)+'<span class="fish-marvel-name">'+esc(name)+'</span></div>').join("")+'</div>'+
- (FISHING_DATA.additionalFish?.length?'<h4 class="fish-extra-heading">Otros peces especiales</h4><div class="fish-marvel-grid">'+FISHING_DATA.additionalFish.map(name=>'<div class="fish-marvel-card">'+fishingSpriteCell(name,true)+'<span class="fish-marvel-name">'+esc(name)+'</span></div>').join("")+'</div>':'')+
- '<div class="page-actions"><a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.fishMarketUrl)+'" target="_blank" rel="noopener noreferrer">Fish Market · capturas garantizadas ↗</a> '+
- '<a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.marineMarvelsUrl)+'" target="_blank" rel="noopener noreferrer">Marine Marvels · mapas y drops ↗</a></div>'+
- note("Las imágenes proceden de los sprites del juego; las recetas garantizadas y las probabilidades siguen pendientes de extraer de las páginas complementarias."))+
- card("Fuente","<p>Catálogo y asociaciones de pesca transcritos de <b>ChuckFresco</b>.</p>"+
- '<a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Abrir Fishing Guide original ↗</a>');
+ const p=FISHING_DATA.parity||{},tabs=[["peces","Peces",p.counts?.fish||FISHING_DATA.fish.length],["codex","Codex",8],["garantizados","Garantizados",38],["market","Fish Market",4],["crustaceos","Crustáceos",16],["mapas","Mapas",18],["boosts","Boosts",10],["xp","XP de peces",38]];
+ const nav='<div class="tabs fishing-tabs">'+tabs.map(([id,label,count])=>'<button type="button" class="tab-button '+(FISHING_ACTIVE_TAB===id?'active':'')+'" data-fishing-tab="'+id+'">'+label+' <span>'+count+'</span></button>').join("")+'</div>';
+ return card("Pesca · guía y simuladores",'<p>Catálogo, rutas de captura garantizada, recetas del Fish Market, crustáceos, mapas, límites diarios y experiencia. Los precios se toman de AlarmaSFL P2P; los peces sin mercado directo se valoran por el coste de conseguirlos.</p>'+nav+'<div id="fishingParityPanel">'+renderFishingTab(FISHING_ACTIVE_TAB)+'</div>');
+}
+function renderFishingTab(tab){
+ const p=FISHING_DATA.parity||{},season=FISHING_ACTIVE_SEASON;
+ if(tab==="peces"){
+  const query=($("#fishGuideSearch")?.value||"").trim().toLocaleLowerCase("es"),type=$("#fishGuideType")?.value||"",bait=$("#fishGuideBait")?.value||"";
+  const rows=FISHING_DATA.fish.filter(f=>{const text=[f.name,...f.baits,...f.likes,...f.marketBaits].join(" ").toLowerCase();return(!query||text.includes(query))&&(!bait||f.baits.includes(bait))&&(!type||type==="Todos"||((type==="Maravilla marina")===FISHING_DATA.marineMarvels.includes(f.name)));});
+  return '<div class="toolbar">'+field("Buscar pez, cebo o chum","fishGuideSearch","Nombre de pez, ingrediente o cebo")+
+   selectField("Tipo","fishGuideType",[["","Todos"],["Maravilla marina","Maravilla marina"],["Básico","Básico"],["Avanzado","Avanzado"],["Experto","Experto"],["Capítulos pasados","Capítulos pasados"]],"")+
+   selectField("Temporada","fishGuideSeason",[["","Todas"],...FISHING_DATA.seasons.map(x=>[x,x])],"")+
+   selectField("Cebo","fishGuideBait",[["","Todos"],...FISHING_DATA.baits.map(x=>[x,x])],"")+'</div><div id="fishingGuideMeta" class="statline"></div><div id="fishingGuideRows">'+fishingRowsHTML(rows)+'</div>'+
+   note("La guía base conserva los datos de temporada, cebos y chum que ya estaban transcritos. Los peces de capítulo y algunas probabilidades se completan desde sus pestañas específicas; lo que no esté confirmado queda pendiente.")+
+   '<div class="page-actions">'+actionButton("Quitar filtros","fishing-clear","btn btn-soft")+'</div>';
+ }
+ if(tab==="codex")return '<p>Cada misión desbloquea una recompensa. El progreso individual requiere el perfil de granja conectado; no se marcará como completado por inferencia.</p>'+
+  (p.codex||[]).map((x,i)=>'<article class="card"><div class="metric-label">MISIÓN '+(i+1)+'</div><h3>'+esc(x.name)+'</h3><p><b>Recompensa:</b> '+esc(x.reward)+'</p>'+(x.effect?'<p>'+esc(x.effect)+'</p>':'')+'<p>'+esc(x.goal)+'</p></article>').join("");
+ if(tab==="garantizados")return '<p>Rutas que aseguran la especie indicada. Los precios se calculan con el floor P2P de los ingredientes y el coste del cebo; las recetas incompletas se muestran sin inventar cantidades.</p>'+
+  table(["Cebo","Chum","Captura garantizada"],(p.guaranteed||[]).map(x=>[esc(x.bait),esc(x.chum||"—"),esc(x.fish)]))+
+  note("Fish Flake, Fish Stick, Crab Stick y Fish Oil son rutas del Fish Market; no equivalen a probabilidades de captura libre.");
+ if(tab==="market")return '<div class="toolbar">'+selectField("Temporada de receta","fishMarketSeason",FISHING_DATA.seasons.map(x=>[x,x]),season)+'</div>'+
+  (p.fishMarket||[]).map(x=>'<article class="card"><h3>'+esc(x.name)+'</h3><div class="grid grid-auto">'+metric("Tiempo",x.hours+" h")+metric("Peces a elegir",x.selectable)+metric("Coste chum P2P",flower(fishingIngredientCost(x.always)))+'</div><p><b>Ingredientes fijos:</b> '+esc(x.always.map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Temporada '+esc(season)+':</b> '+esc((x.seasonal[season]||[]).map(y=>y[0]+" ×"+y[1]).join(" · "))+'</p><p><b>Coste de compra de ingredientes:</b> '+flower(fishingIngredientCost([...(x.always||[]),...(x.seasonal[season]||[])]))+'</p></article>').join("")+
+  note("El tiempo y las cantidades proceden de la tabla de recetas. El coste se deja pendiente si falta una cotización P2P; no se sustituyen precios ausentes por NPC.");
+ if(tab==="crustaceos")return '<p>Las nasas no usan caña: colocas el chum y esperas. La ruta del crustáceo depende del tipo de nasa y de la receta de chum.</p>'+
+  table(["Crustáceo","Nasa","Chum admitido","Tiempo base"],(p.crustaceans||[]).map(x=>[esc(x.name),esc(x.pot),esc(x.chum.join(" · ")),x.pot==="Crab Pot"?"4 h":"8 h"]))+
+  table(["Nasa","Nivel Bumpkin","Tiempo","Coins","Materiales de fabricación"],(p.pots||[]).map(x=>[esc(x.name),x.level,x.hours+" h",fmt(x.coins),esc(x.materials.join(" · "))]));
+ if(tab==="mapas")return '<p>Las piezas se obtienen pescando las especies indicadas. Las capturas estimadas son una referencia matemática de 9 piezas / probabilidad, no una promesa de resultado.</p>'+
+  (p.maps||[]).map(x=>'<article class="card"><h3>'+esc(x.name)+'</h3><p>'+esc(x.status)+' · 9 piezas</p>'+table(["Pez que suelta piezas","Probabilidad por pesca","Media aproximada para 9 piezas"],x.drops.map(d=>[esc(d[0]),fmt(d[1])+"%",fmt(900/d[1])]))+'</article>').join("")+
+  '<p><b>Multiplicadores de probabilidad:</b> '+esc((p.mapBoosts||[]).join(" · "))+'</p>'+
+  note("La media aproximada es 9 / p. Los bonos de probabilidad se suman según la guía. Si ya tienes la maravilla, sus piezas dejan de caer.");
+ if(tab==="boosts")return '<p>El límite base es de 20 lanzamientos diarios. Marca los objetos y rangos que tienes para calcular tu límite personal.</p>'+
+  '<div class="grid grid-auto">'+(p.dailyRolls||[]).map((x,i)=>'<label class="field"><span><input type="checkbox" data-fishing-roll="'+i+'" '+(readLocal("sfl_fishing_roll_"+i,"false")==="true"?"checked":"")+'> '+esc(x.name)+' · +'+esc(x.amount)+' · '+esc(x.type)+'</span></label>').join("")+'</div>'+
+  '<div class="metric-card"><div class="metric-label">Lanzamientos diarios estimados</div><div class="metric-value" id="fishingDailyRolls">'+fmt(20+(p.dailyRolls||[]).reduce((sum,x,i)=>sum+(readLocal("sfl_fishing_roll_"+i,"false")==="true"?(Number(String(x.amount).split("/").pop())||0):0),0))+'</div><div class="metric-note">20 base + boosts marcados. Rangos variables calculados al máximo indicado.</div></div>'+
+  '<p><b>Bonos de piezas de mapa:</b> '+esc((p.mapBoosts||[]).join(" · "))+'</p>';
+ if(tab==="xp")return '<p>Calcula la XP por captura aplicando los boosts de experiencia que tengas activos. La XP base por pez debe proceder del catálogo oficial del juego; mientras no exista ese dato cargado, el resultado queda pendiente.</p>'+
+  '<div class="grid grid-auto">'+field("XP base por captura","fishingBaseXP","Introduce XP oficial","0","number")+
+  (p.xpBoosts||[]).map((x,i)=>'<label class="field"><span><input type="checkbox" data-fishing-xp="'+i+'"> '+esc(x.name)+' · +'+x.value+'% '+(x.kind==="fish"?"de peces":"XP")+'</span></label>').join("")+
+  '</div>'+actionButton("Calcular XP de pesca","fishing-xp-calc","btn btn-primary")+'<div id="fishingXPResult"></div>'+
+  note("Los bonus de porcentaje se suman como porcentaje adicional sobre la XP base. Las habilidades con rangos se añaden después cuando se complete la tabla de XP oficial.");
+ return "";
+}
+function fishingIngredientCost(lines){
+ if(!Array.isArray(lines))return null;
+ let total=0;
+ for(const [name,qty] of lines){const price=marketBuyPrice(name);if(price===null)return null;total+=price*Number(qty);}
+ return total;
+}
+function fishingRowsHTML(rows){
+ return table(["Sprite","Pez","Temporada","Cebos","Le atrae","Cebo garantizado"],rows.map(f=>[
+  fishingSpriteCell(f.name),esc(f.name),esc(f.seasons.join(", ")),esc(f.baits.join(", ")),
+  esc(f.likes.map(x=>x.name||x).join(", ")),esc(f.marketBaits.join(", ")||"No indicado")
+ ]),"No hay peces que coincidan con estos filtros.");
 }
 function bindFishingGuide(){
- const search=$("#fishGuideSearch"),season=$("#fishGuideSeason"),bait=$("#fishGuideBait");
- if(search)search.oninput=renderFishingGuide;
- if(season)season.onchange=renderFishingGuide;
- if(bait)bait.onchange=renderFishingGuide;
- renderFishingGuide();
+ const panel=$("#fishingParityPanel");if(!panel)return;
+ panel.addEventListener("click",event=>{
+  const tab=event.target.closest("[data-fishing-tab]");if(tab){FISHING_ACTIVE_TAB=tab.dataset.fishingTab;writeLocal("sfl_fishing_tab",FISHING_ACTIVE_TAB);render();return;}
+  const action=event.target.closest("[data-action]")?.dataset.action;
+  if(action==="fishing-clear"){["fishGuideSearch","fishGuideType","fishGuideSeason","fishGuideBait"].forEach(id=>{const n=$("#"+id);if(n)n.value="";});render();}
+  if(action==="fishing-xp-calc"){
+   const base=number($("#fishingBaseXP")?.value),selected=[...panel.querySelectorAll("[data-fishing-xp]:checked")].map(n=>Number(FISHING_DATA.parity.xpBoosts[Number(n.dataset.fishingXp)]?.value||0));
+   const bonus=selected.reduce((a,b)=>a+b,0),result=$("#fishingXPResult");
+   if(result)result.innerHTML=base===null||base<0?note("Introduce una XP base válida.","warn"):metric("XP estimada por captura",fmt(base*(1+bonus/100)),"Base "+fmt(base)+" · bonos +"+fmt(bonus)+"%");
+  }
+ });
+ panel.addEventListener("change",event=>{
+  if(event.target.id==="fishMarketSeason"){FISHING_ACTIVE_SEASON=event.target.value;writeLocal("sfl_fishing_season",FISHING_ACTIVE_SEASON);render();}
+  if(event.target.matches("[data-fishing-roll]")){
+   writeLocal("sfl_fishing_roll_"+event.target.dataset.fishingRoll,event.target.checked);
+   const value=$("#fishingDailyRolls");if(value){let total=20;panel.querySelectorAll("[data-fishing-roll]:checked").forEach(n=>{const item=FISHING_DATA.parity.dailyRolls[Number(n.dataset.fishingRoll)];total+=Number(String(item.amount).split("/").pop())||0;});value.textContent=fmt(total);}
+  }
+  if(["fishGuideSeason","fishGuideBait","fishGuideType"].includes(event.target.id))renderFishingTab("peces");
+ });
+ panel.addEventListener("input",event=>{if(event.target.id==="fishGuideSearch"){const host=$("#fishingGuideRows");if(host)host.innerHTML=fishingRowsHTML(FISHING_DATA.fish.filter(f=>[f.name,...f.baits,...f.likes,...f.marketBaits].join(" ").toLowerCase().includes(event.target.value.toLowerCase())));}});
+ if(FISHING_ACTIVE_TAB==="peces")renderFishingTab("peces");
 }
 function fishingSpriteCell(fishName,additional=false){
  const sprite=(additional?FISHING_DATA.additionalSprites:FISHING_DATA.sprites)?.[fishName];
