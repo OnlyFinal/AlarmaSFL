@@ -203,3 +203,17 @@ test("official feed XP is level-specific for all four animal types",()=>{
  assert.equal(xp("Pig",6,"Rich Slop"),60);
  assert.equal(xp("Pig",6,"Basic Slop"),10);
 });
+
+ 
+test("permanent sleep projection applies fixed hours before percentage reductions",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const farm={bumpkin:{equipped:{},skills:{"Restless Animals":1}},inventory:{},collectibles:{
+  "El Pollo Veloz":[{coordinates:{x:1,y:1},readyAt:0}],
+  "Speed Chicken":[{coordinates:{x:2,y:1},readyAt:0}]
+ }};
+ const result=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Chicken");
+ assert.equal(result.sleepDurationMs/3600000,17.82);
+});
