@@ -144,7 +144,8 @@
   const effects=calculateAnimalBoostEffects(farm,animal,animalType,now);
   const multiplier=Number((effects.mudXpMultiplier*effects.chonkyFeedXpMultiplier*(beetle?1:effects.pigOnesieXpMultiplier)).toFixed(6));
   const boosts=[];
-  if(!beetle&&effects.feedXpMultiplier!==1)boosts.push({name:"XP de alimentación",value:effects.feedXpMultiplier});
+  if(!beetle&&effects.pigOnesieXpMultiplier!==1)boosts.push({name:"Pig Onesie",value:effects.pigOnesieXpMultiplier});
+  if(effects.chonkyFeedXpMultiplier!==1)boosts.push({name:"Chonky Feed",value:effects.chonkyFeedXpMultiplier});
   if(effects.mudXpMultiplier!==1)boosts.push({name:"Mud",value:effects.mudXpMultiplier});
   return {food,base,multiplier,amount:Number((base*multiplier).toFixed(2)),isBeetle:!!beetle,boosts};
  }
@@ -368,7 +369,7 @@
  function render(referenceHtml,farm=null){
   window.__ALARMASFL_FARM_CONTEXT=farm;
   referenceHtml=filterAnimalReference(referenceHtml);
-  return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+''>+foodsPanel(farm)+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel(farm)+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
+  return '<section class="animal-sim"><div class="animal-sim-tabs" role="tablist" aria-label="Herramienta de animales">'+tab("animals","Animales")+tab("food","Comida")+tab("buildings","Edificios")+tab("love","Cariño")+tab("boosts","Boosts <span>75</span>")+'</div><div class="animal-sim-panel" data-animal-panel="animals" '+(state.tab!=="animals"?"hidden":"")+'>'+animalPicker()+referenceHtml+'</div><div class="animal-sim-panel" data-animal-panel="food" '+(state.tab!=="food"?"hidden":"")+'>'+foodsPanel(farm)+'</div><div class="animal-sim-panel" data-animal-panel="buildings" '+(state.tab!=="buildings"?"hidden":"")+'>'+buildingsPanel()+'</div><div class="animal-sim-panel" data-animal-panel="love" '+(state.tab!=="love"?"hidden":"")+'>'+lovePanel(farm)+'</div><div class="animal-sim-panel" data-animal-panel="boosts" '+(state.tab!=="boosts"?"hidden":"")+'>'+boostsPanel()+'</div><p class="animal-source-note">Referencia funcional: PrimerasCrypto · Datos reconstruidos en AlarmaSFL. Los precios no disponibles permanecen pendientes; no se sustituyen por precios NPC.</p></section>';
  }
  function refreshBoosts(){
   const root=document.querySelector(".animal-sim-panel[data-animal-panel=boosts]");
@@ -400,7 +401,14 @@
   if(!panel)return;
   const animalType=panel.querySelector("[data-feed-xp-animal]")?.value||"Chicken";
   const level=Number(panel.querySelector("[data-feed-xp-level]")?.value||1);
-  const food=panel.querySelector("[data-feed-xp-food]")?.value||"";
+  const foodSelect=panel.querySelector("[data-feed-xp-food]");
+  const foods=[...Object.keys(DATA.feedXP.animalTypes[animalType]?.[String(level)]||{}),...DATA.beetles.map(item=>item.name)];
+  const currentFood=foodSelect?.value;
+  if(foodSelect&&(!foods.includes(currentFood)||event.target.matches("[data-feed-xp-animal],[data-feed-xp-level]"))){
+   foodSelect.innerHTML=foods.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join("");
+   if(foods.includes(currentFood)&&event.target.matches("[data-feed-xp-level]"))foodSelect.value=currentFood;
+  }
+  const food=foodSelect?.value||"";
   const mud=!!panel.querySelector("[data-feed-xp-mud]")?.checked;
   const output=panel.querySelector("[data-feed-xp-result]");
   if(output)output.innerHTML=feedXPResult(window.__ALARMASFL_FARM_CONTEXT||null,animalType,level,food,mud);
