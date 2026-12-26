@@ -214,6 +214,7 @@ test("animal feeding XP treats beetles as whole-item food and excludes normal-fo
  assert.equal(beetle.multiplier,3.125);
  assert.equal(beetle.amount,2500);
  assert.equal(beetle.isBeetle,true);
+ assert.deepEqual(beetle.boosts.map(boost=>boost.name),["Chonky Feed","Mud"]);
  assert.equal(normal.base,60);
  assert.equal(normal.multiplier,2.5*1.05*1.25);
  assert.equal(normal.amount,196.88);
