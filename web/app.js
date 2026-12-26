@@ -2187,6 +2187,21 @@ function renderFactionShopRows(){
  ]));
 }
 
+function csvCell(value){
+ if(value===null||value===undefined)return "";
+ if(typeof value==="number"&&Number.isFinite(value))return String(value);
+ let text=String(value);
+ if(/^[\s]*[=+\-@]/.test(text))text="'"+text;
+ return '"'+text.replace(/"/g,'""')+'"';
+}
+function downloadCSV(filename,headers,rows){
+ if(!Array.isArray(rows)||!rows.length){showToast("No hay datos para exportar.");return false;}
+ const content="\uFEFF"+[headers,...rows].map(row=>row.map(csvCell).join(",")).join("\r\n");
+ const blob=new Blob([content],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ showToast("CSV exportado: "+filename);return true;
+}
+
 function inventoryPage(){
  const farm=farmObject();if(!farm)return card("Inventario",emptyState("Necesitas conectar una granja","Las páginas P2P funcionan sin perfil, pero el inventario necesita el Farm ID.",pageLink("overview","Conectar granja","btn btn-primary")));
  const inv=farmInventory(),rows=Object.entries(inv).map(([name,value])=>{
@@ -2196,7 +2211,7 @@ function inventoryPage(){
   return [marketItemCell(name),fmt(qty),flower(p),fmt(marketFloor(name)),flower(gross),flower(net),replacement===null?"—":flower(replacement),decision];
  });
  return card("Valor y decisión de inventario","<p>Valor bruto = cantidad × última venta P2P. Valor neto descuenta comisión solo cuando se conoce la isla/VIP o se indica una comisión manual. Floor y mejor oferta no sustituyen la última venta.</p>"+
- '<div class="page-actions">'+actionButton("Guardar captura actual","inventory-snapshot","btn btn-primary")+actionButton("Comparar con captura anterior","inventory-compare","btn btn-soft")+'</div><div id="inventoryCompare"></div>'+
+ '<div class="page-actions">'+actionButton("Guardar captura actual","inventory-snapshot","btn btn-primary")+actionButton("Comparar con captura anterior","inventory-compare","btn btn-soft")+actionButton("Exportar inventario CSV","inventory-export-csv","btn btn-soft")+'</div><div id="inventoryCompare"></div>'+
  table(["Objeto","Cantidad","Precio P2P de referencia","Floor","Valor bruto","Valor neto después de impuesto","Coste propio/unidad","Orientación"],rows));
 }
 
@@ -2391,7 +2406,7 @@ function financePage(){
    field("Precio unitario FLOWER","financeUnitPrice","0","","number")+field("Contraparte (opcional)","financeCounterparty","Jugador")+
    field("Fecha","financeDate","",financeDateKey(),"date")+field("Comisión de venta (%)","financeFee","Vacío = detectar por granja","","number")+
    field("Nota (opcional)","financeNote","Detalle")+'</div><div class="page-actions">'+
-   actionButton("Guardar operación","finance-add","btn btn-primary")+actionButton("Exportar","finance-export","btn btn-soft")+
+   actionButton("Guardar operación","finance-add","btn btn-primary")+actionButton("Exportar CSV","finance-export-csv","btn btn-soft")+actionButton("Exportar JSON","finance-export","btn btn-soft")+
    actionButton("Importar","finance-import","btn")+'<input type="file" id="financeFile" accept="application/json,.json" hidden></div>')+
  card("Historial de operaciones",table(["Fecha","Tipo","Objeto","Cantidad","Precio/u","FLOWER","Contraparte","Fuente","Cambio vs hoy",""],txRows,"Sincroniza el perfil P2P o registra una operación."))+
  card("Resumen diario",table(["Día","Operaciones","Compras","Ventas","Actividad sin dirección","Balance de volumen"],dayRows,"No hay movimientos registrados."))+
@@ -3798,7 +3813,7 @@ function marketPage(){
  selectField("Espacio 1","priceWidgetItem1",priceWidgetOptionRows(),state.priceWidgetItems[0]||"Pepper")+
  selectField("Espacio 2","priceWidgetItem2",priceWidgetOptionRows(),state.priceWidgetItems[1]||"Blueberry")+
  selectField("Período","priceWidgetPeriod",[["1h","1 hora"],["6h","6 horas"],["24h","24 horas"],["7d","7 días"],["30d","30 días"],["1y","1 año"]],state.priceWidgetPeriod)+
- '</div><div class="page-actions">'+actionButton("Guardar configuración","save-market-widget","btn btn-primary")+' '+actionButton("Actualizar precios ahora","refresh-market","btn btn-soft")+'</div>'+
+ '</div><div class="page-actions">'+actionButton("Guardar configuración","save-market-widget","btn btn-primary")+' '+actionButton("Actualizar precios ahora","refresh-market","btn btn-soft")+actionButton("Exportar cotizaciones CSV","market-export-csv","btn btn-soft")+'</div>'+
  '<div id="priceWidgetStatus" class="statline"></div><div id="priceWidgetRows" class="grid grid-auto"></div>')+
  card("Consultar precio actual","<p>Consulta la cotización actual de un objeto en el mercado seleccionado, separada del floor y de las ofertas de listado.</p>"+
  '<div class="toolbar">'+selectField("Objeto","priceLookupItem",priceWidgetOptionRows(state.marketSource),state.priceWidgetItems[0]||"Pepper")+'</div><div id="priceLookupValue" class="statline"></div>')+
@@ -5154,6 +5169,41 @@ function pageActions(action){
   addAudit("Finanzas",type==="buy"?"Compra registrada":"Venta registrada",[item,quantity,unitPrice,date,counterparty],["Total bruto = cantidad × precio unitario = "+fmt(tx.total),type==="sell"?"Ingreso neto = total × (1 − comisión) = "+fmt(net):"Gasto = −"+fmt(tx.total)],type==="sell"?(net===null?"Venta bruta registrada":"Ingreso neto "+flower(net)):"Gasto "+flower(tx.total),type==="sell"&&feeRate===null?["Comisión desconocida; el ingreso neto queda pendiente."]:[]);
   render();showToast("Operación guardada en Finanzas.");return;
  }
+ if(action==="inventory-export-csv"){
+  if(!farmObject()){showToast("Conecta una granja para exportar el inventario.");return;}
+  const rows=Object.entries(farmInventory()).map(([name,raw])=>{
+   const quantity=inventoryAmount(raw),price=marketPrice(name),floor=marketFloor(name),fee=currentFee(name);
+   const gross=quantity!==null&&price!==null?quantity*price:null;
+   const net=gross!==null&&fee!==null?gross*(1-fee):null;
+   return [name,quantity,price,floor,fee,gross,net,price===null?"Sin cotización":fee===null?"Comisión pendiente":"Completo"];
+  });
+  downloadCSV("AlarmaSFL-inventario.csv",["Objeto","Cantidad","Última venta P2P","Floor P2P","Comisión","Valor bruto FLOWER","Valor neto FLOWER","Estado"],rows);return;
+ }
+ if(action==="market-export-csv"){
+  const sequence=state.marketSource==="sequence",items=sequence?(state.sequenceItems||[]):(state.marketItems||[]);
+  const rows=items.map(item=>{
+   const name=String(item.name||item.item||item.tokenName||"");
+   return [name,categoryForItem(item),sequence?sequencePrice(name):marketPrice(name),
+    sequence?(item.floor??item.price??null):(item.latest??item.referencePrice??null),
+    sequence?null:marketFloor(name),sequence?null:item.bestOffer??null,item.volume??null,
+    sequence?"Sequence":"Plaza P2P",item.priceWarning?"Precio fuera de rango":""];
+  }).filter(row=>row[0]);
+  downloadCSV("AlarmaSFL-mercado-"+(sequence?"sequence":"p2p")+".csv",
+   ["Objeto","Categoría","Precio de referencia","Última venta / cotización","Floor","Mejor oferta","Volumen","Mercado","Advertencia"],rows);return;
+ }
+ if(action==="finance-export-csv"){
+  const farmId=String(state.farmId||"");
+  const official=state.profileTrades.filter(x=>!farmId||String(x.farmId)===farmId);
+  const manual=state.financeTransactions.filter(x=>!x.farmId||!farmId||String(x.farmId)===farmId);
+  const rows=[...official,...manual].sort((a,b)=>String(a.date).localeCompare(String(b.date))||Number(a.at)-Number(b.at)).map(tx=>{
+   const fee=tx.feeRate===null||tx.feeRate===undefined?null:Number(tx.feeRate);
+   const net=tx.type==="sell"&&tx.source==="manual"&&fee!==null?Number(tx.total||0)*(1-fee):null;
+   return [tx.date||financeDateKey(tx.at),tx.type==="buy"?"Compra":tx.type==="sell"?"Venta":"Actividad",
+    tx.item||"",tx.quantity??null,tx.unitPrice??null,tx.total??null,fee,net,
+    tx.counterparty||"",tx.source==="manual"?"Manual":"Community API",tx.note||""];
+  });
+  downloadCSV("AlarmaSFL-finanzas.csv",["Fecha","Tipo","Objeto","Cantidad","Precio unitario","Total FLOWER","Comisión","Venta neta FLOWER","Contraparte","Fuente","Nota"],rows);return;
+ }
  if(action==="finance-export"){
   const payload={schema:"alarmasfl-finance-v1",exportedAt:new Date().toISOString(),transactions:state.financeTransactions,snapshots:state.financeSnapshots};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="AlarmaSFL-finanzas.json";a.click();URL.revokeObjectURL(url);return;
@@ -5829,7 +5879,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261226-video-pruned-basket-shape-3").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261226-csv-exports-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
