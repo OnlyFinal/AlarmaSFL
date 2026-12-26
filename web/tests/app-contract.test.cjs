@@ -465,7 +465,7 @@ test("flower data is included in the offline shell", () => {
 
 
 test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", () => {
-  assert.equal(fishing.split("{name:").length - 1, 38);
+  const fishingContext = { window: {} };\n  vm.runInNewContext(fishing, fishingContext);\n  assert.equal(fishingContext.window.ALARMASFL_FISHING.fish.length, 38);
   for (const name of [
     "Starlight Tuna", "Twilight Anglerfish", "Gilded Swordfish", "Radiant Ray",
     "Phantom Barracuda", "Macropinna", "Betta", "Manatee"
@@ -488,7 +488,7 @@ test("service worker registration is versioned to bypass stale browser worker", 
 
 test("fishing page retains expected-catch calculator and adds the eight PrimerasCripto sections", () => {
   assert.ok(app.includes('actionButton("Calcular coste esperado","fishing-calc"'));
-  assert.ok(app.includes("function renderFishingGuide(){"));
+  assert.ok(app.includes("function renderFishingTab(tab){"));
   for (const section of ["peces","codex","garantizados","market","crustaceos","mapas","boosts","xp"]) assert.ok(app.includes('["'+section+'"'));
   assert.ok(app.includes('if(state.page==="fishing")bindFishingGuide();'));
   assert.ok(app.includes("Marine Marvels"));
