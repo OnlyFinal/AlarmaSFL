@@ -32,3 +32,18 @@ test("fishing expected-cost model rejects impossible or incomplete inputs",()=>{
  assert.equal(window.ALARMASFL_FISHING_MATH.expectedCost({baitCost:1,chumCost:0,attempts:10,probabilityPercent:0}),null);
  assert.equal(window.ALARMASFL_FISHING_MATH.expectedCost({baitCost:1,chumCost:0,attempts:10,probabilityPercent:120}),null);
 });
+
+test("map-piece expected attempts scale with selected additive +100% boosts",()=>{
+ const calc=window.ALARMASFL_FISHING_MATH.expectedMapAttempts;
+ const base=calc({baseProbabilityPercent:2.5,pieces:9,activeBoosts:0});
+ const boosted=calc({baseProbabilityPercent:2.5,pieces:9,activeBoosts:2});
+ assert.equal(base.expectedAttempts,360);
+ assert.equal(boosted.effectiveProbability,7.5);
+ assert.equal(boosted.expectedAttempts,120);
+ assert.equal(calc({baseProbabilityPercent:0,pieces:9,activeBoosts:1}),null);
+ assert.equal(calc({baseProbabilityPercent:2.5,pieces:0,activeBoosts:1}),null);
+});
+test("Angelfish availability covers all four seasons in the PrimerasCrypto reference",()=>{
+ const fish=window.ALARMASFL_FISHING.fish.find(item=>item.name==="Angelfish");
+ assert.deepEqual(Array.from(fish.seasons),["Primavera","Verano","Otoño","Invierno"]);
+});
