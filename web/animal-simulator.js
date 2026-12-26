@@ -125,6 +125,17 @@
  }
 
  function getFeedXP(animalType,level,food){return Number(DATA.feedXP?.animalTypes?.[animalType]?.[String(level)]?.[food])||0;}
+ function calculateAnimalFeedXP(farm,animal={},animalType,level,food,now=Date.now()){
+  const beetle=DATA.beetles.find(item=>item.name===food);
+  const base=beetle?Number(beetle.xp)||0:getFeedXP(animalType,level,food);
+  if(!base)return {food,base:0,multiplier:1,amount:0,isBeetle:!!beetle,boosts:[]};
+  const effects=calculateAnimalBoostEffects(farm,animal,animalType,now);
+  const multiplier=Number((effects.mudXpMultiplier*(beetle?1:effects.feedXpMultiplier)).toFixed(6));
+  const boosts=[];
+  if(!beetle&&effects.feedXpMultiplier!==1)boosts.push({name:"XP de alimentación",value:effects.feedXpMultiplier});
+  if(effects.mudXpMultiplier!==1)boosts.push({name:"Mud",value:effects.mudXpMultiplier});
+  return {food,base,multiplier,amount:Number((base*multiplier).toFixed(2)),isBeetle:!!beetle,boosts};
+ }
  function itemAmount(value){
   if(typeof value==="number"||typeof value==="string")return Number(value)||0;
   if(value&&typeof value==="object")return Number(value.amount??value.quantity??value.value??value.count??value.balance)||0;
@@ -370,5 +381,5 @@
  document.addEventListener("input",event=>{
   if(event.target.matches("[data-animal-boost-search]")){state.query=event.target.value;const pos=event.target.selectionStart;refreshBoosts();const next=document.querySelector("[data-animal-boost-search]");next?.focus();next?.setSelectionRange(pos,pos);}
  });
- window.AlarmSFLAnimalSimulator={render,auditBoosts,calculateAnimalBoostEffects,calculateAnimalAffectionXP,calculateAnimalProduce,calculatePigBristlePayout,getFeedXP};
+ window.AlarmSFLAnimalSimulator={render,auditBoosts,calculateAnimalBoostEffects,calculateAnimalAffectionXP,calculateAnimalProduce,calculatePigBristlePayout,getFeedXP,calculateAnimalFeedXP};
 })();
