@@ -3357,11 +3357,12 @@ function renderFishingTab(tab){
  if(tab==="crustaceos")return '<p>Las nasas no usan caña: colocas el chum y esperas. La ruta del crustáceo depende del tipo de nasa y de la receta de chum.</p>'+
   table(["Crustáceo","Nasa","Chum admitido","Tiempo base"],(p.crustaceans||[]).map(x=>[esc(x.name),esc(x.pot),esc(x.chum.join(" · ")),x.pot==="Crab Pot"?"4 h":"8 h"]))+
   table(["Nasa","Nivel Bumpkin","Tiempo","Coins","Materiales de fabricación"],(p.pots||[]).map(x=>[esc(x.name),x.level,x.hours+" h",fmt(x.coins),esc(x.materials.join(" · "))]));
- if(tab==="mapas")return '<p>Las piezas se obtienen pescando las especies indicadas. Las capturas estimadas son una referencia matemática de 9 piezas / probabilidad, no una promesa de resultado.</p>'+
+ if(tab==="mapas")return '<p>Las piezas se obtienen pescando las especies indicadas. Las medias son expectativas estadísticas, no una promesa de resultado.</p>'+
+  '<div class="card"><h3>Calculadora de piezas de mapa</h3><div class="grid grid-auto">'+field("Probabilidad base por pesca (%)","fishMapChance","Ej. 2.5")+field("Piezas necesarias","fishMapPieces","9")+'</div><p><b>Bonos activos:</b></p><div class="grid grid-auto">'+(p.mapBoosts||[]).map((name,i)=>'<label class="field"><span><input type="checkbox" data-fishing-map-boost="'+i+'"> '+esc(name)+'</span></label>').join("")+'</div>'+actionButton("Calcular intentos esperados","fishing-map-calc","btn btn-primary")+'<div id="fishingMapResult"></div></div>'+
   (p.maps||[]).map(x=>'<article class="card"><h3>'+esc(x.name)+'</h3><p>'+esc(x.status)+' · 9 piezas</p>'+table(["Pez que suelta piezas","Probabilidad por pesca","Media aproximada para 9 piezas"],x.drops.map(d=>[esc(d[0]),fmt(d[1])+"%",fmt(900/d[1])]))+'</article>').join("")+
-  '<p><b>Multiplicadores de probabilidad:</b> '+esc((p.mapBoosts||[]).join(" · "))+'</p>'+
   '<h3>Marine Marvels</h3><div class="fish-marvel-grid">'+FISHING_DATA.marineMarvels.map(name=>'<div class="fish-marvel-card">'+fishingSpriteCell(name)+'<span class="fish-marvel-name">'+esc(name)+'</span></div>').join("")+'</div>'+
-  note("La media aproximada es 9 / p. Los bonos de probabilidad se suman según la guía. Si ya tienes la maravilla, sus piezas dejan de caer.");
+  note("Cada bono seleccionado representa +100% de probabilidad adicional y se suma a la probabilidad base. La estimación no garantiza el número real de intentos; las piezas dejan de caer cuando ya tienes la maravilla.");
+
  if(tab==="boosts")return '<p>El límite base es de 20 lanzamientos diarios. Marca los objetos y rangos que tienes para calcular tu límite personal.</p>'+
   '<div class="grid grid-auto">'+(p.dailyRolls||[]).map((x,i)=>'<label class="field"><span><input type="checkbox" data-fishing-roll="'+i+'" '+(readLocal("sfl_fishing_roll_"+i,"false")==="true"?"checked":"")+'> '+esc(x.name)+' · +'+esc(x.amount)+' · '+esc(x.type)+'</span></label>').join("")+'</div>'+
   '<div class="metric-card"><div class="metric-label">Lanzamientos diarios estimados</div><div class="metric-value" id="fishingDailyRolls">'+fmt(20+(p.dailyRolls||[]).reduce((sum,x,i)=>sum+(readLocal("sfl_fishing_roll_"+i,"false")==="true"?(Number(String(x.amount).split("/").pop())||0):0),0))+'</div><div class="metric-note">20 base + boosts marcados. Rangos variables calculados al máximo indicado.</div></div>'+
@@ -3427,6 +3428,13 @@ function bindFishingGuide(){
     if(!result)host.innerHTML=note("Revisa los datos: coste de cebo y chum no negativos, intentos mayores que cero y probabilidad entre 0 y 100%. Si no hay cotización P2P, introduce el coste manual.");
     else host.innerHTML='<div class="grid grid-auto">'+metric("Coste por intento",flower(result.costPerAttempt))+metric("Coste total",flower(result.totalCost))+metric("Capturas esperadas",fmt(result.expectedCatches))+metric("Coste por captura esperada",flower(result.costPerExpectedCatch))+(result.expectedGross===null?metric("Ingreso P2P","Sin cotización"):metric("Ingreso bruto esperado",flower(result.expectedGross)))+(result.expectedNet===null?metric("Resultado neto","Pendiente"):metric("Resultado neto esperado",flower(result.expectedNet)))+'</div>'+note("La captura esperada es una media estadística (intentos × probabilidad), no una garantía. Se usan los costes y precios P2P introducidos o disponibles; no se sustituyen por precios NPC.");
    }
+  }
+  if(action==="fishing-map-calc"){
+   const chance=Number($("#fishMapChance")?.value),pieces=Number($("#fishMapPieces")?.value||9);
+   const boosts=panel.querySelectorAll("[data-fishing-map-boost]:checked").length;
+   const result=window.ALARMASFL_FISHING_MATH?.expectedMapAttempts?.({baseProbabilityPercent:chance,pieces,activeBoosts:boosts});
+   const host=$("#fishingMapResult");
+   if(host)host.innerHTML=result?'<div class="grid grid-auto">'+metric("Probabilidad base",fmt(result.baseProbability)+"%")+metric("Bonos activos","+"+result.activeBoosts+" ×100%")+metric("Probabilidad ajustada",fmt(result.effectiveProbability)+"%")+metric("Intentos esperados",fmt(result.expectedAttempts))+'</div>'+note("Cálculo: piezas × 100 / probabilidad ajustada. Es una media matemática, no un resultado garantizado.") : note("Introduce una probabilidad entre 0 y 100%, y una cantidad entera de piezas mayor que cero.");
   }
   if(action==="fishing-xp-calc"){
    const selected=[...panel.querySelectorAll("[data-fishing-xp]:checked")].map(n=>Number(FISHING_DATA.parity.xpBoosts[Number(n.dataset.fishingXp)]?.value||0));
