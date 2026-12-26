@@ -1109,7 +1109,7 @@ function farmPetRoster(farm=farmObject()){
  return {common,nfts,placements,placedCommon:Object.values(placements).reduce((sum,value)=>sum+value,0)};
 }
 
-function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feed:1,feedXp:1,sleep:1,sleepFixedMs:0,feed:[],sleep:[]};}
+function animalBoostEffects(farm,animal,type){return window.AlarmSFLAnimalSimulator?.calculateAnimalBoostEffects?.(farm,animal,type)||{feedMultiplier:1,feedXpMultiplier:1,sleepMultiplier:1,sleepFixedMs:0,feedBoosts:[],sleepBoosts:[]};}
 function animalBoostAudit(farm=farmObject()){
  return window.AlarmSFLAnimalSimulator?.auditBoosts?.(farm)||[];
 }
@@ -1140,7 +1140,7 @@ function animalNextFeedPlan(animal,raw,farm){
   if(!(xpPerServing>0))return;
   const quote=animalFeedQuote(name,fallbackCost);
   if(quote.price===null)return;
-  const boostedXP=xpPerServing*effects.feedXp;
+  const boostedXP=xpPerServing*effects.feedMultiplierXpMultiplier;
   const servings=whole?Math.ceil(xpNeeded/boostedXP):xpNeeded/boostedXP;
   const total=servings*quote.price*effects.feed;
   candidates.push({name,servings,total,source:quote.source,whole,favorite:name===stage.food,feedMultiplier:effects.feed,feedXpMultiplier:effects.feedXp});
@@ -1304,7 +1304,7 @@ function myAnimalsPage(){
  const animalRows=roster.map(item=>{
   const raw=groups.flatMap(group=>group.entries).find(([id,value])=>String(value.id||id)===item.id)?.[1]||{};
   const effects=animalBoostEffects(farm,raw,item.animalType);
-  const effectText=[...effects.feed.map(effect=>effect.label),...effects.sleep.map(effect=>effect.label)].join(" · ")||"Sin boosts de producción/comida/sueño verificados";
+  const effectText=[...effects.feed.map(effect=>effect.label),...effects.sleepBoosts.map(effect=>effect.label)].join(" · ")||"Sin boosts de producción/comida/sueño verificados";
   return [
   esc(item.building),esc(item.animal),esc(item.id),fmt(item.level),fmt(item.xp),fmt(item.toNext),
   tag(item.state,item.state==="ready"?"good":item.state==="sick"?"bad":""),
