@@ -217,3 +217,12 @@ test("permanent sleep projection applies fixed hours before percentage reduction
  const result=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Chicken");
  assert.ok(Math.abs(result.sleepDurationMs/3600000-17.82)<1e-9);
 });
+
+\ntest("pig bristle trade-in curve matches level milestones and eligibility", () => {
+  assert.deepEqual(data.bristleLevels, [0,0,0,1,1,2,3,3,4,5,6,6,7,8,9,12]);
+  assert.equal(data.bristleLevels[2], 0);
+  assert.equal(data.bristleLevels[3], 1);
+  assert.equal(data.bristleLevels[6], 3);
+  assert.equal(data.bristleLevels[10], 6);
+  assert.equal(data.bristleLevels[15], 12);
+});
