@@ -286,7 +286,7 @@ test("obsolete duplicate renderers and tax helper are not reintroduced", () => {
 
 
 test("fishing map calculator is wired to additive map boosts and validated math",()=>{
- assert.match(app,,/expectedMapAttempts/);
+ assert.match(app,/expectedMapAttempts/);
  assert.match(html,/fishing\.js\?v=20261226-parity-39/);
 });
  
