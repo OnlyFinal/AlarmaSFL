@@ -40,6 +40,10 @@ test("map-piece expected attempts scale with selected additive +100% boosts",()=
  assert.equal(base.expectedAttempts,360);
  assert.equal(boosted.effectiveProbability,7.5);
  assert.equal(boosted.expectedAttempts,120);
+ const capped=calc({baseProbabilityPercent:75,pieces:9,activeBoosts:1});
+ assert.equal(capped.effectiveProbability,100);
+ assert.equal(capped.expectedAttempts,9);
+
  assert.equal(calc({baseProbabilityPercent:0,pieces:9,activeBoosts:1}),null);
  assert.equal(calc({baseProbabilityPercent:2.5,pieces:0,activeBoosts:1}),null);
 });
