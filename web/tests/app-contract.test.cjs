@@ -1435,3 +1435,9 @@ test("Fish Market labels fixed fish ingredient costs accurately",()=>{
  assert.match(app,/Coste de ingredientes fijos P2P/);
  assert.doesNotMatch(app,/Coste chum P2P/);
 });
+
+
+test("resource purchase quotes reject stale and future-dated verified floors", () => {
+  assert.match(app, /function resourceFloorIsFresh\(item,now=Date\.now\(\)\)[\s\S]*?age>=0&&age<=45\*60\*1000/);
+  assert.match(app, /function marketBuyPrice\(nameOrKey\)[\s\S]*?resourceFloorIsFresh\(item\)\?number\(item\.floor\):null/);
+});
