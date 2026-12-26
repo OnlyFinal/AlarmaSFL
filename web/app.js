@@ -3414,6 +3414,20 @@ function bindFishingGuide(){
   const tab=event.target.closest("[data-fishing-tab]");if(tab){FISHING_ACTIVE_TAB=tab.dataset.fishingTab;writeLocal("sfl_fishing_tab",FISHING_ACTIVE_TAB);render();return;}
   const action=event.target.closest("[data-action]")?.dataset.action;
   if(action==="fishing-clear"){["fishGuideSearch","fishGuideType","fishGuideSeason","fishGuideBait"].forEach(id=>{const n=$("#"+id);if(n)n.value="";});render();}
+  if(action==="fishing-calc"){
+   const read=id=>{const value=$("#"+id)?.value;return value===undefined||value===""?null:Number(value);};
+   const baitName=String($("#fishBait")?.value||"").trim(),fishName=String($("#fishCatch")?.value||"").trim();
+   const baitManual=read("fishBaitCost"),chumManual=read("fishChumCost"),attempts=read("fishAttempts"),chance=read("fishChance"),fishManual=read("fishPrice");
+   const baitCost=baitManual===null&&baitName?marketBuyPrice(baitName):baitManual;
+   const chumCost=chumManual===null?0:chumManual;
+   const fishPrice=fishManual===null&&fishName?marketPrice(fishName):fishManual;
+   const result=window.ALARMASFL_FISHING_MATH?.expectedCost?.({baitCost,chumCost,attempts,probabilityPercent:chance,fishPrice});
+   const host=$("#fishingResult");
+   if(host){
+    if(!result)host.innerHTML=note("Revisa los datos: coste de cebo y chum no negativos, intentos mayores que cero y probabilidad entre 0 y 100%. Si no hay cotización P2P, introduce el coste manual.");
+    else host.innerHTML='<div class="grid grid-auto">'+metric("Coste por intento",flower(result.costPerAttempt))+metric("Coste total",flower(result.totalCost))+metric("Capturas esperadas",fmt(result.expectedCatches))+metric("Coste por captura esperada",flower(result.costPerExpectedCatch))+(result.expectedGross===null?metric("Ingreso P2P","Sin cotización"):metric("Ingreso bruto esperado",flower(result.expectedGross)))+(result.expectedNet===null?metric("Resultado neto","Pendiente"):metric("Resultado neto esperado",flower(result.expectedNet)))+'</div>'+note("La captura esperada es una media estadística (intentos × probabilidad), no una garantía. Se usan los costes y precios P2P introducidos o disponibles; no se sustituyen por precios NPC.");
+   }
+  }
   if(action==="fishing-xp-calc"){
    const selected=[...panel.querySelectorAll("[data-fishing-xp]:checked")].map(n=>Number(FISHING_DATA.parity.xpBoosts[Number(n.dataset.fishingXp)]?.value||0));
    const ranked=[...panel.querySelectorAll("[data-fishing-rank]")].reduce((sum,n)=>{const item=FISHING_DATA.parity.rankedXP[Number(n.dataset.fishingRank)];return sum+(item?.values[Number(n.value)-1]||0);},0);
