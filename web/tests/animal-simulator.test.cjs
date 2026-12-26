@@ -22,6 +22,14 @@ test("all three animal buildings include construction and both upgrades", () => 
   }
 });
 
+test("pig Slops are single-choice ingredient recipes by tier", () => {
+  const slops = data.foods.filter(food => food.name.endsWith("Slop"));
+  assert.equal(slops.length, 4);
+  assert.deepEqual(slops.map(food => food.tier), [1, 2, 3, 4]);
+  assert.ok(slops.every(food => food.recipeMode === "choose-one"));
+  assert.deepEqual(slops[0].ingredients.slice(0, 2), ["Sunflower ×800", "Potato ×150"]);
+});
+
 test("beetles remain food options and use whole-item XP", () => {
   assert.deepEqual(data.beetles.map(beetle => beetle.xp), [100, 200, 400, 800]);
   assert.equal(new Set(data.beetles.map(beetle => beetle.name)).size, 4);
