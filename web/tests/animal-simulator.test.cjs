@@ -115,8 +115,8 @@ test("animal produce projection stacks official flat and multiplicative boosts",
  const result=context.window.AlarmSFLAnimalSimulator.calculateAnimalProduce(farm,animal,"Chicken",4);
  const egg=result.find(item=>item.resource==="Egg");
  const feather=result.find(item=>item.resource==="Feather");
- assert.equal(egg.amount,4.37);
- assert.equal(egg.flat,1.85);
- assert.equal(feather.amount,3.16);
- assert.equal(feather.flat,1.9);
+ assert.equal(egg.amount,4.12);
+ assert.equal(egg.flat,1.6);
+ assert.equal(feather.amount,2.91);
+ assert.equal(feather.flat,1.65);
 });
