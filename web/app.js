@@ -645,7 +645,7 @@ function pageContent(id){
   case"chests":return chestsPage();
   case"coin-converter":return coinConverterPage();
   case"collectibles":return collectiblesPage();
-  case"cooking":return recipePage("cooking");
+  case"cooking":return cookingPage();
   case"crafting":return recipePage("crafting");
   case"expansions":return expansionsPage();
   case"fishing":return fishingPage();
@@ -1772,6 +1772,10 @@ function renderCraftingCatalog(){
  });
  host.innerHTML=table(["Objeto","Grupo","Ingredientes","Coste compra P2P","Última venta P2P","Margen estimado","Forma",""],rows,
   "No hay recetas que coincidan con el filtro.");
+}
+function cookingPage(){
+ const recipes=state.petData?.recipes||{};
+ return window.AlarmSFLCooking?.render?.(recipes)||card("Cocina",emptyState("Módulo no disponible","No se pudo cargar la calculadora de cocina."));
 }
 function recipePage(kind){
  const isCrafting=kind==="crafting",title=isCrafting?"Crafteo":"Cocina";
@@ -4252,7 +4256,8 @@ function bindPage(){
  if(state.page==="factions"){renderFactionItems();loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de marks");}
  if(state.page==="chapter"){renderChapterItems();loadCommunityLeaderboard("ticketLeaderboard","ticketLeaderboard","ranking de tickets");}
  if(state.page==="statistics")loadCommunityLeaderboard("statsLeaderboard","statsLeaderboard","estadísticas globales");
- if(state.page==="cooking"||state.page==="crafting"){bindRecipes();renderRecipeSaved();}
+ if(state.page==="cooking"){window.AlarmSFLCooking?.bind?.({marketBuyPrice,marketPrice,currentFee,addAudit,showToast});} 
+ if(state.page==="crafting"){bindRecipes();renderRecipeSaved();}
  if(state.page==="simulator")renderBoostNotes();
  if(state.page==="animals"&&$("#animalMode")){
   $("#animalMode").value=state.animalMode;
