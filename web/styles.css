@@ -442,3 +442,13 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 
 /* Pumpkin Pete mission catalogue */
 .pete-telegram{border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin:14px 0;background:var(--panel)}.pete-telegram ol{margin:8px 0 0;padding-left:22px}.pete-telegram li{margin:4px 0}.pete-mission-list{display:grid;gap:12px;margin-top:12px}.pete-mission{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--panel)}.pete-mission h3{margin:0 0 5px}.pete-mission>p{color:var(--muted);margin:0 0 12px}.pete-choice{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:10px 11px;border-top:1px solid var(--line)}.pete-choice.is-best{background:color-mix(in srgb,var(--accent,#b77935) 9%,transparent);border-radius:9px}.pete-choice-main{min-width:0}.pete-choice-value{text-align:right;min-width:150px}.pete-choice-value small{display:block;color:var(--muted);font-size:.75rem;margin-top:3px}.pete-choice .tag{margin-left:7px}@media(max-width:620px){.pete-choice{align-items:flex-start;flex-direction:column}.pete-choice-value{text-align:left;min-width:0}}
+
+/* Animal feed XP calculator */
+.animal-feed-xp{margin:1.25rem 0;padding:1rem;border:1px solid var(--line,#ded6ca);border-radius:14px;background:var(--surface,#fff)}
+.animal-feed-xp h3{margin-top:0}
+.animal-feed-xp-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.75rem;align-items:end}
+.animal-feed-xp-controls label{display:grid;gap:.35rem;font-size:.88rem;font-weight:600}
+.animal-feed-xp-controls select{width:100%;min-height:40px;padding:.5rem;border:1px solid var(--line,#ded6ca);border-radius:8px;background:var(--surface,#fff);color:inherit}
+.animal-feed-xp-controls .animal-feed-xp-mud{display:flex;align-items:center;gap:.5rem;min-height:40px}
+.animal-feed-xp-result{margin-top:.85rem;padding:.85rem;border-radius:10px;background:var(--surface-soft,#f5f1e9)}
+.animal-feed-xp-result>strong{display:block;font-size:1.2rem;margin-bottom:.5rem}
