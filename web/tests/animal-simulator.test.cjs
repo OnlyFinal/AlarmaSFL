@@ -36,3 +36,23 @@ test("boost records have searchable labels and valid scopes", () => {
     assert.ok(Array.isArray(boost.animals), boost.name);
   }
 });
+
+ 
+test("boost audit distinguishes active effects from inventory ownership", () => {
+  const vm = require("node:vm");
+  const source = fs.readFileSync(path.join(__dirname, "../animal-simulator.js"), "utf8");
+  const context = { window: {}, document: { addEventListener() {} }, Date, console };
+  vm.runInNewContext(source, context);
+  const audit = context.window.AlarmSFLAnimalSimulator.auditBoosts({
+    inventory: { "Chicken Coop": 1, "Chicken Suit": 1 },
+    bumpkin: { equipped: { suit: "Chicken Suit" }, skills: { "Efficient Feeding": 2 } },
+    collectibles: { "Chicken Coop": [{ id: "1", coordinates: { x: 1, y: 1 }, readyAt: 0 }] },
+    henHouse: { animals: { a: { feedBuff: { name: "Salt Lick", harvestsRemaining: 2 } } } }
+  });
+  const find = name => audit.find(boost => boost.name === name);
+  assert.equal(find("Chicken Coop").active, true);
+  assert.equal(find("Chicken Suit").active, true);
+  assert.equal(find("Efficient Feeding").rank, 2);
+  assert.equal(find("Salt Lick").active, true);
+  assert.equal(find("Rich Chicken").active, false);
+});
