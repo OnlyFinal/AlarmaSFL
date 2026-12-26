@@ -22,6 +22,9 @@ const BOOSTS=[
  {id:"munching",name:"Munching Mastery",group:"rankXP",desc:"+5 / 7.5 / 10% Bumpkin XP.",values:[1.05,1.075,1.1]},
  {id:"fishy",name:"Fishy Feast",group:"rankFishXP",desc:"+20 / 30 / 40% XP de comida de pescado.",values:[1.2,1.3,1.4]},
  {id:"factionPet",name:"Faction Pet",group:"rankXP",desc:"Bono de XP por racha de facción.",values:[1.1,1.2,1.3,1.5]},
+ {id:"luminous",name:"Luminous Anglerfish Topper",group:"fishXP",desc:"+50% Bumpkin XP from Fish.",factor:1.5},
+ {id:"shrimpy",name:"Skill Shrimpy",group:"fishXP",desc:"+20% Bumpkin XP from Fish.",factor:1.2},
+ {id:"portBud",name:"Port Bud",group:"fishXP",desc:"+10% Bumpkin XP from Fish.",factor:1.1},
  {id:"golden",name:"Golden Spatula",group:"xp",desc:"+10% Bumpkin XP.",factor:1.1},
  {id:"blossom",name:"Blossombeard",group:"xp",desc:"+10% Bumpkin XP.",factor:1.1},
  {id:"pan",name:"Pan",group:"xp",desc:"+25% Bumpkin XP.",factor:1.25},
@@ -49,7 +52,8 @@ function multiplier(recipe){
   if(b.group==="rankFood")extra+=b.values[Number(active[id])-1]||0;
   if(b.group==="rankYield"){extra+=Number(active[id]);ingredient=Math.max(ingredient,Number(active[id])+1);}
   if(b.group==="xp")xp*=b.factor;
-  if(b.group==="truffleXP"){const fish=/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" "));if(!fish)xp*=station==="Deli"||station==="Smoothie Shack"?2:1.3;}
+  if(b.group==="fishXP"&&/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" ")))xp*=b.factor;
+  if(b.group==="truffleXP"){const fish=/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" "));if(!fish)xp*=station==="Deli"||station==="Smoothie Shack"?1.6:1.3;}
   if(b.group==="cheeseXP"&&/cheese/i.test(recipe.name))extra+=0;
  }
  if(active.cleaver)extra+=.1;
