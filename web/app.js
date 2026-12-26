@@ -1338,7 +1338,7 @@ function myAnimalsPage(){
   const qty=plan.best.source==="Boost gratuito"?"sin coste":fmt(plan.best.servings)+(plan.best.whole?" unidades":" raciones · "+fmt(plan.best.feeds)+" alimentaciones");
   const effectLabel=plan.effects?.feedBoosts?.length?plan.effects.feedBoosts.map(effect=>effect.label).join(" · "):"Sin modificadores de comida detectados";
   return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),esc(plan.best.name)+" · "+qty+" · "+flower(plan.best.total)+" · "+effectLabel,
-   tag(plan.best.source==="Floor P2P actual"?"Floor P2P":"Referencia",plan.best.source==="Floor P2P actual"?"good":"warn"),
+   tag(plan.best.source==="Floor P2P actual"?"Floor P2P":plan.best.source==="Boost gratuito"?"Gratis":"Referencia",plan.best.source==="Floor P2P actual"||plan.best.source==="Boost gratuito"?"good":"warn"),
    plan.loop?"Bucle de nivel 15":"Siguiente nivel"];
  });
  const commonRows=petData.common.map(pet=>[
