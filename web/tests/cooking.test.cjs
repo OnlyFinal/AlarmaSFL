@@ -19,9 +19,9 @@ test("Swift Sizzle does not apply without cooking oil",()=>{
  assert.equal(r.time,1);
 });
 test("Deli XP boosts and cheese flat XP are scoped to their recipes",()=>{
- window.AlarmSFLCooking.setBoosts({truffle:true,swiss:true});
+ window.AlarmSFLCooking.setBoosts({truffle:true,swiss:true,luminous:true,shrimpy:true,portBud:true});
  const deli=window.AlarmSFLCooking.effects({name:"Cheese",building:"Deli",experience:100,cookingSeconds:10,ingredients:{}});
- assert.ok(deli.xp>1.3);
+ assert.ok(deli.xp>1.6);
  const fish=window.AlarmSFLCooking.effects({name:"Fish Soup",building:"Kitchen",experience:100,cookingSeconds:10,ingredients:{Salmon:1}});
- assert.equal(fish.xp,1);
+ assert.equal(fish.xp,1.5*1.2*1.1);
 });
