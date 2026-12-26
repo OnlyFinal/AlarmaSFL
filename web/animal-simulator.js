@@ -123,8 +123,8 @@
   const active=new Set(audit.filter(item=>item.active).map(item=>item.name));
   const skills=farm?.bumpkin?.skills||{};
   const rank=name=>Math.max(0,Math.min(3,Math.floor(Number(skills[name])||0)));
-  const factors={feed:1,feedXp:1,mudXp:1,sleep:1,sleepFixedMs:0};
-  const feedBoosts=[],sleepBoosts=[];
+  const factors={feed:1,feedXp:1,mudXp:1,sleep:1,sleepFixedMs:0,careXp:1,careXpFlat:0,bountyCoins:1,healingCost:1,sicknessChance:1};
+  const feedBoosts=[],sleepBoosts=[],careBoosts=[];
   const applyFeed=(name,value,label)=>{
    if(!active.has(name))return;
    factors.feed*=value;feedBoosts.push({name,value,label});
@@ -181,9 +181,23 @@
   if(hasFeedBuff&&feedBuff.name==="Truffle Seasoning"){
    factors.sleep*=0.5;sleepBoosts.push({name:"Truffle Seasoning",value:0.5,label:"Próximo sueño ×0.5 · "+feedBuff.harvestsRemaining+" usos"});
   }
+  const careRank=rank("Heartwarming Instruments");
+  if(careRank){factors.careXp=[1.5,1.6,1.7][careRank-1];careBoosts.push({name:"Heartwarming Instruments",value:factors.careXp,label:"XP de herramientas de cariño ×"+factors.careXp});}
+  if(animalType==="Cow"&&active.has("Baby Cow")){factors.careXpFlat+=10;careBoosts.push({name:"Baby Cow",value:10,label:"+10 XP al mimar vacas"});}
+  if(animalType==="Sheep"&&active.has("Spa Sheep")){factors.careXpFlat+=5;careBoosts.push({name:"Spa Sheep",value:5,label:"+5 XP al mimar ovejas"});}
+  const bountyRank=rank("Bountiful Bounties");
+  if(bountyRank){factors.bountyCoins=[1.5,1.75,2][bountyRank-1];careBoosts.push({name:"Bountiful Bounties",value:factors.bountyCoins,label:"Recompensas de animales ×"+factors.bountyCoins+" Coins"});}
+  if(rank("Healthy Livestock")){factors.sicknessChance=0.5;careBoosts.push({name:"Healthy Livestock",value:0.5,label:"Probabilidad de enfermedad ×0.5"});}
+  if(active.has("Oracle Syringe")){factors.healingCost=0;careBoosts.push({name:"Oracle Syringe",value:0,label:"Curar animales: gratis"});}
+  else if(active.has("Medic Apron")){factors.healingCost=0.5;careBoosts.push({name:"Medic Apron",value:0.5,label:"Coste de curación ×0.5"});}
+  const kaleRank=rank("Kale Mix");
+  if(kaleRank){const kale=[3,2.5,2][kaleRank-1];careBoosts.push({name:"Kale Mix",value:kale,label:"Mixed Grain: "+kale+" Kale"});}
+  const rouseRank=rank("Barnyard Rouse");
+  if(rouseRank){const cooldown=[5,4,3.5][rouseRank-1];careBoosts.push({name:"Barnyard Rouse",value:cooldown,label:"Despertar global · recarga "+cooldown+" días"});}
+  if(active.has("Vibraphone"))careBoosts.push({name:"Vibraphone",value:6,label:"Salt Lick / Honey Treat: 6 producciones"});
   const freeFeed=animalType==="Chicken"&&active.has("Gold Egg")?"Gold Egg":animalType==="Cow"&&active.has("Golden Cow")?"Golden Cow":animalType==="Sheep"&&active.has("Golden Sheep")?"Golden Sheep":null;
   const sleepDurationMs=Math.max(0,(24*60*60*1000-factors.sleepFixedMs)*factors.sleep);
-  return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,mudXpMultiplier:factors.mudXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,sleepDurationMs,feedBoosts,sleepBoosts,freeFeed,feedVerified:true,sleepVerified:true};
+  return {feedMultiplier:factors.feed,feedXpMultiplier:factors.feedXp,mudXpMultiplier:factors.mudXp,sleepMultiplier:factors.sleep,sleepFixedMs:factors.sleepFixedMs,sleepDurationMs,careXpMultiplier:factors.careXp,careXpFlat:factors.careXpFlat,bountyCoinMultiplier:factors.bountyCoins,healingCostMultiplier:factors.healingCost,sicknessChanceMultiplier:factors.sicknessChance,feedBoosts,sleepBoosts,careBoosts,freeFeed,feedVerified:true,sleepVerified:true};
  }
 
 
