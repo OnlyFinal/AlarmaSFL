@@ -1394,7 +1394,7 @@ function myAnimalsPage(){
  card("Referencia y alimentación","<p>Consulta la progresión completa, XP por nivel y costes de comida. La tabla de referencia se mantiene separada de los datos vivos de tu granja.</p>"+pageLink("animals","Abrir referencia de animales","btn btn-soft")+
   pageLink("pets","Abrir herramienta de mascotas","btn btn-soft"));
 }
-function animalsReferencePage(){const reference=animalPageContent(false);return window.AlarmSFLAnimalSimulator?window.AlarmSFLAnimalSimulator.render(reference):reference;}
+function animalsReferencePage(){const reference=animalPageContent(false);return window.AlarmSFLAnimalSimulator?window.AlarmSFLAnimalSimulator.render(reference,farmObject()):reference;}
 function farmDeliveryOrders(){
  const farm=farmObject();
  const delivery=farm?.delivery||farm?.deliveries||farm?.orders||{};
