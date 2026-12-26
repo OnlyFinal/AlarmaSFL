@@ -263,7 +263,7 @@
    }
    const amountBeforeFlat=(Number(base[resource])||0)*effectiveMultiplier;
    const result=Number((amountBeforeFlat+flat).toFixed(2));
-   return {resource,base:Number(base[resource])||0,multiplier:effectiveMultiplier,flat,amount:result,boosts:used};
+   return {resource,base:Number(base[resource])||0,multiplier:Number(effectiveMultiplier.toFixed(6)),flat:Number(flat.toFixed(2)),amount:result,boosts:used};
   };
   return Object.keys(base).map(add);
  }
