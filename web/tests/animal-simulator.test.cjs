@@ -226,3 +226,17 @@ test("permanent sleep projection applies fixed hours before percentage reduction
   assert.equal(data.bristleLevels[10], 6);
   assert.equal(data.bristleLevels[15], 12);
 });
+
+\ntest("pig bristle payout applies generic boosts, Bristle Payout, then sickness", () => {
+  const source = fs.readFileSync(path.join(__dirname, "../animal-simulator.js"), "utf8");
+  const window = {};
+  vm.runInNewContext(source, { window, document: { addEventListener() {} }, Date, Math, Number, String, Object, Array, Set, Map, JSON });
+  const calculate = window.AlarmSFLAnimalSimulator.calculatePigBristlePayout;
+  const farm = { bumpkin: { skills: { "Bristle Payout": 3 } }, inventory: { "Barn Manager": 1 } };
+  assert.equal(calculate(farm, {}, 2, false).eligible, false);
+  const healthy = calculate(farm, {}, 15, false);
+  const sick = calculate(farm, {}, 15, true);
+  assert.equal(healthy.base, 12);
+  assert.ok(Math.abs(healthy.amount - 15.73) < 1e-9);
+  assert.ok(Math.abs(sick.amount - 11.7975) < 1e-9);
+});
