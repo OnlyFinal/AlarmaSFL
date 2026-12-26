@@ -32,3 +32,11 @@ test("Deli XP boosts and cheese flat XP are scoped to their recipes",()=>{
  const fish=window.AlarmSFLCooking.effects({name:"Fish Soup",building:"Kitchen",experience:100,cookingSeconds:10,ingredients:{Salmon:1}});
  assert.equal(fish.xp,1.5*1.2*1.1);
 });
+
+test("faction pet cooking XP rank and Swiss Whiskers flat XP stack correctly",()=>{
+ window.AlarmSFLCooking.setBoosts({factionPet:4,swiss:true});
+ const plain=window.AlarmSFLCooking.effects({name:"Cheese",building:"Deli",experience:100,cookingSeconds:60,ingredients:{}});
+ assert.equal(plain.xp,1.5+5);
+ const fish=window.AlarmSFLCooking.effects({name:"Fish Soup",building:"Kitchen",experience:100,cookingSeconds:60,ingredients:{Salmon:1}});
+ assert.equal(fish.xp,1.5);
+});
