@@ -1140,9 +1140,9 @@ function animalNextFeedPlan(animal,raw,farm){
   if(!(xpPerServing>0))return;
   const quote=animalFeedQuote(name,fallbackCost);
   if(quote.price===null)return;
-  const boostedXP=xpPerServing*effects.feedMultiplierXpMultiplier;
+  const boostedXP=xpPerServing*effects.feedXpMultiplier;
   const servings=whole?Math.ceil(xpNeeded/boostedXP):xpNeeded/boostedXP;
-  const total=servings*quote.price*effects.feed;
+  const total=servings*quote.price*effects.feedMultiplier;
   candidates.push({name,servings,total,source:quote.source,whole,favorite:name===stage.food,feedMultiplier:effects.feed,feedXpMultiplier:effects.feedXp});
  };
  const animalIndex=animal.name==="Gallina"?0:animal.name==="Vaca"?1:animal.name==="Oveja"?2:-1;
@@ -1304,7 +1304,7 @@ function myAnimalsPage(){
  const animalRows=roster.map(item=>{
   const raw=groups.flatMap(group=>group.entries).find(([id,value])=>String(value.id||id)===item.id)?.[1]||{};
   const effects=animalBoostEffects(farm,raw,item.animalType);
-  const effectText=[...effects.feed.map(effect=>effect.label),...effects.sleepBoosts.map(effect=>effect.label)].join(" · ")||"Sin boosts de producción/comida/sueño verificados";
+  const effectText=[...effects.feedBoosts.map(effect=>effect.label),...effects.sleepBoosts.map(effect=>effect.label)].join(" · ")||"Sin boosts de producción/comida/sueño verificados";
   return [
   esc(item.building),esc(item.animal),esc(item.id),fmt(item.level),fmt(item.xp),fmt(item.toNext),
   tag(item.state,item.state==="ready"?"good":item.state==="sick"?"bad":""),
@@ -1321,7 +1321,7 @@ function myAnimalsPage(){
   if(plan.level===null)return [esc(item.animal),esc(item.id),"—","XP no disponible","Pendiente","—","—"];
   if(!plan.best)return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),"Sin cotización P2P disponible","—",plan.loop?"Bucle de nivel 15":"Siguiente nivel"];
   const qty=fmt(plan.best.servings)+(plan.best.whole?" unidades":" raciones");
-  const effectLabel=plan.effects?.feed?.length?plan.effects.feed.map(effect=>effect.label).join(" · "):"Sin modificadores de comida detectados";
+  const effectLabel=plan.effects?.feedBoosts?.length?plan.effects.feedBoosts.map(effect=>effect.label).join(" · "):"Sin modificadores de comida detectados";
   return [esc(item.animal),esc(item.id),fmt(plan.level),fmt(plan.xpNeeded),esc(plan.best.name)+" · "+qty+" · "+flower(plan.best.total)+" · "+effectLabel,
    tag(plan.best.source==="Floor P2P actual"?"Floor P2P":"Referencia",plan.best.source==="Floor P2P actual"?"good":"warn"),
    plan.loop?"Bucle de nivel 15":"Siguiente nivel"];
