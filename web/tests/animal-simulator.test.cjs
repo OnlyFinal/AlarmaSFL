@@ -215,5 +215,5 @@ test("permanent sleep projection applies fixed hours before percentage reduction
   "Speed Chicken":[{coordinates:{x:2,y:1},readyAt:0}]
  }};
  const result=context.window.AlarmSFLAnimalSimulator.calculateAnimalBoostEffects(farm,{},"Chicken");
- assert.equal(result.sleepDurationMs/3600000,17.82);
+ assert.ok(Math.abs(result.sleepDurationMs/3600000-17.82)<1e-9);
 });
