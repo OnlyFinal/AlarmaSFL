@@ -310,14 +310,14 @@ test("affection XP table applies live Heartwarming Instruments and per-animal fl
    "Spa Sheep":[{coordinates:{x:2,y:1},readyAt:0}]
   }
  };
- const html=context.window.AlarmSFLAnimalSimulator.render("",farm);
- assert.match(html,/Gallinas/);
- assert.match(html,/Vacas/);
- assert.match(html,/Ovejas/);
- assert.match(html,/25 XP/);
- assert.match(html,/50 XP\/noche/);
- assert.match(html,/50 XP/);
- assert.match(html,/100 XP\/noche/);
- assert.match(html,/45 XP/);
- assert.match(html,/90 XP\/noche/);
+ const api=context.window.AlarmSFLAnimalSimulator;
+ const html=api.render("",farm);
+ assert.match(html,/XP gallina/);
+ assert.match(html,/XP vaca/);
+ assert.match(html,/XP oveja/);
+ assert.deepEqual(JSON.parse(JSON.stringify(api.calculateAnimalAffectionXP(farm,"Chicken",25,50))),{perCare:40,perNight:80,multiplier:1.6,flat:0,boosts:[{name:"Heartwarming Instruments",value:1.6,label:"XP de herramientas de cariño ×1.6"}]});
+ assert.equal(api.calculateAnimalAffectionXP(farm,"Cow",25,50).perCare,50);
+ assert.equal(api.calculateAnimalAffectionXP(farm,"Cow",25,50).perNight,100);
+ assert.equal(api.calculateAnimalAffectionXP(farm,"Sheep",25,50).perCare,45);
+ assert.equal(api.calculateAnimalAffectionXP(farm,"Sheep",25,50).perNight,90);
 });
