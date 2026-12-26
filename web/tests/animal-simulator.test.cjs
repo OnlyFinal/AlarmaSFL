@@ -93,3 +93,30 @@ test("inventory-based animal boosts are recognized as active",()=>{
   assert.match(boost.status,/inventario/);
  }
 });
+
+ 
+test("animal produce projection stacks official flat and multiplicative boosts",()=>{
+ const vm=require("node:vm");
+ const source=fs.readFileSync(path.join(__dirname,"../animal-simulator.js"),"utf8");
+ const context={window:{},document:{addEventListener(){}},Date,console};
+ vm.runInNewContext(source,context);
+ const farm={
+  bumpkin:{equipped:{suit:"Chicken Suit"},skills:{"Abundant Harvest":1,"Fine Fibers":1,"Featherweight":1,"Double Bale":1}},
+  inventory:{"Barn Manager":1},
+  collectibles:{
+   "Chicken Coop":[{coordinates:{x:1,y:1},readyAt:0}],
+   "Rich Chicken":[{coordinates:{x:2,y:1},readyAt:0}],
+   "Alien Chicken":[{coordinates:{x:3,y:1},readyAt:0}],
+   Bale:[{coordinates:{x:4,y:1},readyAt:0}],
+   Cattlegrim:[]
+  }
+ };
+ const animal={multiplier:1.2,feedBuff:{name:"Salt Lick",harvestsRemaining:2}};
+ const result=context.window.AlarmSFLAnimalSimulator.calculateAnimalProduce(farm,animal,"Chicken",4);
+ const egg=result.find(item=>item.resource==="Egg");
+ const feather=result.find(item=>item.resource==="Feather");
+ assert.equal(egg.amount,4.37);
+ assert.equal(egg.flat,1.85);
+ assert.equal(feather.amount,3.16);
+ assert.equal(feather.flat,1.9);
+});
