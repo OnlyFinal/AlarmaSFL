@@ -45,7 +45,7 @@ function boostUI(){
 }
 function multiplier(recipe){
  const station=recipe.building, ids=Object.keys(active).filter(id=>active[id]);
- let time=1,xp=1,extra=0,ingredient=1;
+ let time=1,xp=1,flatXP=0,extra=0,ingredient=1;
  for(const id of ids){
   const b=BOOSTS.find(x=>x.id===id);if(!b)continue;
   if(b.stations&&!b.stations.includes(station))continue;
@@ -69,8 +69,8 @@ function multiplier(recipe){
  }
  if(active.cleaver)extra+=.1;
  if(active.factionPet){} 
- if(active.swiss&&/cheese/i.test(recipe.name))xp+=500/(Number(recipe.experience)||1);
- return {time,xp,extra,ingredient};
+ if(active.swiss&&/cheese/i.test(recipe.name))flatXP=500;
+ return {time,xp,flatXP,extra,ingredient};
 }
 function costFor(recipe,priceBuy,priceSale,fee){
  const ing=Object.entries(recipe.ingredients||{}),missing=ing.filter(([n])=>priceBuy(n)===null);
@@ -114,7 +114,7 @@ function bind(ctx){
   const host=root.querySelector("#cook-recipes");if(!host)return;
   const rows=filtered().map(r=>{
    const m=multiplier(r),cost=costFor(r,context.marketBuyPrice||(()=>null),context.marketPrice||(()=>null),context.currentFee||(()=>null));
-   const time=(Number(r.cookingSeconds)||0)*m.time, xp=(Number(r.experience)||0)*m.xp;
+   const time=(Number(r.cookingSeconds)||0)*m.time, xp=(Number(r.experience)||0)*m.xp+m.flatXP;
    const xpHour=time>0?xp*3600/time:null;
    return {r,m,cost,time,xp,xpHour};
   });
@@ -137,7 +137,7 @@ function bind(ctx){
  function updateLevel(){
   const current=Number(root.querySelector("#cook-current-xp")?.value)||0,target=Number(root.querySelector("#cook-target-xp")?.value)||0,hours=Number(root.querySelector("#cook-hours")?.value)||0;
   const chosen=recipes.find(r=>r.name===selected);const m=chosen?multiplier(chosen):null;
-  const seconds=chosen?Number(chosen.cookingSeconds)||0:0,xp=chosen?(Number(chosen.experience)||0)*(m?.xp||1):0;
+  const seconds=chosen?Number(chosen.cookingSeconds)||0:0,xp=chosen?(Number(chosen.experience)||0)*(m?.xp||1)+(m?.flatXP||0):0;
   const perDay=seconds>0?Math.floor(hours*3600/(seconds*(m?.time||1)))*xp:0;
   const days=perDay>0?Math.ceil(Math.max(0,target-current)/perDay):null;
   const host=root.querySelector("#cook-level-result");if(host)host.textContent=chosen?"Receta: "+chosen.name+" · XP/día: "+fmt(perDay)+" · Días estimados: "+(days===null?"—":days):"Selecciona una receta.";
