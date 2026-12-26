@@ -63,7 +63,7 @@ function multiplier(recipe){
   if(b.group==="rankJuiceXP"&&station==="Smoothie Shack")xp*=b.values[Number(active[id])-1]||1;
   if(b.group==="rankDeliXP"&&station==="Deli")xp*=b.values[Number(active[id])-1]||1;
   if(b.group==="rankHoneyXP"&&Object.keys(recipe.ingredients||{}).some(n=>/honey/i.test(n)))xp*=b.values[Number(active[id])-1]||1;
-  if(b.group==="fishXP"&&/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" ")))xp*=b.factor;
+
   if(b.group==="truffleXP"){const fish=/fish|anchovy|sardine|salmon|trout|tuna|marlin|cod|herring|mackerel|squid|octopus/i.test(recipe.name+" "+Object.keys(recipe.ingredients||{}).join(" "));if(!fish)xp*=station==="Deli"||station==="Smoothie Shack"?1.6:1.3;}
   if(b.group==="cheeseXP"&&/cheese/i.test(recipe.name))extra+=0;
  }
