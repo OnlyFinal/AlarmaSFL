@@ -18,6 +18,11 @@
  function buildingsPanel(){
   return '<div class="animal-data-intro">Costes oficiales por edificio y nivel. Coins se mantienen separados de FLOWER; los materiales faltantes se valorarán con cotizaciones P2P propias cuando se conecte el cálculo de construcción.</div><div class="animal-data-grid">'+DATA.buildings.map(b=>'<article class="animal-data-card"><header><strong>'+esc(b.name)+'</strong><span class="animal-kind">'+esc(b.intro)+'</span></header>'+b.levels.map((level,i)=>'<section class="animal-building-level"><div class="animal-level-heading"><b>'+esc(level.label)+'</b><span>'+esc(level.capacity)+'</span></div><div class="animal-chip-list">'+level.resources.map(r=>'<span>'+esc(r.name)+' ×'+r.amount.toLocaleString("es-ES")+'</span>').join("")+'</div></section>').join("")+'<p class="help">'+(b.name==="Hen House"?"Chicken Coop":b.name==="Barn"?"Barn Blueprint":"Sin bonus de capacidad indicado en la referencia")+(b.name==="Pigpen"?"":' añade +5 de capacidad por nivel del edificio cuando está colocado y activo.')+'</p></article>').join("")+'</div>';
  }
+ function calculateAnimalAffectionXP(farm,animalType,basePerCare,basePerNight){
+  const effects=farm?calculateAnimalBoostEffects(farm,{},animalType):{careXpMultiplier:1,careXpFlat:0};
+  const multiplier=effects.careXpMultiplier||1,flat=effects.careXpFlat||0;
+  return {perCare:Number((Number(basePerCare||0)*multiplier+flat).toFixed(2)),perNight:Number((Number(basePerNight||0)*multiplier+flat*2).toFixed(2)),multiplier,flat,boosts:effects.careBoosts||[]};
+ }
  function lovePanel(farm){
   const animals=[["Gallinas","Chicken"],["Vacas","Cow"],["Ovejas","Sheep"],["Cerdos","Pig"]];
   const fmt=value=>Number(value.toFixed(2)).toLocaleString("es-ES");
@@ -26,10 +31,8 @@
    const base=(String(row.xp).match(/([0-9]+(?:\.[0-9]+)?)/g)||[]).map(Number);
    const perCare=base[0]||0,perNight=base[1]||perCare*2;
    const xpCells=animals.map(([label,type])=>{
-    const effects=farm?calculateAnimalBoostEffects(farm,{},type):{careXpMultiplier:1,careXpFlat:0};
-    const one=perCare*(effects.careXpMultiplier||1)+(effects.careXpFlat||0);
-    const night=perNight*(effects.careXpMultiplier||1)+(effects.careXpFlat||0)*2;
-    return '<td><b>'+fmt(one)+' XP</b><small>'+fmt(night)+' XP/noche</small></td>';
+    const projection=calculateAnimalAffectionXP(farm,type,perCare,perNight);
+    return '<td><b>'+fmt(projection.perCare)+' XP</b><small>'+fmt(projection.perNight)+' XP/noche</small></td>';
    }).join("");
    return '<tr><td>'+row.level+'</td><td>'+esc(row.chances.join(" · ")||"—")+'</td>'+xpCells+animals.map((_,i)=>'<td>'+esc(toys[i]||"—")+'</td>').join("")+'</tr>';
   }).join("");
@@ -367,5 +370,5 @@
  document.addEventListener("input",event=>{
   if(event.target.matches("[data-animal-boost-search]")){state.query=event.target.value;const pos=event.target.selectionStart;refreshBoosts();const next=document.querySelector("[data-animal-boost-search]");next?.focus();next?.setSelectionRange(pos,pos);}
  });
- window.AlarmSFLAnimalSimulator={render,auditBoosts,calculateAnimalBoostEffects,calculateAnimalProduce,calculatePigBristlePayout,getFeedXP};
+ window.AlarmSFLAnimalSimulator={render,auditBoosts,calculateAnimalBoostEffects,calculateAnimalAffectionXP,calculateAnimalProduce,calculatePigBristlePayout,getFeedXP};
 })();
