@@ -1574,13 +1574,18 @@ test("switching farms clears a cached marketplace profile belonging to another f
   assert.match(app, /store\("sfl_marketplace_profile",null\);writeLocal\("sfl_marketplace_profile_updated",0\)/);
 });
 
-test("Worker honors forced refresh for current P2P market and prices endpoints", () => {
+test("Worker honors forced refresh on current endpoints without contaminating catalog-version caching", () => {
   assert.match(worker, /async function getCurrentPrices\(env: Env, forceRefresh = false\)/);
   assert.match(worker, /async function getMarketplaceCurrent\(env: Env, forceRefresh = false\)/);
   assert.match(worker, /if \(forceRefresh\) return getCurrentPrices\(env, true\)/);
   assert.match(worker, /if \(forceRefresh\) return getMarketplaceCurrent\(env, true\)/);
-  assert.match(worker, /forceRefresh \? "no-store" : "public, max-age=60/);
-  assert.match(worker, /forceRefresh \? "no-store" : "public, max-age=300/);
+  const pricesFn = worker.match(/async function getCurrentPrices\([\s\S]*?\n\}/)?.[0] || "";
+  const versionFn = worker.match(/async function getMarketplaceVersion\([\s\S]*?\n\}/)?.[0] || "";
+  const marketFn = worker.match(/async function getMarketplaceCurrent\([\s\S]*?\n\}/)?.[0] || "";
+  assert.match(pricesFn, /forceRefresh \? "no-store" : "public, max-age=60/);
+  assert.match(versionFn, /public, max-age=300/);
+  assert.doesNotMatch(versionFn, /forceRefresh/);
+  assert.match(marketFn, /forceRefresh \? "no-store" : "public, max-age=300/);
 });
 
 test("manual P2P market refresh bypasses browser cache and queues behind an active load", () => {
