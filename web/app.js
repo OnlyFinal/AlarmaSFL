@@ -1863,7 +1863,7 @@ function nodeEconomy(item){
  const quantity=cycles!==null&&item.nodes!==null&&effects.yieldPerHarvest!==null
   ?cycles*effects.yieldPerHarvest*item.nodes:null;
  const attempts=cycles!==null&&item.nodes!==null?cycles*item.nodes:null;
- const recipe=effects.recipeOverride||recipe;
+ const recipe=effects.recipeOverride||item.recipe;
  const scenario=nodeToolScenario(),factor=nodeToolUseFactor(item,scenario);
  const requiredTools=attempts!==null?attempts*factor:null;
  const inventoryKnown=!!farmObject();
