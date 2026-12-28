@@ -908,8 +908,7 @@ async function getMarketplaceHistory(env: Env, url: URL): Promise<Response> {
   });
 }
 
-async function getFarm(env: Env, farmId: string): Promise<Response> {
-  const farmCacheKey = "farm:" + farmId;
+async function getFarm(env: Env, farmId: string, forceRefresh = false): Promise<Response> {
 
   const apiKey = env.SFL_COMMUNITY_API_KEY?.trim();
   if (!apiKey) return json({ error: "Community API no configurada en el servidor" }, 503);
@@ -934,7 +933,7 @@ async function getFarm(env: Env, farmId: string): Promise<Response> {
   const payload: unknown = await response.json();
   const result = { farm_id: farmId, source: "Sunflower Land Community API", data: payload };
 
-  return json(result, 200, "public, max-age=21600, stale-while-revalidate=86400, stale-if-error=172800");
+  return json(result, 200, forceRefresh ? "no-store" : "public, max-age=300, stale-while-revalidate=900, stale-if-error=86400");
 }
 
 
@@ -1105,7 +1104,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     return withEdgeCache(request, ttl, () => getCommunityData(env, type, farmId));
   }
   const farmMatch = url.pathname.match(/^\/v1\/farm\/([0-9]{1,24})$/);
-  if (farmMatch) return withEdgeCache(request, 21600, () => getFarm(env, farmMatch[1]));
+  if (farmMatch) {
+    const forceRefresh = url.searchParams.get("refresh") === "1";
+    if (forceRefresh) return getFarm(env, farmMatch[1], true);
+    return withEdgeCache(request, 300, () => getFarm(env, farmMatch[1]));
+  }
   return json({ error: "Not found" }, 404);
 }
 
