@@ -775,7 +775,7 @@ async function getMarketplaceVersion(env: Env): Promise<Response> {
     captured_at: row.captured_at,
   };
 
-  return json(response, 200, forceRefresh ? "no-store" : "public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400");
+  return json(response, 200, "public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400");
 }
 
 async function getMarketplaceCurrent(env: Env, forceRefresh = false): Promise<Response> {
@@ -805,7 +805,7 @@ async function getMarketplaceCurrent(env: Env, forceRefresh = false): Promise<Re
     items,
   };
 
-  return json(response, 200, "public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400");
+  return json(response, 200, forceRefresh ? "no-store" : "public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400");
 }
 
 async function getPriceHistory(env: Env, url: URL): Promise<Response> {
