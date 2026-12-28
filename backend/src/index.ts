@@ -950,7 +950,7 @@ const PUBLIC_COMMUNITY_DATA_TYPES = new Set([
   "statsLeaderboard",
 ]);
 
-async function getCommunityData(env: Env, type: string, farmId?: string): Promise<Response> {
+async function getCommunityData(env: Env, type: string, farmId?: string, forceRefresh = false): Promise<Response> {
   const apiKey = env.SFL_COMMUNITY_API_KEY?.trim();
   if (!apiKey) return json({ error: "Community API no configurada en el servidor" }, 503);
 
@@ -987,7 +987,7 @@ async function getCommunityData(env: Env, type: string, farmId?: string): Promis
 
   const payload: unknown = await response.json();
   const maxAge = type === "discordAnnouncements" || type === "marketplaceProfile" ? 300 : 600;
-  return json(payload, 200, "public, max-age=" + maxAge + ", stale-while-revalidate=1800, stale-if-error=86400");
+  return json(payload, 200, forceRefresh ? "no-store" : "public, max-age=" + maxAge + ", stale-while-revalidate=1800, stale-if-error=86400");
 }
 
 async function saveWatchlist(request: Request, env: Env): Promise<Response> {
@@ -1104,6 +1104,8 @@ async function route(request: Request, env: Env): Promise<Response> {
       return json({ error: "Farm ID obligatorio y no válido para marketplaceProfile" }, 400);
     }
     const ttl = type === "discordAnnouncements" || type === "marketplaceProfile" ? 300 : 600;
+    const forceRefresh = type === "marketplaceProfile" && url.searchParams.get("refresh") === "1";
+    if (forceRefresh) return getCommunityData(env, type, farmId, true);
     return withEdgeCache(request, ttl, () => getCommunityData(env, type, farmId));
   }
   const farmMatch = url.pathname.match(/^\/v1\/farm\/([0-9]{1,24})$/);
