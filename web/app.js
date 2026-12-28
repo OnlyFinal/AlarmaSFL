@@ -1863,17 +1863,18 @@ function nodeEconomy(item){
  const quantity=cycles!==null&&item.nodes!==null&&effects.yieldPerHarvest!==null
   ?cycles*effects.yieldPerHarvest*item.nodes:null;
  const attempts=cycles!==null&&item.nodes!==null?cycles*item.nodes:null;
+ const recipe=effects.recipeOverride||recipe;
  const scenario=nodeToolScenario(),factor=nodeToolUseFactor(item,scenario);
  const requiredTools=attempts!==null?attempts*factor:null;
  const inventoryKnown=!!farmObject();
  const ownedTools=inventoryKnown?inventoryAmount(scenario.inventory[item.tool]):null;
  const missingTools=requiredTools===null||ownedTools===null?null:Math.max(0,requiredTools-ownedTools);
- const recipeLines=item.recipe.map(([name,count])=>({name,quantity:missingTools===null?null:missingTools*count}));
- const fullRecipeLines=item.recipe.map(([name,count])=>({name,quantity:requiredTools===null?null:requiredTools*count}));
+ const recipeLines=recipe.map(([name,count])=>({name,quantity:missingTools===null?null:missingTools*count}));
+ const fullRecipeLines=recipe.map(([name,count])=>({name,quantity:requiredTools===null?null:requiredTools*count}));
  const zeroCost={buyTotal:0,opportunityTotal:0,missingBuy:[],missingOpportunity:[],missingOpportunityTax:[]};
- const pendingCost={buyTotal:null,opportunityTotal:null,missingBuy:item.recipe.map(([name])=>name),missingOpportunity:item.recipe.map(([name])=>name),missingOpportunityTax:[]};
- const buy=item.recipe.length===0?zeroCost:missingTools===null?pendingCost:missingTools===0?zeroCost:calcIngredientCost(recipeLines);
- const full=item.recipe.length===0?zeroCost:requiredTools===null?pendingCost:requiredTools===0?zeroCost:calcIngredientCost(fullRecipeLines);
+ const pendingCost={buyTotal:null,opportunityTotal:null,missingBuy:recipe.map(([name])=>name),missingOpportunity:recipe.map(([name])=>name),missingOpportunityTax:[]};
+ const buy=recipe.length===0?zeroCost:missingTools===null?pendingCost:missingTools===0?zeroCost:calcIngredientCost(recipeLines);
+ const full=recipe.length===0?zeroCost:requiredTools===null?pendingCost:requiredTools===0?zeroCost:calcIngredientCost(fullRecipeLines);
  const coinsPerTool=item.coins*effects.toolCoinMultiplier;
  const coins=missingTools===null?null:missingTools*coinsPerTool;
  const fullCoins=requiredTools===null?null:requiredTools*coinsPerTool;
@@ -1884,7 +1885,7 @@ function nodeEconomy(item){
  const net=gross!==null&&fee!==null?gross*(1-fee):null;
  const cashBeforeCoins=net!==null&&buy.buyTotal!==null?net-buy.buyTotal:null;
  const economicBeforeCoins=net!==null&&full.opportunityTotal!==null?net-full.opportunityTotal:null;
- return {cycles,quantity,attempts,requiredTools,ownedTools,missingTools,coins,fullCoins,coinsPerTool,
+ return {cycles,quantity,attempts,requiredTools,ownedTools,missingTools,coins,fullCoins,coinsPerTool,recipe,
   expectedCoinsPerDay,availableStock,toolStockBonus:effects.toolStockBonus,toolCoinMultiplier:effects.toolCoinMultiplier,
   recipeBuy:buy.buyTotal,recipeOpportunity:full.opportunityTotal,missingBuy:buy.missingBuy,
   missingOpportunity:full.missingOpportunity,missingOpportunityTax:full.missingOpportunityTax,
@@ -1893,7 +1894,7 @@ function nodeEconomy(item){
 function resourceNodeRows(){
  return RESOURCE_MATERIALS.map(item=>{
   const e=nodeEconomy(item);
-  const recipe=item.recipe.length?item.recipe.map(([name,count])=>count+" "+name).join(" + "):"Sin materiales";
+  const recipe=e.recipe.length?e.recipe.map(([name,count])=>count+" "+name).join(" + "):"Sin materiales";
   const skills=e.effects.applied.map(x=>x.name+" ("+x.value+")").join(" · ")||"Sin skills activas";
   const conditional=e.effects.pending.join(" · ")||"—";
   return [marketItemCell(item.name),e.cycles===null?"Pendiente":productionDuration(e.effects.effectiveGrowthSeconds),e.cycles===null?"Pendiente":fmt(e.cycles),
