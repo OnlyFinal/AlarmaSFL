@@ -1,11 +1,11 @@
-const CACHE_NAME = "alarmasfl-shell-v89";
+const CACHE_NAME = "alarmasfl-shell-v90";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./styles.css?v=20261226-skills-nft-production-1",
   "./core.js?v=20261226-skills-nft-production-1",
   "./cooking.js?v=20261226-cooking-6",
-  "./app.js?v=20261228-production-sort-3",
+  "./app.js?v=20261228-community-refresh-4",
   "./data/bumpkin-skills.json",
   "./data/pets-and-recipes.json",
   "./data/crafting-recipes.json",
