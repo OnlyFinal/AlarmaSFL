@@ -547,6 +547,14 @@ async function connectFarm(idOverride,forceRefresh=false){
   const response=await api(farmPath,forceRefresh?{cache:"no-store"}:{});
   const data=response.data??response;
   if(!data||typeof data!=="object")throw new Error("La API devolvió una granja vacía.");
+  if(state.marketplaceProfile){
+   let cachedProfileId="";
+   try{cachedProfileId=normalizeMarketplaceProfile(state.marketplaceProfile).farmId;}catch{}
+   if(cachedProfileId!==id){
+    state.marketplaceProfile=null;state.marketplaceProfileUpdatedAt=0;
+    store("sfl_marketplace_profile",null);writeLocal("sfl_marketplace_profile_updated",0);
+   }
+  }
   state.farm=response;state.farmId=id;
   writeLocal("sfl_farm_id",id);store("sfl_farm_data",response);writeLocal("sfl_farm_saved_at",Date.now());
   captureFinanceSnapshot();
@@ -5936,7 +5944,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-refresh-finance-fix-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-finance-refresh-2").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
