@@ -117,7 +117,7 @@ test("application has no duplicate function declarations", () => {
 });
 
 test("profile connection is asynchronous before using await", () => {
-  assert.match(app, /async function connectFarm\(idOverride\)/);
+  assert.match(app, /async function connectFarm\(idOverride,forceRefresh=false\)/);
 });
 
 test("web shell loads styles and the calculation engine before the app", () => {
