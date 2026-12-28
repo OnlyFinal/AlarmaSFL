@@ -1026,8 +1026,9 @@ test("resource nodes price consumed tool use, material recipes and Coins separat
 
 
 test("node tool costs remain pending when farm inventory is unknown rather than assuming every tool is missing", () => {
-  assert.match(app, /const buy=item\.recipe\.length===0\?zeroCost:missingTools===null\?pendingCost/);
-  assert.match(app, /const full=item\.recipe\.length===0\?zeroCost:requiredTools===null\?pendingCost/);
+  assert.match(app, /const recipe=effects\.recipeOverride\|\|item\.recipe/);
+  assert.match(app, /const buy=recipe\.length===0\?zeroCost:missingTools===null\?pendingCost/);
+  assert.match(app, /const full=recipe\.length===0\?zeroCost:requiredTools===null\?pendingCost/);
   assert.match(app, /const ownedTools=inventoryKnown\?inventoryAmount\(scenario\.inventory\[item\.tool\]\):null/);
   assert.match(app, /const coinsPerTool=item\.coins\*effects\.toolCoinMultiplier/);
   assert.match(app, /const coins=missingTools===null\?null:missingTools\*coinsPerTool/);
