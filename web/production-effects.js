@@ -56,7 +56,7 @@ function calculate(kind,item,catalog,farm,manual){
    if(turnaround!==null){
     const chance=Math.max(0,Math.min(100,turnaround));
     out.growthMultiplier*=1-chance/100;
-    out.applied.push({name:"Tree Turnaround",rank:find("Tree Turnaround").rank,value:chance+"% de instantáneo → "+chance+"% menos tiempo esperado",reason:"Valor esperado: las activaciones individuales son aleatorias."});
+    Object.assign(out.applied[out.applied.length-1],{value:chance+"% de instantáneo → "+chance+"% menos tiempo esperado",reason:"Valor esperado: las activaciones individuales son aleatorias."});
    }
    yieldAdd("Lumberjack's Extra","Madera adicional por tala.");
    const tough=scalar("Tough Tree","Probabilidad de triplicar la madera.");
@@ -64,13 +64,13 @@ function calculate(kind,item,catalog,farm,manual){
     const chance=Math.max(0,Math.min(100,tough));
     const expected=2*chance/100;
     out.expectedBonus+=expected;
-    out.applied.push({name:"Tough Tree",rank:find("Tough Tree").rank,value:chance+"% × +2 = +"+expected.toFixed(3)+" madera esperada",reason:"Valor esperado; no garantiza el triple en una tala concreta."});
+    Object.assign(out.applied[out.applied.length-1],{value:chance+"% × +2 = +"+expected.toFixed(3)+" madera esperada",reason:"Valor esperado; no garantiza el triple en una tala concreta."});
    }
    const money=scalar("Money Tree","Probabilidad de recompensa de Coins.");
    if(money!==null){
     const chance=Math.max(0,Math.min(100,money));
     out.expectedCoinsPerAction=200*chance/100;
-    out.applied.push({name:"Money Tree",rank:find("Money Tree").rank,value:chance+"% × 200 = "+out.expectedCoinsPerAction+" Coins esperadas",reason:"Recompensa aleatoria en Coins; no se convierte a FLOWER."});
+    Object.assign(out.applied[out.applied.length-1],{value:chance+"% × 200 = "+out.expectedCoinsPerAction+" Coins esperadas",reason:"Recompensa aleatoria en Coins; no se convierte a FLOWER."});
    }
    const feller=scalar("Feller's Discount","Coste de Coins de las hachas.");
    if(feller!==null&&tool==="Axe")out.toolCoinMultiplier*=feller;
