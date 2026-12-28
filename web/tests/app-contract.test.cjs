@@ -50,12 +50,12 @@ test("Finance section is included with a local P2P ledger and portfolio snapshot
   assert.match(app, /function captureFinanceSnapshot\(\)/);
   assert.match(app, /sfl_finance_transactions/);
   assert.match(app, /sfl_finance_snapshots/);
-  assert.match(app, /function normalizeMarketplaceProfile\(data\)/);
+  assert.match(app, /function normalizeMarketplaceProfile\(data,farmId=state\.farmId\)/);
   assert.match(app, /profile\.weeklyFlowerSpent/);
   assert.match(app, /profile\.weeklyFlowerEarned/);
   assert.match(app, /profile\.totalTrades/);
   assert.match(app, /profile\.friends/);
-  assert.match(app, /CORE\.normalizeMarketplaceProfile\(data,state\.farmId\)/);
+  assert.match(app, /CORE\.normalizeMarketplaceProfile\(data,farmId\)/);
   assert.match(app, /sfl_finance_profile_trades/);
   assert.match(app, /sfl_finance_profile_snapshots/);
   assert.match(app, /marketplaceProfile&farmId=/);
@@ -1607,7 +1607,7 @@ test("manual Community API refreshes bypass cache for announcements, auctions an
 });
 
 test("manual marketplace profile refresh bypasses browser and Cloudflare cache", () => {
-  assert.ok(app.includes('const profilePath="/v1/community-data?type=marketplaceProfile&farmId="+encodeURIComponent(state.farmId)+(force?"&refresh=1":"");'));
+  assert.ok(app.includes('const profilePath="/v1/community-data?type=marketplaceProfile&farmId="+encodeURIComponent(requestedFarmId)+(force?"&refresh=1":"");'));
   assert.ok(app.includes('api(profilePath,force?{cache:"no-store"}:{})'));
   assert.ok(worker.includes('const forceRefresh = url.searchParams.get("refresh") === "1"'));
   assert.ok(worker.includes('if (forceRefresh) return getCommunityData(env, type, farmId, true)'));
