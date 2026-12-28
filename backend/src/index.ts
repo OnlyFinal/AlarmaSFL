@@ -718,7 +718,7 @@ function buildLatestPriceMap(items: MarketplaceItem[]): Record<string, number> {
   return prices;
 }
 
-async function getCurrentPrices(env: Env): Promise<Response> {
+async function getCurrentPrices(env: Env, forceRefresh = false): Promise<Response> {
   const catalogue = await env.DB.prepare(
     "SELECT captured_at, items_json FROM marketplace_state WHERE id=1"
   ).first<{ captured_at: number; items_json: string }>();
@@ -743,7 +743,7 @@ async function getCurrentPrices(env: Env): Promise<Response> {
     resource_floor_calculation_version: RESOURCE_FLOOR_CALCULATION_VERSION,
     price_count: Object.keys(prices).length,
     prices,
-  }, 200, "public, max-age=60, stale-while-revalidate=300, stale-if-error=3600");
+  }, 200, forceRefresh ? "no-store" : "public, max-age=60, stale-while-revalidate=300, stale-if-error=3600");
 }
 
 function marketplaceCatalogVersion(items: MarketplaceItem[]): string {
@@ -775,10 +775,10 @@ async function getMarketplaceVersion(env: Env): Promise<Response> {
     captured_at: row.captured_at,
   };
 
-  return json(response, 200, "public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400");
+  return json(response, 200, forceRefresh ? "no-store" : "public, max-age=300, stale-while-revalidate=3600, stale-if-error=86400");
 }
 
-async function getMarketplaceCurrent(env: Env): Promise<Response> {
+async function getMarketplaceCurrent(env: Env, forceRefresh = false): Promise<Response> {
 
   const row = await env.DB.prepare(
     "SELECT captured_at, report_date, volume, trade_count, flower_price_usd, items_json, last_error FROM marketplace_state WHERE id=1"
@@ -1089,10 +1089,18 @@ async function route(request: Request, env: Env): Promise<Response> {
     });
     });
   }
-  if (url.pathname === "/v1/prices/current") return withEdgeCache(request, 300, () => getCurrentPrices(env));
+  if (url.pathname === "/v1/prices/current") {
+    const forceRefresh = url.searchParams.get("refresh") === "1";
+    if (forceRefresh) return getCurrentPrices(env, true);
+    return withEdgeCache(request, 300, () => getCurrentPrices(env));
+  }
   if (url.pathname === "/v1/prices/history") return withEdgeCache(request, 900, () => getPriceHistory(env, url));
   if (url.pathname === "/v1/marketplace/version") return withEdgeCache(request, 300, () => getMarketplaceVersion(env));
-  if (url.pathname === "/v1/marketplace/current") return withEdgeCache(request, 300, () => getMarketplaceCurrent(env));
+  if (url.pathname === "/v1/marketplace/current") {
+    const forceRefresh = url.searchParams.get("refresh") === "1";
+    if (forceRefresh) return getMarketplaceCurrent(env, true);
+    return withEdgeCache(request, 300, () => getMarketplaceCurrent(env));
+  }
   if (url.pathname === "/v1/marketplace/history") return withEdgeCache(request, 900, () => getMarketplaceHistory(env, url));
   if (url.pathname === "/v1/community-data") {
     const type = (url.searchParams.get("type") || "").trim();
