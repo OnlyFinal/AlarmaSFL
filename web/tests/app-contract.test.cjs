@@ -1570,6 +1570,20 @@ test("resource nodes apply verified tree and mining skills without merging Coins
   assert.match(app, /"Efectos condicionales"/);
 });
 
+test("Crop Machine panel applies skills to processing time, oil, capacity, queue and drill recipe", () => {
+  assert.match(productionEffects, /else if\(kind==="cropMachine"\)/);
+  assert.match(app, /function cropMachineProductionCard\(\)[\s\S]*?productionSkillEffects\("cropMachine"/);
+  assert.match(app, /machine\.growthMultiplier/);
+  assert.match(app, /machine\.oilConsumptionMultiplier/);
+  assert.match(app, /machine\.machinePlots/);
+  assert.match(app, /machine\.machineQueueCapacity/);
+  assert.match(app, /machine\.oilCapacityHours/);
+  assert.match(app, /machine\.unlockedMachineSeeds/);
+  assert.match(app, /const estimatedSeconds=known&&seeds>0\?known\.growthSeconds\*machine\.growthMultiplier\*seeds\/machine\.machinePlots:null/);
+  assert.match(app, /const recipe=effects\.recipeOverride\|\|item\.recipe/);
+  assert.match(app, /const recipe=e\.recipe\.length\?e\.recipe\.map/);
+});
+
 test("node skill integration is included in the production module and offline shell", () => {
   assert.ok(html.includes('production-effects.js?v=20261228-node-skill-effects-7'));
   assert.ok(sw.includes('"./production-effects.js?v=20261228-node-skill-effects-7"'));
