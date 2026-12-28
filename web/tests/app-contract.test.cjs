@@ -1614,6 +1614,14 @@ test("manual marketplace profile refresh bypasses browser and Cloudflare cache",
   assert.ok(worker.includes('forceRefresh ? "no-store" : "public, max-age=" + maxAge'));
 });
 
+test("Worker deploy verification tolerates only an explicit D1 free-tier quota response", () => {
+  const workflow = fs.readFileSync(path.resolve(root, "../.github/workflows/worker-deploy.yml"), "utf8");
+  assert.match(workflow, /catalog_version=\$\(curl --silent --show-error --max-time 15 -w/);
+  assert.match(workflow, /D1\|database.*free tier\|quota\|row limit\|rows read/);
+  assert.match(workflow, /catalog_version_status.*= "200"/);
+  assert.match(workflow, /catalog_version_body.*jq -e/);
+});
+
 test("Worker deploy workflow includes the active web preview branch", () => {
   const workflow = fs.readFileSync(path.resolve(root, "../.github/workflows/worker-deploy.yml"), "utf8");
   assert.ok(workflow.includes("feature/alarmasfl-web-preview"));
