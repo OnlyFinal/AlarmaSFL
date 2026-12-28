@@ -1104,7 +1104,7 @@ async function route(request: Request, env: Env): Promise<Response> {
       return json({ error: "Farm ID obligatorio y no válido para marketplaceProfile" }, 400);
     }
     const ttl = type === "discordAnnouncements" || type === "marketplaceProfile" ? 300 : 600;
-    const forceRefresh = type === "marketplaceProfile" && url.searchParams.get("refresh") === "1";
+    const forceRefresh = url.searchParams.get("refresh") === "1";
     if (forceRefresh) return getCommunityData(env, type, farmId, true);
     return withEdgeCache(request, ttl, () => getCommunityData(env, type, farmId));
   }
