@@ -497,9 +497,9 @@ function startMarketAutoRefresh(){
  marketRefreshTimer=window.setInterval(()=>{
   if(!navigator.onLine||document.visibilityState==="hidden")return;
   refreshSelectedMarket();
- },15*60*1000);
+ },5*60*1000);
  document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="visible"&&navigator.onLine&&Date.now()-(state.marketLastRefreshAt||0)>=15*60*1000)refreshSelectedMarket();
+  if(document.visibilityState==="visible"&&navigator.onLine&&Date.now()-(state.marketLastRefreshAt||0)>=5*60*1000)refreshSelectedMarket();
  });
 }
 function sequenceHistoryPoints(name,range){
@@ -537,13 +537,14 @@ async function requestMarketNotifications(){
   showToast(permission==="granted"?"Notificaciones activadas.":"No se concedió permiso para notificaciones.");
  }catch(error){showToast("No se pudieron activar las notificaciones: "+error.message);}
 }
-async function connectFarm(idOverride){
+async function connectFarm(idOverride,forceRefresh=false){
  const id=String(idOverride??$("#farmId")?.value??state.farmId).trim();
  if(!id){showToast("Introduce tu Farm ID.");return;}
  setStatus("Consultando granja…","warn");
  const target=$("#farmMessage");if(target)target.textContent="Consultando el servidor de AlarmaSFL…";
  try{
-  const response=await api("/v1/farm/"+encodeURIComponent(id));
+  const farmPath="/v1/farm/"+encodeURIComponent(id)+(forceRefresh?"?refresh=1":"");
+  const response=await api(farmPath,forceRefresh?{cache:"no-store"}:{});
   const data=response.data??response;
   if(!data||typeof data!=="object")throw new Error("La API devolvió una granja vacía.");
   state.farm=response;state.farmId=id;
@@ -5156,7 +5157,7 @@ function pageActions(action){
  const value=id=>number($("#"+id)?.value),text=id=>$("#"+id)?.value||"";
  const display=id=>{const node=$("#"+id);return node;};
  if(action==="open-farm"){state.page="overview";render();$("#farmId").focus();return;}
- if(action==="connect-farm"){connectFarm();return;}
+ if(action==="connect-farm"){connectFarm(undefined,true);return;}
  if(action==="refresh-market"){refreshSelectedMarket();return;}
  if(action==="load-auctions"){loadAuctions();return;}
  if(action==="load-announcements"){loadAnnouncements(true);return;}
@@ -5953,7 +5954,7 @@ async function init(){
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
   const refresh=$("#refreshButton");
-  if(refresh)refresh.addEventListener("click",()=>{refreshSelectedMarket();if(state.farmId)connectFarm(state.farmId);});
+  if(refresh)refresh.addEventListener("click",()=>{refreshSelectedMarket();if(state.farmId)connectFarm(state.farmId,true);});
   window.addEventListener("online",()=>{state.isOnline=true;refreshSelectedMarket();});
   window.addEventListener("offline",()=>{state.isOnline=false;setStatus("Sin conexión","warn");});
   if(!Array.isArray(state.priceWidgetItems)||!state.priceWidgetItems.length)state.priceWidgetItems=["Pepper","Blueberry"];
