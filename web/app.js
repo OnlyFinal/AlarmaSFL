@@ -4885,9 +4885,11 @@ function renderAnnouncements(payload){
 }
 async function loadAnnouncements(showToastMessage=true){
  const host=$("#announcementRows");if(!host)return;
+ const forceRefresh=showToastMessage;
  host.innerHTML='<div class="loading">Consultando anuncios oficiales…</div>';
  try{
-  const data=await api("/v1/community-data?type=discordAnnouncements");
+  const path="/v1/community-data?type=discordAnnouncements"+(forceRefresh?"&refresh=1":"");
+  const data=await api(path,forceRefresh?{cache:"no-store"}:{});
   renderAnnouncements(data);
  }catch(error){host.innerHTML=note("El Worker todavía no expone el proxy de anuncios: "+esc(error.message));if(showToastMessage)showToast("Anuncios no disponibles.");}
 }
@@ -5009,11 +5011,12 @@ function bindAuctionsAdvanced(){
  if(search)search.addEventListener("input",renderAuctionsAdvanced);
  if(AUCTION_DATA_CACHE)renderAuctionsAdvanced();
 }
-async function loadAuctions(){
+async function loadAuctions(forceRefresh=false){
  const host=$("#auctionRows");if(!host)return;
  host.innerHTML=note("Cargando lotes de subasta…");
  try{
-  const data=await api("/v1/community-data?type=auctions");
+  const path="/v1/community-data?type=auctions"+(forceRefresh?"&refresh=1":"");
+  const data=await api(path,forceRefresh?{cache:"no-store"}:{});
   AUCTION_DATA_PAYLOAD=data;
   AUCTION_DATA_CACHE=auctionExtractRows(data);
   AUCTION_DATA_UPDATED_AT=Date.now();
@@ -5059,13 +5062,14 @@ async function loadCommunityLeaderboard(type,targetId,title,force=false){
  if(cached)renderCommunityLeaderboard(cached.payload||cached,targetId,title,"Última copia guardada");
  if(state.communityLoading[type])return;
  const now=Date.now(),last=number(state.communityLastAttempt[type])||0;
- if(now-last<6000)return;
+ if(!force&&now-last<6000)return;
  const freshFor=type==="statsLeaderboard"?10*60*1000:5*60*1000;
  if(!force&&cached&&now-(number(cached.savedAt)||0)<freshFor)return;
  state.communityLoading[type]=true;state.communityLastAttempt[type]=now;
  if(!cached)host.innerHTML='<div class="loading">Cargando '+esc(title)+' automáticamente desde Community API…</div>';
  try{
-  const payload=await api("/v1/community-data?type="+encodeURIComponent(type));
+  const path="/v1/community-data?type="+encodeURIComponent(type)+(force?"&refresh=1":"");
+  const payload=await api(path,force?{cache:"no-store"}:{});
   const saved={payload,savedAt:Date.now()};
   state.communityResults[type]=saved;store("sfl_community_"+type,saved);
   state.communityLoading[type]=false;
@@ -5170,7 +5174,7 @@ function pageActions(action){
  if(action==="open-farm"){state.page="overview";render();$("#farmId").focus();return;}
  if(action==="connect-farm"){connectFarm(undefined,true);return;}
  if(action==="refresh-market"){refreshSelectedMarket();return;}
- if(action==="load-auctions"){loadAuctions();return;}
+ if(action==="load-auctions"){loadAuctions(true);return;}
  if(action==="load-announcements"){loadAnnouncements(true);return;}
  if(action==="load-ticket-leaderboard"){loadCommunityLeaderboard("ticketLeaderboard","ticketLeaderboard","ranking de tickets",true);return;}
  if(action==="load-marks-leaderboard"){loadCommunityLeaderboard("marksLeaderboard","marksLeaderboard","ranking de facciones",true);return;}
@@ -5946,7 +5950,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-production-sort-3").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-community-refresh-4").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
