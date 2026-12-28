@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import testCase from "node:test";
-import { isFreshVerifiedResourceFloor, lowestTradeableListing, tradeableResourceFloor } from "../src/pricing.ts";
+import { isFreshVerifiedResourceFloor, lowestTradeableListing, tradeableCollectionForItem, tradeableResourceFloor } from "../src/pricing.ts";
 
 testCase("selects the lowest unit price, not the lowest listing total", () => {
   const payload = {
@@ -108,4 +108,11 @@ testCase("treats blank numeric strings as missing instead of zero-priced listing
       { sfl: "2", quantity: "100" },
     ] },
   }), 0.02);
+});
+
+testCase("maps farm resources to the official collectibles Tradeable collection", () => {
+  assert.equal(tradeableCollectionForItem("resources", true), "collectibles");
+  assert.equal(tradeableCollectionForItem("collectibles", true), "collectibles");
+  assert.equal(tradeableCollectionForItem("wearables", false), "wearables");
+  assert.equal(tradeableCollectionForItem("pets", false), "pets");
 });
