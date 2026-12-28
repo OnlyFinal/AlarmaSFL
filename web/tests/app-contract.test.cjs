@@ -1549,3 +1549,11 @@ test("Worker deploy workflow includes the active web preview branch", () => {
   const workflow = fs.readFileSync(path.resolve(root, "../.github/workflows/worker-deploy.yml"), "utf8");
   assert.ok(workflow.includes("feature/alarmasfl-web-preview"));
 });
+test("resource Tradeable lookups use collectibles and item-level 400 responses do not block the scan", () => {
+  assert.ok(worker.includes('tradeableCollectionForItem(sourceCollection, isResource = false)'));
+  assert.ok(worker.includes('tradeableCollection: tradeableCollectionForItem(sourceCollection, isResourceItem)'));
+  assert.ok(worker.includes('tradeableCollection: tradeableCollectionForItem(raw.tradeableCollection || raw.collection, true)'));
+  assert.ok(worker.includes('const TRADEABLE_COLLECTIONS = new Set(["collectibles", "wearables", "buds", "pets"])'));
+  assert.ok(worker.includes('se omite este objeto y continúa el escaneo'));
+  assert.ok(worker.includes('processed += 1;\n        continue;'));
+});
