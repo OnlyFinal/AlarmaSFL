@@ -1857,8 +1857,11 @@ function nodeToolUseFactor(item,scenario){
  return 1;
 }
 function nodeEconomy(item){
- const cycles=CORE.cyclesPerDay(item.seconds);
- const quantity=item.yield!==null&&item.nodes!==null?cycles*item.yield*item.nodes:null;
+ const effects=productionSkillEffects("node",{name:item.name,growthSeconds:item.seconds,
+  baseYieldPerHarvest:item.yield,tool:item.tool});
+ const cycles=CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
+ const quantity=cycles!==null&&item.nodes!==null&&effects.yieldPerHarvest!==null
+  ?cycles*effects.yieldPerHarvest*item.nodes:null;
  const attempts=cycles!==null&&item.nodes!==null?cycles*item.nodes:null;
  const scenario=nodeToolScenario(),factor=nodeToolUseFactor(item,scenario);
  const requiredTools=attempts!==null?attempts*factor:null;
@@ -1871,29 +1874,38 @@ function nodeEconomy(item){
  const pendingCost={buyTotal:null,opportunityTotal:null,missingBuy:item.recipe.map(([name])=>name),missingOpportunity:item.recipe.map(([name])=>name),missingOpportunityTax:[]};
  const buy=item.recipe.length===0?zeroCost:missingTools===null?pendingCost:missingTools===0?zeroCost:calcIngredientCost(recipeLines);
  const full=item.recipe.length===0?zeroCost:requiredTools===null?pendingCost:requiredTools===0?zeroCost:calcIngredientCost(fullRecipeLines);
- const coins=missingTools===null?null:missingTools*item.coins;
- const fullCoins=requiredTools===null?null:requiredTools*item.coins;
+ const coinsPerTool=item.coins*effects.toolCoinMultiplier;
+ const coins=missingTools===null?null:missingTools*coinsPerTool;
+ const fullCoins=requiredTools===null?null:requiredTools*coinsPerTool;
+ const expectedCoinsPerDay=attempts===null?null:attempts*effects.expectedCoinsPerAction;
+ const availableStock=item.stock+effects.toolStockBonus;
  const price=marketPrice(item.name),fee=currentFee(item.name);
  const gross=quantity!==null&&price!==null?quantity*price:null;
  const net=gross!==null&&fee!==null?gross*(1-fee):null;
  const cashBeforeCoins=net!==null&&buy.buyTotal!==null?net-buy.buyTotal:null;
  const economicBeforeCoins=net!==null&&full.opportunityTotal!==null?net-full.opportunityTotal:null;
- return {cycles,quantity,attempts,requiredTools,ownedTools,missingTools,coins,fullCoins,
+ return {cycles,quantity,attempts,requiredTools,ownedTools,missingTools,coins,fullCoins,coinsPerTool,
+  expectedCoinsPerDay,availableStock,toolStockBonus:effects.toolStockBonus,toolCoinMultiplier:effects.toolCoinMultiplier,
   recipeBuy:buy.buyTotal,recipeOpportunity:full.opportunityTotal,missingBuy:buy.missingBuy,
   missingOpportunity:full.missingOpportunity,missingOpportunityTax:full.missingOpportunityTax,
-  price,fee,gross,net,cashBeforeCoins,economicBeforeCoins,scenario,factor};
+  price,fee,gross,net,cashBeforeCoins,economicBeforeCoins,scenario,factor,effects};
 }
 function resourceNodeRows(){
  return RESOURCE_MATERIALS.map(item=>{
   const e=nodeEconomy(item);
   const recipe=item.recipe.length?item.recipe.map(([name,count])=>count+" "+name).join(" + "):"Sin materiales";
-  return [marketItemCell(item.name),item.seconds?fmt(item.seconds/3600)+" h":"Pendiente",fmt(e.cycles),
+  const skills=e.effects.applied.map(x=>x.name+" ("+x.value+")").join(" · ")||"Sin skills activas";
+  const conditional=e.effects.pending.join(" · ")||"—";
+  return [marketItemCell(item.name),e.cycles===null?"Pendiente":productionDuration(e.effects.effectiveGrowthSeconds),e.cycles===null?"Pendiente":fmt(e.cycles),
    e.quantity===null?"Pendiente":fmt(e.quantity),flower(e.price),flower(e.gross),flower(e.net),
    e.requiredTools===null?"Pendiente":fmt(e.requiredTools),e.ownedTools===null?"No conectada":fmt(e.ownedTools),
    e.missingTools===null?"Pendiente":fmt(e.missingTools),flower(e.recipeBuy),
-   e.coins===null?"Pendiente":fmt(e.coins)+" Coins",flower(e.cashBeforeCoins),
-   flower(e.economicBeforeCoins),recipe,item.tool+" · "+item.coins+" Coins",
-   item.stock+" · +"+item.restock+"/día"];
+   e.coins===null?"Pendiente":fmt(e.coins)+" Coins",
+   e.expectedCoinsPerDay===null?"Pendiente":fmt(e.expectedCoinsPerDay)+" Coins",
+   flower(e.cashBeforeCoins),flower(e.economicBeforeCoins),recipe,
+   item.tool+" · "+fmt(e.coinsPerTool)+" Coins/herramienta",
+   fmt(e.availableStock)+" · +"+item.restock+"/día",
+   esc(skills),esc(conditional)];
  });
 }
 function bindResourceNodes(){
@@ -1912,8 +1924,9 @@ function resourceNodesPage(){
    checkbox("nodeCrimstoneSpikes","Crimstone Spikes Hair activo · Gold Pickaxe gratis",scenario.crimstoneSpikes)+
    metric("Logger",scenario.logger?"Detectado en inventario":"No detectado","Reduce Axe consumida por chop a 0,5")+
   '</div>'+
-  table(["Recurso","Tiempo","Ciclos/24h","Unidades/24h","Última venta P2P","Valor bruto/24h","Venta neta/24h","Herramientas usadas/24h","En inventario","Faltan","Materiales P2P para faltantes","Coins faltantes","Caja FLOWER antes de Coins","Margen FLOWER de reposición","Receta por herramienta","Herramienta","Stock/reposición"],resourceNodeRows())+
-  note("Una acción consume una herramienta por nodo y ciclo, ajustada por multiplicador. Axe: Foreman Beaver = 0; Logger = 0,5. Stone/Pickaxe: Quarry = 0. Crimstone/Gold Pickaxe: Crimstone Spikes Hair = 0. Iron y Gold consumen el multiplicador del nodo. El gasto en Coins se informa aparte y no se convierte a FLOWER.")+
+  table(["Recurso","Tiempo ajustado","Ciclos/24h","Unidades/24h esperadas","Última venta P2P","Valor bruto/24h","Venta neta/24h","Herramientas usadas/24h","En inventario","Faltan","Materiales P2P para faltantes","Coins faltantes","Coins esperadas/día","Caja FLOWER antes de Coins","Margen FLOWER de reposición","Receta por herramienta","Coste de herramienta","Stock/reposición","Skills aplicadas","Efectos condicionales"],resourceNodeRows())+
+  note("Las proyecciones aplican las skills oficiales de Trees y Mining: rendimiento, recuperación, descuentos en Coins y stock adicional de hachas/picos. Tough Tree, Tree Turnaround y Money Tree se muestran como valores esperados; Fire Kissed y Oil Extraction permanecen condicionales cuando falta el estado exacto de la racha o las reservas. Coins esperadas y Coins de herramientas se mantienen separadas de FLOWER.")+
+   note("Una acción consume una herramienta por nodo y ciclo, ajustada por multiplicador. Axe: Foreman Beaver = 0; Logger = 0,5. Stone/Pickaxe: Quarry = 0. Crimstone/Gold Pickaxe: Crimstone Spikes Hair = 0. El gasto en Coins se informa aparte y no se convierte a FLOWER.")+
   note("El valor de salida usa última venta P2P, no floor. El coste de compra de materiales usa floor P2P. Si no hay granja conectada, el inventario de herramientas es desconocido y la compra inmediata queda pendiente.")+
   actionButton("Auditar toda la tabla","audit-nodes","btn btn-primary"));
 }
@@ -5965,7 +5978,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-race-fix-6").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-node-skill-effects-7").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
