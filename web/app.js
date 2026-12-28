@@ -1645,12 +1645,14 @@ function cropProductionRows(){
  const query=($("#cropSearch")?.value||"").trim().toLocaleLowerCase("es");
  const group=$("#cropGroup")?.value||"",sort=$("#cropSort")?.value||"name";
  const source=(PRODUCTION_DATA?.crops||[]).filter(item=>
-  (!query||item.name.toLocaleLowerCase("es").includes(query))&&(!group||item.group===group));
- source.sort((a,b)=>sort==="time"?a.growthSeconds-b.growthSeconds:
-  sort==="cycles"?b.harvestCyclesPerDay-a.harvestCyclesPerDay:a.name.localeCompare(b.name,"es"));
- return source.map(item=>{
-  const effects=productionSkillEffects("crop",item);
-  const cycles=CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
+  (!query||item.name.toLocaleLowerCase("es").includes(query))&&(!group||item.group===group))
+  .map(item=>{
+   const effects=productionSkillEffects("crop",item);
+   return {item,effects,cycles:CORE.cyclesPerDay(effects.effectiveGrowthSeconds)};
+  });
+ source.sort((a,b)=>sort==="time"?a.effects.effectiveGrowthSeconds-b.effects.effectiveGrowthSeconds:
+  sort==="cycles"?(b.cycles??-1)-(a.cycles??-1):a.item.name.localeCompare(b.item.name,"es"));
+ return source.map(({item,effects,cycles})=>{
   const economics=productionEconomy({...item,baseYieldPerHarvest:effects.yieldPerHarvest},cycles,plots,
    cycles*effects.seedMultiplier+effects.seedExtraPerCycle);
   return [marketItemCell(item.name),PRODUCTION_DATA.cropGroups[item.group]||item.group,
@@ -1717,7 +1719,7 @@ function productionPage(){
  return card("Producción · cultivos en ciclo continuo de 24 h",
   '<p>Se cuentan ciclos completos en 86.400 segundos y se supone replantación inmediata. Rendimiento base: 1 unidad por cosecha y parcela, antes de skills, NFTs, wearables, fertilizantes, buds, clima y eventos. Los ingresos usan última venta P2P neta de comisión; las semillas se valoran con el floor P2P propio. El resultado de caja descuenta solo las semillas que faltan comprar y requiere una granja conectada; el margen económico valora todas las semillas, incluidas las propias, a precio de reposición. Nunca se utilizan precios NPC.</p>'+
   '<div class="grid grid-auto">'+metric("Parcelas en perfil",counts.connected?fmt(counts.crops):"No conectada","El valor se propone como cantidad inicial")+
-   metric("Ciclos/24 h del cultivo más rápido",fmt(Math.max(...PRODUCTION_DATA.crops.map(item=>item.harvestCyclesPerDay))))+
+   metric("Ciclos/24 h del cultivo más rápido",fmt(Math.max(...PRODUCTION_DATA.crops.map(item=>CORE.cyclesPerDay(productionSkillEffects("crop",item).effectiveGrowthSeconds)??0))))+
    metric("Cultivos catalogados",fmt(PRODUCTION_DATA.crops.length),"Tiempos y niveles oficiales")+
    metric("Precios","P2P AlarmaSFL","Última venta para salida · floor para semillas")+'</div>'+
   '<div class="toolbar">'+field("Parcelas a simular","productionPlots","1",String(cropPlots),"number")+
@@ -5944,7 +5946,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-finance-refresh-2").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-production-sort-3").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
