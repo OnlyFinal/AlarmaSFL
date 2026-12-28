@@ -1706,21 +1706,39 @@ function greenhouseProductionRows(){
  });
 }
 function cropMachineProductionCard(){
- const profile=productionProfileCounts();
- const packs=profile.machinePacks;
+ const profile=productionProfileCounts(),packs=profile.machinePacks;
+ const machine=productionSkillEffects("cropMachine",{name:"Crop Machine",growthSeconds:null,baseYieldPerHarvest:null});
  const rows=packs.map(pack=>{
   const seeds=number(pack.seeds)||0,crop=String(pack.crop||"Desconocido"),known=(PRODUCTION_DATA?.crops||[]).find(item=>item.name===crop);
   const actual=number(pack.amount),base=actual!==null?actual:seeds*(known?.baseYieldPerHarvest||1);
-  return [esc(crop),fmt(seeds),actual!==null?fmt(actual):fmt(base)+" base",pack.readyAt?new Date(Number(pack.readyAt)).toLocaleString("es-ES"):"Tiempo según cola"];
+  const estimatedSeconds=known&&seeds>0?known.growthSeconds*machine.growthMultiplier*seeds/machine.machinePlots:null;
+  return [esc(crop),fmt(seeds),actual!==null?fmt(actual):fmt(base)+" base",
+   estimatedSeconds===null?"Pendiente":productionDuration(estimatedSeconds),
+   pack.readyAt?new Date(Number(pack.readyAt)).toLocaleString("es-ES"):"Tiempo según cola"];
  });
- return card("Crop Machine · cola real del perfil",
-  '<p>La máquina calcula el rendimiento de cada semilla usando las mismas reglas de cosecha del juego. La proyección no inventa su tiempo de proceso: muestra los paquetes presentes en el perfil y su rendimiento base antes de boosts cuando el perfil no entrega una cantidad calculada.</p>'+
+ const drillRecipe=machine.oilDrillWoolPerCraft===null
+  ?"20 Wood + 9 Iron + 10 Leather"
+  :"20 Wood + 9 Iron + "+machine.oilDrillWoolPerCraft+" Wool";
+ const applied=machine.applied.map(x=>x.name+" ("+x.value+")").join(" · ")||"Sin skills de maquinaria activas";
+ const pending=machine.pending.join(" · ")||"—";
+ return card("Crop Machine · cola real y skills",
+  '<p>El tiempo por paquete aplica Crop Processor Unit y Rapid Rig; el consumo horario de aceite aplica sus penalizaciones junto con Oil Gadget y Efficiency Extension Module. Los efectos de colocación y cooldown se mantienen separados si el perfil no confirma su estado activo.</p>'+
   '<div class="grid grid-auto">'+metric("Máquinas detectadas",fmt(profile.machines))+
    metric("Paquetes en cola",fmt(packs.length))+
    metric("Semillas en cola",fmt(profile.machineSeeds))+
-   metric("Rendimiento base",fmt(packs.reduce((sum,pack)=>sum+(number(pack.amount)??(number(pack.seeds)||0)),0)),"Antes de boosts no serializados en el perfil")+'</div>'+
-  table(["Cultivo","Semillas","Rendimiento","Estado / listo"],rows)+
-  (profile.connected?note("La cola se lee del perfil conectado. Los boosts, el combustible y el tiempo restante dependen del estado completo de la máquina."):"")+
+   metric("Rendimiento base",fmt(packs.reduce((sum,pack)=>sum+(number(pack.amount)??(number(pack.seeds)||0)),0)),"Antes de boosts no serializados en el perfil")+
+   metric("Parcelas por ciclo",fmt(machine.machinePlots),"Base 10 + Field Extension Module")+
+   metric("Límite de cola",fmt(machine.machineQueueCapacity),"Base 5 + Field Expansion Module")+
+   metric("Velocidad de proceso", "×"+fmt(machine.growthMultiplier),"Multiplicador de duración de los paquetes")+
+   metric("Consumo de Oil", "×"+fmt(machine.oilConsumptionMultiplier),"Multiplicador de Oil por hora")+
+   metric("Capacidad de tanque",fmt(machine.oilCapacityHours)+" h","Base 48 h × Leak-Proof Tank")+
+   metric("Receta de Oil Drill",drillRecipe,"Oil Rig sustituye Leather por Wool")+
+  '</div>'+
+  '<p class="help"><strong>Semillas permitidas:</strong> '+esc(machine.unlockedMachineSeeds.join(", "))+'</p>'+
+  '<p class="help"><strong>Skills aplicadas:</strong> '+esc(applied)+'</p>'+
+  table(["Cultivo","Semillas","Rendimiento","Tiempo de proceso estimado","Estado / listo"],rows)+
+  note(pending)+
+  (profile.connected?note("La cola, los paquetes y sus fechas se leen del perfil conectado. No se inventa el Oil disponible ni el tiempo real restante cuando esos campos no vienen en el payload."):"")+
   (!profile.connected?note("Conecta una granja para consultar la cola actual de la Crop Machine."):""));
 }
 function productionPage(){
