@@ -59,7 +59,18 @@ const nodeCatalog = {skills:[
  skill("Frugal Miner","Mining","costMultiplier",[0.8,0.7,0.6]),
  skill("More Picks","Mining","stockBonus",null),
  skill("Oil Be Back","Machinery","growthMultiplier",[0.8,0.7,0.6]),
- skill("Oil Extraction","Machinery","additiveYield",[1,1.5,2])
+ skill("Oil Extraction","Machinery","additiveYield",[1,1.5,2]),
+ skill("Oil Rig","Machinery","flatBonus",[20,15,10]),
+ skill("Crop Processor Unit","Machinery","growthWithOilDebuff",null,{growth:[0.95,0.9,0.85],oilPenalty:[0.1,0.15,0.2]}),
+ skill("Rapid Rig","Machinery","growthWithOilDebuff",null,{growth:[0.8,0.7,0.6],oilPenalty:[0.4,0.5,0.6]}),
+ skill("Oil Gadget","Machinery","oilReduction",[0.1,0.15,0.2]),
+ skill("Efficiency Extension Module","Machinery","oilReduction",[0.3,0.4,0.5]),
+ skill("Leak-Proof Tank","Machinery","multiplier",[3,4,5]),
+ skill("Field Expansion Module","Machinery","flatBonus",[5,7,10]),
+ skill("Field Extension Module","Machinery","flatBonus",[5,7,10]),
+ skill("Crop Extension Module I","Machinery",null,null),
+ skill("Crop Extension Module II","Machinery",null,null),
+ skill("Crop Extension Module III","Machinery",null,null)
 ]};
 test("wood node projections apply recovery, expected yield, expected Coins, axe cost and stock skills",()=>{
  const farm={bumpkin:{skills:{"Tree Charge":2,"Tree Turnaround":1,"Lumberjack's Extra":2,"Tough Tree":1,"Money Tree":1,"More Axes":1,"Feller's Discount":1}}};
@@ -98,6 +109,39 @@ test("Oil skill recovery is applied without inventing an unknown reserve yield",
  assert.equal(out.conditionalYieldBonus,1.5);
  assert.ok(out.pending.some(x=>x.includes("carga de reservas")));
 });
+test("Oil Rig replaces the Oil Drill leather recipe with wool based on skill rank",()=>{
+ const farm={bumpkin:{skills:{"Oil Rig":2}}};
+ const out=engine.calculate("node",{name:"Oil",growthSeconds:72000,baseYieldPerHarvest:null,tool:"Oil Drill"},nodeCatalog,farm,{});
+ assert.deepEqual(out.recipeOverride,[["Wood",20],["Iron",9],["Wool",15]]);
+ assert.equal(out.oilDrillWoolPerCraft,15);
+});
+
+test("Crop Machine skills calculate official processing, oil, tank, field and queue modifiers",()=>{
+ const farm={bumpkin:{skills:{
+  "Crop Processor Unit":2,"Rapid Rig":1,"Oil Gadget":1,"Efficiency Extension Module":2,
+  "Field Extension Module":2,"Field Expansion Module":3,"Leak-Proof Tank":1,"Oil Rig":2,
+  "Crop Extension Module I":1,"Crop Extension Module III":1
+ }}};
+ const out=engine.calculate("cropMachine",{name:"Crop Machine",growthSeconds:null,baseYieldPerHarvest:null},nodeCatalog,farm,{});
+ assert.ok(Math.abs(out.growthMultiplier-0.72)<1e-9);
+ assert.ok(Math.abs(out.oilConsumptionMultiplier-0.775)<1e-9);
+ assert.equal(out.machinePlots,17);
+ assert.equal(out.machineQueueCapacity,15);
+ assert.equal(out.oilCapacityHours,144);
+ assert.equal(out.oilDrillWoolPerCraft,15);
+ assert.deepEqual(out.unlockedMachineSeeds,["Sunflower Seed","Potato Seed","Pumpkin Seed","Rhubarb Seed","Zucchini Seed","Yam Seed","Broccoli Seed"]);
+});
+
+test("Crop Machine defaults preserve official base capacity without active skills",()=>{
+ const out=engine.calculate("cropMachine",{name:"Crop Machine",growthSeconds:null,baseYieldPerHarvest:null},nodeCatalog,{},{});
+ assert.equal(out.growthMultiplier,1);
+ assert.equal(out.oilConsumptionMultiplier,1);
+ assert.equal(out.machinePlots,10);
+ assert.equal(out.machineQueueCapacity,5);
+ assert.equal(out.oilCapacityHours,48);
+ assert.deepEqual(out.unlockedMachineSeeds,["Sunflower Seed","Potato Seed","Pumpkin Seed"]);
+});
+
 test("unknown growth duration stays pending instead of becoming a one-second cycle",()=>{
  const out=engine.calculate("greenhouse",{name:"Unknown Crop",growthSeconds:null,baseYieldPerHarvest:1},catalog,{},{});
  assert.equal(out.effectiveGrowthSeconds,null);
