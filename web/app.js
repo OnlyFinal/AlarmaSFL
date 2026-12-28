@@ -539,7 +539,10 @@ async function requestMarketNotifications(){
   showToast(permission==="granted"?"Notificaciones activadas.":"No se concedió permiso para notificaciones.");
  }catch(error){showToast("No se pudieron activar las notificaciones: "+error.message);}
 }
+let farmConnectRequest=0;
+let marketplaceProfileRequest=0;
 async function connectFarm(idOverride,forceRefresh=false){
+ const requestId=++farmConnectRequest;
  const id=String(idOverride??$("#farmId")?.value??state.farmId).trim();
  if(!id){showToast("Introduce tu Farm ID.");return;}
  setStatus("Consultando granja…","warn");
@@ -547,6 +550,7 @@ async function connectFarm(idOverride,forceRefresh=false){
  try{
   const farmPath="/v1/farm/"+encodeURIComponent(id)+(forceRefresh?"?refresh=1":"");
   const response=await api(farmPath,forceRefresh?{cache:"no-store"}:{});
+  if(requestId!==farmConnectRequest)return;
   const data=response.data??response;
   if(!data||typeof data!=="object")throw new Error("La API devolvió una granja vacía.");
   if(state.marketplaceProfile){
@@ -556,6 +560,11 @@ async function connectFarm(idOverride,forceRefresh=false){
     state.marketplaceProfile=null;state.marketplaceProfileUpdatedAt=0;
     store("sfl_marketplace_profile",null);writeLocal("sfl_marketplace_profile_updated",0);
    }
+  }
+  const previousFarmId=String(state.farmId||"");
+  if(previousFarmId!==id){
+   marketplaceProfileRequest++;
+   state.marketplaceProfileLoading=false;
   }
   state.farm=response;state.farmId=id;
   writeLocal("sfl_farm_id",id);store("sfl_farm_data",response);writeLocal("sfl_farm_saved_at",Date.now());
@@ -567,6 +576,7 @@ async function connectFarm(idOverride,forceRefresh=false){
   if(target)target.textContent="Granja conectada correctamente.";
   render();
  }catch(error){
+  if(requestId!==farmConnectRequest)return;
   if(id===state.farmId&&state.farm){
    setStatus("Granja guardada · sin actualización","warn");
    if(target)target.textContent="Se conserva el último perfil guardado en este dispositivo. Para refrescarlo hace falta conexión al servidor.";
@@ -2265,19 +2275,21 @@ function captureFinanceSnapshot(){
 }
 
 
-function normalizeMarketplaceProfile(data){return CORE.normalizeMarketplaceProfile(data,state.farmId);}
+function normalizeMarketplaceProfile(data,farmId=state.farmId){return CORE.normalizeMarketplaceProfile(data,farmId);}
 
 async function loadMarketplaceProfile(force=false){
  if(!state.farmId){showToast("Conecta primero tu granja para consultar su perfil de mercado.");return;}
  if(state.marketplaceProfileLoading)return;
  if(!force&&state.marketplaceProfile&&Date.now()-state.marketplaceProfileUpdatedAt<5*60*1000){renderIfCurrent(["finance"]);return;}
+ const requestedFarmId=String(state.farmId),requestId=++marketplaceProfileRequest;
  state.marketplaceProfileLoading=true;
  const host=$("#financeMarketProfile");if(host)host.innerHTML='<p class="loading">Consultando historial, actividad y contrapartes…</p>';
  try{
-  const profilePath="/v1/community-data?type=marketplaceProfile&farmId="+encodeURIComponent(state.farmId)+(force?"&refresh=1":"");
+  const profilePath="/v1/community-data?type=marketplaceProfile&farmId="+encodeURIComponent(requestedFarmId)+(force?"&refresh=1":"");
   const data=await api(profilePath,force?{cache:"no-store"}:{});
-  const profile=normalizeMarketplaceProfile(data);
-  if(profile.farmId!==String(state.farmId))throw new Error("El perfil recibido no coincide con el Farm ID conectado.");
+  const profile=normalizeMarketplaceProfile(data,requestedFarmId);
+  if(profile.farmId!==requestedFarmId)throw new Error("El perfil recibido no coincide con el Farm ID consultado.");
+  if(requestId!==marketplaceProfileRequest||String(state.farmId)!==requestedFarmId)return;
   state.marketplaceProfile=data;state.marketplaceProfileUpdatedAt=Date.now();
   const merged=new Map(state.profileTrades.map(tx=>[tx.id,tx]));
   profile.trades.forEach(tx=>merged.set(tx.id,tx));
@@ -2305,10 +2317,11 @@ async function loadMarketplaceProfile(force=false){
    "Perfil de mercado recibido: "+profile.trades.length+" operaciones históricas, "+profile.friends.length+" contrapartes.",[]);
   setStatus("Perfil de mercado actualizado","ok");showToast("Historial de mercado sincronizado.");renderIfCurrent(["finance"]);
  }catch(error){
+  if(requestId!==marketplaceProfileRequest||String(state.farmId)!==requestedFarmId)return;
   setStatus("Perfil P2P sin actualizar","warn");
   showToast("No se pudo sincronizar el perfil P2P: "+error.message);
   if(host)host.innerHTML=note("Se conserva la última respuesta local, si existía. Error: "+esc(error.message),"red");
- }finally{state.marketplaceProfileLoading=false;}
+ }finally{if(requestId===marketplaceProfileRequest)state.marketplaceProfileLoading=false;}
 }
 function marketplaceProfilePanel(){
  const rawData=state.marketplaceProfile;
@@ -5952,7 +5965,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-market-refresh-5").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-race-fix-6").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
