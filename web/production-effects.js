@@ -7,7 +7,7 @@ function value(skill,r){if(!r)return null;const i=r-1;if(Array.isArray(skill.ran
 function calculate(kind,item,catalog,farm,manual){
  const group=kind==="crop"?GROUP[item.group]:null,name=String(item.name||"");
  const active=(catalog?.skills||[]).map(skill=>({skill,rank:rank(farm,manual,skill.name)})).filter(x=>x.rank>0);
- const out={growthMultiplier:1,yieldBonus:0,expectedBonus:0,seedMultiplier:1,seedExtraPerCycle:0,expectedCoinsPerAction:0,toolCoinMultiplier:1,toolStockBonus:0,conditionalYieldBonus:null,applied:[],pending:[]};
+ const out={growthMultiplier:1,yieldBonus:0,expectedBonus:0,seedMultiplier:1,seedExtraPerCycle:0,expectedCoinsPerAction:0,toolCoinMultiplier:1,toolStockBonus:0,conditionalYieldBonus:null,recipeOverride:null,oilConsumptionMultiplier:1,machinePlots:10,machineQueueCapacity:5,oilCapacityHours:48,oilDrillWoolPerCraft:null,unlockedMachineSeeds:["Sunflower Seed","Potato Seed","Pumpkin Seed"],applied:[],pending:[]};
  const find=n=>active.find(x=>x.skill.name===n);
  const scalar=(n,reason)=>{const x=find(n);if(!x)return null;const v=value(x.skill,x.rank);if(typeof v!=="number"||!Number.isFinite(v))return null;out.applied.push({name:n,rank:x.rank,value:v,reason});return v;};
  const growth=(n,reason)=>{const v=scalar(n,reason);if(v!==null)out.growthMultiplier*=v;};
@@ -103,6 +103,8 @@ function calculate(kind,item,catalog,farm,manual){
     out.conditionalYieldBonus=extraction;
     out.pending.push("Oil Extraction: +"+extraction+" Oil por recogida de reserva; no se proyecta el total diario porque el número y la carga de reservas no están confirmados.");
    }
+   const wool=scalar("Oil Rig","Receta de fabricación del Oil Drill.");
+   if(wool!==null){out.recipeOverride=[["Wood",20],["Iron",9],["Wool",wool]];out.oilDrillWoolPerCraft=wool;}
   }
   if(["Pickaxe","Stone Pickaxe","Iron Pickaxe","Gold Pickaxe"].includes(tool)){
    const frugal=scalar("Frugal Miner","Coste de Coins de los picos.");
@@ -114,6 +116,46 @@ function calculate(kind,item,catalog,farm,manual){
     "Gold Pickaxe":[2,4,8]
    });
   }
+ }else if(kind==="cropMachine"){
+  let additionalOil=1,oilReduction=1;
+  for(const n of ["Crop Processor Unit","Rapid Rig"]){
+   const x=find(n);if(!x)continue;
+   const v=value(x.skill,x.rank)||{};
+   const growthValue=Number(v.growth),penalty=Number(v.oilPenalty);
+   if(Number.isFinite(growthValue)){
+    out.growthMultiplier*=growthValue;
+    out.applied.push({name:n,rank:x.rank,value:"×"+growthValue,reason:"Velocidad de procesamiento de cada paquete."});
+   }
+   if(Number.isFinite(penalty)){
+    additionalOil+=penalty;
+    out.applied.push({name:n,rank:x.rank,value:"+"+(penalty*100)+"% Oil/h",reason:"Penalización de consumo por hora."});
+   }
+  }
+  for(const [n,reason] of [["Oil Gadget","Reducción de consumo de petróleo."],["Efficiency Extension Module","Reducción adicional de consumo de petróleo."]]){
+   const reduction=scalar(n,reason);
+   if(reduction!==null)oilReduction-=reduction;
+  }
+  out.oilConsumptionMultiplier=additionalOil*oilReduction;
+  const plots=scalar("Field Extension Module","Parcelas de la Crop Machine.");
+  if(plots!==null)out.machinePlots=10+plots;
+  const queue=scalar("Field Expansion Module","Tamaño de la cola de la Crop Machine.");
+  if(queue!==null)out.machineQueueCapacity=5+queue;
+  const tank=scalar("Leak-Proof Tank","Capacidad del tanque de petróleo.");
+  if(tank!==null)out.oilCapacityHours=48*tank;
+  const wool=scalar("Oil Rig","Lana necesaria para fabricar el Oil Drill.");
+  if(wool!==null){out.oilDrillWoolPerCraft=wool;out.recipeOverride=[["Wood",20],["Iron",9],["Wool",wool]];}
+  const extensions=[
+   ["Crop Extension Module I",["Rhubarb Seed","Zucchini Seed"]],
+   ["Crop Extension Module II",["Carrot Seed","Cabbage Seed"]],
+   ["Crop Extension Module III",["Yam Seed","Broccoli Seed"]]
+  ];
+  for(const [n,seeds] of extensions)if(find(n)){
+   out.unlockedMachineSeeds.push(...seeds);
+   out.applied.push({name:n,rank:find(n).rank,value:"+"+seeds.join(", "),reason:"Semillas adicionales aceptadas por la máquina."});
+  }
+  if(find("Grease Lightning"))out.pending.push("Grease Lightning: recarga instantánea del pozo mediante habilidad con cooldown; no se cuenta como aceite disponible continuo.");
+  if(find("Oil Extraction"))out.pending.push("Oil Extraction: aumenta el petróleo recogido de las reservas; falta el estado/cantidad de reservas para calcular el suministro diario.");
+  out.pending.push("Groovy Gramophone y Tortoise Shrine: sus efectos dependen de colocación o ventanas temporales y no se incluyen sin validar el estado activo.");
  }
  const growthSeconds=Number(item.growthSeconds);
  out.effectiveGrowthSeconds=Number.isFinite(growthSeconds)&&growthSeconds>0
