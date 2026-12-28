@@ -1616,10 +1616,10 @@ test("manual marketplace profile refresh bypasses browser and Cloudflare cache",
 
 test("Worker deploy verification tolerates only an explicit D1 free-tier quota response", () => {
   const workflow = fs.readFileSync(path.resolve(root, "../.github/workflows/worker-deploy.yml"), "utf8");
-  assert.match(workflow, /catalog_version=\$\(curl --silent --show-error --max-time 15 -w/);
-  assert.match(workflow, /D1\|database.*free tier\|quota\|row limit\|rows read/);
+  assert.match(workflow, /catalog_version="\$\(curl --silent --show-error --max-time 15 -w/);
+  assert.match(workflow, /\(D1\|database\).*free tier\|quota\|row limit\|rows read/);
   assert.match(workflow, /catalog_version_status.*= "200"/);
-  assert.match(workflow, /catalog_version_body.*jq -e/);
+  assert.match(workflow, /catalog_version_body[\s\S]*jq -e/);
 });
 
 test("Worker deploy workflow includes the active web preview branch", () => {
