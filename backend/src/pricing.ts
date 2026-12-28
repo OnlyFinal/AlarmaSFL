@@ -1,6 +1,12 @@
 type NullableNumber = number | null;
 type JsonRecord = Record<string, unknown>;
 
+/** Sunflower Land exposes tradable farm resources through the collectibles collection. */
+export function tradeableCollectionForItem(sourceCollection: string, isResource = false): string {
+  const collection = String(sourceCollection || "").trim().toLowerCase();
+  return isResource || collection === "resources" ? "collectibles" : collection;
+}
+
 function asRecord(value: unknown): JsonRecord | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
     ? value as JsonRecord
