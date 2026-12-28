@@ -816,7 +816,7 @@ test("duplicate resources are collapsed by official inventory ID", () => {
   assert.match(app, /const list=dedupeResourceItems\(items\|\|\[\]\)/);
   assert.match(worker, /const uniqueItems = new Map<string, MarketplaceItem>\(\)/);
   assert.match(worker, /const canonicalKey = isResourceItem \? "resources-" \+ nameParts\.itemId/);
-  assert.match(worker, /TRADEABLE_COLLECTIONS = new Set\(\["resources"/);
+  assert.match(worker, /TRADEABLE_COLLECTIONS = new Set\(\["collectibles", "wearables"/);
 });
 
 test("resource FLOWER reference prices use fresh per-unit floors, not old sales", () => {
