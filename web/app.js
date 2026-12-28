@@ -2262,7 +2262,8 @@ async function loadMarketplaceProfile(force=false){
  state.marketplaceProfileLoading=true;
  const host=$("#financeMarketProfile");if(host)host.innerHTML='<p class="loading">Consultando historial, actividad y contrapartes…</p>';
  try{
-  const data=await api("/v1/community-data?type=marketplaceProfile&farmId="+encodeURIComponent(state.farmId));
+  const profilePath="/v1/community-data?type=marketplaceProfile&farmId="+encodeURIComponent(state.farmId)+(force?"&refresh=1":"");
+  const data=await api(profilePath,force?{cache:"no-store"}:{});
   const profile=normalizeMarketplaceProfile(data);
   if(profile.farmId!==String(state.farmId))throw new Error("El perfil recibido no coincide con el Farm ID conectado.");
   state.marketplaceProfile=data;state.marketplaceProfileUpdatedAt=Date.now();
