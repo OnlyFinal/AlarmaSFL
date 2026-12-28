@@ -1568,6 +1568,20 @@ test("resource nodes apply verified tree and mining skills without merging Coins
   assert.match(app, /"Efectos condicionales"/);
 });
 
+test("node skill integration is included in the production module and offline shell", () => {
+  assert.ok(html.includes('production-effects.js?v=20261228-node-skill-effects-7'));
+  assert.ok(sw.includes('"./production-effects.js?v=20261228-node-skill-effects-7"'));
+  assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v93";'));
+  assert.match(productionEffects, /else if\(kind==="node"\)/);
+  assert.match(app, /function nodeEconomy\(item\)[\s\S]*?productionSkillEffects\("node"/);
+  assert.match(app, /const coinsPerTool=item\.coins\*effects\.toolCoinMultiplier/);
+  assert.match(app, /const expectedCoinsPerDay=attempts===null\?null:attempts\*effects\.expectedCoinsPerAction/);
+  assert.match(app, /const availableStock=item\.stock\+effects\.toolStockBonus/);
+  assert.match(app, /"Coins esperadas\/día"/);
+  assert.match(app, /"Skills aplicadas"/);
+  assert.match(app, /"Efectos condicionales"/);
+});
+
 test("crop production sorting uses skill-adjusted growth and complete harvest cycles", () => {
   assert.match(app, /function cropProductionRows\(\)[\s\S]*?const effects=productionSkillEffects\("crop",item\);[\s\S]*?cycles:CORE\.cyclesPerDay\(effects\.effectiveGrowthSeconds\)/);
   assert.match(app, /sort==="time"\?a\.effects\.effectiveGrowthSeconds-b\.effects\.effectiveGrowthSeconds/);
