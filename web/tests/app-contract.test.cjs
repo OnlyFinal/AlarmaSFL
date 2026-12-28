@@ -1545,6 +1545,14 @@ test("manual farm refresh bypasses browser and Cloudflare cache", () => {
   assert.ok(worker.includes("withEdgeCache(request, 300, () => getFarm(env, farmMatch[1]))"));
 });
 
+test("manual marketplace profile refresh bypasses browser and Cloudflare cache", () => {
+  assert.ok(app.includes('const profilePath="/v1/community-data?type=marketplaceProfile&farmId="+encodeURIComponent(state.farmId)+(force?"&refresh=1":"");'));
+  assert.ok(app.includes('api(profilePath,force?{cache:"no-store"}:{})'));
+  assert.ok(worker.includes('const forceRefresh = type === "marketplaceProfile" && url.searchParams.get("refresh") === "1"'));
+  assert.ok(worker.includes('if (forceRefresh) return getCommunityData(env, type, farmId, true)'));
+  assert.ok(worker.includes('forceRefresh ? "no-store" : "public, max-age=" + maxAge'));
+});
+
 test("Worker deploy workflow includes the active web preview branch", () => {
   const workflow = fs.readFileSync(path.resolve(root, "../.github/workflows/worker-deploy.yml"), "utf8");
   assert.ok(workflow.includes("feature/alarmasfl-web-preview"));
