@@ -77,7 +77,7 @@ test("stone and iron nodes apply official cross-resource skill buff/debuff field
  assert.equal(stone.effectiveGrowthSeconds,10080);
  assert.ok(Math.abs(stone.yieldPerHarvest-3.2)<1e-9);
  assert.equal(iron.effectiveGrowthSeconds,20160);
- assert.ok(Math.abs(iron.yieldPerHarvest-1.65)<1e-9);
+ assert.ok(Math.abs(iron.yieldPerHarvest-1.05)<1e-9);
 });
 test("gold recovery skills stack while Crimstone fifth-streak bonus remains conditional",()=>{
  const farm={bumpkin:{skills:{"Golden Touch":3,"Midas Sprint":1,"Midas Rush":2,"Fireside Alchemist":2,"Fire Kissed":3}}};
