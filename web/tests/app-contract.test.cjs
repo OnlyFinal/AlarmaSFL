@@ -1557,6 +1557,15 @@ test("switching farms clears a cached marketplace profile belonging to another f
   assert.match(app, /store\("sfl_marketplace_profile",null\);writeLocal\("sfl_marketplace_profile_updated",0\)/);
 });
 
+test("Worker honors forced refresh for current P2P market and prices endpoints", () => {
+  assert.match(worker, /async function getCurrentPrices\(env: Env, forceRefresh = false\)/);
+  assert.match(worker, /async function getMarketplaceCurrent\(env: Env, forceRefresh = false\)/);
+  assert.match(worker, /if \(forceRefresh\) return getCurrentPrices\(env, true\)/);
+  assert.match(worker, /if \(forceRefresh\) return getMarketplaceCurrent\(env, true\)/);
+  assert.match(worker, /forceRefresh \? "no-store" : "public, max-age=60/);
+  assert.match(worker, /forceRefresh \? "no-store" : "public, max-age=300/);
+});
+
 test("manual P2P market refresh bypasses browser cache and queues behind an active load", () => {
   assert.ok(app.includes("async function loadMarket(forceRefresh=false)"));
   assert.ok(app.includes('const marketPath="/v1/marketplace/current?refresh=unit-floor-v3"+(forceRefresh?"&refresh=1":"");'));
