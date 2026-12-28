@@ -433,11 +433,13 @@ function saveMarketCache(){
  try{localStorage.setItem("sfl_market_cache",JSON.stringify(snapshot));state.marketLoadedAt=snapshot.savedAt;return true;}
  catch(error){console.warn("No se pudo guardar la copia local del mercado:",error);return false;}
 }
-async function loadMarket(){
- if(state.marketLoading)return;
+async function loadMarket(forceRefresh=false){
+ if(state.marketLoading){if(forceRefresh)state.marketForceRefreshPending=true;return;}
  state.marketLoading=true;setStatus("Actualizando P2P…","warn");
  try{
-  const [market,prices]=await Promise.all([api("/v1/marketplace/current?refresh=unit-floor-v3"),api("/v1/prices/current?refresh=unit-floor-v3").catch(()=>null)]);
+  const marketPath="/v1/marketplace/current?refresh=unit-floor-v3"+(forceRefresh?"&refresh=1":"");
+  const pricesPath="/v1/prices/current?refresh=unit-floor-v3"+(forceRefresh?"&refresh=1":"");
+  const [market,prices]=await Promise.all([api(marketPath,forceRefresh?{cache:"no-store"}:{}),api(pricesPath,forceRefresh?{cache:"no-store"}:{}).catch(()=>null)]);
   if(!Array.isArray(market.items))throw new Error("El Worker no devolvió el catálogo de mercado esperado.");
   state.marketItems=market.items.map(item=>({...item}));state.marketMeta=market;state.marketLoadedAt=Date.now();state.marketLastRefreshAt=Date.now();
   if(prices?.prices&&prices.reference_metric===FLOWER_REFERENCE_METRIC){
@@ -462,7 +464,7 @@ async function loadMarket(){
    showToast("No se pudo actualizar el mercado: "+error.message);
   }
   console.error("No se pudo actualizar el mercado:",error);
- }finally{state.marketLoading=false;}
+ }finally{state.marketLoading=false;if(state.marketForceRefreshPending){state.marketForceRefreshPending=false;loadMarket(true);}}
 }
 async function loadSequencePrices(){
  const host=$("#marketMetaLine");if(host&&state.page==="market")host.innerHTML=tag("Consultando Sequence…","warn");
@@ -488,8 +490,8 @@ async function loadSequencePrices(){
   console.warn("No se pudo actualizar Sequence:",error);
  }
 }
-function refreshSelectedMarket(){
- return state.marketSource==="sequence"?loadSequencePrices():loadMarket();
+function refreshSelectedMarket(forceRefresh=false){
+ return state.marketSource==="sequence"?loadSequencePrices():loadMarket(forceRefresh);
 }
 let marketRefreshTimer=null;
 function startMarketAutoRefresh(){
@@ -5950,7 +5952,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-community-refresh-4").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261228-market-refresh-5").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   await loadSkillCatalog();
   await loadPetData();
@@ -5969,7 +5971,7 @@ async function init(){
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
   const refresh=$("#refreshButton");
-  if(refresh)refresh.addEventListener("click",()=>{refreshSelectedMarket();if(state.farmId)connectFarm(state.farmId,true);});
+  if(refresh)refresh.addEventListener("click",()=>{refreshSelectedMarket(true);if(state.farmId)connectFarm(state.farmId,true);});
   window.addEventListener("online",()=>{state.isOnline=true;refreshSelectedMarket();});
   window.addEventListener("offline",()=>{state.isOnline=false;setStatus("Sin conexión","warn");});
   if(!Array.isArray(state.priceWidgetItems)||!state.priceWidgetItems.length)state.priceWidgetItems=["Pepper","Blueberry"];
