@@ -1572,6 +1572,8 @@ test("resource nodes apply verified tree and mining skills without merging Coins
 });
 
 test("Crop Machine panel applies skills to processing time, oil, capacity, queue and drill recipe", () => {
+  assert.match(productionEffects, /profileWindows\(farm,"Tortoise Shrine",10\/9,7\*DAY_MS\)/);
+  assert.match(app, /machine\.growthMultiplier\*seeds\/machine\.machinePlots/);
   assert.match(productionEffects, /else if\(kind==="cropMachine"\)/);
   assert.match(app, /function cropMachineProductionCard\(\)[\s\S]*?productionSkillEffects\("cropMachine"/);
   assert.match(app, /machine\.growthMultiplier/);
