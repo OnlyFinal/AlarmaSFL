@@ -4,10 +4,61 @@
 const GROUP={B:"basic",M:"medium",A:"advanced"};
 function rank(farm,manual,name){const raw=farm?.bumpkin?.skills?.[name];const v=Number(raw?.level??raw?.rank??raw);if(Number.isFinite(v)&&v>0)return Math.floor(v);const m=Number(manual?.[name]);return Number.isFinite(m)&&m>0?Math.floor(m):0;}
 function value(skill,r){if(!r)return null;const i=r-1;if(Array.isArray(skill.rankEffects))return skill.rankEffects[i]??null;const out={};for(const [k,a] of Object.entries(skill.rankFields||{}))if(Array.isArray(a))out[k]=a[i]??null;return Object.keys(out).length?out:null;}
+const values=v=>Array.isArray(v)?v:v&&typeof v==="object"?Object.values(v):[];
+function equipped(farm,name){
+ const current=Object.values(farm?.bumpkin?.equipped||{});
+ const hands=values(farm?.farmHands?.bumpkins).flatMap(x=>Object.values(x?.equipped||{}));
+ return current.includes(name)||hands.includes(name);
+}
+function placementReady(x,now){
+ return !!x&&!!x.coordinates&&x.used!==true&&(Number(x.readyAt)||0)<=now;
+}
+function collectible(farm,name,now,farmOnly=false){
+ const places=farmOnly?[farm?.collectibles]:[
+  farm?.collectibles,farm?.home?.collectibles,farm?.interior?.ground?.collectibles,
+  farm?.interior?.level_one?.collectibles,farm?.petHouse?.pets
+ ];
+ for(const location of places){
+  const list=values(location?.[name]);
+  const found=list.find(x=>placementReady(x,now));
+  if(found)return found;
+ }
+ return null;
+}
+function farmCropPlots(farm){
+ return values(farm?.crops).filter(plot=>{
+  const x=Number(plot?.x??plot?.coordinates?.x),y=Number(plot?.y??plot?.coordinates?.y);
+  return Number.isFinite(x)&&Number.isFinite(y);
+ }).map(plot=>({x:Number(plot.x??plot.coordinates.x),y:Number(plot.y??plot.coordinates.y),fertiliser:plot.fertiliser||plot.fertilizer||null,beeSwarm:plot.beeSwarm||null}));
+}
+const AOE_RANKS=[
+ {xLeft:3,xRight:3,depth:7},
+ {xLeft:4,xRight:3,depth:8},
+ {xLeft:4,xRight:4,depth:9}
+];
+function aoeRankExtent(rankValue){return rankValue>0?AOE_RANKS[Math.min(3,rankValue)-1]:{xLeft:1,xRight:1,depth:3};}
+function cropInAoe(kind,origin,plot,rankValue=0){
+ if(!origin||!origin.coordinates||!plot)return false;
+ const x=Number(origin.coordinates.x),y=Number(origin.coordinates.y),px=plot.x,py=plot.y;
+ if(![x,y,px,py].every(Number.isFinite))return false;
+ if(["Basic Scarecrow","Scary Mike","Laurie the Chuckle Crow"].includes(kind)){
+  const extent=aoeRankExtent(rankValue);
+  return px>=x-extent.xLeft&&px<=x+extent.xRight&&py<=y-1&&py>=y-extent.depth;
+ }
+ if(kind==="Sir Goldensnout")return px>=x-2&&px<=x+1&&py>=y-2&&py<=y+1;
+ if(kind==="Queen Cornelia")return px>=x-1&&px<=x+1&&py>=y-2&&py<=y+1;
+ if(kind==="Gnome")return px===x&&py===y-1;
+ return false;
+}
+function inventoryAmount(farm,name){
+ const raw=farm?.inventory?.[name];
+ const n=Number(raw?.amount??raw?.quantity??raw);
+ return Number.isFinite(n)?n:0;
+}
 function calculate(kind,item,catalog,farm,manual){
  const group=kind==="crop"?GROUP[item.group]:null,name=String(item.name||"");
  const active=(catalog?.skills||[]).map(skill=>({skill,rank:rank(farm,manual,skill.name)})).filter(x=>x.rank>0);
- const out={growthMultiplier:1,yieldBonus:0,expectedBonus:0,seedMultiplier:1,seedExtraPerCycle:0,expectedCoinsPerAction:0,toolCoinMultiplier:1,toolStockBonus:0,conditionalYieldBonus:null,recipeOverride:null,oilConsumptionMultiplier:1,machinePlots:10,machineQueueCapacity:5,oilCapacityHours:48,oilDrillWoolPerCraft:null,unlockedMachineSeeds:["Sunflower Seed","Potato Seed","Pumpkin Seed"],applied:[],pending:[]};
+ const out={growthMultiplier:1,yieldBonus:0,expectedBonus:0,seedMultiplier:1,seedExtraPerCycle:0,expectedCoinsPerAction:0,toolCoinMultiplier:1,toolStockBonus:0,conditionalYieldBonus:null,recipeOverride:null,oilConsumptionMultiplier:1,machinePlots:10,machineQueueCapacity:5,oilCapacityHours:48,oilDrillWoolPerCraft:null,unlockedMachineSeeds:["Sunflower Seed","Potato Seed","Pumpkin Seed"],cropYieldMultiplier:1,cropYieldAdditive:0,harvestsPerPlotPerDay:null,totalUnitsPerDay:null,totalSeedRequired:null,growthLabel:null,aoePlots:{},applied:[],pending:[]};
  const find=n=>active.find(x=>x.skill.name===n);
  const scalar=(n,reason)=>{const x=find(n);if(!x)return null;const v=value(x.skill,x.rank);if(typeof v!=="number"||!Number.isFinite(v))return null;out.applied.push({name:n,rank:x.rank,value:v,reason});return v;};
  const growth=(n,reason)=>{const v=scalar(n,reason);if(v!==null)out.growthMultiplier*=v;};
@@ -19,8 +70,108 @@ function calculate(kind,item,catalog,farm,manual){
   if(group==="medium")yieldAdd("Experienced Farmer","Rendimiento de cultivos medios.");
   if(group==="advanced")yieldAdd("Old Farmer","Rendimiento de cultivos avanzados.");
   for(const n of ["Acre Farm","Hectare Farm"]){const x=find(n);if(!x)continue;const v=value(x.skill,x.rank)||{};const field=n==="Acre Farm"?(group==="advanced"?"buff":"debuff"):(group==="advanced"?"debuff":"buff");const amount=Number(v[field]);if(Number.isFinite(amount)&&amount>0){out.yieldBonus+=field==="buff"?amount:-amount;out.applied.push({name:n,rank:x.rank,value:(field==="buff"?"+":"−")+amount,reason:"Bonificación/penalización por grupo."});}}
-  for(const n of ["Chonky Scarecrow","Horror Mike","Laurie's Gains"])if(find(n))out.pending.push(n+": requiere conocer qué parcelas están dentro del AOE.");
+  const now=Date.now(),farmPlots=farmCropPlots(farm),simulatedPlots=Math.max(1,Math.floor(Number(item.plots)||farmPlots.length||1));
+  const add=(amount,label,reason)=>{if(!Number.isFinite(amount)||amount===0)return;out.cropYieldAdditive+=amount;out.applied.push({name:label,value:(amount>0?"+":"")+amount,reason});};
+  const multiply=(factor,label,reason)=>{if(!Number.isFinite(factor)||factor<=0)return;out.cropYieldMultiplier*=factor;out.applied.push({name:label,value:"×"+factor,reason});};
+  const built=n=>!!collectible(farm,n,now,false);
+  const worn=n=>equipped(farm,n);
+  const crop=name;
+  if(worn("Green Amulet"))multiply(1.9,"Green Amulet","Valor esperado: 10% de probabilidad de multiplicar por 10 la cosecha.");
+  if(crop==="Cauliflower"&&built("Golden Cauliflower"))multiply(2,"Golden Cauliflower","Multiplicador de cosecha de coliflor.");
+  if(crop==="Carrot"&&built("Easter Bunny"))multiply(1.2,"Easter Bunny","Multiplicador de cosecha de zanahoria.");
+  if(crop==="Pumpkin"&&built("Victoria Sisters"))multiply(1.2,"Victoria Sisters","Multiplicador de cosecha de calabaza.");
+  if(crop==="Parsnip"&&worn("Parsnip"))multiply(1.2,"Parsnip wearable","Multiplicador de cosecha de chirivía.");
+  if(crop==="Beetroot"&&worn("Beetroot Amulet"))multiply(1.2,"Beetroot Amulet","Multiplicador de cosecha de remolacha.");
+  if(crop==="Sunflower"&&worn("Sunflower Amulet"))multiply(1.1,"Sunflower Amulet","Multiplicador de cosecha de girasol.");
+  if(built("Scarecrow")||built("Kuebiko"))multiply(1.2,built("Kuebiko")?"Kuebiko":"Scarecrow","Multiplicador general de cosechas; no se acumulan entre sí.");
+  if(inventoryAmount(farm,"Coder")>=1)multiply(1.2,"Coder","Multiplicador general por Coder en inventario.");
+  if(crop==="Cabbage"){
+   if(built("Cabbage Boy")){add(0.25,"Cabbage Boy","Cosecha adicional de repollo.");if(built("Cabbage Girl"))add(0.25,"Cabbage Girl","Bono adicional cuando Cabbage Boy también está construido.");}
+   else if(built("Karkinos"))add(0.1,"Karkinos","Cosecha adicional de repollo.");
+  }
+  if(crop==="Carrot"&&built("Pablo The Bunny"))add(0.1,"Pablo The Bunny","Cosecha adicional de zanahoria.");
+  if(crop==="Kale"&&built("Foliant"))add(0.2,"Foliant","Cosecha adicional de kale.");
+  if(crop==="Eggplant"){if(built("Purple Trail"))add(0.2,"Purple Trail","Cosecha adicional de berenjena.");if(built("Maximus"))add(1,"Maximus","Cosecha adicional de berenjena.");if(worn("Eggplant Onesie"))add(0.1,"Eggplant Onesie","Cosecha adicional de berenjena.");}
+  if(crop==="Artichoke"&&built("Giant Artichoke"))add(2,"Giant Artichoke","Cosecha adicional de alcachofa.");
+  if(crop==="Yam"&&built("Giant Yam"))add(0.5,"Giant Yam","Cosecha adicional de ñame.");
+  if(crop==="Soybean"&&worn("Tofu Mask"))add(0.1,"Tofu Mask","Cosecha adicional de soja.");
+  if(crop==="Corn"){if(worn("Corn Onesie"))add(0.1,"Corn Onesie","Cosecha adicional de maíz.");if(worn("Corn Silk Hair"))add(2,"Corn Silk Hair","Cosecha adicional de maíz.");}
+  if(crop==="Wheat"&&worn("Sickle"))add(2,"Sickle","Cosecha adicional de trigo.");
+  if(crop==="Barley"&&built("Sheaf of Plenty"))add(2,"Sheaf of Plenty","Cosecha adicional de cebada.");
+  if(crop==="Kale"&&built("Giant Kale"))add(2,"Giant Kale","Cosecha adicional de kale.");
+  if(["Parsnip","Cauliflower"].includes(crop)&&built("Hoot"))add(0.5,"Hoot","Cosecha adicional para cultivos nocturnos.");
+  if(worn("Infernal Pitchfork"))add(3,"Infernal Pitchfork","Cosecha adicional general.");
+  if(worn("Eggplant Onesie")&&crop==="Eggplant"){} // wearable additive already applied above
+  if(built("Legendary Shrine"))add(1,"Legendary Shrine","Cosecha adicional mientras el coleccionable está activo.");
   if(find("Instant Growth"))out.pending.push("Instant Growth: poder con cooldown; no se asume disponible en cada cosecha.");
+  if(farm?.buds&&Object.keys(farm.buds).length)out.pending.push("Buds detectados: falta aplicar su matriz oficial de bonos de rendimiento por especie y nivel.");
+  const onFarm=n=>collectible(farm,n,now,true);
+  const scarecrow=onFarm("Basic Scarecrow"),scaryMike=onFarm("Scary Mike"),laurie=onFarm("Laurie the Chuckle Crow");
+  const cornelius=onFarm("Queen Cornelia"),goldensnout=onFarm("Sir Goldensnout"),gnome=onFarm("Gnome");
+  const chonkyRank=rank(farm,manual,"Chonky Scarecrow"),horrorRank=rank(farm,manual,"Horror Mike"),laurieRank=rank(farm,manual,"Laurie's Gains");
+  const cobalt=onFarm("Cobalt"),clementine=onFarm("Clementine");
+  const gnomePattern=!!gnome&&!!cobalt&&!!clementine&&cobalt.coordinates.y===gnome.coordinates.y&&cobalt.coordinates.x+1===gnome.coordinates.x&&clementine.coordinates.y===gnome.coordinates.y&&clementine.coordinates.x-1===gnome.coordinates.x;
+  const inside=(key,origin,plot,skillRank=0)=>cropInAoe(key,origin,plot,skillRank);
+  const baseYield=(Number(item.baseYieldPerHarvest??1)+out.yieldBonus+out.expectedBonus)*out.cropYieldMultiplier+out.cropYieldAdditive;
+  const positionsAvailable=farmPlots.length>0;
+  if(positionsAvailable){
+   const scale=simulatedPlots/farmPlots.length;
+   let totalCycles=0,totalUnits=0,totalGrowth=0,affectedBasic=0,affectedScary=0,affectedLaurie=0,affectedGolden=0,affectedQueen=0,affectedGnome=0;
+   for(const plot of farmPlots){
+    let plotGrowth=out.growthMultiplier;
+    if(group==="basic"&&scarecrow&&inside("Basic Scarecrow",scarecrow,plot,chonkyRank)){
+     plotGrowth*=chonkyRank>0?0.7:0.8;affectedBasic++;
+    }
+    const duration=Math.max(1,Math.ceil(Number(item.growthSeconds)*plotGrowth-1e-9));
+    const cycles=Math.floor(86400/duration);
+    let yieldForPlot=baseYield;
+    if(group==="basic"&&scarecrow&&inside("Basic Scarecrow",scarecrow,plot,chonkyRank)&&chonkyRank>0){
+     const bonus=chonkyRank===1?0:chonkyRank===2?0.05:0.1;
+     if(bonus){yieldForPlot+=bonus;affectedBasic++;}
+    }
+    if(group==="medium"&&scaryMike&&inside("Scary Mike",scaryMike,plot,horrorRank)){
+     const bonus=horrorRank>0?Math.round((0.2+[0.1,0.15,0.2][Math.min(horrorRank,3)-1])*100)/100:0.2;
+     yieldForPlot+=bonus;affectedScary++;
+    }
+    if(group==="advanced"&&laurie&&inside("Laurie the Chuckle Crow",laurie,plot,laurieRank)){
+     const bonus=laurieRank>0?Math.round((0.2+[0.1,0.15,0.2][Math.min(laurieRank,3)-1])*100)/100:0.2;
+     yieldForPlot+=bonus;affectedLaurie++;
+    }
+    if(goldensnout&&inside("Sir Goldensnout",goldensnout,plot)){yieldForPlot+=0.5;affectedGolden++;}
+    if(cornelius&&crop==="Corn"&&inside("Queen Cornelia",cornelius,plot)){yieldForPlot+=1;affectedQueen++;}
+    if(gnomePattern&&group!=="basic"&&inside("Gnome",gnome,plot)){yieldForPlot+=10;affectedGnome++;}
+    const fertiliser=plot.fertiliser?.name||plot.fertiliser?.type||null;
+    if(fertiliser==="Sprout Mix"||fertiliser==="Sproutroot Surprise"){
+     yieldForPlot+=0.2;
+     if(built("Knowledge Crab"))yieldForPlot+=0.2;
+    }
+    const swarmCount=Math.max(0,Number(plot.beeSwarm?.count)||0);
+    if(swarmCount>0){
+     const pollen=find("Pollen Power Up"),pollenValue=pollen?Number(value(pollen.skill,pollen.rank)):0;
+     yieldForPlot+=swarmCount*(0.2+(Number.isFinite(pollenValue)?pollenValue:0));
+    }
+    totalCycles+=cycles*scale;totalUnits+=cycles*yieldForPlot*scale;totalGrowth+=duration*scale;
+   }
+   out.harvestsPerPlotPerDay=totalCycles/simulatedPlots;
+   out.totalUnitsPerDay=totalUnits;
+   out.totalSeedRequired=totalCycles*(out.seedMultiplier)+totalCycles*out.seedExtraPerCycle;
+   out.effectiveGrowthSeconds=Math.max(1,Math.ceil(totalGrowth/simulatedPlots));
+   const countApplied=(n,count,valueText,reason)=>{if(count>0)out.applied.push({name:n,value:valueText||count+" parcelas",reason});};
+   countApplied("Basic Scarecrow",affectedBasic,""+affectedBasic+" parcelas","Reducción de crecimiento y/o bonus Chonky Scarecrow por posición.");
+   countApplied("Scary Mike",affectedScary,""+affectedScary+" parcelas","Bonus de rendimiento en parcelas medias dentro del AOE.");
+   countApplied("Laurie the Chuckle Crow",affectedLaurie,""+affectedLaurie+" parcelas","Bonus de rendimiento en parcelas avanzadas dentro del AOE.");
+   countApplied("Sir Goldensnout",affectedGolden,""+affectedGolden+" parcelas","+0.5 por parcela dentro del AOE.");
+   countApplied("Queen Cornelia",affectedQueen,""+affectedQueen+" parcelas","+1 maíz por parcela dentro del AOE.");
+   countApplied("Gnome + Cobalt + Clementine",affectedGnome,""+affectedGnome+" parcelas","+10 en parcelas medias/avanzadas cuando se cumple la formación.");
+   out.growthLabel=affectedBasic?"Mixto · "+Math.round(affectedBasic*100/simulatedPlots)+"% dentro del AOE":null;
+  }else{
+   out.harvestsPerPlotPerDay=null;
+   out.totalUnitsPerDay=null;
+   out.totalSeedRequired=null;
+   if(chonkyRank||horrorRank||laurieRank)out.pending.push("Skills de AOE detectadas, pero faltan coordenadas de Crop Plot y coleccionables colocados en la granja; no se aplica el bonus.");
+  }
+  if(chonkyRank||horrorRank||laurieRank)out.aoePlots={basic:0,medium:0,advanced:0};
+  if(affectedPlaceholder()){}
  }else if(kind==="fruit"){
   yieldAdd("Fruitful Fumble","Rendimiento del huerto frutal.");growth("Catchup","Crecimiento del huerto frutal.");
   for(const [n,match] of [["Long Pickings",["Apple","Banana"]],["Short Pickings",["Blueberry","Orange"]]]){const x=find(n);if(!x)continue;const v=value(x.skill,x.rank)||{},factor=Number(v[match.includes(name)?"buff":"debuff"]);if(Number.isFinite(factor)&&factor>0){out.growthMultiplier*=factor;out.applied.push({name:n,rank:x.rank,value:factor,reason:match.includes(name)?"Fruta acelerada":"Penalización para otras frutas."});}}
@@ -158,11 +309,19 @@ function calculate(kind,item,catalog,farm,manual){
   out.pending.push("Groovy Gramophone y Tortoise Shrine: sus efectos dependen de colocación o ventanas temporales y no se incluyen sin validar el estado activo.");
  }
  const growthSeconds=Number(item.growthSeconds);
- out.effectiveGrowthSeconds=Number.isFinite(growthSeconds)&&growthSeconds>0
-  ?Math.max(1,Math.ceil(growthSeconds*out.growthMultiplier-1e-9)):null;
+ if(out.effectiveGrowthSeconds===undefined||out.effectiveGrowthSeconds===null){
+  out.effectiveGrowthSeconds=Number.isFinite(growthSeconds)&&growthSeconds>0
+   ?Math.max(1,Math.ceil(growthSeconds*out.growthMultiplier-1e-9)):null;
+ }
  const baseYield=item.baseYieldPerHarvest===null?null:
   (Number.isFinite(Number(item.baseYieldPerHarvest))?Number(item.baseYieldPerHarvest):(kind==="node"?null:1));
- out.yieldPerHarvest=baseYield===null?null:Math.max(0,baseYield+out.yieldBonus+out.expectedBonus);
+ if(kind==="crop"&&out.totalUnitsPerDay!==null){
+  const totalCycles=out.harvestsPerPlotPerDay*Math.max(1,Math.floor(Number(item.plots)||1));
+  out.yieldPerHarvest=totalCycles>0?out.totalUnitsPerDay/totalCycles:null;
+ }else{
+  const yieldValue=baseYield===null?null:baseYield+out.yieldBonus+out.expectedBonus;
+  out.yieldPerHarvest=yieldValue===null?null:Math.max(0,yieldValue*out.cropYieldMultiplier+out.cropYieldAdditive);
+ }
  out.effectsLabel=out.applied.map(x=>x.name+" ("+x.value+")").join(", ");
  return out;
 }
