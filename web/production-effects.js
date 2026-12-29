@@ -641,12 +641,6 @@ function calculate(kind,item,catalog,farm,manual){
    if(collectible(farm,"Legendary Shrine",Date.now(),false))out.pending.push("Legendary Shrine: falta fecha de cosecha para calcular qué frutos se completan dentro de su ventana de 24 h.");
   }
  }else if(kind==="greenhouse"){
-  for(const [n,match] of [["Long Pickings",["Apple","Banana"]],["Short Pickings",["Blueberry","Orange"]]]){const x=find(n);if(!x)continue;const v=value(x.skill,x.rank)||{},factor=Number(v[match.includes(name)?"buff":"debuff"]);if(Number.isFinite(factor)&&factor>0){out.growthMultiplier*=factor;out.applied.push({name:n,rank:x.rank,value:factor,reason:match.includes(name)?"Fruta acelerada":"Penalización para otras frutas."});}}
-  const z=find("Zesty Vibes");if(z){const v=value(z.skill,z.rank)||{},target=["Tomato","Lemon"].includes(name),amount=Number(v[target?"buff":"debuff"]);if(Number.isFinite(amount)){out.yieldBonus+=target?amount:-amount;out.applied.push({name:"Zesty Vibes",rank:z.rank,value:(target?"+":"−")+amount,reason:"Tomate/limón frente al resto de frutas."});}}
-  const bud=bestFruitBudYield(farm,name,"fruit");
-  if(bud.value>0){out.yieldBonus+=bud.value;out.applied.push({name:"Bud #"+bud.id,value:"+"+bud.value,reason:"Mejor bonus de Bud colocado compatible con fruta (Beach, Banana o Apple Head y aura)."});}
-  if(find("Generous Orchard"))out.pending.push("Generous Orchard: probabilidad de +1; falta validar stacking estadístico con otros modificadores.");
- }else if(kind==="greenhouse"){
   yieldAdd("Glass Room","Rendimiento del invernadero.");growth("Rice and Shine","Crecimiento del invernadero.");
   const now=Date.now(),pots=farmGreenhousePots(farm,name);
   const built=n=>!!collectible(farm,n,now,false),worn=n=>equipped(farm,n);
@@ -859,8 +853,10 @@ function calculate(kind,item,catalog,farm,manual){
  }
  const baseYield=item.baseYieldPerHarvest===null?null:
   (Number.isFinite(Number(item.baseYieldPerHarvest))?Number(item.baseYieldPerHarvest):(kind==="node"?null:1));
- if(kind==="crop"&&out.totalUnitsPerDay!==null){
-  const totalCycles=out.harvestsPerPlotPerDay*Math.max(1,Math.floor(Number(item.plots)||1));
+ const projectedRate=kind==="crop"?out.harvestsPerPlotPerDay:kind==="fruit"?out.harvestsPerPlotPerDay:kind==="greenhouse"?out.harvestsPerPotPerDay:null;
+ const projectedCount=Math.max(1,Math.floor(Number(kind==="greenhouse"?item.pots:item.plots)||1));
+ if(out.totalUnitsPerDay!==null&&projectedRate!==null&&projectedRate!==undefined){
+  const totalCycles=projectedRate*projectedCount;
   out.yieldPerHarvest=totalCycles>0?out.totalUnitsPerDay/totalCycles:null;
  }else{
   const yieldValue=baseYield===null?null:kind==="crop"
