@@ -380,6 +380,7 @@ function calculate(kind,item,catalog,farm,manual){
   if(season==="autumn"&&seasonalCrops.autumn.includes(crop)&&worn("Autumn's Embrace")){out.growthMultiplier*=0.5;out.applied.push({name:"Autumn's Embrace",value:"×0.5",reason:"Reduce el crecimiento de cultivos de otoño."});}
   if(season==="spring"&&seasonalCrops.spring.includes(crop)&&worn("Blossom Ward"))add(1,"Blossom Ward","Bonus de cosecha de cultivos de primavera.");
   if(season==="winter"&&seasonalCrops.winter.includes(crop)&&worn("Frozen Heart"))add(1,"Frozen Heart","Bonus de cosecha de cultivos de invierno.");
+  const cropQuiver=factionQuiver(farm);if(cropQuiver)add(0.25,cropQuiver,"Bonus de cosecha del quiver de tu facción.");
   if(crop==="Parsnip"&&built("Mysterious Parsnip")){out.growthMultiplier*=0.5;out.applied.push({name:"Mysterious Parsnip",value:"×0.5",reason:"Reduce el tiempo de crecimiento de chirivía."});}
   if(crop==="Carrot"&&worn("Carrot Amulet")){out.growthMultiplier*=0.8;out.applied.push({name:"Carrot Amulet",value:"×0.8",reason:"Reduce el tiempo de crecimiento de zanahoria."});}
   if(crop==="Cabbage"&&built("Cabbage Girl")){out.growthMultiplier*=0.5;out.applied.push({name:"Cabbage Girl",value:"×0.5",reason:"Reduce el tiempo de crecimiento de repollo."});}
@@ -686,15 +687,52 @@ function calculate(kind,item,catalog,farm,manual){
    out.expectedBonus+=0.2;out.applied.push({name:"Power hour",value:"+0.2",reason:"Cosecha completada mientras Power Hour está activa."});
   }
   const specific={Grape:"Vine Velocity",Rice:"Rice Rocket",Olive:"Olive Express"}[name];if(specific)growth(specific,"Crecimiento específico de "+name+".");
-  const greedy=find("Greasy Plants");if(greedy){const v=value(greedy.skill,greedy.rank)||{},n=Number(v.yield);if(Number.isFinite(n)){out.yieldBonus+=n;out.applied.push({name:"Greasy Plants",rank:greedy.rank,value:n,reason:"Producción adicional."});}out.pending.push("Greasy Plants: Oil ×"+v.oilMultiplier+"; falta incluir el coste de petróleo en el margen.");}
+  const greedy=find("Greasy Plants");if(greedy){const v=value(greedy.skill,greasy.rank)||{},n=Number(v.yield),oil=Number(v.oilMultiplier);if(Number.isFinite(n)){out.yieldBonus+=n;out.applied.push({name:"Greasy Plants",rank:greasy.rank,value:n,reason:"Producción adicional."});}if(Number.isFinite(oil)&&oil>0)out.oilConsumptionMultiplier=oil;out.pending.push("Greasy Plants: Oil ×"+v.oilMultiplier+" por cosecha; falta valorar el coste de petróleo según inventario y precio P2P.");}
   const gamble=find("Greenhouse Gamble");if(gamble){const n=value(gamble.skill,gamble.rank);if(typeof n==="number"){out.expectedBonus+=n/100;out.applied.push({name:"Greenhouse Gamble",rank:gamble.rank,value:n+"% → +"+n/100+" esperado",reason:"Promedio estadístico, no cosecha garantizada."});}}
   const seeded=find("Seeded Bounty");if(seeded){const n=value(seeded.skill,seeded.rank);if(typeof n==="number"){out.yieldBonus+=n;out.applied.push({name:"Seeded Bounty",rank:seeded.rank,value:n,reason:"Producción adicional con una semilla adicional por ciclo."});}out.seedExtraPerCycle=1;}
   const seedy=scalar("Seedy Business","Coste de semillas del invernadero.");if(seedy!==null)out.seedMultiplier*=seedy;
   const bud=bestFruitBudYield(farm,name,"greenhouse");
   if(bud.value>0){out.yieldBonus+=bud.value;out.applied.push({name:"Bud #"+bud.id,value:"+"+bud.value,reason:name==="Grape"?"Mejor bonus de Bud colocado compatible con fruta de invernadero.":"Mejor bonus de Bud colocado compatible con cultivo de invernadero."});}
-  if(["Rice","Olive"].includes(name)){
+  {
    const budSpeed=bestCropBudSpeed(farm);
    if(budSpeed.value<1){out.growthMultiplier*=budSpeed.value;out.applied.push({name:"Bud #"+budSpeed.id+" · Saphiro",value:"×"+budSpeed.value,reason:"Velocidad Saphiro para cultivos de invernadero."});}
+  }
+  const potsForProjection=farmGreenhousePots(farm,name),simulatedPots=Math.max(1,Math.floor(Number(item.pots)||potsForProjection.length||1));
+  if(potsForProjection.length){
+   const scale=simulatedPots/potsForProjection.length,horizon=now+DAY_MS,legendary=profileWindows(farm,"Legendary Shrine",1,DAY_MS),power=powerHourWindows(farm);
+   let totalCycles=0,totalUnits=0,totalDuration=0,legendaryHarvests=0,goodieHarvests=0,powerHarvests=0;
+   for(const pot of potsForProjection){
+    const plant=pot.plant||pot.crop||null,started=Number(plant?.plantedAt)||now;
+    const baseDuration=Number(plant?.baseDurationMs)>0?Number(plant.baseDurationMs):Number(item.growthSeconds)*1000*out.growthMultiplier;
+    const windows=greenhousePotWindows(farm,name,pot),ready=Number(plant?.readyAt);
+    let harvestAt=Number.isFinite(ready)&&ready>0?Math.max(now,ready):Math.max(now,windowedReadyAt(started,baseDuration,windows)??now);
+    const fertiliser=typeof pot.fertiliser==="string"?pot.fertiliser:pot.fertiliser?.name;
+    let cycles=0,units=0;
+    while(harvestAt<=horizon&&cycles<5000){
+     const timedLegendary=legendary.some(w=>w.from<=harvestAt&&harvestAt<w.to)?1:0;
+     const timedPower=power.some(w=>w.from<=harvestAt&&harvestAt<w.to)&&["Rice","Olive"].includes(name)?0.2:0;
+     const goodie=cycles===0&&fertiliser==="Greenhouse Goodie"?0.2:0;
+     if(timedLegendary)legendaryHarvests++;
+     if(timedPower)powerHarvests++;
+     if(goodie)goodieHarvests++;
+     units+=(Number(plant?.amount)>0?Number(plant.amount):baseYield)+timedLegendary+timedPower+goodie;
+     cycles++;
+     if(harvestAt>=horizon)break;
+     const next=windowedReadyAt(harvestAt,baseDuration,windows);
+     if(next===null||next<=harvestAt)break;
+     harvestAt=next;
+    }
+    totalCycles+=cycles*scale;totalUnits+=units*scale;totalDuration+=baseDuration*scale;
+   }
+   out.harvestsPerPotPerDay=totalCycles/simulatedPots;out.totalUnitsPerDay=totalUnits;
+   out.totalSeedRequired=totalCycles*(out.seedMultiplier+out.seedExtraPerCycle);
+   out.effectiveGrowthSeconds=totalCycles>0?Math.max(1,Math.ceil(DAY_MS/1000/out.harvestsPerPotPerDay)):Math.ceil(totalDuration/simulatedPots/1000);
+   if(legendaryHarvests)out.applied.push({name:"Legendary Shrine",value:legendaryHarvests+" cosechas",reason:"+1 en el invernadero solo durante la ventana activa de 24 h."});
+   if(powerHarvests)out.applied.push({name:"Power Hour",value:powerHarvests+" cosechas",reason:"+0.2 para Rice/Olive cuando la cosecha ocurre durante la hora activa."});
+   if(goodieHarvests)out.applied.push({name:"Greenhouse Goodie",value:goodieHarvests+" macetas",reason:"+0.2 en la primera cosecha de la planta fertilizada; no se repite."});
+   out.applied.push({name:"Ventanas del invernadero",value:potsForProjection.length+" macetas",reason:"Se simulan Totems fusionados, Tortoise Shrine, Hourglass y Greenhouse Glow por maceta."});
+  }else{
+   out.pending.push("Greenhouse Goodie/Glow y ventanas de Tortoise Shrine/Totems: falta el estado de las macetas para calcular el efecto por cosecha.");
   }
   if(find("Greenhouse Guru"))out.pending.push("Greenhouse Guru: poder de cosecha con cooldown; no se asume disponible en cada ciclo.");
  }else if(kind==="node"){
