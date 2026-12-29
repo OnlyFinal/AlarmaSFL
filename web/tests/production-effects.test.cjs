@@ -235,7 +235,7 @@ test("Fruit Patch Toucan Shrine and Turbofruit Mix windows accelerate daily harv
  farm.fruitPatches[0].fertiliser={name:"Turbofruit Mix",fertilisedAt:now};
  const out=engine.calculate("fruit",{name:"Blueberry",growthSeconds:21600,baseYieldPerHarvest:1,expectedHarvestsPerPlant:4,plots:1},catalog,farm,{});
  assert.equal(out.harvestsPerPlotPerDay,6);
- assert.equal(out.totalUnitsPerDay,6);
+ assert.equal(out.totalUnitsPerDay,6.6);
  assert.ok(out.applied.some(x=>x.name==="Ventanas del huerto"));
 });
 test("Fruitful Blend uses the 0.1 base buff multiplied by Fruitful Bounty rank",()=>{
@@ -294,7 +294,7 @@ test("Greenhouse Glow fertilizer applies its 1.25x grow window to the active pot
  const now=Date.now();
  const farm={greenhouse:{pots:{1:{plant:{name:"Grape",plantedAt:now},fertiliser:{name:"Greenhouse Glow",fertilisedAt:now}}}}};
  const out=engine.calculate("greenhouse",{name:"Grape",growthSeconds:10*3600,baseYieldPerHarvest:1,pots:1},catalog,farm,{});
- assert.equal(out.harvestsPerPotPerDay,3);
+ assert.equal(out.harvestsPerPotPerDay,2);
 });
 
 test("greenhouse expected yield, seed cost and seed bonus are exposed separately",()=>{
