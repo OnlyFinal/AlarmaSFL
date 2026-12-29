@@ -76,7 +76,6 @@ function calculate(kind,item,catalog,farm,manual){
   const built=n=>!!collectible(farm,n,now,false);
   const worn=n=>equipped(farm,n);
   const crop=name;
-  if(worn("Duende Hat"))growth("","");
   if(crop==="Parsnip"&&built("Mysterious Parsnip")){out.growthMultiplier*=0.5;out.applied.push({name:"Mysterious Parsnip",value:"×0.5",reason:"Reduce el tiempo de crecimiento de chirivía."});}
   if(crop==="Carrot"&&worn("Carrot Amulet")){out.growthMultiplier*=0.8;out.applied.push({name:"Carrot Amulet",value:"×0.8",reason:"Reduce el tiempo de crecimiento de zanahoria."});}
   if(crop==="Cabbage"&&built("Cabbage Girl")){out.growthMultiplier*=0.5;out.applied.push({name:"Cabbage Girl",value:"×0.5",reason:"Reduce el tiempo de crecimiento de repollo."});}
