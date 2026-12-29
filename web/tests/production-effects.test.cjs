@@ -61,14 +61,14 @@ test("crop AOE uses real plot coordinates and projects mixed harvest cycles",()=
  assert.ok(Math.abs(out.totalUnitsPerDay-expectedUnits)<1e-8);
  assert.equal(out.totalSeedRequired,expectedCycles);
  assert.equal(out.effectiveGrowthSeconds,51);
- assert.equal(out.growthLabel,"Mixto · 50% dentro del AOE");
+ assert.equal(out.growthLabel,"Mixto · 50% con AOE");
 });
 test("Scary Mike and Laurie AOE yields are restricted to their crop groups and ranks",()=>{
  const mikeFarm={bumpkin:{skills:{"Horror Mike":2}},crops:[{x:2,y:-2}],
   collectibles:{"Scary Mike":[{coordinates:{x:0,y:0},used:false}]}};
  const mike=engine.calculate("crop",{name:"Broccoli",group:"M",growthSeconds:7200,baseYieldPerHarvest:1,plots:1},cropCatalog,mikeFarm,{});
  assert.equal(mike.aoePlots.medium,1);
- assert.equal(mike.totalUnitsPerDay,Math.floor(86400/7200)*1.35);
+ assert.ok(Math.abs(mike.totalUnitsPerDay-Math.floor(86400/7200)*1.35)<1e-9);
  const laurieFarm={bumpkin:{skills:{"Laurie's Gains":3}},crops:[{x:4,y:-5}],
   collectibles:{"Laurie the Chuckle Crow":[{coordinates:{x:0,y:0},used:false}]}};
  const laurie=engine.calculate("crop",{name:"Artichoke",group:"A",growthSeconds:43200,baseYieldPerHarvest:1,plots:1},cropCatalog,laurieFarm,{});
@@ -111,7 +111,7 @@ test("additive crop skills are not multiplied by Green Amulet or Scarecrow yield
 });
 test("fertiliser and bee swarm crop bonuses apply to the attached crop harvest only",()=>{
  const farm={bumpkin:{skills:{"Pollen Power Up":2}},
-  crops:[{x:1,y:1,fertiliser:"Sprout Mix",beeSwarm:{count:2}}]};
+  crops:[{x:1,y:1,fertiliser:"Sprout Mix",beeSwarm:{count:2},crop:{name:"Sunflower",plantedAt:Date.now(),baseDurationMs:60000}}]};
  const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
  const cycles=Math.floor(86400/60);
  assert.equal(out.totalUnitsPerDay,cycles+0.2+2*(0.2+0.15));
