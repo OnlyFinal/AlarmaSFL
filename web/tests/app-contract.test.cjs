@@ -1607,6 +1607,17 @@ test("crop production sorting uses farm-coordinate AOE cycles and full projected
   assert.match(app, /sort==="cycles"\?\(b\.cycles\?\?-1\)-\(a\.cycles\?\?-1\)/);
   assert.match(app, /const units=projectedUnits===null\|\|projectedUnits===undefined\?harvests\*plots/);
 });
+test("fruit and greenhouse production apply official Bud yield traits and Saphiro speed", () => {
+  assert.match(productionEffects, /function bestFruitBudYield\(farm,name,kind\)/);
+  assert.match(productionEffects, /"Beach"/);
+  assert.match(productionEffects, /"Banana"/);
+  assert.match(productionEffects, /"Apple Head"/);
+  assert.match(productionEffects, /"3 Leaf Clover"/);
+  assert.match(productionEffects, /if\(\["Rice","Olive"\]\.includes\(name\)\)/);
+  assert.match(app, /function fruitProductionRows\(\)[\s\S]*?productionSkillEffects\("fruit",item\)/);
+  assert.match(app, /function greenhouseProductionRows\(\)[\s\S]*?productionSkillEffects\("greenhouse",item\)/);
+});
+
 test("crop simulator applies verified wearable, collectible, Bud and spatial AOE rules", () => {
   assert.match(productionEffects, /function farmCropPlots\(farm\)/);
   assert.match(productionEffects, /function cropInAoe\(kind,origin,plot,rankValue=0\)/);
