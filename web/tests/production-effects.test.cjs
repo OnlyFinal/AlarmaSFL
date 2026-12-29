@@ -153,7 +153,7 @@ test("fruit growth skills respect their named fruit scope",()=>{
 test("fruit Buds use the strongest compatible Beach or fruit-stem bonus with aura",()=>{
  const farm={buds:{
   "301":{type:"Beach",stem:"Banana",aura:"Green",coordinates:{x:1,y:1}},
-  "302":{type:"Plaza",stem:"Apple Head",aura:"Rare",coordinates:{x:2,y:2}}
+  "302":{type:"Beach",stem:"Apple Head",aura:"Rare",coordinates:{x:2,y:2}}
  }};
  const out=engine.calculate("fruit",{name:"Apple",growthSeconds:100,baseYieldPerHarvest:1},catalog,farm,{});
  assert.equal(out.yieldPerHarvest,1.8);
