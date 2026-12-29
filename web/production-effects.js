@@ -29,7 +29,153 @@ function farmCropPlots(farm){
  return values(farm?.crops).filter(plot=>{
   const x=Number(plot?.x??plot?.coordinates?.x),y=Number(plot?.y??plot?.coordinates?.y);
   return Number.isFinite(x)&&Number.isFinite(y);
- }).map(plot=>({x:Number(plot.x??plot.coordinates.x),y:Number(plot.y??plot.coordinates.y),fertiliser:plot.fertiliser||plot.fertilizer||null,beeSwarm:plot.beeSwarm||null}));
+ }).map((plot,index)=>({
+  id:String(plot?.id??index),
+  x:Number(plot.x??plot.coordinates.x),y:Number(plot.y??plot.coordinates.y),
+  crop:plot.crop||null,fertiliser:plot.fertiliser||plot.fertilizer||null,
+  beeSwarm:plot.beeSwarm||null
+ }));
+}
+const HOUR_MS=60*60*1000,DAY_MS=24*HOUR_MS;
+const BOOST_LIFETIMES={
+ "Sparrow Shrine":7*DAY_MS,
+ "Harvest Hourglass":9*HOUR_MS,
+ "Super Totem":7*DAY_MS,
+ "Time Warp Totem":4*HOUR_MS,
+ "Legendary Shrine":DAY_MS
+};
+function collectibleLocations(farm){
+ return [farm?.collectibles,farm?.home?.collectibles,farm?.interior?.ground?.collectibles,farm?.interior?.level_one?.collectibles];
+}
+function profileWindows(farm,name,speed,cooldownMs=null){
+ const windows=[];
+ for(const location of collectibleLocations(farm)){
+  for(const placed of values(location?.[name])){
+   const from=Number(placed?.createdAt);
+   if(!Number.isFinite(from)||from<=0)continue;
+   const lifetime=cooldownMs??BOOST_LIFETIMES[name];
+   if(!Number.isFinite(lifetime)||lifetime<=0)continue;
+   let to=from+lifetime+(Number(placed.extendedMs)||0);
+   const removed=Number(placed.removedAt);
+   if(Number.isFinite(removed)&&removed>0)to=Math.min(to,removed);
+   if(to>from)windows.push({from,to,speed,name});
+  }
+ }
+ for(const window of values(farm?.boostHistory?.[name])){
+  const from=Number(window?.from),to=Number(window?.to);
+  if(Number.isFinite(from)&&Number.isFinite(to)&&to>from)windows.push({from,to,speed,name});
+ }
+ return windows;
+}
+function mergeSameSpeedWindows(windows){
+ const sorted=windows.filter(w=>Number.isFinite(w.from)&&Number.isFinite(w.to)&&w.to>w.from)
+  .sort((a,b)=>a.from-b.from);
+ const merged=[];
+ for(const window of sorted){
+  const previous=merged[merged.length-1];
+  if(previous&&window.from<=previous.to){previous.to=Math.max(previous.to,window.to);}
+  else merged.push({...window});
+ }
+ return merged;
+}
+function powerHourWindows(farm){
+ const windows=profileWindows(farm,"Power hour",2);
+ const active=farm?.buffs?.["Power hour"];
+ const from=Number(active?.startedAt),duration=Number(active?.durationMS);
+ if(Number.isFinite(from)&&from>0&&Number.isFinite(duration)&&duration>0){
+  if(!windows.some(w=>w.from===from))windows.push({from,to:from+duration,speed:2,name:"Power hour"});
+ }
+ return mergeSameSpeedWindows(windows);
+}
+function sunshowerWindows(farm){
+ const windows=[];
+ for(const window of values(farm?.boostHistory?.Sunshower)){
+  const from=Number(window?.from),to=Number(window?.to);
+  if(Number.isFinite(from)&&Number.isFinite(to)&&to>from)windows.push({from,to,speed:2,name:"Sunshower"});
+ }
+ const live=Number(farm?.calendar?.sunshower?.startedAt);
+ if(Number.isFinite(live)&&live>0&&!windows.some(w=>w.from===live)){
+  const day=new Date(live),to=Date.UTC(day.getUTCFullYear(),day.getUTCMonth(),day.getUTCDate()+1);
+  if(to>live)windows.push({from:live,to,speed:2,name:"Sunshower"});
+ }
+ return windows;
+}
+function guardianWindowsForSunshower(farm,sunWindows){
+ const season=String(farm?.season?.season||"").toLowerCase();
+ const guardian={spring:"Spring Guardian",summer:"Summer Guardian",autumn:"Autumn Guardian",winter:"Winter Guardian"}[season];
+ if(!guardian)return [];
+ const periods=[];
+ for(const location of collectibleLocations(farm)){
+  for(const placed of values(location?.[guardian])){
+   if(!placed?.coordinates)continue;
+   const from=Number(placed.placedAt)||0,removed=Number(placed.removedAt);
+   periods.push({from,to:Number.isFinite(removed)&&removed>0?removed:Number.MAX_SAFE_INTEGER});
+  }
+ }
+ for(const window of values(farm?.boostHistory?.[guardian])){
+  const from=Number(window?.from),to=Number(window?.to);
+  if(Number.isFinite(from)&&Number.isFinite(to)&&to>from)periods.push({from,to});
+ }
+ return sunWindows.flatMap(sun=>periods.map(period=>({
+  from:Math.max(sun.from,period.from),to:Math.min(sun.to,period.to),speed:2,name:guardian+" · Sunshower"
+ })).filter(w=>w.to>w.from));
+}
+function cropPlotWindows(farm,plot,now){
+ const windows=[
+  ...profileWindows(farm,"Sparrow Shrine",1.35),
+  ...profileWindows(farm,"Harvest Hourglass",1.35),
+  ...profileWindows(farm,"Super Totem",2),
+  ...profileWindows(farm,"Time Warp Totem",2),
+  ...powerHourWindows(farm),
+  ...sunshowerWindows(farm)
+ ];
+ const sun=sunshowerWindows(farm);
+ windows.push(...guardianWindowsForSunshower(farm,sun));
+ const fertiliser=typeof plot?.fertiliser==="string"?{name:plot.fertiliser}:plot?.fertiliser;
+ if(["Rapid Root","Sproutroot Surprise"].includes(fertiliser?.name)){
+  const from=Number(fertiliser.fertilisedAt);
+  if(Number.isFinite(from)&&from>0)windows.push({from,to:Number.MAX_SAFE_INTEGER,speed:2,name:fertiliser.name});
+ }
+ const totems=mergeSameSpeedWindows(windows.filter(w=>w.name==="Super Totem"||w.name==="Time Warp Totem"));
+ return [
+  ...windows.filter(w=>w.name!=="Super Totem"&&w.name!=="Time Warp Totem"),
+  ...totems
+ ];
+}
+function windowedReadyAt(startedAt,baseDurationMs,windows){
+ let cursor=Number(startedAt),remaining=Number(baseDurationMs);
+ if(!Number.isFinite(cursor)||!Number.isFinite(remaining)||remaining<0)return null;
+ if(remaining===0)return cursor;
+ let guard=0;
+ while(remaining>0.01&&guard++<10000){
+  let speed=1,next=Number.POSITIVE_INFINITY;
+  for(const window of windows){
+   if(window.from<=cursor&&cursor<window.to)speed*=window.speed;
+   if(window.from>cursor&&window.from<next)next=window.from;
+   if(window.to>cursor&&window.to<next)next=window.to;
+  }
+  if(!Number.isFinite(speed)||speed<=0)return null;
+  if(!Number.isFinite(next))return cursor+remaining/speed;
+  const wall=next-cursor;
+  if(wall<=0){cursor=next+0.001;continue;}
+  const work=wall*speed;
+  if(work>=remaining)return cursor+remaining/speed;
+  remaining-=work;cursor=next;
+ }
+ return guard>=10000?null:cursor;
+}
+function aoeDelta(plot,origin){return {dx:plot.x-Number(origin?.coordinates?.x),dy:plot.y-Number(origin?.coordinates?.y)};}
+function aoeCooldownValue(farm,name,dx,dy){
+ const n=Number(farm?.aoe?.[name]?.[dx]?.[dy]);
+ return Number.isFinite(n)?n:0;
+}
+function canUseAoeYield(farm,name,origin,plot,cycleStartedAt){
+ const delta=name==="Gnome"?{dx:0,dy:1}:aoeDelta(plot,origin);
+ return aoeCooldownValue(farm,name,delta.dx,delta.dy)<=cycleStartedAt;
+}
+function canUseScarecrowTime(farm,plot,origin,startedAt){
+ const delta=aoeDelta(plot,origin);
+ return aoeCooldownValue(farm,"Basic Scarecrow",delta.dx,delta.dy)<=startedAt;
 }
 const AOE_RANKS=[
  {xLeft:3,xRight:3,depth:7},
