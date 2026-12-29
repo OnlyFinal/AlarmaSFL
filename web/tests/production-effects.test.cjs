@@ -420,6 +420,19 @@ test("Crop Machine skills calculate official processing, oil, tank, field and qu
  assert.deepEqual(out.unlockedMachineSeeds,["Sunflower Seed","Potato Seed","Pumpkin Seed","Rhubarb Seed","Zucchini Seed","Yam Seed","Broccoli Seed"]);
 });
 
+test("active Tortoise Shrine gives Crop Machine its official 10/9 speed window",()=>{
+ const farm={collectibles:{"Tortoise Shrine":[{createdAt:Date.now()-60*60*1000,coordinates:{x:1,y:1}}]}};
+ const out=engine.calculate("cropMachine",{name:"Crop Machine",growthSeconds:null,baseYieldPerHarvest:null},nodeCatalog,farm,{});
+ assert.ok(Math.abs(out.growthMultiplier-0.9)<1e-9);
+ assert.ok(out.applied.some(x=>x.name==="Tortoise Shrine"&&x.value==="×0.9"));
+});
+test("expired Tortoise Shrine does not change Crop Machine package time",()=>{
+ const farm={collectibles:{"Tortoise Shrine":[{createdAt:Date.now()-8*24*60*60*1000,coordinates:{x:1,y:1}}]}};
+ const out=engine.calculate("cropMachine",{name:"Crop Machine",growthSeconds:null,baseYieldPerHarvest:null},nodeCatalog,farm,{});
+ assert.equal(out.growthMultiplier,1);
+ assert.ok(!out.applied.some(x=>x.name==="Tortoise Shrine"));
+});
+
 test("Crop Machine defaults preserve official base capacity without active skills",()=>{
  const out=engine.calculate("cropMachine",{name:"Crop Machine",growthSeconds:null,baseYieldPerHarvest:null},nodeCatalog,{},{});
  assert.equal(out.growthMultiplier,1);
