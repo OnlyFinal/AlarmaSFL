@@ -150,6 +150,30 @@ test("fruit growth skills respect their named fruit scope",()=>{
  assert.equal(orange.effectiveGrowthSeconds,99);
  assert.ok(Math.abs(apple.yieldPerHarvest-1.1)<1e-9);
 });
+test("fruit Buds use the strongest compatible Beach or fruit-stem bonus with aura",()=>{
+ const farm={buds:{
+  "301":{type:"Beach",stem:"Banana",aura:"Green",coordinates:{x:1,y:1}},
+  "302":{type:"Plaza",stem:"Apple Head",aura:"Rare",coordinates:{x:2,y:2}}
+ }};
+ const out=engine.calculate("fruit",{name:"Apple",growthSeconds:100,baseYieldPerHarvest:1},catalog,farm,{});
+ assert.equal(out.yieldPerHarvest,1.8);
+ assert.ok(out.applied.some(x=>x.name==="Bud #302"&&x.value==="+0.8"));
+ assert.ok(!out.applied.some(x=>x.name==="Bud #301"));
+});
+test("greenhouse Bud bonuses distinguish greenhouse fruit from greenhouse crops",()=>{
+ const farm={buds:{
+  "401":{type:"Beach",stem:"Apple Head",aura:"Green",coordinates:{x:1,y:1}},
+  "402":{type:"Woodlands",stem:"3 Leaf Clover",aura:"Mythical",coordinates:{x:2,y:2}},
+  "403":{type:"Saphiro",stem:"Fish Hat",aura:"Rare",coordinates:{x:3,y:3}}
+ }};
+ const grape=engine.calculate("greenhouse",{name:"Grape",growthSeconds:100,baseYieldPerHarvest:1},catalog,farm,{});
+ const rice=engine.calculate("greenhouse",{name:"Rice",growthSeconds:1000,baseYieldPerHarvest:1},catalog,farm,{});
+ assert.equal(grape.yieldPerHarvest,1.48);
+ assert.equal(rice.yieldPerHarvest,3.5);
+ assert.equal(rice.effectiveGrowthSeconds,800);
+ assert.ok(rice.applied.some(x=>x.name==="Bud #403 · Saphiro"));
+});
+
 test("greenhouse expected yield, seed cost and seed bonus are exposed separately",()=>{
  const farm={bumpkin:{skills:{"Glass Room":1,"Greenhouse Gamble":1,"Seedy Business":1}}};
  const out=engine.calculate("greenhouse",{name:"Grape",growthSeconds:100,baseYieldPerHarvest:1},catalog,farm,{});
