@@ -826,6 +826,11 @@ function calculate(kind,item,catalog,farm,manual){
    if(reduction!==null)oilReduction-=reduction;
   }
   out.oilConsumptionMultiplier=additionalOil*oilReduction;
+  const tortoise=profileWindows(farm,"Tortoise Shrine",10/9,7*DAY_MS);
+  if(tortoise.some(window=>window.from<=Date.now()&&window.to>Date.now())){
+   out.growthMultiplier*=0.9;
+   out.applied.push({name:"Tortoise Shrine",value:"×0.9",reason:"Crop Machine temporaire à 10/9 de vitesse (temps ×0.9) pendant la fenêtre active; les paquets déjà en file conservent leur readyAt réel."});
+  }
   const plots=scalar("Field Extension Module","Parcelas de la Crop Machine.");
   if(plots!==null)out.machinePlots=10+plots;
   const queue=scalar("Field Expansion Module","Tamaño de la cola de la Crop Machine.");
@@ -845,7 +850,7 @@ function calculate(kind,item,catalog,farm,manual){
   }
   if(find("Grease Lightning"))out.pending.push("Grease Lightning: recarga instantánea del pozo mediante habilidad con cooldown; no se cuenta como aceite disponible continuo.");
   if(find("Oil Extraction"))out.pending.push("Oil Extraction: aumenta el petróleo recogido de las reservas; falta el estado/cantidad de reservas para calcular el suministro diario.");
-  out.pending.push("Groovy Gramophone y Tortoise Shrine: sus efectos dependen de colocación o ventanas temporales y no se incluyen sin validar el estado activo.");
+  if(find("Groovy Gramophone"))out.pending.push("Groovy Gramophone: depende de su ventana temporal de audio/ubicación y no se asume activo durante todo el día.");
  }
  const growthSeconds=Number(item.growthSeconds);
  if(out.effectiveGrowthSeconds===undefined||out.effectiveGrowthSeconds===null){
