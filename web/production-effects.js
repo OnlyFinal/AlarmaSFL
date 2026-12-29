@@ -105,6 +105,11 @@ function calculate(kind,item,catalog,farm,manual){
   if(crop==="Sunflower"&&worn("Sunflower Amulet"))multiply(1.1,"Sunflower Amulet","Multiplicador de cosecha de girasol.");
   if(built("Scarecrow")||built("Kuebiko"))multiply(1.2,built("Kuebiko")?"Kuebiko":"Scarecrow","Multiplicador general de cosechas; no se acumulan entre sí.");
   if(inventoryAmount(farm,"Coder")>=1)multiply(1.2,"Coder","Multiplicador general por Coder en inventario.");
+  const expectedDrop=(expected,name,reason)=>{if(!Number.isFinite(expected)||expected<=0)return;out.cropYieldAdditive+=expected;out.applied.push({name,value:"+"+expected.toFixed(3)+" esperado",reason});};
+  if(crop==="Potato"&&built("Peeled Potato"))expectedDrop(0.2,"Peeled Potato","Valor esperado: 20% de probabilidad de +1 potato.");
+  if(crop==="Potato"&&built("Potent Potato"))expectedDrop(10*(10/3)/100,"Potent Potato","Valor esperado: 10/3% de probabilidad de +10 potatoes.");
+  if(crop==="Sunflower"&&built("Stellar Sunflower"))expectedDrop(10*(10/3)/100,"Stellar Sunflower","Valor esperado: 10/3% de probabilidad de +10 sunflowers.");
+  if(crop==="Radish"&&built("Radical Radish"))expectedDrop(10*(10/3)/100,"Radical Radish","Valor esperado: 10/3% de probabilidad de +10 radishes.");
   if(crop==="Cabbage"){
    if(built("Cabbage Boy")){add(0.25,"Cabbage Boy","Cosecha adicional de repollo.");if(built("Cabbage Girl"))add(0.25,"Cabbage Girl","Bono adicional cuando Cabbage Boy también está construido.");}
    else if(built("Karkinos"))add(0.1,"Karkinos","Cosecha adicional de repollo.");
@@ -125,6 +130,7 @@ function calculate(kind,item,catalog,farm,manual){
   else if(!legendary.known)out.pending.push("Legendary Shrine detectado, pero falta createdAt para verificar si el periodo de 24 h sigue activo; no se suma al rendimiento.");
   if(find("Instant Growth"))out.pending.push("Instant Growth: poder con cooldown; no se asume disponible en cada cosecha.");
   if(farm?.buds&&Object.keys(farm.buds).length)out.pending.push("Buds detectados: falta aplicar su matriz oficial de bonos de rendimiento por especie y nivel.");
+  if(farmPlots.some(plot=>["Rapid Root","Sproutroot Surprise"].includes(typeof plot.fertiliser==="string"?plot.fertiliser:(plot.fertiliser?.name||plot.fertiliser?.type))))out.pending.push("Rapid Root / Sproutroot Surprise: se aplica el rendimiento de Sproutroot Surprise, pero falta reconstruir las ventanas de velocidad temporales de cada parcela.");
   const onFarm=n=>collectible(farm,n,now,true);
   const scarecrow=onFarm("Basic Scarecrow"),scaryMike=onFarm("Scary Mike"),laurie=onFarm("Laurie the Chuckle Crow");
   const cornelius=onFarm("Queen Cornelia"),goldensnout=onFarm("Sir Goldensnout"),gnome=onFarm("Gnome");
@@ -190,7 +196,7 @@ function calculate(kind,item,catalog,farm,manual){
    out.harvestsPerPlotPerDay=null;
    out.totalUnitsPerDay=null;
    out.totalSeedRequired=null;
-   if(chonkyRank||horrorRank||laurieRank)out.pending.push("Skills de AOE detectadas, pero faltan coordenadas de Crop Plot y coleccionables colocados en la granja; no se aplica el bonus.");
+   if(chonkyRank||horrorRank||laurieRank||scarecrow||scaryMike||laurie||cornelius||goldensnout||gnome)out.pending.push("Hay efectos AOE configurados, pero faltan coordenadas de Crop Plot en el perfil; no se aplica ningún bono espacial.");
   }
  }else if(kind==="fruit"){
   yieldAdd("Fruitful Fumble","Rendimiento del huerto frutal.");growth("Catchup","Crecimiento del huerto frutal.");
