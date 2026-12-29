@@ -599,17 +599,9 @@ function calculate(kind,item,catalog,farm,manual){
    if(built("Reveling Lemon"))addFruit(0.25,"Reveling Lemon","Cosecha adicional de limón.");
   }
   if(name==="Tomato"&&built("Tomato Bombard"))addFruit(1,"Tomato Bombard","Cosecha adicional de tomate.");
-  const activeFruitFertilisers=farmFruitPatches(farm,name).filter(p=>{
-   const f=typeof p.fertiliser==="string"?p.fertiliser:p.fertiliser?.name;
-   return f==="Fruitful Blend"||f==="Turbofruit Mix";
-  }).length;
-  if(activeFruitFertilisers){
-   const amount=fruitfulBlendAmount(farm);
-   out.yieldBonus+=amount*activeFruitFertilisers/Math.max(1,farmFruitPatches(farm,name).length);
-   out.applied.push({name:"Fruitful Blend / Turbofruit Mix",value:"+"+(amount*activeFruitFertilisers/Math.max(1,farmFruitPatches(farm,name).length)).toFixed(3)+" medio",reason:"Fruitful Blend +0.1 multiplicado por Fruitful Bounty, ponderado por las parcelas con compost activo."});
-  }else if(!farmFruitPatches(farm,name).length){
-   out.pending.push("Fruitful Blend/Turbofruit Mix: falta estado de fertilización de los Fruit Patches para aplicar su +0.1 y Fruitful Bounty.");
-  }
+  const fruitBlendPerHarvest=fruitfulBlendAmount(farm);
+  const hasFruitPatchState=farmFruitPatches(farm,name).length>0;
+  if(!hasFruitPatchState)out.pending.push("Fruitful Blend/Turbofruit Mix: falta estado de fertilización de los Fruit Patches para aplicar su +0.1 y Fruitful Bounty.");
   const fruitBud=bestFruitBudYield(farm,name,"fruit");
   if(fruitBud.value>0){out.yieldBonus+=fruitBud.value;out.applied.push({name:"Bud #"+fruitBud.id,value:"+"+fruitBud.value,reason:"Mejor bonus de Bud colocado compatible con fruta."});}
   const saphiro=bestCropBudSpeed(farm);
@@ -626,11 +618,13 @@ function calculate(kind,item,catalog,farm,manual){
     const duration=Number(fruit?.baseDurationMs)>0?Number(fruit.baseDurationMs):Number(item.growthSeconds)*1000*out.growthMultiplier;
     const windows=fruitPatchWindows(farm,patch),ready=Number(fruit?.readyAt);
     let harvestAt=Number.isFinite(ready)&&ready>0?Math.max(Date.now(),ready):Math.max(Date.now(),windowedReadyAt(started,duration,windows)??Date.now());
+    const fertiliserName=typeof patch.fertiliser==="string"?patch.fertiliser:patch.fertiliser?.name;
     let cycles=0,units=0;
     while(harvestAt<=horizon&&cycles<5000){
      const timed=legendary.some(w=>w.from<=harvestAt&&harvestAt<w.to)?1:0;
      if(timed)legendaryHarvests++;
-     units+=baseYield+timed;cycles++;
+     const compost=(fertiliserName==="Fruitful Blend"||fertiliserName==="Turbofruit Mix")?fruitBlendPerHarvest:0;
+     units+=baseYield+timed+compost;cycles++;
      if(harvestAt>=horizon)break;
      const next=windowedReadyAt(harvestAt,duration,windows);
      if(next===null||next<=harvestAt)break;
@@ -704,6 +698,7 @@ function calculate(kind,item,catalog,farm,manual){
     const windows=greenhousePotWindows(farm,name,pot),ready=Number(plant?.readyAt);
     let harvestAt=Number.isFinite(ready)&&ready>0?Math.max(now,ready):Math.max(now,windowedReadyAt(started,baseDuration,windows)??now);
     const fertiliser=typeof pot.fertiliser==="string"?pot.fertiliser:pot.fertiliser?.name;
+    const afterFirstWindows=greenhousePotWindows(farm,name,{...pot,fertiliser:null});
     let cycles=0,units=0;
     while(harvestAt<=horizon&&cycles<5000){
      const timedLegendary=legendary.some(w=>w.from<=harvestAt&&harvestAt<w.to)?1:0;
@@ -715,14 +710,14 @@ function calculate(kind,item,catalog,farm,manual){
      units+=(Number(plant?.amount)>0?Number(plant.amount):greenhouseBaseYield)+timedLegendary+timedPower+goodie;
      cycles++;
      if(harvestAt>=horizon)break;
-     const next=windowedReadyAt(harvestAt,baseDuration,windows);
+     const next=windowedReadyAt(harvestAt,baseDuration,afterFirstWindows);
      if(next===null||next<=harvestAt)break;
      harvestAt=next;
     }
     totalCycles+=cycles*scale;totalUnits+=units*scale;totalDuration+=baseDuration*scale;
    }
    out.harvestsPerPotPerDay=totalCycles/simulatedPots;out.totalUnitsPerDay=totalUnits;
-   out.totalSeedRequired=totalCycles*(out.seedMultiplier+out.seedExtraPerCycle);
+   out.totalSeedRequired=totalCycles*(1+out.seedExtraPerCycle)*out.seedMultiplier;
    out.effectiveGrowthSeconds=totalCycles>0?Math.max(1,Math.ceil(DAY_MS/1000/out.harvestsPerPotPerDay)):Math.ceil(totalDuration/simulatedPots/1000);
    if(legendaryHarvests)out.applied.push({name:"Legendary Shrine",value:legendaryHarvests+" cosechas",reason:"+1 en el invernadero solo durante la ventana activa de 24 h."});
    if(powerHarvests)out.applied.push({name:"Power Hour",value:powerHarvests+" cosechas",reason:"+0.2 para Rice/Olive cuando la cosecha ocurre durante la hora activa."});
