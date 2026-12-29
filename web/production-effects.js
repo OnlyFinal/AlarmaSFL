@@ -278,6 +278,64 @@ function bestCropBudSpeed(farm){
  }
  return best;
 }
+function factionQuiver(farm){
+ const faction=String(farm?.faction?.name||"").toLowerCase();
+ const names={bumpkins:"Bumpkin Quiver",goblins:"Goblin Quiver",sunflorians:"Sunflorian Quiver",nightshades:"Nightshade Quiver"};
+ const wearable=names[faction];
+ return wearable&&equipped(farm,wearable)?wearable:null;
+}
+function fruitfulBlendAmount(farm){
+ const level=rank(farm,{}, "Fruitful Bounty");
+ const multiplier=level>0?[2,3,4][Math.min(level,3)-1]:1;
+ return 0.1*multiplier;
+}
+function fruitPatchWindows(farm,patch){
+ const windows=[
+  ...profileWindows(farm,"Super Totem",2),
+  ...profileWindows(farm,"Time Warp Totem",2),
+  ...profileWindows(farm,"Orchard Hourglass",1.35,8*HOUR_MS),
+  ...profileWindows(farm,"Toucan Shrine",1.35,7*DAY_MS)
+ ];
+ const totems=mergeSameSpeedWindows(windows.filter(w=>w.name==="Super Totem"||w.name==="Time Warp Totem"));
+ const fertiliser=typeof patch?.fertiliser==="string"?{name:patch.fertiliser}:patch?.fertiliser;
+ if(fertiliser?.name==="Turbofruit Mix"){
+  const from=Number(fertiliser.fertilisedAt);
+  if(Number.isFinite(from)&&from>0)windows.push({from,to:Number.MAX_SAFE_INTEGER,speed:1.25,name:"Turbofruit Mix"});
+ }
+ return [...windows.filter(w=>w.name!=="Super Totem"&&w.name!=="Time Warp Totem"),...totems];
+}
+function greenhousePotWindows(farm,plant,pot){
+ const windows=[
+  ...profileWindows(farm,"Super Totem",2),
+  ...profileWindows(farm,"Time Warp Totem",2),
+  ...profileWindows(farm,"Tortoise Shrine",1.5,7*DAY_MS),
+  ...profileWindows(farm,plant==="Grape"?"Orchard Hourglass":"Harvest Hourglass",1.35,plant==="Grape"?8*HOUR_MS:9*HOUR_MS)
+ ];
+ const totems=mergeSameSpeedWindows(windows.filter(w=>w.name==="Super Totem"||w.name==="Time Warp Totem"));
+ const fertiliser=typeof pot?.fertiliser==="string"?{name:pot.fertiliser}:pot?.fertiliser;
+ if(fertiliser?.name==="Greenhouse Glow"){
+  const from=Number(fertiliser.fertilisedAt);
+  if(Number.isFinite(from)&&from>0)windows.push({from,to:Number.MAX_SAFE_INTEGER,speed:1.25,name:"Greenhouse Glow"});
+ }
+ return [...windows.filter(w=>w.name!=="Super Totem"&&w.name!=="Time Warp Totem"),...totems];
+}
+function harvestWindowBonus(farm,at,includePowerHour=false){
+ const legendary=profileWindows(farm,"Legendary Shrine",1,DAY_MS);
+ const power=includePowerHour?powerHourWindows(farm):[];
+ return (legendary.some(w=>w.from<=at&&at<w.to)?1:0)+(power.some(w=>w.from<=at&&at<w.to)?0.2:0);
+}
+function farmFruitPatches(farm,name){
+ return values(farm?.fruitPatches).filter(patch=>{
+  const fruit=patch?.fruit||patch?.plant;
+  return !fruit?.name||String(fruit.name)===name;
+ });
+}
+function farmGreenhousePots(farm,name){
+ return values(farm?.greenhouse?.pots).filter(pot=>{
+  const plant=pot?.plant||pot?.crop;
+  return !plant?.name||String(plant.name)===name;
+ });
+}
 function inventoryAmount(farm,name){
  const raw=farm?.inventory?.[name];
  const n=Number(raw?.amount??raw?.quantity??raw);
@@ -515,6 +573,79 @@ function calculate(kind,item,catalog,farm,manual){
   }
  }else if(kind==="fruit"){
   yieldAdd("Fruitful Fumble","Rendimiento del huerto frutal.");growth("Catchup","Crecimiento del huerto frutal.");
+  const addFruit=(amount,label,reason)=>{if(Number.isFinite(amount)&&amount!==0){out.yieldBonus+=amount;out.applied.push({name:label,value:(amount>0?"+":"")+amount,reason});}};
+  const built=n=>!!collectible(farm,n,Date.now(),false),worn=n=>equipped(farm,n);
+  if(find("Generous Orchard")){
+   const chance=Number(value(find("Generous Orchard").skill,find("Generous Orchard").rank));
+   if(Number.isFinite(chance)){out.expectedBonus+=chance/100;out.applied.push({name:"Generous Orchard",rank:find("Generous Orchard").rank,value:chance+"% → +"+(chance/100).toFixed(2)+" esperado",reason:"Promedio estadístico de la probabilidad de +1 por cosecha."});}
+  }
+  if(name==="Apple"&&built("Lady Bug"))addFruit(0.25,"Lady Bug","Cosecha adicional de manzana.");
+  if(name==="Blueberry"&&built("Black Bearry"))addFruit(1,"Black Bearry","Cosecha adicional de arándano.");
+  if(["Celestine","Lunara","Duskberry"].includes(name)&&worn("Moon Hair"))addFruit(0.5,"Moon Hair","Cosecha adicional de frutas de luna llena.");
+  if(built("Macaw")){
+   const loyal=find("Loyal Macaw");
+   const bonus=loyal?Number(value(loyal.skill,loyal.rank)):0.1;
+   addFruit(bonus,loyal?"Loyal Macaw":"Macaw","Bonus de rendimiento de Macaw; Loyal Macaw sustituye al +0.1 base.");
+  }
+  if(worn("Camel Onesie"))addFruit(0.1,"Camel Onesie","Bonus de cosecha para frutas del huerto.");
+  if(["Apple","Orange","Blueberry","Banana"].includes(name)&&worn("Fruit Picker Apron"))addFruit(0.1,"Fruit Picker Apron","Bonus para manzana, naranja, arándano y banana.");
+  const quiver=factionQuiver(farm);if(quiver)addFruit(0.25,quiver,"Bonus de cosecha del quiver de tu facción.");
+  if(["Banana"].includes(name)&&worn("Banana Amulet"))addFruit(0.5,"Banana Amulet","Cosecha adicional de banana.");
+  if(name==="Banana"&&built("Banana Chicken"))addFruit(0.1,"Banana Chicken","Cosecha adicional de banana.");
+  if(name==="Lemon"){
+   if(built("Lemon Shark"))addFruit(0.2,"Lemon Shark","Cosecha adicional de limón.");
+   if(worn("Lemon Shield"))addFruit(1,"Lemon Shield","Cosecha adicional de limón.");
+   if(built("Reveling Lemon"))addFruit(0.25,"Reveling Lemon","Cosecha adicional de limón.");
+  }
+  if(name==="Tomato"&&built("Tomato Bombard"))addFruit(1,"Tomato Bombard","Cosecha adicional de tomate.");
+  const activeFruitFertilisers=farmFruitPatches(farm,name).filter(p=>{
+   const f=typeof p.fertiliser==="string"?p.fertiliser:p.fertiliser?.name;
+   return f==="Fruitful Blend"||f==="Turbofruit Mix";
+  }).length;
+  if(activeFruitFertilisers){
+   const amount=fruitfulBlendAmount(farm);
+   out.yieldBonus+=amount*activeFruitFertilisers/Math.max(1,farmFruitPatches(farm,name).length);
+   out.applied.push({name:"Fruitful Blend / Turbofruit Mix",value:"+"+(amount*activeFruitFertilisers/Math.max(1,farmFruitPatches(farm,name).length)).toFixed(3)+" medio",reason:"Fruitful Blend +0.1 multiplicado por Fruitful Bounty, ponderado por las parcelas con compost activo."});
+  }else if(!farmFruitPatches(farm,name).length){
+   out.pending.push("Fruitful Blend/Turbofruit Mix: falta estado de fertilización de los Fruit Patches para aplicar su +0.1 y Fruitful Bounty.");
+  }
+  const fruitBud=bestFruitBudYield(farm,name,"fruit");
+  if(fruitBud.value>0){out.yieldBonus+=fruitBud.value;out.applied.push({name:"Bud #"+fruitBud.id,value:"+"+fruitBud.value,reason:"Mejor bonus de Bud colocado compatible con fruta."});}
+  const saphiro=bestCropBudSpeed(farm);
+  if(saphiro.value<1){out.growthMultiplier*=saphiro.value;out.applied.push({name:"Bud #"+saphiro.id+" · Saphiro",value:"×"+saphiro.value,reason:"Velocidad Saphiro para frutas del huerto."});}
+  for(const [n,match] of [["Long Pickings",["Apple","Banana"]],["Short Pickings",["Blueberry","Orange"]]]){const x=find(n);if(!x)continue;const v=value(x.skill,x.rank)||{},factor=Number(v[match.includes(name)?"buff":"debuff"]);if(Number.isFinite(factor)&&factor>0){out.growthMultiplier*=factor;out.applied.push({name:n,rank:x.rank,value:factor,reason:match.includes(name)?"Fruta acelerada":"Penalización para otras frutas."});}}
+  const z=find("Zesty Vibes");if(z){const v=value(z.skill,z.rank)||{},target=["Tomato","Lemon"].includes(name),amount=Number(v[target?"buff":"debuff"]);if(Number.isFinite(amount)){out.yieldBonus+=target?amount:-amount;out.applied.push({name:"Zesty Vibes",rank:z.rank,value:(target?"+":"−")+amount,reason:"Tomate/limón frente al resto de frutas."});}}
+  const fruitPatches=farmFruitPatches(farm,name),simulatedPatches=Math.max(1,Math.floor(Number(item.plots)||fruitPatches.length||1));
+  if(fruitPatches.length){
+   const scale=simulatedPatches/fruitPatches.length,horizon=Date.now()+DAY_MS,baseYield=1+out.yieldBonus+out.expectedBonus;
+   const legendary=profileWindows(farm,"Legendary Shrine",1,DAY_MS);
+   let totalCycles=0,totalUnits=0,totalDuration=0,legendaryHarvests=0;
+   for(const patch of fruitPatches){
+    const fruit=patch.fruit||patch.plant||null,started=Number(fruit?.harvestedAt??fruit?.plantedAt)||Date.now();
+    const duration=Number(fruit?.baseDurationMs)>0?Number(fruit.baseDurationMs):Number(item.growthSeconds)*1000*out.growthMultiplier;
+    const windows=fruitPatchWindows(farm,patch),ready=Number(fruit?.readyAt);
+    let harvestAt=Number.isFinite(ready)&&ready>0?Math.max(Date.now(),ready):Math.max(Date.now(),windowedReadyAt(started,duration,windows)??Date.now());
+    let cycles=0,units=0;
+    while(harvestAt<=horizon&&cycles<5000){
+     const timed=legendary.some(w=>w.from<=harvestAt&&harvestAt<w.to)?1:0;
+     if(timed)legendaryHarvests++;
+     units+=baseYield+timed;cycles++;
+     if(harvestAt>=horizon)break;
+     const next=windowedReadyAt(harvestAt,duration,windows);
+     if(next===null||next<=harvestAt)break;
+     harvestAt=next;
+    }
+    totalCycles+=cycles*scale;totalUnits+=units*scale;totalDuration+=duration*scale;
+   }
+   out.harvestsPerPlotPerDay=totalCycles/simulatedPatches;out.totalUnitsPerDay=totalUnits;
+   out.totalSeedRequired=totalCycles/Math.max(1,Number(item.expectedHarvestsPerPlant)||4)*out.seedMultiplier;
+   out.effectiveGrowthSeconds=totalCycles>0?Math.max(1,Math.ceil(DAY_MS/1000/out.harvestsPerPlotPerDay)):Math.ceil(totalDuration/simulatedPatches/1000);
+   if(legendaryHarvests)out.applied.push({name:"Legendary Shrine",value:legendaryHarvests+" cosechas",reason:"+1 solo en las cosechas completadas mientras está activa."});
+   out.applied.push({name:"Ventanas del huerto",value:fruitPatches.length+" parcelas del perfil",reason:"Se consideran Totems, Orchard Hourglass, Toucan Shrine y Turbofruit Mix en cada parcela."});
+  }else{
+   if(collectible(farm,"Legendary Shrine",Date.now(),false))out.pending.push("Legendary Shrine: falta fecha de cosecha para calcular qué frutos se completan dentro de su ventana de 24 h.");
+  }
+ }else if(kind==="greenhouse"){
   for(const [n,match] of [["Long Pickings",["Apple","Banana"]],["Short Pickings",["Blueberry","Orange"]]]){const x=find(n);if(!x)continue;const v=value(x.skill,x.rank)||{},factor=Number(v[match.includes(name)?"buff":"debuff"]);if(Number.isFinite(factor)&&factor>0){out.growthMultiplier*=factor;out.applied.push({name:n,rank:x.rank,value:factor,reason:match.includes(name)?"Fruta acelerada":"Penalización para otras frutas."});}}
   const z=find("Zesty Vibes");if(z){const v=value(z.skill,z.rank)||{},target=["Tomato","Lemon"].includes(name),amount=Number(v[target?"buff":"debuff"]);if(Number.isFinite(amount)){out.yieldBonus+=target?amount:-amount;out.applied.push({name:"Zesty Vibes",rank:z.rank,value:(target?"+":"−")+amount,reason:"Tomate/limón frente al resto de frutas."});}}
   const bud=bestFruitBudYield(farm,name,"fruit");
@@ -522,6 +653,38 @@ function calculate(kind,item,catalog,farm,manual){
   if(find("Generous Orchard"))out.pending.push("Generous Orchard: probabilidad de +1; falta validar stacking estadístico con otros modificadores.");
  }else if(kind==="greenhouse"){
   yieldAdd("Glass Room","Rendimiento del invernadero.");growth("Rice and Shine","Crecimiento del invernadero.");
+  const now=Date.now(),pots=farmGreenhousePots(farm,name);
+  const built=n=>!!collectible(farm,n,now,false),worn=n=>equipped(farm,n);
+  if(worn("Green Amulet")){out.cropYieldMultiplier*=1.9;out.applied.push({name:"Green Amulet",value:"×1.9 esperado",reason:"Valor esperado de 10% de probabilidad de multiplicar por 10 la cosecha."});}
+  if(built("Scarecrow")||built("Kuebiko")){out.cropYieldMultiplier*=1.2;out.applied.push({name:built("Kuebiko")?"Kuebiko":"Scarecrow",value:"×1.2",reason:"Multiplicador global de producción; no se acumula entre ambos."});}
+  if(inventoryAmount(farm,"Coder")>=1){out.cropYieldMultiplier*=1.2;out.applied.push({name:"Coder",value:"×1.2",reason:"Multiplicador general por Coder en inventario."});}
+  if(name==="Rice"){
+   if(worn("Non La Hat"))out.yieldBonus+=1;
+   if(built("Rice Panda"))out.yieldBonus+=0.25;
+   if(worn("Rice Shirt"))out.yieldBonus+=1;
+   if(worn("Non La Hat"))out.applied.push({name:"Non La Hat",value:"+1",reason:"Cosecha adicional de Rice."});
+   if(built("Rice Panda"))out.applied.push({name:"Rice Panda",value:"+0.25",reason:"Cosecha adicional de Rice."});
+   if(worn("Rice Shirt"))out.applied.push({name:"Rice Shirt",value:"+1",reason:"Cosecha adicional de Rice."});
+  }
+  if(name==="Olive"){
+   if(worn("Olive Royalty Shirt"))out.yieldBonus+=0.25;
+   if(worn("Olive Shield"))out.yieldBonus+=1;
+   if(worn("Olive Royalty Shirt"))out.applied.push({name:"Olive Royalty Shirt",value:"+0.25",reason:"Cosecha adicional de Olive."});
+   if(worn("Olive Shield"))out.applied.push({name:"Olive Shield",value:"+1",reason:"Cosecha adicional de Olive."});
+  }
+  if(name==="Grape"){
+   if(worn("Antique Dress")){out.expectedBonus+=1;out.applied.push({name:"Antique Dress",value:"+1 esperado",reason:"10% de probabilidad de +10 uvas por cosecha."});}
+   if(built("Vinny"))out.yieldBonus+=0.25;
+   if(built("Grape Granny"))out.yieldBonus+=1;
+   if(worn("Grape Pants"))out.yieldBonus+=0.2;
+   for(const [n,amount] of [["Vinny",0.25],["Grape Granny",1],["Grape Pants",0.2]])if((n==="Grape Pants"?worn(n):built(n)))out.applied.push({name:n,value:"+"+amount,reason:"Cosecha adicional de uva."});
+  }
+  if(built("Pharaoh Gnome")){out.yieldBonus+=2;out.applied.push({name:"Pharaoh Gnome",value:"+2",reason:"Cosecha adicional en el invernadero."});}
+  const faction=factionQuiver(farm);if(faction){out.yieldBonus+=0.25;out.applied.push({name:faction,value:"+0.25",reason:"Bonus de cosecha del quiver de tu facción."});}
+  const powerHour=farm?.buffs?.["Power hour"];
+  if(["Rice","Olive"].includes(name)&&powerHour?.startedAt&&Number(powerHour.startedAt)+Number(powerHour.durationMS||0)>now){
+   out.expectedBonus+=0.2;out.applied.push({name:"Power hour",value:"+0.2",reason:"Cosecha completada mientras Power Hour está activa."});
+  }
   const specific={Grape:"Vine Velocity",Rice:"Rice Rocket",Olive:"Olive Express"}[name];if(specific)growth(specific,"Crecimiento específico de "+name+".");
   const greedy=find("Greasy Plants");if(greedy){const v=value(greedy.skill,greedy.rank)||{},n=Number(v.yield);if(Number.isFinite(n)){out.yieldBonus+=n;out.applied.push({name:"Greasy Plants",rank:greedy.rank,value:n,reason:"Producción adicional."});}out.pending.push("Greasy Plants: Oil ×"+v.oilMultiplier+"; falta incluir el coste de petróleo en el margen.");}
   const gamble=find("Greenhouse Gamble");if(gamble){const n=value(gamble.skill,gamble.rank);if(typeof n==="number"){out.expectedBonus+=n/100;out.applied.push({name:"Greenhouse Gamble",rank:gamble.rank,value:n+"% → +"+n/100+" esperado",reason:"Promedio estadístico, no cosecha garantizada."});}}
