@@ -682,10 +682,6 @@ function calculate(kind,item,catalog,farm,manual){
   }
   if(built("Pharaoh Gnome")){out.yieldBonus+=2;out.applied.push({name:"Pharaoh Gnome",value:"+2",reason:"Cosecha adicional en el invernadero."});}
   const faction=factionQuiver(farm);if(faction){out.yieldBonus+=0.25;out.applied.push({name:faction,value:"+0.25",reason:"Bonus de cosecha del quiver de tu facción."});}
-  const powerHour=farm?.buffs?.["Power hour"];
-  if(["Rice","Olive"].includes(name)&&powerHour?.startedAt&&Number(powerHour.startedAt)+Number(powerHour.durationMS||0)>now){
-   out.expectedBonus+=0.2;out.applied.push({name:"Power hour",value:"+0.2",reason:"Cosecha completada mientras Power Hour está activa."});
-  }
   const specific={Grape:"Vine Velocity",Rice:"Rice Rocket",Olive:"Olive Express"}[name];if(specific)growth(specific,"Crecimiento específico de "+name+".");
   const greedy=find("Greasy Plants");if(greedy){const v=value(greedy.skill,greasy.rank)||{},n=Number(v.yield),oil=Number(v.oilMultiplier);if(Number.isFinite(n)){out.yieldBonus+=n;out.applied.push({name:"Greasy Plants",rank:greasy.rank,value:n,reason:"Producción adicional."});}if(Number.isFinite(oil)&&oil>0)out.oilConsumptionMultiplier=oil;out.pending.push("Greasy Plants: Oil ×"+v.oilMultiplier+" por cosecha; falta valorar el coste de petróleo según inventario y precio P2P.");}
   const gamble=find("Greenhouse Gamble");if(gamble){const n=value(gamble.skill,gamble.rank);if(typeof n==="number"){out.expectedBonus+=n/100;out.applied.push({name:"Greenhouse Gamble",rank:gamble.rank,value:n+"% → +"+n/100+" esperado",reason:"Promedio estadístico, no cosecha garantizada."});}}
@@ -698,6 +694,7 @@ function calculate(kind,item,catalog,farm,manual){
    if(budSpeed.value<1){out.growthMultiplier*=budSpeed.value;out.applied.push({name:"Bud #"+budSpeed.id+" · Saphiro",value:"×"+budSpeed.value,reason:"Velocidad Saphiro para cultivos de invernadero."});}
   }
   const potsForProjection=farmGreenhousePots(farm,name),simulatedPots=Math.max(1,Math.floor(Number(item.pots)||potsForProjection.length||1));
+  const greenhouseBaseYield=Number(item.baseYieldPerHarvest??1)*out.cropYieldMultiplier+out.yieldBonus+out.expectedBonus+out.cropYieldAdditive;
   if(potsForProjection.length){
    const scale=simulatedPots/potsForProjection.length,horizon=now+DAY_MS,legendary=profileWindows(farm,"Legendary Shrine",1,DAY_MS),power=powerHourWindows(farm);
    let totalCycles=0,totalUnits=0,totalDuration=0,legendaryHarvests=0,goodieHarvests=0,powerHarvests=0;
@@ -715,7 +712,7 @@ function calculate(kind,item,catalog,farm,manual){
      if(timedLegendary)legendaryHarvests++;
      if(timedPower)powerHarvests++;
      if(goodie)goodieHarvests++;
-     units+=(Number(plant?.amount)>0?Number(plant.amount):baseYield)+timedLegendary+timedPower+goodie;
+     units+=(Number(plant?.amount)>0?Number(plant.amount):greenhouseBaseYield)+timedLegendary+timedPower+goodie;
      cycles++;
      if(harvestAt>=horizon)break;
      const next=windowedReadyAt(harvestAt,baseDuration,windows);
