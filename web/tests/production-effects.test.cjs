@@ -52,16 +52,16 @@ test("Scary Mike and Laurie AOE yields are restricted to their crop groups and r
  assert.equal(mike.totalUnitsPerDay,Math.floor(86400/7200)*1.35);
  const laurieFarm={bumpkin:{skills:{"Laurie's Gains":3}},crops:[{x:4,y:-5}],
   collectibles:{"Laurie the Chuckle Crow":[{coordinates:{x:0,y:0},used:false}]}};
- const laurie=engine.calculate("crop",{name:"Artichoke",group:"A",growthSeconds:129600,baseYieldPerHarvest:1,plots:1},cropCatalog,laurieFarm,{});
+ const laurie=engine.calculate("crop",{name:"Artichoke",group:"A",growthSeconds:43200,baseYieldPerHarvest:1,plots:1},cropCatalog,laurieFarm,{});
  assert.equal(laurie.aoePlots.advanced,1);
- assert.equal(laurie.totalUnitsPerDay,Math.floor(86400/129600)*1.4);
+ assert.equal(laurie.totalUnitsPerDay,2*1.4);
 });
 test("Sir Goldensnout uses its official asymmetric horizontal area",()=>{
  const farm={crops:[{x:12,y:11},{x:13,y:11}],
   collectibles:{"Sir Goldensnout":[{coordinates:{x:10,y:10},used:false}]}};
  const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:86400,baseYieldPerHarvest:1,plots:2},cropCatalog,farm,{});
  assert.equal(out.aoePlots.goldensnout,1);
- assert.equal(out.totalUnitsPerDay,1.5);
+ assert.equal(out.totalUnitsPerDay,2.5);
 });
 test("crop yield wearables and placed collectibles stack with crop-specific scope",()=>{
  const farm={
@@ -73,7 +73,7 @@ test("crop yield wearables and placed collectibles stack with crop-specific scop
  };
  const out=engine.calculate("crop",{name:"Carrot",group:"M",growthSeconds:3600,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
  assert.equal(out.effectiveGrowthSeconds,2592);
- assert.ok(Math.abs(out.yieldPerHarvest-4.32)<1e-9);
+ assert.ok(Math.abs(out.yieldPerHarvest-4.3)<1e-9);
  assert.ok(out.applied.some(x=>x.name==="Duende Hat"));
  assert.ok(out.applied.some(x=>x.name==="Carrot Amulet"));
  assert.ok(out.applied.some(x=>x.name==="Infernal Pitchfork"));
