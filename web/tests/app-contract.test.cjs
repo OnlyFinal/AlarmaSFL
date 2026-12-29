@@ -1599,11 +1599,27 @@ test("node skill integration is included in the production module and offline sh
   assert.match(app, /"Efectos condicionales"/);
 });
 
-test("crop production sorting uses skill-adjusted growth and complete harvest cycles", () => {
-  assert.match(app, /function cropProductionRows\(\)[\s\S]*?const effects=productionSkillEffects\("crop",item\);[\s\S]*?cycles:CORE\.cyclesPerDay\(effects\.effectiveGrowthSeconds\)/);
+test("crop production sorting uses farm-coordinate AOE cycles and full projected yield", () => {
+  assert.match(app, /function cropProductionRows\(\)[\s\S]*?productionSkillEffects\("crop",\{\.\.\.item,plots\}\)/);
+  assert.match(app, /harvestsPerPlotPerDay\?\?CORE\.cyclesPerDay\(effects\.effectiveGrowthSeconds\)/);
+  assert.match(app, /productionEconomy\([\s\S]*?effects\.totalUnitsPerDay,effects\.totalSeedRequired/);
   assert.match(app, /sort==="time"\?a\.effects\.effectiveGrowthSeconds-b\.effects\.effectiveGrowthSeconds/);
   assert.match(app, /sort==="cycles"\?\(b\.cycles\?\?-1\)-\(a\.cycles\?\?-1\)/);
-  assert.match(app, /Ciclos\/24 h del cultivo más rápido[\s\S]*?CORE\.cyclesPerDay\(productionSkillEffects\("crop",item\)\.effectiveGrowthSeconds\)/);
+  assert.match(app, /const units=projectedUnits===null\|\|projectedUnits===undefined\?harvests\*plots/);
+});
+test("crop simulator applies verified wearable, collectible, Bud and spatial AOE rules", () => {
+  assert.match(productionEffects, /function farmCropPlots\(farm\)/);
+  assert.match(productionEffects, /function cropInAoe\(kind,origin,plot,rankValue=0\)/);
+  assert.match(productionEffects, /function bestCropBudYield\(farm,crop,group\)/);
+  assert.match(productionEffects, /function bestCropBudSpeed\(farm\)/);
+  assert.match(productionEffects, /"Basic Scarecrow"/);
+  assert.match(productionEffects, /"Scary Mike"/);
+  assert.match(productionEffects, /"Laurie the Chuckle Crow"/);
+  assert.match(productionEffects, /"Sir Goldensnout"/);
+  assert.match(productionEffects, /"Queen Cornelia"/);
+  assert.match(productionEffects, /"Gnome \+ Cobalt \+ Clementine"/);
+  assert.match(productionEffects, /temporaryCollectibleActive\(farm,"Legendary Shrine",now,24\*60\*60\*1000\)/);
+  assert.match(productionEffects, /"Power hour"/);
 });
 
 test("farm connection requests ignore late responses after a newer Farm ID request", () => {
