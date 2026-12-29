@@ -86,6 +86,27 @@ function bestCropBudYield(farm,crop,group){
  }
  return best;
 }
+function bestNodeBudYield(farm,resource){
+ let best={id:null,value:0};
+ for(const [id,bud] of budEntries(farm)){
+  if(!bud?.coordinates)continue;
+  let type=0,stem=0;
+  if(resource==="Wood"){
+   if(bud.type==="Woodlands")type=0.2;
+   if(bud.stem==="Acorn Hat")stem=0.1;
+   if(bud.stem==="Tree Hat")stem=0.2;
+  }else if(["Stone","Iron","Gold"].includes(resource)){
+   if(bud.type==="Cave")type=0.2;
+   if(bud.stem==="Diamond Gem")stem=0.2;
+   if(resource==="Stone"&&bud.stem==="Ruby Gem")stem=0.2;
+   if(resource==="Iron"&&bud.stem==="Miner Hat")stem=0.2;
+   if(resource==="Gold"&&bud.stem==="Gold Gem")stem=0.2;
+  }
+  const boost=Number((budAuraMultiplier(bud)*(type+stem)).toFixed(4));
+  if(boost>best.value)best={id,value:boost};
+ }
+ return best;
+}
 function bestFruitBudYield(farm,name,kind){
  let best={id:null,value:0};
  for(const [id,bud] of budEntries(farm)){
@@ -290,6 +311,8 @@ function calculate(kind,item,catalog,farm,manual){
   }
   if(find("Greenhouse Guru"))out.pending.push("Greenhouse Guru: poder de cosecha con cooldown; no se asume disponible en cada ciclo.");
  }else if(kind==="node"){
+  const nodeBud=bestNodeBudYield(farm,name);
+  if(nodeBud.value>0){out.yieldBonus+=nodeBud.value;out.applied.push({name:"Bud #"+nodeBud.id,value:"+"+nodeBud.value,reason:"Mejor bonus de Bud colocado compatible con este nodo y su aura."});}
   const tool=String(item.tool||"");
   const fieldYield=(skillName,field,direction,reason)=>{
    const x=find(skillName);if(!x)return;
