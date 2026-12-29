@@ -426,7 +426,7 @@ function calculate(kind,item,catalog,farm,manual){
     }
     const firstStart=currentCrop?Number(currentCrop.plantedAt)||now:now;
     const firstCycleStart=currentCrop?Number(currentCrop.cycleStartedAt)||firstStart:firstStart;
-    const windows=cropPlotWindows(farm,plot,now);
+    const windows=cropPlotWindows(farm,{...plot,fertiliser:plot.crop&&!currentCropMatches?null:plot.fertiliser},now);
     const firstReadyRaw=windowedReadyAt(firstStart,initialDuration,windows);
     if(firstReadyRaw===null){out.pending.push("Una ventana temporal de crecimiento no pudo resolverse; ese ciclo de parcela queda pendiente.");continue;}
     let harvestAt=Math.max(now,firstReadyRaw),cycleStart=firstCycleStart,cycleIndex=0;
