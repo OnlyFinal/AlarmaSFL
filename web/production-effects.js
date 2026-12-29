@@ -86,6 +86,22 @@ function bestCropBudYield(farm,crop,group){
  }
  return best;
 }
+function bestFruitBudYield(farm,name,kind){
+ let best={id:null,value:0};
+ for(const [id,bud] of budEntries(farm)){
+  if(!bud?.coordinates)continue;
+  let amount=0;
+  if(kind==="fruit"||(kind==="greenhouse"&&name==="Grape")){
+   if(bud.type==="Beach")amount+=0.2;
+   if(bud.stem==="Banana"||bud.stem==="Apple Head")amount+=0.2;
+  }else if(kind==="greenhouse"&&["Rice","Olive"].includes(name)){
+   if(bud.stem==="3 Leaf Clover")amount+=0.5;
+  }
+  const boost=Number((budAuraMultiplier(bud)*amount).toFixed(4));
+  if(boost>best.value)best={id,value:boost};
+ }
+ return best;
+}
 function bestCropBudSpeed(farm){
  let best={id:null,value:1};
  for(const [id,bud] of budEntries(farm)){
@@ -256,6 +272,8 @@ function calculate(kind,item,catalog,farm,manual){
   yieldAdd("Fruitful Fumble","Rendimiento del huerto frutal.");growth("Catchup","Crecimiento del huerto frutal.");
   for(const [n,match] of [["Long Pickings",["Apple","Banana"]],["Short Pickings",["Blueberry","Orange"]]]){const x=find(n);if(!x)continue;const v=value(x.skill,x.rank)||{},factor=Number(v[match.includes(name)?"buff":"debuff"]);if(Number.isFinite(factor)&&factor>0){out.growthMultiplier*=factor;out.applied.push({name:n,rank:x.rank,value:factor,reason:match.includes(name)?"Fruta acelerada":"Penalización para otras frutas."});}}
   const z=find("Zesty Vibes");if(z){const v=value(z.skill,z.rank)||{},target=["Tomato","Lemon"].includes(name),amount=Number(v[target?"buff":"debuff"]);if(Number.isFinite(amount)){out.yieldBonus+=target?amount:-amount;out.applied.push({name:"Zesty Vibes",rank:z.rank,value:(target?"+":"−")+amount,reason:"Tomate/limón frente al resto de frutas."});}}
+  const bud=bestFruitBudYield(farm,name,"fruit");
+  if(bud.value>0){out.yieldBonus+=bud.value;out.applied.push({name:"Bud #"+bud.id,value:"+"+bud.value,reason:"Mejor bonus de Bud colocado compatible con fruta (Beach, Banana o Apple Head y aura)."});}
   if(find("Generous Orchard"))out.pending.push("Generous Orchard: probabilidad de +1; falta validar stacking estadístico con otros modificadores.");
  }else if(kind==="greenhouse"){
   yieldAdd("Glass Room","Rendimiento del invernadero.");growth("Rice and Shine","Crecimiento del invernadero.");
@@ -264,6 +282,12 @@ function calculate(kind,item,catalog,farm,manual){
   const gamble=find("Greenhouse Gamble");if(gamble){const n=value(gamble.skill,gamble.rank);if(typeof n==="number"){out.expectedBonus+=n/100;out.applied.push({name:"Greenhouse Gamble",rank:gamble.rank,value:n+"% → +"+n/100+" esperado",reason:"Promedio estadístico, no cosecha garantizada."});}}
   const seeded=find("Seeded Bounty");if(seeded){const n=value(seeded.skill,seeded.rank);if(typeof n==="number"){out.yieldBonus+=n;out.applied.push({name:"Seeded Bounty",rank:seeded.rank,value:n,reason:"Producción adicional con una semilla adicional por ciclo."});}out.seedExtraPerCycle=1;}
   const seedy=scalar("Seedy Business","Coste de semillas del invernadero.");if(seedy!==null)out.seedMultiplier*=seedy;
+  const bud=bestFruitBudYield(farm,name,"greenhouse");
+  if(bud.value>0){out.yieldBonus+=bud.value;out.applied.push({name:"Bud #"+bud.id,value:"+"+bud.value,reason:name==="Grape"?"Mejor bonus de Bud colocado compatible con fruta de invernadero.":"Mejor bonus de Bud colocado compatible con cultivo de invernadero."});}
+  if(["Rice","Olive"].includes(name)){
+   const budSpeed=bestCropBudSpeed(farm);
+   if(budSpeed.value<1){out.growthMultiplier*=budSpeed.value;out.applied.push({name:"Bud #"+budSpeed.id+" · Saphiro",value:"×"+budSpeed.value,reason:"Velocidad Saphiro para cultivos de invernadero."});}
+  }
   if(find("Greenhouse Guru"))out.pending.push("Greenhouse Guru: poder de cosecha con cooldown; no se asume disponible en cada ciclo.");
  }else if(kind==="node"){
   const tool=String(item.tool||"");
