@@ -1680,11 +1680,11 @@ function cropProductionRows(){
 function fruitProductionRows(){
  const plots=Math.max(1,Math.floor(number($("#productionFruitPatches")?.value)||1));
  return (PRODUCTION_DATA?.fruits||[]).map(item=>{
-  const effects=productionSkillEffects("fruit",item);
-  const harvests=CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
+  const effects=productionSkillEffects("fruit",{...item,plots});
+  const harvests=effects.harvestsPerPlotPerDay??CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
   const expectedSeeds=harvests/item.expectedHarvestsPerPlant;
   const economics=productionEconomy({...item,baseYieldPerHarvest:effects.yieldPerHarvest},harvests,plots,
-   expectedSeeds*effects.seedMultiplier+effects.seedExtraPerCycle);
+   expectedSeeds*effects.seedMultiplier+effects.seedExtraPerCycle,effects.totalUnitsPerDay,effects.totalSeedRequired);
   return [marketItemCell(item.name),productionDuration(effects.effectiveGrowthSeconds),fmt(harvests),fmt(item.minHarvestsPerPlant)+"–"+fmt(item.maxHarvestsPerPlant),
    fmt(economics.seedRequired),flower(economics.sale),flower(economics.netRevenue),
    fmt(economics.seedFromStock),flower(economics.seedCashCost),flower(economics.seedReplacementCost),
@@ -1695,10 +1695,10 @@ function fruitProductionRows(){
 function greenhouseProductionRows(){
  const pots=Math.max(1,Math.floor(number($("#productionGreenhousePots")?.value)||1));
  return (PRODUCTION_DATA?.greenhouse||[]).map(item=>{
-  const effects=productionSkillEffects("greenhouse",item);
-  const cycles=CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
+  const effects=productionSkillEffects("greenhouse",{...item,pots});
+  const cycles=effects.harvestsPerPotPerDay??CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
   const economics=productionEconomy({...item,baseYieldPerHarvest:effects.yieldPerHarvest},cycles,pots,
-   cycles*effects.seedMultiplier+effects.seedExtraPerCycle);
+   cycles*effects.seedMultiplier+effects.seedExtraPerCycle,effects.totalUnitsPerDay,effects.totalSeedRequired);
   return [marketItemCell(item.name),productionDuration(effects.effectiveGrowthSeconds),fmt(cycles),fmt(economics.units),
    flower(economics.sale),flower(economics.netRevenue),fmt(economics.seedRequired),
    fmt(economics.seedFromStock),flower(economics.seedCashCost),flower(economics.seedReplacementCost),
