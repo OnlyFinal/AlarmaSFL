@@ -158,6 +158,13 @@ function calculate(kind,item,catalog,farm,manual){
   const built=n=>!!collectible(farm,n,now,false);
   const worn=n=>equipped(farm,n);
   const crop=name;
+  if(inventoryAmount(farm,"Seed Specialist")>=1){out.growthMultiplier*=0.9;out.applied.push({name:"Seed Specialist",value:"×0.9",reason:"Reduce el crecimiento de cultivos por tener Seed Specialist en inventario."});}
+  if(built("Scarecrow")||built("Kuebiko")||built("Nancy")){
+   const selected=built("Kuebiko")?"Kuebiko":built("Scarecrow")?"Scarecrow":"Nancy";
+   out.growthMultiplier*=0.85;
+   out.applied.push({name:selected,value:"×0.85",reason:"Bonificación global de velocidad de cultivo; solo se aplica una vez."});
+  }
+  if(built("Lunar Calendar")){out.growthMultiplier*=0.9;out.applied.push({name:"Lunar Calendar",value:"×0.9",reason:"Reduce el crecimiento de cultivos y productos de invernadero."});}
   const seasonalCrops={
    spring:["Sunflower","Rhubarb","Carrot","Cabbage","Soybean","Corn","Wheat","Kale","Barley"],
    summer:["Sunflower","Potato","Zucchini","Pepper","Beetroot","Cauliflower","Eggplant","Radish","Wheat"],
@@ -207,6 +214,13 @@ function calculate(kind,item,catalog,farm,manual){
   if(crop==="Wheat"&&worn("Sickle"))add(2,"Sickle","Cosecha adicional de trigo.");
   if(crop==="Barley"&&built("Sheaf of Plenty"))add(2,"Sheaf of Plenty","Cosecha adicional de cebada.");
   if(crop==="Kale"&&built("Giant Kale"))add(2,"Giant Kale","Cosecha adicional de kale.");
+  if(crop==="Onion"&&built("Giant Onion"))add(3,"Giant Onion","Cosecha adicional de cebolla.");
+  if(crop==="Corn"&&built("Poppy"))add(0.1,"Poppy","Cosecha adicional de maíz.");
+  if(crop==="Pumpkin"&&built("Freya Fox"))add(0.5,"Freya Fox","Cosecha adicional de calabaza.");
+  if(crop==="Carrot"&&built("Lab Grown Carrot"))add(0.2,"Lab Grown Carrot","Cosecha adicional de zanahoria.");
+  if(crop==="Pumpkin"&&built("Lab Grown Pumpkin"))add(0.3,"Lab Grown Pumpkin","Cosecha adicional de calabaza.");
+  if(crop==="Radish"&&built("Lab Grown Radish"))add(0.4,"Lab Grown Radish","Cosecha adicional de rábano.");
+  if(crop==="Soybean"&&built("Soybliss"))add(1,"Soybliss","Cosecha adicional de soja.");
   if(Number(item.growthSeconds)>=86400&&built("Hoot"))add(0.5,"Hoot","Bonus de cosecha para cultivos overnight.");
   if(worn("Infernal Pitchfork"))add(3,"Infernal Pitchfork","Cosecha adicional general.");
   const legendary=temporaryCollectibleActive(farm,"Legendary Shrine",now,24*60*60*1000);
@@ -229,7 +243,7 @@ function calculate(kind,item,catalog,farm,manual){
   const cobalt=onFarm("Cobalt"),clementine=onFarm("Clementine");
   const gnomePattern=!!gnome&&!!cobalt&&!!clementine&&cobalt.coordinates.y===gnome.coordinates.y&&cobalt.coordinates.x+1===gnome.coordinates.x&&clementine.coordinates.y===gnome.coordinates.y&&clementine.coordinates.x-1===gnome.coordinates.x;
   const inside=(key,origin,plot,skillRank=0)=>cropInAoe(key,origin,plot,skillRank);
-  const baseYield=(Number(item.baseYieldPerHarvest??1)+out.yieldBonus+out.expectedBonus)*out.cropYieldMultiplier+out.cropYieldAdditive;
+  const baseYield=Number(item.baseYieldPerHarvest??1)*out.cropYieldMultiplier+out.yieldBonus+out.expectedBonus+out.cropYieldAdditive;
   const positionsAvailable=farmPlots.length>0;
   if(positionsAvailable){
    const scale=simulatedPlots/farmPlots.length;
@@ -258,16 +272,19 @@ function calculate(kind,item,catalog,farm,manual){
     if(cornelius&&crop==="Corn"&&inside("Queen Cornelia",cornelius,plot)){yieldForPlot+=1;affectedQueen++;}
     if(gnomePattern&&group!=="basic"&&inside("Gnome",gnome,plot)){yieldForPlot+=10;affectedGnome++;}
     const fertiliser=typeof plot.fertiliser==="string"?plot.fertiliser:(plot.fertiliser?.name||plot.fertiliser?.type||null);
+    let firstHarvestExtra=0;
     if(fertiliser==="Sprout Mix"||fertiliser==="Sproutroot Surprise"){
-     yieldForPlot+=0.2;
-     if(built("Knowledge Crab"))yieldForPlot+=0.2;
+     firstHarvestExtra+=0.2;
+     if(built("Knowledge Crab"))firstHarvestExtra+=0.2;
     }
     const swarmCount=Math.max(0,Number(plot.beeSwarm?.count)||0);
     if(swarmCount>0){
      const pollen=find("Pollen Power Up"),pollenValue=pollen?Number(value(pollen.skill,pollen.rank)):0;
-     yieldForPlot+=swarmCount*(0.2+(Number.isFinite(pollenValue)?pollenValue:0));
+     firstHarvestExtra+=swarmCount*(0.2+(Number.isFinite(pollenValue)?pollenValue:0));
     }
-    totalCycles+=cycles*scale;totalUnits+=cycles*yieldForPlot*scale;totalGrowth+=duration*scale;
+    totalCycles+=cycles*scale;
+    totalUnits+=(cycles*yieldForPlot+(cycles>0?firstHarvestExtra:0))*scale;
+    totalGrowth+=duration*scale;
    }
    out.harvestsPerPlotPerDay=totalCycles/simulatedPlots;
    out.totalUnitsPerDay=totalUnits;
