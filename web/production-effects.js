@@ -436,7 +436,7 @@ function calculate(kind,item,catalog,farm,manual){
   const budSpeed=bestCropBudSpeed(farm);
   if(budSpeed.value<1){out.growthMultiplier*=budSpeed.value;out.applied.push({name:"Bud #"+budSpeed.id+" · Saphiro",value:"×"+budSpeed.value,reason:"Mejor bonus de velocidad Saphiro entre los Buds colocados."});}
   if(budEntries(farm).length&&!budEntries(farm).some(([,bud])=>!!bud?.coordinates))out.pending.push("Hay Buds en inventario, pero ninguno aparece colocado con coordenadas; no se aplica bonus.");
-  if(farmPlots.some(plot=>["Rapid Root","Sproutroot Surprise"].includes(typeof plot.fertiliser==="string"?plot.fertiliser:(plot.fertiliser?.name||plot.fertiliser?.type))))out.pending.push("Rapid Root / Sproutroot Surprise: se aplica el rendimiento de Sproutroot Surprise, pero falta reconstruir las ventanas de velocidad temporales de cada parcela.");
+
   const onFarm=n=>collectible(farm,n,now,true);
   const scarecrow=onFarm("Basic Scarecrow"),scaryMike=onFarm("Scary Mike"),laurie=onFarm("Laurie the Chuckle Crow");
   const cornelius=onFarm("Queen Cornelia"),goldensnout=onFarm("Sir Goldensnout"),gnome=onFarm("Gnome");
@@ -637,6 +637,7 @@ function calculate(kind,item,catalog,farm,manual){
    out.effectiveGrowthSeconds=totalCycles>0?Math.max(1,Math.ceil(DAY_MS/1000/out.harvestsPerPlotPerDay)):Math.ceil(totalDuration/simulatedPatches/1000);
    if(legendaryHarvests)out.applied.push({name:"Legendary Shrine",value:legendaryHarvests+" cosechas",reason:"+1 solo en las cosechas completadas mientras está activa."});
    out.applied.push({name:"Ventanas del huerto",value:fruitPatches.length+" parcelas del perfil",reason:"Se consideran Totems, Orchard Hourglass, Toucan Shrine y Turbofruit Mix en cada parcela."});
+   if(fruitPatches.some(p=>["Fruitful Blend","Turbofruit Mix"].includes(typeof p.fertiliser==="string"?p.fertiliser:p.fertiliser?.name)))out.applied.push({name:"Fruitful Blend / Turbofruit Mix",value:"+"+fruitBlendPerHarvest+" por cosecha",reason:"Fruitful Blend añade +0.1 multiplicado por Fruitful Bounty en cada cosecha de la parcela fertilizada."});
   }else{
    if(collectible(farm,"Legendary Shrine",Date.now(),false))out.pending.push("Legendary Shrine: falta fecha de cosecha para calcular qué frutos se completan dentro de su ventana de 24 h.");
   }
