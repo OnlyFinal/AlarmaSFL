@@ -45,10 +45,20 @@ function cropInAoe(kind,origin,plot,rankValue=0){
   const extent=aoeRankExtent(rankValue);
   return px>=x-extent.xLeft&&px<=x+extent.xRight&&py<=y-1&&py>=y-extent.depth;
  }
- if(kind==="Sir Goldensnout")return px>=x-2&&px<=x+1&&py>=y-2&&py<=y+1;
+ if(kind==="Sir Goldensnout")return px>=x-1&&px<=x+2&&py>=y-2&&py<=y+1;
  if(kind==="Queen Cornelia")return px>=x-1&&px<=x+1&&py>=y-2&&py<=y+1;
  if(kind==="Gnome")return px===x&&py===y-1;
  return false;
+}
+function temporaryCollectibleActive(farm,name,now,cooldownMs){
+ const places=[farm?.collectibles,farm?.home?.collectibles,farm?.interior?.ground?.collectibles,
+  farm?.interior?.level_one?.collectibles,farm?.petHouse?.pets];
+ const all=places.flatMap(location=>values(location?.[name]));
+ const active=all.find(item=>placementReady(item,now)&&Number.isFinite(Number(item.createdAt))&&
+  Number(item.createdAt)>0&&Number(item.createdAt)+cooldownMs+(Number(item.extendedMs)||0)>now);
+ if(active)return {active:true,known:true};
+ const placed=all.find(item=>placementReady(item,now));
+ return {active:false,known:!placed||Number.isFinite(Number(placed.createdAt))&&Number(placed.createdAt)>0};
 }
 function inventoryAmount(farm,name){
  const raw=farm?.inventory?.[name];
@@ -110,7 +120,9 @@ function calculate(kind,item,catalog,farm,manual){
   if(crop==="Barley"&&built("Sheaf of Plenty"))add(2,"Sheaf of Plenty","Cosecha adicional de cebada.");
   if(crop==="Kale"&&built("Giant Kale"))add(2,"Giant Kale","Cosecha adicional de kale.");
   if(worn("Infernal Pitchfork"))add(3,"Infernal Pitchfork","Cosecha adicional general.");
-  if(built("Legendary Shrine"))add(1,"Legendary Shrine","Cosecha adicional mientras el coleccionable está activo.");
+  const legendary=temporaryCollectibleActive(farm,"Legendary Shrine",now,24*60*60*1000);
+  if(legendary.active)add(1,"Legendary Shrine","Cosecha adicional mientras esté dentro de su periodo activo.");
+  else if(!legendary.known)out.pending.push("Legendary Shrine detectado, pero falta createdAt para verificar si el periodo de 24 h sigue activo; no se suma al rendimiento.");
   if(find("Instant Growth"))out.pending.push("Instant Growth: poder con cooldown; no se asume disponible en cada cosecha.");
   if(farm?.buds&&Object.keys(farm.buds).length)out.pending.push("Buds detectados: falta aplicar su matriz oficial de bonos de rendimiento por especie y nivel.");
   const onFarm=n=>collectible(farm,n,now,true);
@@ -148,7 +160,7 @@ function calculate(kind,item,catalog,farm,manual){
     if(goldensnout&&inside("Sir Goldensnout",goldensnout,plot)){yieldForPlot+=0.5;affectedGolden++;}
     if(cornelius&&crop==="Corn"&&inside("Queen Cornelia",cornelius,plot)){yieldForPlot+=1;affectedQueen++;}
     if(gnomePattern&&group!=="basic"&&inside("Gnome",gnome,plot)){yieldForPlot+=10;affectedGnome++;}
-    const fertiliser=plot.fertiliser?.name||plot.fertiliser?.type||null;
+    const fertiliser=typeof plot.fertiliser==="string"?plot.fertiliser:(plot.fertiliser?.name||plot.fertiliser?.type||null);
     if(fertiliser==="Sprout Mix"||fertiliser==="Sproutroot Surprise"){
      yieldForPlot+=0.2;
      if(built("Knowledge Crab"))yieldForPlot+=0.2;
@@ -180,7 +192,6 @@ function calculate(kind,item,catalog,farm,manual){
    out.totalSeedRequired=null;
    if(chonkyRank||horrorRank||laurieRank)out.pending.push("Skills de AOE detectadas, pero faltan coordenadas de Crop Plot y coleccionables colocados en la granja; no se aplica el bonus.");
   }
-  if(chonkyRank||horrorRank||laurieRank)out.aoePlots={basicGrowth:0,basicYield:0,medium:0,advanced:0,goldensnout:0,queenCornelia:0,gnome:0};
  }else if(kind==="fruit"){
   yieldAdd("Fruitful Fumble","Rendimiento del huerto frutal.");growth("Catchup","Crecimiento del huerto frutal.");
   for(const [n,match] of [["Long Pickings",["Apple","Banana"]],["Short Pickings",["Blueberry","Orange"]]]){const x=find(n);if(!x)continue;const v=value(x.skill,x.rank)||{},factor=Number(v[match.includes(name)?"buff":"debuff"]);if(Number.isFinite(factor)&&factor>0){out.growthMultiplier*=factor;out.applied.push({name:n,rank:x.rank,value:factor,reason:match.includes(name)?"Fruta acelerada":"Penalización para otras frutas."});}}
