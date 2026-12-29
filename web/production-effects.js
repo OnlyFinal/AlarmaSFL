@@ -60,6 +60,41 @@ function temporaryCollectibleActive(farm,name,now,cooldownMs){
  const placed=all.find(item=>placementReady(item,now));
  return {active:false,known:!placed||Number.isFinite(Number(placed.createdAt))&&Number(placed.createdAt)>0};
 }
+function budEntries(farm){
+ const source=farm?.buds;
+ if(Array.isArray(source))return source.map((bud,index)=>[String(bud?.id??index),bud]);
+ if(source&&typeof source==="object")return Object.entries(source);
+ return [];
+}
+function budAuraMultiplier(bud){
+ return ({Basic:1.05,Green:1.2,Rare:2,Mythical:5})[bud?.aura]||1;
+}
+function bestCropBudYield(farm,crop,group){
+ const candidates=budEntries(farm).filter(([,bud])=>!!bud?.coordinates);
+ let best={id:null,value:0};
+ for(const [id,bud] of candidates){
+  let type=0,stem=0;
+  if(group==="basic"&&bud.type==="Plaza")type=0.3;
+  if(group==="medium"&&bud.type==="Castle")type=0.3;
+  if(group==="advanced"&&bud.type==="Snow")type=0.3;
+  if(bud.stem==="3 Leaf Clover")stem=0.5;
+  else if(group==="basic"&&bud.stem==="Basic Leaf")stem=0.2;
+  else if(crop==="Carrot"&&bud.stem==="Carrot Head")stem=0.3;
+  else if(crop==="Sunflower"&&bud.stem==="Sunflower Hat")stem=0.5;
+  const boost=Number((budAuraMultiplier(bud)*(type+stem)).toFixed(4));
+  if(boost>best.value)best={id,value:boost};
+ }
+ return best;
+}
+function bestCropBudSpeed(farm){
+ let best={id:null,value:1};
+ for(const [id,bud] of budEntries(farm)){
+  if(!bud?.coordinates||bud.type!=="Saphiro")continue;
+  const speed=Number((1-budAuraMultiplier(bud)*0.1).toFixed(4));
+  if(speed<best.value)best={id,value:speed};
+ }
+ return best;
+}
 function inventoryAmount(farm,name){
  const raw=farm?.inventory?.[name];
  const n=Number(raw?.amount??raw?.quantity??raw);
@@ -86,6 +121,17 @@ function calculate(kind,item,catalog,farm,manual){
   const built=n=>!!collectible(farm,n,now,false);
   const worn=n=>equipped(farm,n);
   const crop=name;
+  const seasonalCrops={
+   spring:["Sunflower","Rhubarb","Carrot","Cabbage","Soybean","Corn","Wheat","Kale","Barley"],
+   summer:["Sunflower","Potato","Zucchini","Pepper","Beetroot","Cauliflower","Eggplant","Radish","Wheat"],
+   autumn:["Potato","Pumpkin","Carrot","Yam","Broccoli","Soybean","Wheat","Barley","Artichoke"],
+   winter:["Potato","Cabbage","Beetroot","Cauliflower","Parsnip","Onion","Turnip","Wheat","Kale"]
+  };
+  const season=String(farm?.season?.season||"").toLowerCase();
+  if(season==="summer"&&seasonalCrops.summer.includes(crop)&&worn("Solflare Aegis")){out.growthMultiplier*=0.5;out.applied.push({name:"Solflare Aegis",value:"×0.5",reason:"Reduce el crecimiento de cultivos de verano."});}
+  if(season==="autumn"&&seasonalCrops.autumn.includes(crop)&&worn("Autumn's Embrace")){out.growthMultiplier*=0.5;out.applied.push({name:"Autumn's Embrace",value:"×0.5",reason:"Reduce el crecimiento de cultivos de otoño."});}
+  if(season==="spring"&&seasonalCrops.spring.includes(crop)&&worn("Blossom Ward"))add(1,"Blossom Ward","Bonus de cosecha de cultivos de primavera.");
+  if(season==="winter"&&seasonalCrops.winter.includes(crop)&&worn("Frozen Heart"))add(1,"Frozen Heart","Bonus de cosecha de cultivos de invierno.");
   if(crop==="Parsnip"&&built("Mysterious Parsnip")){out.growthMultiplier*=0.5;out.applied.push({name:"Mysterious Parsnip",value:"×0.5",reason:"Reduce el tiempo de crecimiento de chirivía."});}
   if(crop==="Carrot"&&worn("Carrot Amulet")){out.growthMultiplier*=0.8;out.applied.push({name:"Carrot Amulet",value:"×0.8",reason:"Reduce el tiempo de crecimiento de zanahoria."});}
   if(crop==="Cabbage"&&built("Cabbage Girl")){out.growthMultiplier*=0.5;out.applied.push({name:"Cabbage Girl",value:"×0.5",reason:"Reduce el tiempo de crecimiento de repollo."});}
@@ -124,12 +170,20 @@ function calculate(kind,item,catalog,farm,manual){
   if(crop==="Wheat"&&worn("Sickle"))add(2,"Sickle","Cosecha adicional de trigo.");
   if(crop==="Barley"&&built("Sheaf of Plenty"))add(2,"Sheaf of Plenty","Cosecha adicional de cebada.");
   if(crop==="Kale"&&built("Giant Kale"))add(2,"Giant Kale","Cosecha adicional de kale.");
+  if(Number(item.growthSeconds)>=86400&&built("Hoot"))add(0.5,"Hoot","Bonus de cosecha para cultivos overnight.");
   if(worn("Infernal Pitchfork"))add(3,"Infernal Pitchfork","Cosecha adicional general.");
   const legendary=temporaryCollectibleActive(farm,"Legendary Shrine",now,24*60*60*1000);
   if(legendary.active)add(1,"Legendary Shrine","Cosecha adicional mientras esté dentro de su periodo activo.");
   else if(!legendary.known)out.pending.push("Legendary Shrine detectado, pero falta createdAt para verificar si el periodo de 24 h sigue activo; no se suma al rendimiento.");
   if(find("Instant Growth"))out.pending.push("Instant Growth: poder con cooldown; no se asume disponible en cada cosecha.");
-  if(farm?.buds&&Object.keys(farm.buds).length)out.pending.push("Buds detectados: falta aplicar su matriz oficial de bonos de rendimiento por especie y nivel.");
+  const budYield=bestCropBudYield(farm,crop,group);
+  if(budYield.value>0)add(budYield.value,"Bud #"+budYield.id,"Se aplica únicamente el Bud colocado con el mayor bonus compatible; aura, tipo y tallo oficiales.");
+  const budSpeed=bestCropBudSpeed(farm);
+  if(budSpeed.value<1){out.growthMultiplier*=budSpeed.value;out.applied.push({name:"Bud #"+budSpeed.id+" · Saphiro",value:"×"+budSpeed.value,reason:"Mejor bonus de velocidad Saphiro entre los Buds colocados."});}
+  if(budEntries(farm).length&&!budEntries(farm).some(([,bud])=>!!bud?.coordinates))out.pending.push("Hay Buds en inventario, pero ninguno aparece colocado con coordenadas; no se aplica bonus.");
+  const powerHour=farm?.buffs?.["Power hour"];
+  if(powerHour?.startedAt&&Number(powerHour.startedAt)+Number(powerHour.durationMS||0)>now)add(0.2,"Power hour","Bonus de cosecha mientras el buff está activo.");
+  if(powerHour?.startedAt&&Number(powerHour.startedAt)+Number(powerHour.durationMS||0)>now)out.pending.push("Power hour también acelera cultivos mediante una ventana temporal; esa parte de la duración no se proyecta aquí.");
   if(farmPlots.some(plot=>["Rapid Root","Sproutroot Surprise"].includes(typeof plot.fertiliser==="string"?plot.fertiliser:(plot.fertiliser?.name||plot.fertiliser?.type))))out.pending.push("Rapid Root / Sproutroot Surprise: se aplica el rendimiento de Sproutroot Surprise, pero falta reconstruir las ventanas de velocidad temporales de cada parcela.");
   const onFarm=n=>collectible(farm,n,now,true);
   const scarecrow=onFarm("Basic Scarecrow"),scaryMike=onFarm("Scary Mike"),laurie=onFarm("Laurie the Chuckle Crow");
