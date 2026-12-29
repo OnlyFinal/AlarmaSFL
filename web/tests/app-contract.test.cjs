@@ -1624,7 +1624,11 @@ test("fruit and greenhouse production apply official Bud yield traits and Saphir
   assert.match(productionEffects, /"Banana"/);
   assert.match(productionEffects, /"Apple Head"/);
   assert.match(productionEffects, /"3 Leaf Clover"/);
-  assert.match(productionEffects, /if\(\["Rice","Olive"\]\.includes\(name\)\)/);
+  assert.match(productionEffects, /const budSpeed=bestCropBudSpeed\(farm\)/);
+  assert.match(productionEffects, /function farmGreenhousePots\(farm,name\)/);
+  assert.match(productionEffects, /function farmFruitPatches\(farm,name\)/);
+  assert.match(productionEffects, /function greenhousePotWindows\(farm,plant,pot\)/);
+  assert.match(productionEffects, /function fruitPatchWindows\(farm,patch\)/);
   assert.match(app, /function fruitProductionRows\(\)[\s\S]*?productionSkillEffects\("fruit",item\)/);
   assert.match(app, /function greenhouseProductionRows\(\)[\s\S]*?productionSkillEffects\("greenhouse",item\)/);
 });
