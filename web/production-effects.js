@@ -76,6 +76,17 @@ function calculate(kind,item,catalog,farm,manual){
   const built=n=>!!collectible(farm,n,now,false);
   const worn=n=>equipped(farm,n);
   const crop=name;
+  if(worn("Duende Hat"))growth("","");
+  if(crop==="Parsnip"&&built("Mysterious Parsnip")){out.growthMultiplier*=0.5;out.applied.push({name:"Mysterious Parsnip",value:"×0.5",reason:"Reduce el tiempo de crecimiento de chirivía."});}
+  if(crop==="Carrot"&&worn("Carrot Amulet")){out.growthMultiplier*=0.8;out.applied.push({name:"Carrot Amulet",value:"×0.8",reason:"Reduce el tiempo de crecimiento de zanahoria."});}
+  if(crop==="Cabbage"&&built("Cabbage Girl")){out.growthMultiplier*=0.5;out.applied.push({name:"Cabbage Girl",value:"×0.5",reason:"Reduce el tiempo de crecimiento de repollo."});}
+  if(crop==="Eggplant"&&built("Obie")){out.growthMultiplier*=0.75;out.applied.push({name:"Obie",value:"×0.75",reason:"Reduce el tiempo de crecimiento de berenjena."});}
+  if(crop==="Corn"&&built("Kernaldo")){out.growthMultiplier*=0.75;out.applied.push({name:"Kernaldo",value:"×0.75",reason:"Reduce el tiempo de crecimiento de maíz."});}
+  if(crop==="Pepper"&&worn("Red Pepper Onesie")){out.growthMultiplier*=0.75;out.applied.push({name:"Red Pepper Onesie",value:"×0.75",reason:"Reduce el tiempo de crecimiento de pimiento."});}
+  if(crop==="Broccoli"&&worn("Broccoli Hat")){out.growthMultiplier*=0.5;out.applied.push({name:"Broccoli Hat",value:"×0.5",reason:"Reduce el tiempo de crecimiento de brócoli."});}
+  if(crop==="Zucchini"&&built("Giant Zucchini")){out.growthMultiplier*=0.5;out.applied.push({name:"Giant Zucchini",value:"×0.5",reason:"Reduce el tiempo de crecimiento de calabacín."});}
+  if(crop==="Turnip"&&built("Giant Turnip")){out.growthMultiplier*=0.5;out.applied.push({name:"Giant Turnip",value:"×0.5",reason:"Reduce el tiempo de crecimiento de nabo."});}
+  if(worn("Duende Hat")){out.growthMultiplier*=0.9;out.applied.push({name:"Duende Hat",value:"×0.9",reason:"Reduce el tiempo de crecimiento de cultivos."});}
   if(worn("Green Amulet"))multiply(1.9,"Green Amulet","Valor esperado: 10% de probabilidad de multiplicar por 10 la cosecha.");
   if(crop==="Cauliflower"&&built("Golden Cauliflower"))multiply(2,"Golden Cauliflower","Multiplicador de cosecha de coliflor.");
   if(crop==="Carrot"&&built("Easter Bunny"))multiply(1.2,"Easter Bunny","Multiplicador de cosecha de zanahoria.");
@@ -99,9 +110,7 @@ function calculate(kind,item,catalog,farm,manual){
   if(crop==="Wheat"&&worn("Sickle"))add(2,"Sickle","Cosecha adicional de trigo.");
   if(crop==="Barley"&&built("Sheaf of Plenty"))add(2,"Sheaf of Plenty","Cosecha adicional de cebada.");
   if(crop==="Kale"&&built("Giant Kale"))add(2,"Giant Kale","Cosecha adicional de kale.");
-  if(["Parsnip","Cauliflower"].includes(crop)&&built("Hoot"))add(0.5,"Hoot","Cosecha adicional para cultivos nocturnos.");
   if(worn("Infernal Pitchfork"))add(3,"Infernal Pitchfork","Cosecha adicional general.");
-  if(worn("Eggplant Onesie")&&crop==="Eggplant"){} // wearable additive already applied above
   if(built("Legendary Shrine"))add(1,"Legendary Shrine","Cosecha adicional mientras el coleccionable está activo.");
   if(find("Instant Growth"))out.pending.push("Instant Growth: poder con cooldown; no se asume disponible en cada cosecha.");
   if(farm?.buds&&Object.keys(farm.buds).length)out.pending.push("Buds detectados: falta aplicar su matriz oficial de bonos de rendimiento por especie y nivel.");
@@ -116,18 +125,18 @@ function calculate(kind,item,catalog,farm,manual){
   const positionsAvailable=farmPlots.length>0;
   if(positionsAvailable){
    const scale=simulatedPlots/farmPlots.length;
-   let totalCycles=0,totalUnits=0,totalGrowth=0,affectedBasic=0,affectedScary=0,affectedLaurie=0,affectedGolden=0,affectedQueen=0,affectedGnome=0;
+   let totalCycles=0,totalUnits=0,totalGrowth=0,affectedBasicGrowth=0,affectedBasicYield=0,affectedScary=0,affectedLaurie=0,affectedGolden=0,affectedQueen=0,affectedGnome=0;
    for(const plot of farmPlots){
     let plotGrowth=out.growthMultiplier;
     if(group==="basic"&&scarecrow&&inside("Basic Scarecrow",scarecrow,plot,chonkyRank)){
-     plotGrowth*=chonkyRank>0?0.7:0.8;affectedBasic++;
+     plotGrowth*=chonkyRank>0?0.7:0.8;affectedBasicGrowth++;
     }
     const duration=Math.max(1,Math.ceil(Number(item.growthSeconds)*plotGrowth-1e-9));
     const cycles=Math.floor(86400/duration);
     let yieldForPlot=baseYield;
     if(group==="basic"&&scarecrow&&inside("Basic Scarecrow",scarecrow,plot,chonkyRank)&&chonkyRank>0){
      const bonus=chonkyRank===1?0:chonkyRank===2?0.05:0.1;
-     if(bonus){yieldForPlot+=bonus;affectedBasic++;}
+     if(bonus){yieldForPlot+=bonus;affectedBasicYield++;}
     }
     if(group==="medium"&&scaryMike&&inside("Scary Mike",scaryMike,plot,horrorRank)){
      const bonus=horrorRank>0?Math.round((0.2+[0.1,0.15,0.2][Math.min(horrorRank,3)-1])*100)/100:0.2;
@@ -157,21 +166,22 @@ function calculate(kind,item,catalog,farm,manual){
    out.totalSeedRequired=totalCycles*(out.seedMultiplier)+totalCycles*out.seedExtraPerCycle;
    out.effectiveGrowthSeconds=Math.max(1,Math.ceil(totalGrowth/simulatedPlots));
    const countApplied=(n,count,valueText,reason)=>{if(count>0)out.applied.push({name:n,value:valueText||count+" parcelas",reason});};
-   countApplied("Basic Scarecrow",affectedBasic,""+affectedBasic+" parcelas","Reducción de crecimiento y/o bonus Chonky Scarecrow por posición.");
+   countApplied("Basic Scarecrow",affectedBasicGrowth,""+affectedBasicGrowth+" parcelas con velocidad AOE","Reducción de crecimiento por posición.");
+   countApplied("Chonky Scarecrow",affectedBasicYield,""+affectedBasicYield+" parcelas con bonus","Rendimiento adicional por posición y rango.");
    countApplied("Scary Mike",affectedScary,""+affectedScary+" parcelas","Bonus de rendimiento en parcelas medias dentro del AOE.");
    countApplied("Laurie the Chuckle Crow",affectedLaurie,""+affectedLaurie+" parcelas","Bonus de rendimiento en parcelas avanzadas dentro del AOE.");
    countApplied("Sir Goldensnout",affectedGolden,""+affectedGolden+" parcelas","+0.5 por parcela dentro del AOE.");
    countApplied("Queen Cornelia",affectedQueen,""+affectedQueen+" parcelas","+1 maíz por parcela dentro del AOE.");
    countApplied("Gnome + Cobalt + Clementine",affectedGnome,""+affectedGnome+" parcelas","+10 en parcelas medias/avanzadas cuando se cumple la formación.");
-   out.growthLabel=affectedBasic?"Mixto · "+Math.round(affectedBasic*100/simulatedPlots)+"% dentro del AOE":null;
+   out.growthLabel=affectedBasicGrowth?"Mixto · "+Math.round(affectedBasicGrowth*100/simulatedPlots)+"% dentro del AOE":null;
+   out.aoePlots={basicGrowth:affectedBasicGrowth,basicYield:affectedBasicYield,medium:affectedScary,advanced:affectedLaurie,goldensnout:affectedGolden,queenCornelia:affectedQueen,gnome:affectedGnome};
   }else{
    out.harvestsPerPlotPerDay=null;
    out.totalUnitsPerDay=null;
    out.totalSeedRequired=null;
    if(chonkyRank||horrorRank||laurieRank)out.pending.push("Skills de AOE detectadas, pero faltan coordenadas de Crop Plot y coleccionables colocados en la granja; no se aplica el bonus.");
   }
-  if(chonkyRank||horrorRank||laurieRank)out.aoePlots={basic:0,medium:0,advanced:0};
-  if(affectedPlaceholder()){}
+  if(chonkyRank||horrorRank||laurieRank)out.aoePlots={basicGrowth:0,basicYield:0,medium:0,advanced:0,goldensnout:0,queenCornelia:0,gnome:0};
  }else if(kind==="fruit"){
   yieldAdd("Fruitful Fumble","Rendimiento del huerto frutal.");growth("Catchup","Crecimiento del huerto frutal.");
   for(const [n,match] of [["Long Pickings",["Apple","Banana"]],["Short Pickings",["Blueberry","Orange"]]]){const x=find(n);if(!x)continue;const v=value(x.skill,x.rank)||{},factor=Number(v[match.includes(name)?"buff":"debuff"]);if(Number.isFinite(factor)&&factor>0){out.growthMultiplier*=factor;out.applied.push({name:n,rank:x.rank,value:factor,reason:match.includes(name)?"Fruta acelerada":"Penalización para otras frutas."});}}
