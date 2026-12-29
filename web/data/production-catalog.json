@@ -87,7 +87,7 @@
     },
     {
       "name": "Carrot",
-      "group": "B",
+      "group": "M",
       "growthSeconds": 3600,
       "bumpkinLevel": 2,
       "seasons": [
@@ -100,7 +100,7 @@
     },
     {
       "name": "Yam",
-      "group": "B",
+      "group": "M",
       "growthSeconds": 3600,
       "bumpkinLevel": 2,
       "seasons": [
