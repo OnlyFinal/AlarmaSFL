@@ -133,6 +133,13 @@ test("Legendary Shrine adds +1 only to harvests completed before its 24-hour exp
  assert.equal(out.yieldPerHarvest,1.875);
  assert.ok(out.applied.some(x=>x.name==="Legendary Shrine"&&x.value==="21 cosechas"));
 });
+test("an already-ready crop can be harvested now before its following 24-hour replant cycle",()=>{
+ const plantedAt=Date.now()-25*60*60*1000;
+ const farm={crops:[{x:1,y:1,crop:{name:"Radish",plantedAt,baseDurationMs:86400000}}]};
+ const out=engine.calculate("crop",{name:"Radish",group:"A",growthSeconds:86400,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
+ assert.equal(out.harvestsPerPlotPerDay,2);
+ assert.equal(out.totalUnitsPerDay,2);
+});
 
 test("crop Buds apply only the strongest placed type and stem yield bonus with aura",()=>{
  const farm={buds:{
@@ -170,7 +177,7 @@ test("seasonal crop wearables and Hoot apply only in their matching season or cr
 test("Power Hour projects its 2x speed window and +0.2 only for in-window crop harvests",()=>{
  const farm={crops:[{x:1,y:1}],buffs:{"Power hour":{startedAt:Date.now()-10*60*1000,durationMS:70*60*1000}}};
  const active=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
- assert.ok(active.harvestsPerPlotPerDay>1440);
+ assert.ok(active.harvestsPerPlotPerDay>=1498);
  assert.ok(active.yieldPerHarvest>1&&active.yieldPerHarvest<1.02);
  assert.ok(active.applied.some(x=>x.name==="Power Hour"));
  const expired=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},
