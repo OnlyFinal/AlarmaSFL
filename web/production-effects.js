@@ -370,17 +370,13 @@ function calculate(kind,item,catalog,farm,manual){
   if(Number(item.growthSeconds)>=86400&&built("Hoot"))add(0.5,"Hoot","Bonus de cosecha para cultivos overnight.");
   if(worn("Infernal Pitchfork"))add(3,"Infernal Pitchfork","Cosecha adicional general.");
   const legendary=temporaryCollectibleActive(farm,"Legendary Shrine",now,24*60*60*1000);
-  if(legendary.active)add(1,"Legendary Shrine","Cosecha adicional mientras esté dentro de su periodo activo.");
-  else if(!legendary.known)out.pending.push("Legendary Shrine detectado, pero falta createdAt para verificar si el periodo de 24 h sigue activo; no se suma al rendimiento.");
+  if(!legendary.known)out.pending.push("Legendary Shrine detectado, pero falta createdAt para verificar el periodo de 24 h; no se suma hasta poder fechar la ventana.");
   if(find("Instant Growth"))out.pending.push("Instant Growth: poder con cooldown; no se asume disponible en cada cosecha.");
   const budYield=bestCropBudYield(farm,crop,group);
   if(budYield.value>0)add(budYield.value,"Bud #"+budYield.id,"Se aplica únicamente el Bud colocado con el mayor bonus compatible; aura, tipo y tallo oficiales.");
   const budSpeed=bestCropBudSpeed(farm);
   if(budSpeed.value<1){out.growthMultiplier*=budSpeed.value;out.applied.push({name:"Bud #"+budSpeed.id+" · Saphiro",value:"×"+budSpeed.value,reason:"Mejor bonus de velocidad Saphiro entre los Buds colocados."});}
   if(budEntries(farm).length&&!budEntries(farm).some(([,bud])=>!!bud?.coordinates))out.pending.push("Hay Buds en inventario, pero ninguno aparece colocado con coordenadas; no se aplica bonus.");
-  const powerHour=farm?.buffs?.["Power hour"];
-  if(powerHour?.startedAt&&Number(powerHour.startedAt)+Number(powerHour.durationMS||0)>now)add(0.2,"Power hour","Bonus de cosecha mientras el buff está activo.");
-  if(powerHour?.startedAt&&Number(powerHour.startedAt)+Number(powerHour.durationMS||0)>now)out.pending.push("Power hour también acelera cultivos mediante una ventana temporal; esa parte de la duración no se proyecta aquí.");
   if(farmPlots.some(plot=>["Rapid Root","Sproutroot Surprise"].includes(typeof plot.fertiliser==="string"?plot.fertiliser:(plot.fertiliser?.name||plot.fertiliser?.type))))out.pending.push("Rapid Root / Sproutroot Surprise: se aplica el rendimiento de Sproutroot Surprise, pero falta reconstruir las ventanas de velocidad temporales de cada parcela.");
   const onFarm=n=>collectible(farm,n,now,true);
   const scarecrow=onFarm("Basic Scarecrow"),scaryMike=onFarm("Scary Mike"),laurie=onFarm("Laurie the Chuckle Crow");
@@ -398,8 +394,8 @@ function calculate(kind,item,catalog,farm,manual){
    let totalCycles=0,totalUnits=0,totalNominalGrowth=0;
    let affectedBasicGrowth=0,affectedBasicYield=0,affectedScary=0,affectedLaurie=0,affectedGolden=0,affectedQueen=0,affectedGnome=0,windowedPlots=0;
    const inBasic=plot=>group==="basic"&&!!scarecrow&&inside("Basic Scarecrow",scarecrow,plot,chonkyRank);
-   const firstHarvestExtraFor=(plot,currentCropMatches)=>{
-    if(!currentCropMatches)return 0;
+   const firstHarvestExtraFor=(plot,canApplyFertiliser)=>{
+    if(!canApplyFertiliser)return 0;
     const fertiliser=typeof plot.fertiliser==="string"?plot.fertiliser:(plot.fertiliser?.name||plot.fertiliser?.type||null);
     let extra=0;
     if(fertiliser==="Sprout Mix"||fertiliser==="Sproutroot Surprise"){
@@ -420,7 +416,7 @@ function calculate(kind,item,catalog,farm,manual){
     const currentCropMatches=!!plot.crop&&String(plot.crop.name||"")===crop;
     const currentCrop=currentCropMatches?plot.crop:null;
     const scarecrowArea=inBasic(plot);
-    const basicTimeAvailable=!!scarecrowArea&&(!currentCrop||Number(currentCrop.baseDurationMs)<=0)
+    const basicTimeAvailable=!!scarecrowArea&&!(Number(currentCrop?.baseDurationMs)>0)
      &&canUseScarecrowTime(farm,plot,scarecrow,currentCrop?Number(currentCrop.plantedAt)||now:now);
     let initialDuration=currentCrop&&Number(currentCrop.baseDurationMs)>0
      ?Number(currentCrop.baseDurationMs):Number(item.growthSeconds)*1000*out.growthMultiplier;
@@ -470,7 +466,8 @@ function calculate(kind,item,catalog,farm,manual){
        yieldForPlot+=10;if(cycleIndex===0)affectedGnome++;
       }
      }
-     const oneOffExtra=cycleIndex===0?firstHarvestExtraFor(plot,currentCropMatches):0;
+     const fertiliserApplies=!plot.crop||currentCropMatches;
+     const oneOffExtra=cycleIndex===0?firstHarvestExtraFor({...plot,beeSwarm:currentCropMatches?plot.beeSwarm:null},fertiliserApplies):0;
      plotUnits+=yieldForPlot+oneOffExtra+timedYieldAt(harvestAt);
      plotCycles++;
      cycleIndex++;
