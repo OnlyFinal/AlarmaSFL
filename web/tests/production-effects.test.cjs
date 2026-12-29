@@ -99,6 +99,49 @@ test("active Legendary Shrine adds crop yield only within its 24-hour validity",
  assert.ok(out.applied.some(x=>x.name==="Legendary Shrine"));
 });
 
+test("crop Buds apply only the strongest placed type and stem yield bonus with aura",()=>{
+ const farm={buds:{
+  "101":{type:"Plaza",stem:"Basic Leaf",aura:"Green",coordinates:{x:1,y:1}},
+  "102":{type:"Plaza",stem:"3 Leaf Clover",aura:"Mythical",coordinates:{x:2,y:2}},
+  "103":{type:"Plaza",stem:"3 Leaf Clover",aura:"Rare"}
+ }};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1},cropCatalog,farm,{});
+ assert.equal(out.yieldPerHarvest,5);
+ assert.ok(out.applied.some(x=>x.name==="Bud #102"&&x.value==="+4"));
+ assert.ok(!out.applied.some(x=>x.name==="Bud #101"));
+});
+test("Saphiro Bud applies the strongest aura-adjusted crop growth speed",()=>{
+ const farm={buds:{
+  "201":{type:"Saphiro",stem:"Fish Hat",aura:"Green",coordinates:{x:1,y:1}},
+  "202":{type:"Saphiro",stem:"Apple Head",aura:"Rare",coordinates:{x:2,y:2}}
+ }};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:1000,baseYieldPerHarvest:1},cropCatalog,farm,{});
+ assert.equal(out.effectiveGrowthSeconds,800);
+ assert.ok(out.applied.some(x=>x.name==="Bud #202 · Saphiro"&&x.value==="×0.8"));
+});
+test("seasonal crop wearables and Hoot apply only in their matching season or crop duration",()=>{
+ const spring={season:{season:"spring"},bumpkin:{equipped:{shirt:"Blossom Ward"}},
+  crops:[],collectibles:{}};
+ const springOut=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1},cropCatalog,spring,{});
+ assert.equal(springOut.yieldPerHarvest,2);
+ const summer={season:{season:"summer"},bumpkin:{equipped:{shirt:"Solflare Aegis"}}};
+ const summerOut=engine.calculate("crop",{name:"Potato",group:"B",growthSeconds:300,baseYieldPerHarvest:1},cropCatalog,summer,{});
+ assert.equal(summerOut.effectiveGrowthSeconds,150);
+ const winter={season:{season:"winter"},bumpkin:{equipped:{shirt:"Frozen Heart"}},
+  collectibles:{Hoot:[{coordinates:{x:1,y:1},used:false}]}};
+ const winterOut=engine.calculate("crop",{name:"Turnip",group:"A",growthSeconds:86400,baseYieldPerHarvest:1},cropCatalog,winter,{});
+ assert.equal(winterOut.yieldPerHarvest,2.5);
+});
+test("Power Hour crop yield bonus is time-gated and its speed window is disclosed",()=>{
+ const farm={buffs:{"Power hour":{startedAt:Date.now()-1000,durationMS:3600000}}};
+ const active=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1},cropCatalog,farm,{});
+ assert.equal(active.yieldPerHarvest,1.2);
+ assert.ok(active.pending.some(x=>x.includes("Power hour también acelera")));
+ const expired=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1},
+  cropCatalog,{buffs:{"Power hour":{startedAt:Date.now()-7200000,durationMS:3600000}}},{});
+ assert.equal(expired.yieldPerHarvest,1);
+});
+
 test("fruit growth skills respect their named fruit scope",()=>{
  const farm={bumpkin:{skills:{"Catchup":1,"Long Pickings":1,"Fruitful Fumble":1}}};
  const apple=engine.calculate("fruit",{name:"Apple",growthSeconds:100,baseYieldPerHarvest:1},catalog,farm,{});
