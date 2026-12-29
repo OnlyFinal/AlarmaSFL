@@ -25,6 +25,7 @@ const cropCatalog={skills:[
  skill("Green Thumb","Crops","growthMultiplier",[0.95,0.94,0.925]),
  skill("Young Farmer","Crops","additiveYield",[0.1,0.125,0.15]),
  skill("Chonky Scarecrow","Crops","aoe",null,{aoeYield:[0,0.05,0.1]}),
+ skill("Pollen Power Up","Crops","additiveYield",[0.1,0.15,0.2]),
  skill("Horror Mike","Crops","aoe",null,{aoeYield:[0.1,0.15,0.2]}),
  skill("Laurie's Gains","Crops","aoe",null,{aoeYield:[0.1,0.15,0.2]})
 ]};
@@ -82,7 +83,21 @@ test("crop plot fertiliser string and Knowledge Crab bonuses are counted per har
  const farm={crops:[{x:4,y:4,fertiliser:"Sprout Mix"}],
   collectibles:{"Knowledge Crab":[{coordinates:{x:1,y:1},used:false}]}};
  const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
- assert.equal(out.totalUnitsPerDay,Math.floor(86400/60)*1.4);
+ assert.equal(out.totalUnitsPerDay,Math.floor(86400/60)+0.4);
+});
+test("additive crop skills are not multiplied by Green Amulet or Scarecrow yield multipliers",()=>{
+ const farm={bumpkin:{skills:{"Young Farmer":1},equipped:{amulet:"Green Amulet"}},
+  collectibles:{"Scarecrow":[{coordinates:{x:1,y:1},used:false}]}};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:86400,baseYieldPerHarvest:1},cropCatalog,farm,{});
+ assert.ok(Math.abs(out.yieldPerHarvest-2.38)<1e-9);
+});
+test("fertiliser and bee swarm crop bonuses apply to the attached crop harvest only",()=>{
+ const farm={bumpkin:{skills:{"Pollen Power Up":2}},
+  crops:[{x:1,y:1,fertiliser:"Sprout Mix",beeSwarm:{count:2}}]};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
+ const cycles=Math.floor(86400/60);
+ assert.equal(out.totalUnitsPerDay,cycles+0.2+2*(0.2+0.15));
+ assert.ok(Math.abs(out.yieldPerHarvest-(1+(0.2+0.7)/cycles))<1e-9);
 });
 test("expired Legendary Shrine is not counted as active crop yield",()=>{
  const expired={createdAt:Date.now()-25*60*60*1000,coordinates:{x:1,y:1},used:false};
