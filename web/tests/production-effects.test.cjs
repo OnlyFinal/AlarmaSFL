@@ -21,6 +21,84 @@ test("crop projections apply only the selected crop skill ranks",()=>{
  assert.ok(Math.abs(out.yieldPerHarvest-1.1)<1e-9);
  assert.deepEqual(out.applied.map(x=>x.name),["Green Thumb","Young Farmer"]);
 });
+const cropCatalog={skills:[
+ skill("Green Thumb","Crops","growthMultiplier",[0.95,0.94,0.925]),
+ skill("Young Farmer","Crops","additiveYield",[0.1,0.125,0.15]),
+ skill("Chonky Scarecrow","Crops","aoe",null,{aoeYield:[0,0.05,0.1]}),
+ skill("Horror Mike","Crops","aoe",null,{aoeYield:[0.1,0.15,0.2]}),
+ skill("Laurie's Gains","Crops","aoe",null,{aoeYield:[0.1,0.15,0.2]})
+]};
+test("crop AOE uses real plot coordinates and projects mixed harvest cycles",()=>{
+ const farm={bumpkin:{skills:{"Chonky Scarecrow":2}},crops:[
+  {x:0,y:-1},{x:1,y:-1},{x:2,y:-2},{x:-5,y:-1},{x:4,y:-1},{x:0,y:2}
+ ],collectibles:{"Basic Scarecrow":[{coordinates:{x:0,y:0},used:false,readyAt:0}]}};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:6},cropCatalog,farm,{});
+ const insideCycles=Math.floor(86400/(60*0.7)),outsideCycles=Math.floor(86400/60);
+ const expectedCycles=insideCycles*3+outsideCycles*3;
+ const expectedUnits=insideCycles*3*1.05+outsideCycles*3;
+ assert.equal(out.aoePlots.basicGrowth,3);
+ assert.equal(out.aoePlots.basicYield,3);
+ assert.equal(out.harvestsPerPlotPerDay,expectedCycles/6);
+ assert.ok(Math.abs(out.totalUnitsPerDay-expectedUnits)<1e-8);
+ assert.equal(out.totalSeedRequired,expectedCycles);
+ assert.equal(out.effectiveGrowthSeconds,51);
+ assert.equal(out.growthLabel,"Mixto · 50% dentro del AOE");
+});
+test("Scary Mike and Laurie AOE yields are restricted to their crop groups and ranks",()=>{
+ const mikeFarm={bumpkin:{skills:{"Horror Mike":2}},crops:[{x:2,y:-2}],
+  collectibles:{"Scary Mike":[{coordinates:{x:0,y:0},used:false}]}};
+ const mike=engine.calculate("crop",{name:"Broccoli",group:"M",growthSeconds:7200,baseYieldPerHarvest:1,plots:1},cropCatalog,mikeFarm,{});
+ assert.equal(mike.aoePlots.medium,1);
+ assert.equal(mike.totalUnitsPerDay,Math.floor(86400/7200)*1.35);
+ const laurieFarm={bumpkin:{skills:{"Laurie's Gains":3}},crops:[{x:4,y:-5}],
+  collectibles:{"Laurie the Chuckle Crow":[{coordinates:{x:0,y:0},used:false}]}};
+ const laurie=engine.calculate("crop",{name:"Artichoke",group:"A",growthSeconds:129600,baseYieldPerHarvest:1,plots:1},cropCatalog,laurieFarm,{});
+ assert.equal(laurie.aoePlots.advanced,1);
+ assert.equal(laurie.totalUnitsPerDay,Math.floor(86400/129600)*1.4);
+});
+test("Sir Goldensnout uses its official asymmetric horizontal area",()=>{
+ const farm={crops:[{x:12,y:11},{x:13,y:11}],
+  collectibles:{"Sir Goldensnout":[{coordinates:{x:10,y:10},used:false}]}};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:86400,baseYieldPerHarvest:1,plots:2},cropCatalog,farm,{});
+ assert.equal(out.aoePlots.goldensnout,1);
+ assert.equal(out.totalUnitsPerDay,1.5);
+});
+test("crop yield wearables and placed collectibles stack with crop-specific scope",()=>{
+ const farm={
+  bumpkin:{equipped:{hat:"Duende Hat",amulet:"Carrot Amulet",pitchfork:"Infernal Pitchfork"}},
+  collectibles:{
+   "Easter Bunny":[{coordinates:{x:1,y:1},used:false}],
+   "Pablo The Bunny":[{coordinates:{x:2,y:2},used:false}]
+  }
+ };
+ const out=engine.calculate("crop",{name:"Carrot",group:"M",growthSeconds:3600,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
+ assert.equal(out.effectiveGrowthSeconds,2592);
+ assert.ok(Math.abs(out.yieldPerHarvest-4.32)<1e-9);
+ assert.ok(out.applied.some(x=>x.name==="Duende Hat"));
+ assert.ok(out.applied.some(x=>x.name==="Carrot Amulet"));
+ assert.ok(out.applied.some(x=>x.name==="Infernal Pitchfork"));
+});
+test("crop plot fertiliser string and Knowledge Crab bonuses are counted per harvest",()=>{
+ const farm={crops:[{x:4,y:4,fertiliser:"Sprout Mix"}],
+  collectibles:{"Knowledge Crab":[{coordinates:{x:1,y:1},used:false}]}};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
+ assert.equal(out.totalUnitsPerDay,Math.floor(86400/60)*1.4);
+});
+test("expired Legendary Shrine is not counted as active crop yield",()=>{
+ const expired={createdAt:Date.now()-25*60*60*1000,coordinates:{x:1,y:1},used:false};
+ const farm={collectibles:{"Legendary Shrine":[expired]}};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:86400,baseYieldPerHarvest:1},cropCatalog,farm,{});
+ assert.equal(out.yieldPerHarvest,1);
+ assert.ok(!out.applied.some(x=>x.name==="Legendary Shrine"));
+});
+test("active Legendary Shrine adds crop yield only within its 24-hour validity",()=>{
+ const active={createdAt:Date.now()-2*60*60*1000,coordinates:{x:1,y:1},used:false};
+ const farm={collectibles:{"Legendary Shrine":[active]}};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:86400,baseYieldPerHarvest:1},cropCatalog,farm,{});
+ assert.equal(out.yieldPerHarvest,2);
+ assert.ok(out.applied.some(x=>x.name==="Legendary Shrine"));
+});
+
 test("fruit growth skills respect their named fruit scope",()=>{
  const farm={bumpkin:{skills:{"Catchup":1,"Long Pickings":1,"Fruitful Fumble":1}}};
  const apple=engine.calculate("fruit",{name:"Apple",growthSeconds:100,baseYieldPerHarvest:1},catalog,farm,{});
