@@ -29,6 +29,24 @@ const cropCatalog={skills:[
  skill("Horror Mike","Crops","aoe",null,{aoeYield:[0.1,0.15,0.2]}),
  skill("Laurie's Gains","Crops","aoe",null,{aoeYield:[0.1,0.15,0.2]})
 ]};
+test("Sparrow Shrine applies its official 1.35x crop speed window",()=>{
+ const farm={crops:[{x:1,y:1}],collectibles:{"Sparrow Shrine":[{createdAt:Date.now()-1000,coordinates:{x:2,y:2}}]}};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
+ assert.equal(out.harvestsPerPlotPerDay,1944);
+ assert.ok(out.applied.some(x=>x.name==="Ventanas temporales de crecimiento"));
+});
+test("Super and Time Warp Totem windows merge and never stack with each other",()=>{
+ const now=Date.now()-1000;
+ const one={crops:[{x:1,y:1}],collectibles:{"Super Totem":[{createdAt:now,coordinates:{x:2,y:2}}]}};
+ const both={crops:[{x:1,y:1}],collectibles:{
+  "Super Totem":[{createdAt:now,coordinates:{x:2,y:2}}],
+  "Time Warp Totem":[{createdAt:now,coordinates:{x:3,y:3}}]
+ }};
+ const single=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},cropCatalog,one,{});
+ const stacked=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},cropCatalog,both,{});
+ assert.equal(stacked.harvestsPerPlotPerDay,single.harvestsPerPlotPerDay);
+});
+
 test("crop AOE uses real plot coordinates and projects mixed harvest cycles",()=>{
  const farm={bumpkin:{skills:{"Chonky Scarecrow":2}},crops:[
   {x:0,y:-1},{x:1,y:-1},{x:2,y:-2},{x:-5,y:-1},{x:4,y:-1},{x:0,y:2}
@@ -106,12 +124,14 @@ test("expired Legendary Shrine is not counted as active crop yield",()=>{
  assert.equal(out.yieldPerHarvest,1);
  assert.ok(!out.applied.some(x=>x.name==="Legendary Shrine"));
 });
-test("active Legendary Shrine adds crop yield only within its 24-hour validity",()=>{
+test("Legendary Shrine adds +1 only to harvests completed before its 24-hour expiry",()=>{
  const active={createdAt:Date.now()-2*60*60*1000,coordinates:{x:1,y:1},used:false};
- const farm={collectibles:{"Legendary Shrine":[active]}};
- const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:86400,baseYieldPerHarvest:1},cropCatalog,farm,{});
- assert.equal(out.yieldPerHarvest,2);
- assert.ok(out.applied.some(x=>x.name==="Legendary Shrine"));
+ const farm={crops:[{x:1,y:1}],collectibles:{"Legendary Shrine":[active]}};
+ const out=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:3600,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
+ assert.equal(out.harvestsPerPlotPerDay,24);
+ assert.equal(out.totalUnitsPerDay,45);
+ assert.equal(out.yieldPerHarvest,1.875);
+ assert.ok(out.applied.some(x=>x.name==="Legendary Shrine"&&x.value==="21 cosechas"));
 });
 
 test("crop Buds apply only the strongest placed type and stem yield bonus with aura",()=>{
@@ -147,13 +167,15 @@ test("seasonal crop wearables and Hoot apply only in their matching season or cr
  const winterOut=engine.calculate("crop",{name:"Turnip",group:"A",growthSeconds:86400,baseYieldPerHarvest:1},cropCatalog,winter,{});
  assert.equal(winterOut.yieldPerHarvest,2.5);
 });
-test("Power Hour crop yield bonus is time-gated and its speed window is disclosed",()=>{
- const farm={buffs:{"Power hour":{startedAt:Date.now()-1000,durationMS:3600000}}};
- const active=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1},cropCatalog,farm,{});
- assert.equal(active.yieldPerHarvest,1.2);
- assert.ok(active.pending.some(x=>x.includes("Power hour también acelera")));
- const expired=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1},
-  cropCatalog,{buffs:{"Power hour":{startedAt:Date.now()-7200000,durationMS:3600000}}},{});
+test("Power Hour projects its 2x speed window and +0.2 only for in-window crop harvests",()=>{
+ const farm={crops:[{x:1,y:1}],buffs:{"Power hour":{startedAt:Date.now()-10*60*1000,durationMS:70*60*1000}}};
+ const active=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},cropCatalog,farm,{});
+ assert.ok(active.harvestsPerPlotPerDay>1440);
+ assert.ok(active.yieldPerHarvest>1&&active.yieldPerHarvest<1.02);
+ assert.ok(active.applied.some(x=>x.name==="Power Hour"));
+ const expired=engine.calculate("crop",{name:"Sunflower",group:"B",growthSeconds:60,baseYieldPerHarvest:1,plots:1},
+  cropCatalog,{crops:[{x:1,y:1}],buffs:{"Power hour":{startedAt:Date.now()-7200000,durationMS:3600000}}},{});
+ assert.equal(expired.harvestsPerPlotPerDay,1440);
  assert.equal(expired.yieldPerHarvest,1);
 });
 
