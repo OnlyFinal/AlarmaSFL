@@ -672,8 +672,8 @@ function calculate(kind,item,catalog,farm,manual){
  }else{
   const yieldValue=baseYield===null?null:kind==="crop"
    ?baseYield*out.cropYieldMultiplier+out.yieldBonus+out.expectedBonus+out.cropYieldAdditive
-   :baseYield+out.yieldBonus+out.expectedBonus;
-  out.yieldPerHarvest=yieldValue===null?null:Math.max(0,yieldValue*out.cropYieldMultiplier+out.cropYieldAdditive);
+   :(baseYield+out.yieldBonus+out.expectedBonus)*out.cropYieldMultiplier+out.cropYieldAdditive;
+  out.yieldPerHarvest=yieldValue===null?null:Math.max(0,yieldValue);
  }
  out.effectsLabel=out.applied.map(x=>x.name+" ("+x.value+")").join(", ");
  return out;
