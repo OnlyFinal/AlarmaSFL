@@ -959,7 +959,7 @@ test("production catalogue has official crop, fruit and greenhouse growth metada
   assert.equal(banana.expectedHarvestsPerPlant, 4);
   const grape = data.greenhouse.find(item => item.name === "Grape");
   assert.equal(grape.growthSeconds, 43200);
-  assert.match(app, /function productionEconomy\(item,harvests,plots,seedRate\)/);
+  assert.match(app, /function productionEconomy\(item,harvests,plots,seedRate,projectedUnits=null,projectedSeeds=null\)/);
   assert.match(app, /marketPrice\(item\.name\)/);
   assert.match(app, /marketBuyPrice\(item\.seedName\)/);
   assert.match(app, /const profileAvailable=!!farmObject\(\)/);
