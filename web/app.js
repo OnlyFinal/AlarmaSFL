@@ -1698,7 +1698,7 @@ function greenhouseProductionRows(){
   const effects=productionSkillEffects("greenhouse",{...item,pots});
   const cycles=effects.harvestsPerPotPerDay??CORE.cyclesPerDay(effects.effectiveGrowthSeconds);
   const economics=productionEconomy({...item,baseYieldPerHarvest:effects.yieldPerHarvest},cycles,pots,
-   cycles*effects.seedMultiplier+effects.seedExtraPerCycle,effects.totalUnitsPerDay,effects.totalSeedRequired);
+   cycles*(1+effects.seedExtraPerCycle)*effects.seedMultiplier,effects.totalUnitsPerDay,effects.totalSeedRequired);
   return [marketItemCell(item.name),productionDuration(effects.effectiveGrowthSeconds),fmt(cycles),fmt(economics.units),
    flower(economics.sale),flower(economics.netRevenue),fmt(economics.seedRequired),
    fmt(economics.seedFromStock),flower(economics.seedCashCost),flower(economics.seedReplacementCost),
