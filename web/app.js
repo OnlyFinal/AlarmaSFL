@@ -1635,12 +1635,12 @@ function productionSkillEffects(kind,item){
   seedMultiplier:1,seedExtraPerCycle:0,applied:[],pending:[],effectsLabel:""
  };
 }
-function productionEconomy(item,harvests,plots,seedRate){
- const units=harvests*plots*(number(item.baseYieldPerHarvest)??1);
+function productionEconomy(item,harvests,plots,seedRate,projectedUnits=null,projectedSeeds=null){
+ const units=projectedUnits===null||projectedUnits===undefined?harvests*plots*(number(item.baseYieldPerHarvest)??1):projectedUnits;
  const sale=marketPrice(item.name),fee=currentFee(item.name);
  const gross=sale!==null?units*sale:null;
  const netRevenue=gross!==null&&fee!==null?gross*(1-fee):null;
- const seedRequired=Math.max(0,seedRate*plots);
+ const seedRequired=Math.max(0,projectedSeeds===null||projectedSeeds===undefined?seedRate*plots:projectedSeeds);
  const profileAvailable=!!farmObject();
  const stock=profileAvailable?inventoryAmount(farmInventory()[item.seedName]):null;
  const seedFromStock=stock===null?null:Math.min(seedRequired,stock);
@@ -1659,16 +1659,17 @@ function cropProductionRows(){
  const source=(PRODUCTION_DATA?.crops||[]).filter(item=>
   (!query||item.name.toLocaleLowerCase("es").includes(query))&&(!group||item.group===group))
   .map(item=>{
-   const effects=productionSkillEffects("crop",item);
-   return {item,effects,cycles:CORE.cyclesPerDay(effects.effectiveGrowthSeconds)};
+   const effects=productionSkillEffects("crop",{...item,plots});
+   return {item,effects,cycles:effects.harvestsPerPlotPerDay??CORE.cyclesPerDay(effects.effectiveGrowthSeconds)};
   });
  source.sort((a,b)=>sort==="time"?a.effects.effectiveGrowthSeconds-b.effects.effectiveGrowthSeconds:
   sort==="cycles"?(b.cycles??-1)-(a.cycles??-1):a.item.name.localeCompare(b.item.name,"es"));
  return source.map(({item,effects,cycles})=>{
+  const seedRate=cycles*effects.seedMultiplier+effects.seedExtraPerCycle;
   const economics=productionEconomy({...item,baseYieldPerHarvest:effects.yieldPerHarvest},cycles,plots,
-   cycles*effects.seedMultiplier+effects.seedExtraPerCycle);
+   seedRate,effects.totalUnitsPerDay,effects.totalSeedRequired);
   return [marketItemCell(item.name),PRODUCTION_DATA.cropGroups[item.group]||item.group,
-   productionDuration(effects.effectiveGrowthSeconds),fmt(cycles),fmt(economics.units),
+   effects.growthLabel||productionDuration(effects.effectiveGrowthSeconds),fmt(cycles),fmt(economics.units),
    flower(economics.sale),flower(economics.netRevenue),fmt(economics.seedRequired),
    fmt(economics.seedFromStock),flower(economics.seedCashCost),flower(economics.seedReplacementCost),
    flower(economics.cashResult),flower(economics.economicMargin),
@@ -1747,7 +1748,7 @@ function productionPage(){
  const cropPlots=counts.crops||1,fruitPatches=counts.fruitPatches||1,greenhousePots=counts.greenhousePots||1;
  const cropRows=cropProductionRows(),fruitRows=fruitProductionRows(),greenRows=greenhouseProductionRows();
  return card("Producción · cultivos en ciclo continuo de 24 h",
-  '<p>Se cuentan ciclos completos en 86.400 segundos y se supone replantación inmediata. Rendimiento base: 1 unidad por cosecha y parcela, antes de skills, NFTs, wearables, fertilizantes, buds, clima y eventos. Los ingresos usan última venta P2P neta de comisión; las semillas se valoran con el floor P2P propio. El resultado de caja descuenta solo las semillas que faltan comprar y requiere una granja conectada; el margen económico valora todas las semillas, incluidas las propias, a precio de reposición. Nunca se utilizan precios NPC.</p>'+
+  '<p>Se cuentan ciclos completos en 86.400 segundos y se supone replantación inmediata. Rendimiento base: 1 unidad por cosecha y parcela. Se aplican skills de cultivo, wearables y coleccionables con reglas numéricas verificadas, además de AOE según las coordenadas reales de Crop Plots y objetos colocados. Los efectos de Buds, clima y buffs temporales no confirmados se mantienen pendientes. Los ingresos usan última venta P2P neta de comisión; las semillas se valoran con el floor P2P propio. El resultado de caja descuenta solo las semillas que faltan comprar y requiere una granja conectada; el margen económico valora todas las semillas, incluidas las propias, a precio de reposición. Nunca se utilizan precios NPC.</p>'+
   '<div class="grid grid-auto">'+metric("Parcelas en perfil",counts.connected?fmt(counts.crops):"No conectada","El valor se propone como cantidad inicial")+
    metric("Ciclos/24 h del cultivo más rápido",fmt(Math.max(...PRODUCTION_DATA.crops.map(item=>CORE.cyclesPerDay(productionSkillEffects("crop",item).effectiveGrowthSeconds)??0))))+
    metric("Cultivos catalogados",fmt(PRODUCTION_DATA.crops.length),"Tiempos y niveles oficiales")+
