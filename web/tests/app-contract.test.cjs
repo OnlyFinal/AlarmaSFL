@@ -1607,6 +1607,17 @@ test("crop production sorting uses farm-coordinate AOE cycles and full projected
   assert.match(app, /sort==="cycles"\?\(b\.cycles\?\?-1\)-\(a\.cycles\?\?-1\)/);
   assert.match(app, /const units=projectedUnits===null\|\|projectedUnits===undefined\?harvests\*plots/);
 });
+test("resource node profitability applies the strongest compatible placed Bud bonus", () => {
+  assert.match(productionEffects, /function bestNodeBudYield\(farm,resource\)/);
+  assert.match(productionEffects, /if\(bud\.type==="Woodlands"\)type=0\.2/);
+  assert.match(productionEffects, /if\(bud\.type==="Cave"\)type=0\.2/);
+  assert.match(productionEffects, /"Diamond Gem"/);
+  assert.match(productionEffects, /"Ruby Gem"/);
+  assert.match(productionEffects, /"Miner Hat"/);
+  assert.match(productionEffects, /"Gold Gem"/);
+  assert.match(productionEffects, /const nodeBud=bestNodeBudYield\(farm,name\)/);
+});
+
 test("fruit and greenhouse production apply official Bud yield traits and Saphiro speed", () => {
   assert.match(productionEffects, /function bestFruitBudYield\(farm,name,kind\)/);
   assert.match(productionEffects, /"Beach"/);
