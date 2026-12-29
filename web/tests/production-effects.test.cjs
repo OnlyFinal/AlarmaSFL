@@ -226,6 +226,26 @@ test("wood node projections apply recovery, expected yield, expected Coins, axe 
  assert.equal(out.toolCoinMultiplier,0.8);
  assert.equal(out.toolStockBonus,50);
 });
+test("wood and mineral nodes use the strongest compatible placed Bud instead of stacking Buds",()=>{
+ const wood=engine.calculate("node",{name:"Wood",growthSeconds:7200,baseYieldPerHarvest:1.2,tool:"Axe"},
+  nodeCatalog,{buds:{
+   "501":{type:"Woodlands",stem:"Tree Hat",aura:"Green",coordinates:{x:1,y:1}},
+   "502":{type:"Woodlands",stem:"Acorn Hat",aura:"Mythical",coordinates:{x:2,y:2}}
+  }},{});
+ const stone=engine.calculate("node",{name:"Stone",growthSeconds:14400,baseYieldPerHarvest:2.2,tool:"Pickaxe"},
+  nodeCatalog,{buds:{
+   "503":{type:"Cave",stem:"Diamond Gem",aura:"Rare",coordinates:{x:1,y:1}},
+   "504":{type:"Cave",stem:"Ruby Gem",aura:"Green",coordinates:{x:2,y:2}}
+  }},{});
+ const gold=engine.calculate("node",{name:"Gold",growthSeconds:86400,baseYieldPerHarvest:1,tool:"Iron Pickaxe"},
+  nodeCatalog,{buds:{"505":{type:"Cave",stem:"Gold Gem",aura:"Mythical",coordinates:{x:3,y:3}}}},{});
+ assert.equal(wood.yieldPerHarvest,2.7);
+ assert.equal(stone.yieldPerHarvest,3);
+ assert.equal(gold.yieldPerHarvest,3);
+ assert.ok(wood.applied.some(x=>x.name==="Bud #502"&&x.value==="+1.5"));
+ assert.ok(!wood.applied.some(x=>x.name==="Bud #501"));
+});
+
 test("stone and iron nodes apply official cross-resource skill buff/debuff fields",()=>{
  const farm={bumpkin:{skills:{"Rock'N'Roll":1,"Rocky Favor":2,"Ferrous Favor":1,"Speed Miner":3,"Iron Bumpkin":2,"Iron Hustle":1}}};
  const stone=engine.calculate("node",{name:"Stone",growthSeconds:14400,baseYieldPerHarvest:2.2,tool:"Pickaxe"},nodeCatalog,farm,{});
