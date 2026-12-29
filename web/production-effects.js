@@ -392,7 +392,7 @@ function calculate(kind,item,catalog,farm,manual){
    const legendaryWindows=profileWindows(farm,"Legendary Shrine",1,DAY_MS);
    const powerYieldWindows=powerHourWindows(farm);
    let totalCycles=0,totalUnits=0,totalNominalGrowth=0;
-   let affectedBasicGrowth=0,affectedBasicYield=0,affectedScary=0,affectedLaurie=0,affectedGolden=0,affectedQueen=0,affectedGnome=0,windowedPlots=0;
+   let affectedBasicGrowth=0,affectedBasicYield=0,affectedScary=0,affectedLaurie=0,affectedGolden=0,affectedQueen=0,affectedGnome=0,windowedPlots=0,legendaryYieldHarvests=0,powerHourYieldHarvests=0;
    const inBasic=plot=>group==="basic"&&!!scarecrow&&inside("Basic Scarecrow",scarecrow,plot,chonkyRank);
    const firstHarvestExtraFor=(plot,canApplyFertiliser)=>{
     if(!canApplyFertiliser)return 0;
@@ -409,9 +409,12 @@ function calculate(kind,item,catalog,farm,manual){
     }
     return extra;
    };
-   const timedYieldAt=at=>
-    (legendaryWindows.some(w=>w.from<=at&&at<w.to)?1:0)+
-    (powerYieldWindows.some(w=>w.from<=at&&at<w.to)?0.2:0);
+   const timedYieldAt=at=>{
+    let extra=0;
+    if(legendaryWindows.some(w=>w.from<=at&&at<w.to)){extra+=1;legendaryYieldHarvests++;}
+    if(powerYieldWindows.some(w=>w.from<=at&&at<w.to)){extra+=0.2;powerHourYieldHarvests++;}
+    return extra;
+   };
    for(const plot of farmPlots){
     const currentCropMatches=!!plot.crop&&String(plot.crop.name||"")===crop;
     const currentCrop=currentCropMatches?plot.crop:null;
@@ -422,8 +425,8 @@ function calculate(kind,item,catalog,farm,manual){
      ?Number(currentCrop.baseDurationMs):Number(item.growthSeconds)*1000*out.growthMultiplier;
     if(basicTimeAvailable){
      initialDuration*=chonkyRank>0?0.7:0.8;
-     affectedBasicGrowth++;
     }
+    let plotHasBasicAoe=basicTimeAvailable;
     const firstStart=currentCrop?Number(currentCrop.plantedAt)||now:now;
     const firstCycleStart=currentCrop?Number(currentCrop.cycleStartedAt)||firstStart:firstStart;
     const windows=cropPlotWindows(farm,{...plot,fertiliser:plot.crop&&!currentCropMatches?null:plot.fertiliser},now);
@@ -475,12 +478,13 @@ function calculate(kind,item,catalog,farm,manual){
      const nextStart=harvestAt;
      const nextAoeTime=scarecrowArea&&canUseScarecrowTime(farm,plot,scarecrow,nextStart);
      let nextDuration=Number(item.growthSeconds)*1000*out.growthMultiplier;
-     if(nextAoeTime){nextDuration*=chonkyRank>0?0.7:0.8;if(cycleIndex===1)affectedBasicGrowth++;}
+     if(nextAoeTime){nextDuration*=chonkyRank>0?0.7:0.8;plotHasBasicAoe=true;}
      const nextReady=windowedReadyAt(nextStart,nextDuration,noCropFertiliserWindows);
      if(nextReady===null||nextReady<=nextStart)break;
      cycleStart=nextStart;
      harvestAt=nextReady;
     }
+    if(plotHasBasicAoe)affectedBasicGrowth++;
     totalCycles+=plotCycles*scale;
     totalUnits+=plotUnits*scale;
     if(windows.some(w=>w.to>now&&w.from<horizon)||legendaryWindows.some(w=>w.to>now&&w.from<horizon))windowedPlots++;
@@ -497,6 +501,8 @@ function calculate(kind,item,catalog,farm,manual){
    countApplied("Sir Goldensnout",affectedGolden,""+affectedGolden+" parcelas","+0.5 por parcela dentro del AOE y cooldown.");
    countApplied("Queen Cornelia",affectedQueen,""+affectedQueen+" parcelas","+1 maíz por parcela dentro del AOE y cooldown.");
    countApplied("Gnome + Cobalt + Clementine",affectedGnome,""+affectedGnome+" parcelas","+10 en parcelas medias/avanzadas cuando se cumple la formación y el cooldown.");
+   if(legendaryYieldHarvests)out.applied.push({name:"Legendary Shrine",value:legendaryYieldHarvests+" cosechas",reason:"+1 únicamente en las cosechas que completan mientras la ventana de 24 h está activa."});
+   if(powerHourYieldHarvests)out.applied.push({name:"Power Hour",value:powerHourYieldHarvests+" cosechas",reason:"+0.2 únicamente en cosechas completadas durante la hora activa."});
    if(windowedPlots)out.applied.push({name:"Ventanas temporales de crecimiento",value:windowedPlots+" parcelas",reason:"Se simulan las ventanas de Sparrow Shrine, Harvest Hourglass, Totems, Power Hour, Sunshower de calendario y fertilizante Rapid Root/Sproutroot Surprise."});
    out.growthLabel=affectedBasicGrowth?"Mixto · "+Math.round(affectedBasicGrowth/simulatedPlots*100)+"% con AOE":windowedPlots?"Ventanas temporales":"";
    out.aoePlots={basicGrowth:affectedBasicGrowth,basicYield:affectedBasicYield,medium:affectedScary,advanced:affectedLaurie,goldensnout:affectedGolden,queenCornelia:affectedQueen,gnome:affectedGnome};
