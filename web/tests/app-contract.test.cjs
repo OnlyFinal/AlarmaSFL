@@ -1629,8 +1629,8 @@ test("fruit and greenhouse production apply official Bud yield traits and Saphir
   assert.match(productionEffects, /function farmFruitPatches\(farm,name\)/);
   assert.match(productionEffects, /function greenhousePotWindows\(farm,plant,pot\)/);
   assert.match(productionEffects, /function fruitPatchWindows\(farm,patch\)/);
-  assert.match(app, /function fruitProductionRows\(\)[\s\S]*?productionSkillEffects\("fruit",item\)/);
-  assert.match(app, /function greenhouseProductionRows\(\)[\s\S]*?productionSkillEffects\("greenhouse",item\)/);
+  assert.match(app, /function fruitProductionRows\(\)[\s\S]*?productionSkillEffects\("fruit",\{\.\.\.item,plots\}\)[\s\S]*?effects\.totalUnitsPerDay,effects\.totalSeedRequired/);
+  assert.match(app, /function greenhouseProductionRows\(\)[\s\S]*?productionSkillEffects\("greenhouse",\{\.\.\.item,pots\}\)[\s\S]*?effects\.totalUnitsPerDay,effects\.totalSeedRequired/);
 });
 
 test("crop simulator applies verified wearable, collectible, Bud and spatial AOE rules", () => {
