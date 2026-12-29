@@ -392,65 +392,123 @@ function calculate(kind,item,catalog,farm,manual){
   const baseYield=Number(item.baseYieldPerHarvest??1)*out.cropYieldMultiplier+out.yieldBonus+out.expectedBonus+out.cropYieldAdditive;
   const positionsAvailable=farmPlots.length>0;
   if(positionsAvailable){
-   const scale=simulatedPlots/farmPlots.length;
-   let totalCycles=0,totalUnits=0,totalGrowth=0,affectedBasicGrowth=0,affectedBasicYield=0,affectedScary=0,affectedLaurie=0,affectedGolden=0,affectedQueen=0,affectedGnome=0;
-   for(const plot of farmPlots){
-    let plotGrowth=out.growthMultiplier;
-    if(group==="basic"&&scarecrow&&inside("Basic Scarecrow",scarecrow,plot,chonkyRank)){
-     plotGrowth*=chonkyRank>0?0.7:0.8;affectedBasicGrowth++;
-    }
-    const duration=Math.max(1,Math.ceil(Number(item.growthSeconds)*plotGrowth-1e-9));
-    const cycles=Math.floor(86400/duration);
-    let yieldForPlot=baseYield;
-    if(group==="basic"&&scarecrow&&inside("Basic Scarecrow",scarecrow,plot,chonkyRank)&&chonkyRank>0){
-     const bonus=chonkyRank===1?0:chonkyRank===2?0.05:0.1;
-     if(bonus){yieldForPlot+=bonus;affectedBasicYield++;}
-    }
-    if(group==="medium"&&scaryMike&&inside("Scary Mike",scaryMike,plot,horrorRank)){
-     const bonus=horrorRank>0?Math.round((0.2+[0.1,0.15,0.2][Math.min(horrorRank,3)-1])*100)/100:0.2;
-     yieldForPlot+=bonus;affectedScary++;
-    }
-    if(group==="advanced"&&laurie&&inside("Laurie the Chuckle Crow",laurie,plot,laurieRank)){
-     const bonus=laurieRank>0?Math.round((0.2+[0.1,0.15,0.2][Math.min(laurieRank,3)-1])*100)/100:0.2;
-     yieldForPlot+=bonus;affectedLaurie++;
-    }
-    if(goldensnout&&inside("Sir Goldensnout",goldensnout,plot)){yieldForPlot+=0.5;affectedGolden++;}
-    if(cornelius&&crop==="Corn"&&inside("Queen Cornelia",cornelius,plot)){yieldForPlot+=1;affectedQueen++;}
-    if(gnomePattern&&group!=="basic"&&inside("Gnome",gnome,plot)){yieldForPlot+=10;affectedGnome++;}
+   const scale=simulatedPlots/farmPlots.length,horizon=now+DAY_MS;
+   const legendaryWindows=profileWindows(farm,"Legendary Shrine",1,DAY_MS);
+   const powerYieldWindows=powerHourWindows(farm);
+   let totalCycles=0,totalUnits=0,totalNominalGrowth=0;
+   let affectedBasicGrowth=0,affectedBasicYield=0,affectedScary=0,affectedLaurie=0,affectedGolden=0,affectedQueen=0,affectedGnome=0,windowedPlots=0;
+   const inBasic=plot=>group==="basic"&&!!scarecrow&&inside("Basic Scarecrow",scarecrow,plot,chonkyRank);
+   const firstHarvestExtraFor=(plot,currentCropMatches)=>{
+    if(!currentCropMatches)return 0;
     const fertiliser=typeof plot.fertiliser==="string"?plot.fertiliser:(plot.fertiliser?.name||plot.fertiliser?.type||null);
-    let firstHarvestExtra=0;
+    let extra=0;
     if(fertiliser==="Sprout Mix"||fertiliser==="Sproutroot Surprise"){
-     firstHarvestExtra+=0.2;
-     if(built("Knowledge Crab"))firstHarvestExtra+=0.2;
+     extra+=0.2;
+     if(built("Knowledge Crab"))extra+=0.2;
     }
     const swarmCount=Math.max(0,Number(plot.beeSwarm?.count)||0);
     if(swarmCount>0){
      const pollen=find("Pollen Power Up"),pollenValue=pollen?Number(value(pollen.skill,pollen.rank)):0;
-     firstHarvestExtra+=swarmCount*(0.2+(Number.isFinite(pollenValue)?pollenValue:0));
+     extra+=swarmCount*(0.2+(Number.isFinite(pollenValue)?pollenValue:0));
     }
-    totalCycles+=cycles*scale;
-    totalUnits+=(cycles*yieldForPlot+(cycles>0?firstHarvestExtra:0))*scale;
-    totalGrowth+=duration*scale;
+    return extra;
+   };
+   const timedYieldAt=at=>
+    (legendaryWindows.some(w=>w.from<=at&&at<w.to)?1:0)+
+    (powerYieldWindows.some(w=>w.from<=at&&at<w.to)?0.2:0);
+   for(const plot of farmPlots){
+    const currentCropMatches=!!plot.crop&&String(plot.crop.name||"")===crop;
+    const currentCrop=currentCropMatches?plot.crop:null;
+    const scarecrowArea=inBasic(plot);
+    const basicTimeAvailable=!!scarecrowArea&&(!currentCrop||Number(currentCrop.baseDurationMs)<=0)
+     &&canUseScarecrowTime(farm,plot,scarecrow,currentCrop?Number(currentCrop.plantedAt)||now:now);
+    let initialDuration=currentCrop&&Number(currentCrop.baseDurationMs)>0
+     ?Number(currentCrop.baseDurationMs):Number(item.growthSeconds)*1000*out.growthMultiplier;
+    if(basicTimeAvailable){
+     initialDuration*=chonkyRank>0?0.7:0.8;
+     affectedBasicGrowth++;
+    }
+    const firstStart=currentCrop?Number(currentCrop.plantedAt)||now:now;
+    const firstCycleStart=currentCrop?Number(currentCrop.cycleStartedAt)||firstStart:firstStart;
+    const windows=cropPlotWindows(farm,plot,now);
+    const firstReadyRaw=windowedReadyAt(firstStart,initialDuration,windows);
+    if(firstReadyRaw===null){out.pending.push("Una ventana temporal de crecimiento no pudo resolverse; ese ciclo de parcela queda pendiente.");continue;}
+    let harvestAt=Math.max(now,firstReadyRaw),cycleStart=firstCycleStart,cycleIndex=0;
+    let plotCycles=0,plotUnits=0;
+    const nominalDuration=Math.max(1,Number(item.growthSeconds)*out.growthMultiplier*(basicTimeAvailable?(chonkyRank>0?0.7:0.8):1));
+    totalNominalGrowth+=nominalDuration*scale;
+    const noCropFertiliserWindows=windows.filter(w=>w.name!=="Rapid Root"&&w.name!=="Sproutroot Surprise");
+    while(harvestAt<=horizon&&cycleIndex<20000){
+     let yieldForPlot=baseYield;
+     let lockedAmount=null;
+     if(cycleIndex===0&&currentCrop){
+      const knownAmount=Number(currentCrop.amount);
+      if(Number.isFinite(knownAmount)&&knownAmount>0)lockedAmount=knownAmount;
+     }
+     if(lockedAmount!==null){
+      yieldForPlot=lockedAmount;
+     }else{
+      if(group==="basic"&&scarecrowArea&&chonkyRank>0&&canUseAoeYield(farm,"Chonky Scarecrow",scarecrow,plot,cycleStart)){
+       const bonus=chonkyRank===1?0:chonkyRank===2?0.05:0.1;
+       if(bonus){yieldForPlot+=bonus;if(cycleIndex===0)affectedBasicYield++;}
+      }
+      if(group==="medium"&&scaryMike&&inside("Scary Mike",scaryMike,plot,horrorRank)&&canUseAoeYield(farm,"Scary Mike",scaryMike,plot,cycleStart)){
+       const bonus=horrorRank>0?Math.round((0.2+[0.1,0.15,0.2][Math.min(horrorRank,3)-1])*100)/100:0.2;
+       yieldForPlot+=bonus;if(cycleIndex===0)affectedScary++;
+      }
+      if(group==="advanced"&&laurie&&inside("Laurie the Chuckle Crow",laurie,plot,laurieRank)&&canUseAoeYield(farm,"Laurie the Chuckle Crow",laurie,plot,cycleStart)){
+       const bonus=laurieRank>0?Math.round((0.2+[0.1,0.15,0.2][Math.min(laurieRank,3)-1])*100)/100:0.2;
+       yieldForPlot+=bonus;if(cycleIndex===0)affectedLaurie++;
+      }
+      if(goldensnout&&inside("Sir Goldensnout",goldensnout,plot)&&canUseAoeYield(farm,"Sir Goldensnout",goldensnout,plot,cycleStart)){
+       yieldForPlot+=0.5;if(cycleIndex===0)affectedGolden++;
+      }
+      if(cornelius&&crop==="Corn"&&inside("Queen Cornelia",cornelius,plot)&&canUseAoeYield(farm,"Queen Cornelia",cornelius,plot,cycleStart)){
+       yieldForPlot+=1;if(cycleIndex===0)affectedQueen++;
+      }
+      if(gnomePattern&&group!=="basic"&&inside("Gnome",gnome,plot)&&canUseAoeYield(farm,"Gnome",gnome,plot,cycleStart)){
+       yieldForPlot+=10;if(cycleIndex===0)affectedGnome++;
+      }
+     }
+     const oneOffExtra=cycleIndex===0?firstHarvestExtraFor(plot,currentCropMatches):0;
+     plotUnits+=yieldForPlot+oneOffExtra+timedYieldAt(harvestAt);
+     plotCycles++;
+     cycleIndex++;
+     if(harvestAt>=horizon)break;
+     const nextStart=harvestAt;
+     const nextAoeTime=scarecrowArea&&canUseScarecrowTime(farm,plot,scarecrow,nextStart);
+     let nextDuration=Number(item.growthSeconds)*1000*out.growthMultiplier;
+     if(nextAoeTime){nextDuration*=chonkyRank>0?0.7:0.8;if(cycleIndex===1)affectedBasicGrowth++;}
+     const nextReady=windowedReadyAt(nextStart,nextDuration,noCropFertiliserWindows);
+     if(nextReady===null||nextReady<=nextStart)break;
+     cycleStart=nextStart;
+     harvestAt=nextReady;
+    }
+    totalCycles+=plotCycles*scale;
+    totalUnits+=plotUnits*scale;
+    if(windows.some(w=>w.to>now&&w.from<horizon)||legendaryWindows.some(w=>w.to>now&&w.from<horizon))windowedPlots++;
    }
    out.harvestsPerPlotPerDay=totalCycles/simulatedPlots;
    out.totalUnitsPerDay=totalUnits;
    out.totalSeedRequired=totalCycles*(out.seedMultiplier)+totalCycles*out.seedExtraPerCycle;
-   out.effectiveGrowthSeconds=Math.max(1,Math.ceil(totalGrowth/simulatedPlots));
+   out.effectiveGrowthSeconds=Math.max(1,Math.ceil(totalNominalGrowth/simulatedPlots));
    const countApplied=(n,count,valueText,reason)=>{if(count>0)out.applied.push({name:n,value:valueText||count+" parcelas",reason});};
-   countApplied("Basic Scarecrow",affectedBasicGrowth,""+affectedBasicGrowth+" parcelas con velocidad AOE","Reducción de crecimiento por posición.");
-   countApplied("Chonky Scarecrow",affectedBasicYield,""+affectedBasicYield+" parcelas con bonus","Rendimiento adicional por posición y rango.");
-   countApplied("Scary Mike",affectedScary,""+affectedScary+" parcelas","Bonus de rendimiento en parcelas medias dentro del AOE.");
-   countApplied("Laurie the Chuckle Crow",affectedLaurie,""+affectedLaurie+" parcelas","Bonus de rendimiento en parcelas avanzadas dentro del AOE.");
-   countApplied("Sir Goldensnout",affectedGolden,""+affectedGolden+" parcelas","+0.5 por parcela dentro del AOE.");
-   countApplied("Queen Cornelia",affectedQueen,""+affectedQueen+" parcelas","+1 maíz por parcela dentro del AOE.");
-   countApplied("Gnome + Cobalt + Clementine",affectedGnome,""+affectedGnome+" parcelas","+10 en parcelas medias/avanzadas cuando se cumple la formación.");
-   out.growthLabel=affectedBasicGrowth?"Mixto · "+Math.round(affectedBasicGrowth*100/simulatedPlots)+"% dentro del AOE":null;
+   countApplied("Basic Scarecrow",affectedBasicGrowth,""+affectedBasicGrowth+" parcelas con velocidad AOE","Reducción de crecimiento por posición y disponibilidad del AOE.");
+   countApplied("Chonky Scarecrow",affectedBasicYield,""+affectedBasicYield+" parcelas con bonus","Rendimiento adicional por posición, cooldown y rango.");
+   countApplied("Scary Mike",affectedScary,""+affectedScary+" parcelas","Bonus de rendimiento en parcelas medias dentro del AOE y cooldown.");
+   countApplied("Laurie the Chuckle Crow",affectedLaurie,""+affectedLaurie+" parcelas","Bonus de rendimiento en parcelas avanzadas dentro del AOE y cooldown.");
+   countApplied("Sir Goldensnout",affectedGolden,""+affectedGolden+" parcelas","+0.5 por parcela dentro del AOE y cooldown.");
+   countApplied("Queen Cornelia",affectedQueen,""+affectedQueen+" parcelas","+1 maíz por parcela dentro del AOE y cooldown.");
+   countApplied("Gnome + Cobalt + Clementine",affectedGnome,""+affectedGnome+" parcelas","+10 en parcelas medias/avanzadas cuando se cumple la formación y el cooldown.");
+   if(windowedPlots)out.applied.push({name:"Ventanas temporales de crecimiento",value:windowedPlots+" parcelas",reason:"Se simulan las ventanas de Sparrow Shrine, Harvest Hourglass, Totems, Power Hour, Sunshower de calendario y fertilizante Rapid Root/Sproutroot Surprise."});
+   out.growthLabel=affectedBasicGrowth?"Mixto · "+Math.round(affectedBasicGrowth/simulatedPlots*100)+"% con AOE":windowedPlots?"Ventanas temporales":"";
    out.aoePlots={basicGrowth:affectedBasicGrowth,basicYield:affectedBasicYield,medium:affectedScary,advanced:affectedLaurie,goldensnout:affectedGolden,queenCornelia:affectedQueen,gnome:affectedGnome};
   }else{
    out.harvestsPerPlotPerDay=null;
    out.totalUnitsPerDay=null;
    out.totalSeedRequired=null;
    if(chonkyRank||horrorRank||laurieRank||scarecrow||scaryMike||laurie||cornelius||goldensnout||gnome)out.pending.push("Hay efectos AOE configurados, pero faltan coordenadas de Crop Plot en el perfil; no se aplica ningún bono espacial.");
+   if(farm?.buffs?.["Power hour"]||farm?.boostHistory?.["Power hour"]?.length)out.pending.push("Power Hour detectado, pero sin parcelas no se puede calcular cuántas cosechas completan durante la ventana.");
   }
  }else if(kind==="fruit"){
   yieldAdd("Fruitful Fumble","Rendimiento del huerto frutal.");growth("Catchup","Crecimiento del huerto frutal.");
