@@ -8,11 +8,16 @@ const catalog = {skills:[
  skill("Young Farmer","Crops","additiveYield",[0.1,0.125,0.15]),
  skill("Old Farmer","Crops","additiveYield",[0.1,0.125,0.15]),
  skill("Fruitful Fumble","Fruit Patch","additiveYield",[0.1,0.15,0.2]),
+ skill("Generous Orchard","Fruit Patch","chance",[20,30,50]),
+ skill("Loyal Macaw","Fruit Patch","additiveYield",[0.2,0.25,0.3]),
+ skill("Fruitful Bounty","Fruit Patch","multiplier",[2,3,4]),
  skill("Catchup","Fruit Patch","growthMultiplier",[0.9,0.85,0.8]),
  skill("Long Pickings","Fruit Patch","growthWithDebuff",null,{buff:[0.75,0.65,0.55],debuff:[1.1,1.125,1.15]}),
  skill("Glass Room","Greenhouse","additiveYield",[0.1,0.15,0.2]),
  skill("Greenhouse Gamble","Greenhouse","chance",[30,40,50]),
- skill("Seedy Business","Greenhouse","costMultiplier",[0.85,0.8,0.75])
+ skill("Seedy Business","Greenhouse","costMultiplier",[0.85,0.8,0.75]),
+ skill("Greasy Plants","Greenhouse","yieldWithOilDebuff",null,{yield:[1,1.5,2],oilMultiplier:[2,3,4]}),
+ skill("Seeded Bounty","Greenhouse","additiveYield",[0.5,0.75,1])
 ]};
 test("crop projections apply only the selected crop skill ranks",()=>{
  const farm={bumpkin:{skills:{"Green Thumb":2,"Young Farmer":1}}};
@@ -204,6 +209,42 @@ test("fruit Buds use the strongest compatible Beach or fruit-stem bonus with aur
  assert.ok(out.applied.some(x=>x.name==="Bud #302"&&x.value==="+0.8"));
  assert.ok(!out.applied.some(x=>x.name==="Bud #301"));
 });
+test("fruit harvest yield stacks official wearables, collectibles, faction quiver and expected skills",()=>{
+ const now=Date.now();
+ const farm={
+  faction:{name:"goblins"},
+  bumpkin:{skills:{"Generous Orchard":3,"Loyal Macaw":3,"Fruitful Fumble":1,"Fruitful Bounty":2},equipped:{wings:"Goblin Quiver"}},
+  collectibles:{
+   Macaw:[{coordinates:{x:1,y:1}}],
+   "Lady Bug":[{coordinates:{x:2,y:2}}]
+  },
+  fruitPatches:[{x:3,y:3,fruit:{name:"Apple",plantedAt:now},fertiliser:{name:"Fruitful Blend",fertilisedAt:now}}]
+ };
+ const out=engine.calculate("fruit",{name:"Apple",growthSeconds:43200,baseYieldPerHarvest:1,expectedHarvestsPerPlant:4,plots:1},catalog,farm,{});
+ assert.ok(Math.abs(out.yieldPerHarvest-2.7)<1e-9);
+ assert.ok(out.applied.some(x=>x.name==="Generous Orchard"&&x.value.includes("50%")));
+ assert.ok(out.applied.some(x=>x.name==="Loyal Macaw"&&x.value==="+0.3"));
+ assert.ok(out.applied.some(x=>x.name==="Goblin Quiver"));
+ assert.ok(out.applied.some(x=>x.name==="Fruitful Blend / Turbofruit Mix"));
+});
+test("Fruit Patch Toucan Shrine and Turbofruit Mix windows accelerate daily harvest count",()=>{
+ const now=Date.now()-60*60*1000;
+ const farm={fruitPatches:[{x:1,y:1,fruit:{name:"Blueberry",plantedAt:Date.now()}}],
+  collectibles:{"Toucan Shrine":[{createdAt:now,coordinates:{x:2,y:2}}]},
+  };
+ farm.fruitPatches[0].fertiliser={name:"Turbofruit Mix",fertilisedAt:now};
+ const out=engine.calculate("fruit",{name:"Blueberry",growthSeconds:21600,baseYieldPerHarvest:1,expectedHarvestsPerPlant:4,plots:1},catalog,farm,{});
+ assert.equal(out.harvestsPerPlotPerDay,6);
+ assert.equal(out.totalUnitsPerDay,6);
+ assert.ok(out.applied.some(x=>x.name==="Ventanas del huerto"));
+});
+test("Fruitful Blend uses the 0.1 base buff multiplied by Fruitful Bounty rank",()=>{
+ const farm={bumpkin:{skills:{"Fruitful Bounty":3}},fruitPatches:[
+  {x:1,y:1,fruit:{name:"Apple",plantedAt:Date.now()},fertiliser:{name:"Fruitful Blend"}}
+ ]};
+ const out=engine.calculate("fruit",{name:"Apple",growthSeconds:43200,baseYieldPerHarvest:1,plots:1,expectedHarvestsPerPlant:4},catalog,farm,{});
+ assert.equal(out.yieldPerHarvest,1.4);
+});
 test("greenhouse Bud bonuses distinguish greenhouse fruit from greenhouse crops",()=>{
  const farm={buds:{
   "401":{type:"Beach",stem:"Apple Head",aura:"Green",coordinates:{x:1,y:1}},
@@ -216,6 +257,44 @@ test("greenhouse Bud bonuses distinguish greenhouse fruit from greenhouse crops"
  assert.equal(rice.yieldPerHarvest,3.5);
  assert.equal(rice.effectiveGrowthSeconds,800);
  assert.ok(rice.applied.some(x=>x.name==="Bud #403 · Saphiro"));
+});
+
+test("Rice and Olive wearables and collectibles add their verified greenhouse yield",()=>{
+ const riceFarm={bumpkin:{equipped:{hat:"Non La Hat",shirt:"Rice Shirt"}},
+  collectibles:{"Rice Panda":[{coordinates:{x:1,y:1}}],"Pharaoh Gnome":[{coordinates:{x:2,y:2}}]}};
+ const oliveFarm={bumpkin:{equipped:{shirt:"Olive Royalty Shirt",shield:"Olive Shield"}}};
+ const rice=engine.calculate("greenhouse",{name:"Rice",growthSeconds:115200,baseYieldPerHarvest:1},catalog,riceFarm,{});
+ const olive=engine.calculate("greenhouse",{name:"Olive",growthSeconds:158400,baseYieldPerHarvest:1},catalog,oliveFarm,{});
+ assert.equal(rice.yieldPerHarvest,5.25);
+ assert.equal(olive.yieldPerHarvest,2.25);
+});
+test("Grape applies Antique Dress expected yield and its named collectibles and wearable",()=>{
+ const farm={bumpkin:{equipped:{dress:"Antique Dress",pants:"Grape Pants"}},
+  collectibles:{Vinny:[{coordinates:{x:1,y:1}}],"Grape Granny":[{coordinates:{x:2,y:2}}],"Pharaoh Gnome":[{coordinates:{x:3,y:3}}]}};
+ const out=engine.calculate("greenhouse",{name:"Grape",growthSeconds:43200,baseYieldPerHarvest:1},catalog,farm,{});
+ assert.equal(out.yieldPerHarvest,5.45);
+ assert.ok(out.applied.some(x=>x.name==="Antique Dress"&&x.value==="+1 esperado"));
+});
+test("Tortoise Shrine accelerates greenhouse Rice through its 1.5x window",()=>{
+ const now=Date.now();
+ const farm={greenhouse:{pots:{1:{plant:{name:"Rice",plantedAt:now}}}},
+  collectibles:{"Tortoise Shrine":[{createdAt:now-1000,coordinates:{x:1,y:1}}]}};
+ const out=engine.calculate("greenhouse",{name:"Rice",growthSeconds:32*3600,baseYieldPerHarvest:1,pots:1},catalog,farm,{});
+ assert.equal(out.harvestsPerPotPerDay,1);
+ assert.ok(out.applied.some(x=>x.name==="Ventanas del invernadero"));
+});
+test("Greenhouse Goodie adds +0.2 only on the fertilised pot's first projected harvest",()=>{
+ const now=Date.now();
+ const farm={greenhouse:{pots:{1:{plant:{name:"Grape",plantedAt:now},fertiliser:{name:"Greenhouse Goodie",fertilisedAt:now}}}}};
+ const out=engine.calculate("greenhouse",{name:"Grape",growthSeconds:12*3600,baseYieldPerHarvest:1,pots:1},catalog,farm,{});
+ assert.equal(out.harvestsPerPotPerDay,2);
+ assert.equal(out.totalUnitsPerDay,2.2);
+});
+test("Greenhouse Glow fertilizer applies its 1.25x grow window to the active pot",()=>{
+ const now=Date.now();
+ const farm={greenhouse:{pots:{1:{plant:{name:"Grape",plantedAt:now},fertiliser:{name:"Greenhouse Glow",fertilisedAt:now}}}}};
+ const out=engine.calculate("greenhouse",{name:"Grape",growthSeconds:10*3600,baseYieldPerHarvest:1,pots:1},catalog,farm,{});
+ assert.equal(out.harvestsPerPotPerDay,3);
 });
 
 test("greenhouse expected yield, seed cost and seed bonus are exposed separately",()=>{
