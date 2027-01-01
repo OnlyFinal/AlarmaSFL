@@ -175,3 +175,26 @@ Los costes de semilla publicados en la tabla oficial se conservan en FLOWER; Oil
 **Corrección de rango aleatorio (revisión de código fuente):** `randomInt(min, max)` usa `Math.floor(Math.random() * (max - min) + min)`, con máximo exclusivo. `randomInt(3, 6)` produce 3, 4 o 5; la media exacta es 4. Se ha corregido el ciclo de Fruit Patch en las proyecciones y pruebas.
 
 **Disponibilidad temporal de cultivos:** Saltwort y Crystal Leaf se mantienen como filas del catálogo porque forman parte de Chapter Crop Week, pero la web ya no los presenta como margen permanente: se identifican como cultivos de evento y el beneficio queda fuera del ranking operativo general. Android ya los mostraba como no disponibles fuera del evento.
+
+
+## Implementación 4 — Nodos de recursos y herramientas (1 de enero de 2027)
+
+| Área | Estado | Qué quedó integrado | Límites explícitos |
+|---|---|---|---|
+| Nodos colocados | Integrado con datos del perfil | Lee trees, stones, iron, gold, crimstones y sunstones; cuenta solo nodos con coordenadas y convierte nodos mejorados a equivalentes base (×4/×16). | Sin perfil o sin coordenadas no inventa cantidades colocadas. |
+| Ciclos y producción | Integrado con alcance base | Recuperaciones oficiales de 2h/4h/8h/24h/72h; yield base con +20% esperado de Native para Wood/Stone/Iron/Gold; Crimstone incorpora media de racha de +2 cada quinta mina. | No aplica otros skills, boosts AOE, NFTs, clima ni eventos. Oil queda pendiente por ciclo/rendimiento variable de la reserva. |
+| Herramientas | Integrado | Cada acción consume una herramienta. Catálogo oficial de Axe/Pickaxe/Stone Pickaxe/Iron Pickaxe/Gold Pickaxe, recetas de materiales y precio en Coins; stock y reposición separados. | Coins nunca se convierten a FLOWER. El margen FLOWER se muestra antes del coste Coins. |
+| Coste de receta | Integrado con cobertura de mercado | Ingredientes de herramienta valorados por floor P2P verificado; faltantes dejan el margen pendiente. | No se resta el coste de la herramienta como si tuviera durabilidad; cada acción consume una unidad. |
+| Auditoría | Integrada | Registra nodos colocados, equivalentes, ciclos, producción, ventas netas, usos de herramienta, receta, FLOWER y Coins. | Los boosts no modelados quedan explícitamente excluidos. |
+| Android | En actualización | El informe nativo debe usar nodos colocados del perfil y separar receta FLOWER de coste Coins. | No se proyecta Oil sin estado suficiente. |
+
+### Fuentes oficiales contrastadas
+- `src/features/game/types/tools.ts`: precios Coins, recetas y stock de herramientas.
+- `src/features/game/types/resources.ts`: familias, nodos avanzados y equivalencias 1/4/16.
+- `src/features/game/lib/constants.ts`: recuperación base de árboles, piedra, hierro, oro, Crimstone y Sunstone.
+- `src/features/game/lib/resourceNodes.ts`: nodos colocados, equivalencias y tiempos de recuperación.
+- `src/features/game/events/landExpansion/chop.ts`, `stoneMine.ts`, `ironMine.ts`, `mineGold.ts`, `mineCrimstone.ts`: rendimiento, consumo de herramienta y modificadores.
+
+**Corrección de alcance:** los conteos estáticos anteriores no se asignan a la granja. La web y Android leen nodos colocados del perfil; si el campo no está presente, producción y usos quedan pendientes. El promedio Native se presenta como esperado, no como cosecha garantizada.
+
+**Corrección de alcance:** los conteos estáticos anteriores no se asignan a la granja. La web y Android leen nodos colocados del perfil; si el campo no está presente, producción y usos quedan pendientes. El promedio Native se presenta como esperado, no como cosecha garantizada.

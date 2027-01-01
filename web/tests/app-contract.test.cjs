@@ -878,3 +878,11 @@ test("Chapter Crop Week items are not counted as permanent crop profitability", 
   assert.match(app, /Solo Chapter Crop Week/);
   assert.match(app, /Disponibilidad limitada/);
 });
+
+test("resource nodes use placed farm nodes, tier equivalence and tool consumption", () => {
+  assert.match(app, /function resourceNodeStats\(item\)/);
+  assert.match(app, /nodeKey:"trees"/);
+  assert.match(app, /return 16/);
+  assert.match(app, /Cada acción consume una herramienta/);
+  assert.match(app, /m\.toolUses/);
+});

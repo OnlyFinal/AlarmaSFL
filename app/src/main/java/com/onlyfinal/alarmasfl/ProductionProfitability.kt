@@ -8,7 +8,7 @@ object ProductionProfitability {
     data class Crop(val name:String,val group:String,val seconds:Int)
     data class Fruit(val name:String,val seedCost:Double,val seconds:Int,val harvests:Double,val minHarvests:Int,val maxHarvests:Int)
     data class Greenhouse(val name:String,val seconds:Int,val seedCost:Double,val oil:Double)
-    data class Material(val name:String,val seconds:Int?,val multiplier:Double?,val nodes:Int?,val tool:String,val coins:Int,val recipe:String,val stock:Int,val restock:Int,val recipeInputs:List<Pair<String,Double>>)
+    data class Material(val name:String,val seconds:Int?,val multiplier:Double?,val nodeKey:String?,val tool:String,val coins:Int,val recipe:String,val stock:Int,val restock:Int,val recipeInputs:List<Pair<String,Double>>)
 
     val crops = listOf(
         Crop("Potato","B",300),Crop("Pumpkin","B",1800),Crop("Rhubarb","B",600),Crop("Sunflower","B",60),Crop("Zucchini","B",1800),
@@ -39,13 +39,13 @@ object ProductionProfitability {
         Greenhouse("Olive",158400,320.0,6.0)
     )
     val materials = listOf(
-        Material("Wood",7200,1.2,19,"Axe",20,"Ninguno",200,50,emptyList()),
-        Material("Stone",14400,2.2,17,"Pickaxe",20,"3 Wood",60,15,listOf("Wood" to 3.0)),
-        Material("Iron",28800,0.5,10,"Stone Pickaxe",20,"3 Wood + 5 Stone",20,5,listOf("Wood" to 3.0,"Stone" to 5.0)),
-        Material("Gold",86400,1.0,6,"Iron Pickaxe",80,"3 Wood + 5 Iron",5,1,listOf("Wood" to 3.0,"Iron" to 5.0)),
-        Material("Crimstone",86400,1.0,2,"Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
-        Material("Sunstone",null,null,null,"Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
-        Material("Oil",null,null,null,"Oil Drill",100,"20 Wood + 9 Iron + 10 Leather",5,0,listOf("Wood" to 20.0,"Iron" to 9.0,"Leather" to 10.0))
+        Material("Wood",7200,1.2,"trees","Axe",20,"Sin ingredientes",200,50,emptyList()),
+        Material("Stone",14400,1.2,"stones","Pickaxe",20,"3 Wood",60,15,listOf("Wood" to 3.0)),
+        Material("Iron",28800,1.2,"iron","Stone Pickaxe",20,"3 Wood + 5 Stone",20,5,listOf("Wood" to 3.0,"Stone" to 5.0)),
+        Material("Gold",86400,1.2,"gold","Iron Pickaxe",80,"3 Wood + 5 Iron",5,1,listOf("Wood" to 3.0,"Iron" to 5.0)),
+        Material("Crimstone",86400,1.4,"crimstones","Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
+        Material("Sunstone",259200,1.0,"sunstones","Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
+        Material("Oil",null,null,"oilReserves","Oil Drill",100,"20 Wood + 9 Iron + 10 Leather",5,0,listOf("Wood" to 20.0,"Iron" to 9.0,"Leather" to 10.0))
     )
 
     private fun fmt(value:Double):String =
@@ -109,39 +109,77 @@ object ProductionProfitability {
         append("\nMATERIALES · PRODUCCIÓN Y COSTE EN 24H\n")
         materials.forEach { m ->
             append("• ").append(m.name).append('\n')
-            if (m.seconds==null || m.multiplier==null || m.nodes==null) {
-                append("  Tiempo, multiplicador y nodos: pendientes de dato validado. Herramienta: ").append(m.tool)
+            if (m.seconds==null || m.multiplier==null || m.nodeKey==null) {
+                append("  Ciclo/rendimiento o nodos: pendientes de estado validado. Herramienta: ").append(m.tool)
                     .append(" · ").append(m.coins).append(" Coins · receta: ").append(m.recipe).append('\n')
             } else {
+                val farmJson=prefsFarm(context)
+                val nodeStats=placedNodeStats(farmJson,m.nodeKey)
                 val cycles=floor(86400.0/m.seconds).toInt()
-                val amount=cycles*m.nodes*m.multiplier
+                val amount=nodeStats?.let { cycles*it.second*m.multiplier }
                 val price=marketPrice(context,m.name)
-                val net=if(price!=null && feeRate!=null) price*(1.0-feeRate) else null
-                append("  Ciclos = floor(86400 / ").append(m.seconds).append(") = ").append(cycles).append('\n')
-                append("  Producción = ").append(cycles).append(" × ").append(m.nodes).append(" nodos × ").append(fmt(m.multiplier))
-                    .append(" = ").append(fmt(amount)).append(" unidades/24h\n")
-                append("  P2P/unidad = ").append(price?.let(::fmt) ?: "sin dato").append(" FLOWER · neto = ")
-                    .append(net?.let(::fmt) ?: "pendiente").append('\n')
-                val toolUses=cycles*m.nodes
+                val net=if(price!=null&&feeRate!=null)price*(1.0-feeRate)else null
+                val toolUses=nodeStats?.let { cycles*it.first }
                 val recipeCostParts=m.recipeInputs.mapNotNull { (resource,qty) -> marketPrice(context,resource)?.let { qty*it } }
-                val recipeCost=if(m.recipeInputs.isEmpty()) 0.0 else if(recipeCostParts.size==m.recipeInputs.size) recipeCostParts.sum() else null
-                val totalRecipeCost=recipeCost?.times(toolUses)
-                val flowerProfit=if(net!=null&&totalRecipeCost!=null) net*amount-totalRecipeCost else null
-                append("  Venta neta/24h = ").append(net?.let { fmt(it*amount)+" FLOWER" } ?: "PENDIENTE").append('\n')
-                append("  Usos de herramienta = ").append(toolUses).append(" · stock tienda = ").append(m.stock)
-                    .append(" · reposición diaria = +").append(m.restock).append('\n')
-                append("  Coins por uso = ").append(m.coins).append(" · Coins/24h = ").append(m.coins.toLong()*toolUses).append('\n')
-                append("  Receta/uso = ").append(m.recipe).append(" · coste receta/uso = ").append(recipeCost?.let(::fmt) ?: if(m.recipeInputs.isEmpty()) "0" else "faltan precios")
+                val recipeCost=if(m.recipeInputs.isEmpty())0.0 else if(recipeCostParts.size==m.recipeInputs.size)recipeCostParts.sum()else null
+                val totalRecipeCost=if(toolUses!=null)recipeCost?.times(toolUses)else null
+                val flowerProfit=if(net!=null&&amount!=null&&totalRecipeCost!=null)net*amount-totalRecipeCost else null
+                append("  Ciclos = floor(86400 / ").append(m.seconds).append(") = ").append(cycles).append('\n')
+                append("  Nodos colocados = ").append(nodeStats?.first?.toString() ?: "PENDIENTE")
+                    .append(" · equivalentes base = ").append(nodeStats?.second?.let(::fmt) ?: "PENDIENTE").append('\n')
+                append("  Producción esperada = ").append(amount?.let(::fmt) ?: "PENDIENTE").append(" unidades/24h\n")
+                append("  P2P/unidad = ").append(price?.let(::fmt) ?: "sin floor").append(" FLOWER · neto = ")
+                    .append(net?.let(::fmt) ?: "pendiente").append('\n')
+                append("  Usos de herramienta = ").append(toolUses?.toString() ?: "PENDIENTE")
+                    .append(" · stock tienda = ").append(m.stock).append(" · reposición diaria = +").append(m.restock).append('\n')
+                append("  Coins por uso = ").append(m.coins).append(" · Coins/24h = ")
+                    .append(toolUses?.let { (m.coins.toLong()*it).toString() } ?: "PENDIENTE").append('\n')
+                append("  Receta/uso = ").append(m.recipe).append(" · coste receta/uso = ")
+                    .append(recipeCost?.let(::fmt) ?: if(m.recipeInputs.isEmpty()) "0" else "faltan precios")
                     .append(" FLOWER · coste receta/24h = ").append(totalRecipeCost?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
                 append("  Resultado tras receta (Coins aparte) = ").append(flowerProfit?.let(::fmt) ?: "PENDIENTE").append(" FLOWER/24h\n")
-                if(toolUses>m.stock+m.restock) append("  AVISO: usos requeridos superan stock + reposición diaria registrados.\n")
+                if(toolUses!=null&&toolUses>m.stock+m.restock)append("  AVISO: usos requeridos superan stock + reposición diaria registrados.\n")
             }
         }
         append("\nFÓRMULAS\nCultivos: ciclos completos × unidades por cosecha × neto P2P − ciclos × semilla oficial FLOWER.\n")
         append("Frutas: cosechas esperadas × frutos por cosecha × neto P2P − semilla; margen antes de tala/Axe/Wood.\n")
         append("Invernadero: ciclos completos × rendimiento × neto P2P − semillas − Oil; el Oil requiere floor P2P.\n")
-        append("Materiales: unidades/24h × precio P2P neto − herramientas/recetas consumidas.\n")
+        append("Nodos: ciclos × equivalentes base × yield esperado; cada acción consume herramienta, receta FLOWER y Coins por separado.\n")
         append("\nLas cifras base excluyen fertilizantes, clima, ventanas temporales y drops aleatorios. No se mezclan Coins con FLOWER.\n")
+    }
+
+    private fun prefsFarm(context:Context):org.json.JSONObject? {
+        val raw=context.getSharedPreferences(SflData.PREFS,Context.MODE_PRIVATE).getString("farm_profile_json",null) ?: return null
+        return try {
+            val root=org.json.JSONObject(raw)
+            root.optJSONObject("farm") ?: root.optJSONObject("data")?.optJSONObject("farm") ?: root
+        } catch (_:Exception) { null }
+    }
+
+    /** Returns placed node count and base-node equivalents (tier 1/2/3 = 1/4/16). */
+    private fun placedNodeStats(farm:org.json.JSONObject?,key:String):Pair<Int,Double>? {
+        val collection=farm?.optJSONObject(key) ?: return null
+        var count=0
+        var equivalents=0.0
+        val keys=collection.keys()
+        while(keys.hasNext()) {
+            val node=collection.optJSONObject(keys.next()) ?: continue
+            if(node.isNull("x") || node.isNull("y")) continue
+            count++
+            val name=node.optString("name","")
+            val explicit=node.optDouble("multiplier",Double.NaN)
+            val tier=node.optInt("tier",0)
+            val multiplier=when {
+                explicit.isFinite() && explicit>0 -> explicit
+                name.contains("Sacred",true)||name.contains("Reinforced",true)||name.contains("Tempered",true)||name.contains("Prime",true)->16.0
+                name.contains("Ancient",true)||name.contains("Fused",true)||name.contains("Refined",true)||name.contains("Pure",true)->4.0
+                tier>=3->16.0
+                tier==2->4.0
+                else->1.0
+            }
+            equivalents+=multiplier
+        }
+        return count to equivalents
     }
 
     private fun marketPrice(context:Context,name:String):Double? {

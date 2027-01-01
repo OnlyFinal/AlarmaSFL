@@ -323,3 +323,17 @@ test("fruit tree expected lifecycle uses the exclusive randomInt maximum", () =>
   assert.equal(result.minHarvests,3);
   assert.equal(result.maxHarvests,5);
 });
+
+test("resource node projection separates tool ingredients in FLOWER from tool Coins", () => {
+  const r=C.resourceNodeProjection({recoverySeconds:14400,placedNodes:2,baseNodeEquivalents:5,
+    expectedYieldPerBaseNode:1.2,pricePerUnit:2,feeRate:0.1,toolRecipeCostPerUse:0.5,toolCoinsPerUse:20});
+  assert.equal(r.cycles,6); assert.equal(r.toolUses,12); assert.equal(r.produced,36);
+  assert.equal(r.saleNet,64.8); assert.equal(r.recipeTotal,6);
+  assert.equal(r.profitBeforeCoins,58.8); assert.equal(r.coinsTotal,240);
+});
+test("resource node projection leaves unknown nodes and recipe prices pending", () => {
+  const r=C.resourceNodeProjection({recoverySeconds:86400,placedNodes:null,baseNodeEquivalents:null,
+    expectedYieldPerBaseNode:1.2,pricePerUnit:2,feeRate:0.1,toolRecipeCostPerUse:null,toolCoinsPerUse:100});
+  assert.equal(r.produced,null); assert.equal(r.toolUses,null); assert.equal(r.profitBeforeCoins,null);
+  assert.equal(r.status,"incomplete");
+});

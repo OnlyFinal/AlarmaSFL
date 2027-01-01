@@ -61,6 +61,24 @@
       storeToolsAfterRestock:stock!==null&&restock!==null?stock+restock:null,
       possibleUsesFromStore:stockUses,status:profit===null?"incomplete":"complete"};
   }
+  function resourceNodeProjection(input) {
+    const seconds=number(input.recoverySeconds),placed=number(input.placedNodes),equivalents=number(input.baseNodeEquivalents);
+    const yieldPerBase=number(input.expectedYieldPerBaseNode),price=number(input.pricePerUnit);
+    const fee=input.feeRate===null||input.feeRate===undefined?null:clampRate(input.feeRate);
+    const cycles=seconds!==null&&seconds>0?Math.floor(86400/seconds):null;
+    const toolUses=cycles!==null&&placed!==null?cycles*placed:null;
+    const produced=cycles!==null&&equivalents!==null&&yieldPerBase!==null?cycles*equivalents*yieldPerBase:null;
+    const gross=produced!==null&&price!==null?produced*price:null;
+    const saleNet=gross!==null&&fee!==null?gross*(1-fee):null;
+    const recipeCost=number(input.toolRecipeCostPerUse);
+    const recipeTotal=toolUses!==null&&recipeCost!==null?toolUses*recipeCost:null;
+    const profitBeforeCoins=saleNet!==null&&recipeTotal!==null?saleNet-recipeTotal:null;
+    const coinsPerUse=number(input.toolCoinsPerUse);
+    const coinsTotal=toolUses!==null&&coinsPerUse!==null?toolUses*coinsPerUse:null;
+    return {cycles,placedNodes:placed,baseNodeEquivalents:equivalents,toolUses,produced,gross,saleNet,
+      recipeCostPerUse:recipeCost,recipeTotal,profitBeforeCoins,coinsPerUse,coinsTotal,
+      status:profitBeforeCoins===null?"incomplete":"complete"};
+  }
   function animalStageCost(totalStageCost,levelsInStage,levelIndex) {
     const total=number(totalStageCost),count=number(levelsInStage),index=number(levelIndex);
     if(total===null||count===null||index===null||count<=0||index<1||index>count)return null;
@@ -350,5 +368,5 @@
       unitsPerHarvest:units,production,gross,saleNet,seedCost:seed,feeRate:fee,marginBeforeTreeRemoval:margin};
   }
 
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,skillBuildReport,projectBoostROI,animalFeedPlan,animalCycleEconomics,beeHiveProgress,fruitTreeCycle};
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,resourceNodeProjection,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,skillBuildReport,projectBoostROI,animalFeedPlan,animalCycleEconomics,beeHiveProgress,fruitTreeCycle};
 });
