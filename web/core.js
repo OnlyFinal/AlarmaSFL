@@ -189,5 +189,102 @@
     if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
   function inventoryValue(quantity,price,feeRate){const q=number(quantity),p=number(price),fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate);
     if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue};
+
+  function skillBuildReport({ skills, build, totalSkillPoints }) {
+    const list = Array.isArray(skills) ? skills : [];
+    const ranks = build && typeof build === "object" ? build : {};
+    const budget = number(totalSkillPoints);
+    const byTree = new Map();
+    list.forEach(skill => { if (skill?.tree) { if (!byTree.has(skill.tree)) byTree.set(skill.tree, []); byTree.get(skill.tree).push(skill); } });
+    const tiers = {};
+    for (const [tree, entries] of byTree.entries()) {
+      const costs = entries.filter(s => s?.requirements?.tier === 1).map(s => number(s.requirements.points) ?? 0).sort((a,b)=>a-b);
+      const sum = costs.reduce((a,b)=>a+b,0);
+      tiers[tree] = { 1:0, 2:costs.slice(0,Math.ceil(costs.length/2)).reduce((a,b)=>a+b,0), 3:sum+1 };
+    }
+    const selected = [], errors = [], warnings = [];
+    const usedByTree = {};
+    let pointsUsed = 0;
+    for (const skill of list) {
+      const rankRaw = ranks[skill.name];
+      const rank = Math.max(0, Math.floor(number(rankRaw) ?? 0));
+      if (!rank) continue;
+      const maxRank = skill.upgrade?.maxLevel ?? 1;
+      const tier = Number(skill.requirements?.tier) || 1;
+      const points = Number(skill.requirements?.points) || 0;
+      const rankPoints = ({1:1,2:3,3:6})[tier] || 0;
+      const cost = points + Math.max(0,rank-1)*rankPoints;
+      pointsUsed += cost;
+      if (rank > maxRank) errors.push(skill.name+": rango superior al máximo permitido ("+maxRank+").");
+      if (skill.disabled) errors.push(skill.name+": skill deshabilitada por el juego.");
+      if (!skill.upgrade && rank > 1) errors.push(skill.name+": no admite mejoras de rango.");
+      if (!usedByTree[skill.tree]) usedByTree[skill.tree]=0;
+      if (tier !== 3) usedByTree[skill.tree] += points;
+      selected.push({name:skill.name,tree:skill.tree,rank,maxRank,tier,points,cost,effectKind:skill.upgrade?.effect?.kind||null,effect:skill.upgrade?.effect||null,requirements:skill.requirements||{}});
+    }
+    const treeStates = Object.entries(tiers).map(([tree,thresholds]) => {
+      const used = usedByTree[tree] || 0;
+      const availableTier = used >= thresholds[3] ? 3 : used >= thresholds[2] ? 2 : 1;
+      return {tree,used,thresholds,availableTier};
+    });
+    const availableByTree = Object.fromEntries(treeStates.map(t=>[t.tree,t.availableTier]));
+    selected.forEach(skill => {
+      const available = availableByTree[skill.tree] || 1;
+      if (skill.tier > available) errors.push(skill.name+": requiere tier "+skill.tier+" y el árbol "+skill.tree+" solo desbloquea tier "+available+".");
+      if (skill.rank >= 2) {
+        const required = Math.min(3,skill.tier+1);
+        if (available < required) errors.push(skill.name+": rango 2 requiere desbloquear tier "+required+" en "+skill.tree+".");
+      }
+      if (skill.rank >= 3) {
+        const required = Math.min(3,skill.tier+2);
+        if (available < required) errors.push(skill.name+": rango 3 requiere desbloquear tier "+required+" en "+skill.tree+".");
+      }
+      const items = skill.requirements?.items;
+      if (items && Object.keys(items).length) warnings.push(skill.name+": revisa también los materiales requeridos ("+Object.entries(items).map(([n,q])=>n+" × "+q).join(", ")+").");
+    });
+    const pointsRemaining = budget === null ? null : budget-pointsUsed;
+    if (budget === null) warnings.push("Introduce el presupuesto de puntos obtenido por nivel y ascensión.");
+    else if (pointsRemaining < 0) errors.push("El build consume "+pointsUsed+" puntos, pero el presupuesto es "+budget+".");
+    return {status:errors.length?"invalid":warnings.length?"review":"valid",totalSkillPoints:budget,pointsUsed,pointsRemaining,selected,treeStates,errors,warnings};
+  }
+  function projectBoostROI({baseGrossPerDay,baseCostPerDay,eligibleCostPerDay,commission,eventsPerDay,unitPrice,premiumValueDelta,investment,resale,days,skillEffects,nftEffects}) {
+    const gross = number(baseGrossPerDay), cost = number(baseCostPerDay), fee = commission===null||commission===undefined?null:clampRate(commission);
+    const eligible = Math.max(0,number(eligibleCostPerDay)||0), events = Math.max(0,number(eventsPerDay)||0), price = Math.max(0,number(unitPrice)||0);
+    const premiumDelta = Math.max(0,number(premiumValueDelta)||0), horizon = Math.max(0,number(days)||0);
+    const purchase = Math.max(0,number(investment)||0), resaleValue = Math.max(0,number(resale)||0);
+    if (gross===null||cost===null||fee===null) return {status:"incomplete",warnings:["Falta valor bruto, coste diario o comisión válida."],baseProfitPerDay:null,boostedProfitPerDay:null};
+    let productionFactor=1,costFactor=1,eligibleCostFactor=1,extraUnitsPerEvent=0,dailyExtraEvents=0,premiumChanceDelta=0;
+    const warnings=[],applied=[];
+    for(const effect of (skillEffects||[])){
+      const value=number(effect?.value); if(value===null) continue;
+      if(effect.kind==="productionFactor"&&value>0){productionFactor*=value;applied.push(effect.label||"Skill");}
+      else if(effect.kind==="timeMultiplier"&&value>0){productionFactor*=1/value;applied.push(effect.label||"Skill");}
+      else if(effect.kind==="costMultiplier"&&value>=0){costFactor*=value;applied.push(effect.label||"Skill");}
+      else warnings.push((effect.label||"Skill")+": su efecto no se traduce directamente a FLOWER/día en este simulador.");
+    }
+    for(const effect of (nftEffects||[])){
+      const value=number(effect?.value); if(value===null) continue;
+      if(effect.kind==="revenueMultiplier"&&value>0){productionFactor*=value;applied.push(effect.label||"NFT");}
+      else if(effect.kind==="timeMultiplier"&&value>0){productionFactor*=1/value;applied.push(effect.label||"NFT");}
+      else if(effect.kind==="eligibleCostMultiplier"&&value>=0){eligibleCostFactor*=value;applied.push(effect.label||"NFT");}
+      else if(effect.kind==="extraUnitsPerEvent"&&value>=0){extraUnitsPerEvent+=value;applied.push(effect.label||"NFT");}
+      else if(effect.kind==="dailyExtraEvents"&&value>=0){dailyExtraEvents+=value;applied.push(effect.label||"NFT");}
+      else if(effect.kind==="premiumChanceDelta"&&value>=0){premiumChanceDelta+=value;applied.push(effect.label||"NFT");}
+    }
+    if((extraUnitsPerEvent>0||dailyExtraEvents>0)&&price<=0)warnings.push("Falta precio P2P por unidad/reel adicional; los outputs planos no se monetizan.");
+    const extraOutputValue=(extraUnitsPerEvent*(events+dailyExtraEvents))*price + dailyExtraEvents*price;
+    const premiumValue= premiumChanceDelta*events*premiumDelta;
+    const boostedGross = gross*productionFactor + extraOutputValue + premiumValue;
+    const baseSaleNet = gross*(1-fee), boostedSaleNet = boostedGross*(1-fee);
+    const baseProfitPerDay = baseSaleNet-cost;
+    const boostedCost = cost*costFactor - eligible*(1-eligibleCostFactor);
+    const boostedProfitPerDay = boostedSaleNet-boostedCost;
+    const incrementalProfitPerDay = boostedProfitPerDay-baseProfitPerDay;
+    const netInvestment = Math.max(0,purchase-resaleValue);
+    const paybackDays = incrementalProfitPerDay>0 ? netInvestment/incrementalProfitPerDay : (netInvestment===0?0:null);
+    const horizonResult = boostedProfitPerDay*horizon-netInvestment;
+    return {status:warnings.length?"review":"complete",baseProfitPerDay,boostedGrossPerDay:boostedGross,boostedSaleNetPerDay:boostedSaleNet,boostedCostPerDay:boostedCost,boostedProfitPerDay,incrementalProfitPerDay,paybackDays,netInvestment,horizonDays:horizon,horizonResult,extraOutputValuePerDay:extraOutputValue,premiumValuePerDay:premiumValue,productionFactor,costFactor,eligibleCostFactor,applied,warnings};
+  }
+
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,skillBuildReport,projectBoostROI};
 });

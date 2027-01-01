@@ -207,3 +207,37 @@ test("crab clue cells are already known empty and cannot be suggested as treasur
   assert.equal(result.safe.includes(4), false);
   assert.equal(result.treasure.includes(4), false);
 });
+
+
+test("skill planner validates ranks, tier gates, and point budgets", () => {
+  const skills = [
+    {name:"A",tree:"Crops",requirements:{points:1,tier:1},upgrade:{maxLevel:3,effect:{kind:"additiveYield",ranks:[0.1,0.2,0.3]}}},
+    {name:"B",tree:"Crops",requirements:{points:1,tier:1},upgrade:{maxLevel:3,effect:{kind:"additiveYield",ranks:[0.1,0.2,0.3]}}},
+    {name:"C",tree:"Crops",requirements:{points:2,tier:2},upgrade:{maxLevel:3,effect:{kind:"growthMultiplier",ranks:[0.9,0.8,0.7]}}}
+  ];
+  const report = C.skillBuildReport({skills,build:{A:2},totalSkillPoints:4});
+  assert.equal(report.status,"valid");
+  assert.equal(report.pointsUsed,2);
+  assert.equal(report.pointsRemaining,2);
+  assert.equal(report.treeStates.find(x=>x.tree==="Crops").availableTier,2);
+  const invalid = C.skillBuildReport({skills,build:{A:3,C:1},totalSkillPoints:2});
+  assert.equal(invalid.status,"invalid");
+  assert.ok(invalid.errors.some(x=>x.includes("rango 3")));
+  assert.ok(invalid.errors.some(x=>x.includes("consume")));
+});
+test("boost ROI uses expected extra output, commission, eligible cost reductions and days", () => {
+  const result = C.projectBoostROI({
+    baseGrossPerDay:100,baseCostPerDay:20,eligibleCostPerDay:10,commission:0.125,
+    eventsPerDay:2,unitPrice:2,premiumValueDelta:0,investment:100,resale:20,days:10,
+    skillEffects:[{kind:"productionFactor",value:1.1,label:"Skill"}],
+    nftEffects:[{kind:"extraUnitsPerEvent",value:0.5,label:"Extra yield"},{kind:"eligibleCostMultiplier",value:0.5,label:"Cost cut"}]
+  });
+  assert.equal(result.status,"complete");
+  assert.equal(result.boostedGrossPerDay,112);
+  assert.equal(result.boostedCostPerDay,15);
+  assert.equal(result.boostedProfitPerDay,83);
+  assert.equal(result.incrementalProfitPerDay,15.5);
+  assert.equal(result.netInvestment,80);
+  assert.ok(result.paybackDays>5);
+  assert.equal(result.horizonResult,750);
+});
