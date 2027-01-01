@@ -174,6 +174,9 @@ async function main() {
       "Los botones principales deben tener un alto táctil mínimo de 40 px en móvil.");
     console.log("OK: escritorio, tablet y móvil se adaptan sin desbordamiento horizontal; menú y controles táctiles funcionan.");
 
+    // Return to the desktop layout before the remaining desktop-only interaction scenarios.
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
     // Verify the guide form persists the user's inputs locally.
     await openPage(page, "guide");
     await page.locator("#guideLevel").fill("76");
