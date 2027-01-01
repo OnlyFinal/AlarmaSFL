@@ -67,10 +67,10 @@ test("profile connection is asynchronous before using await", () => {
 
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css(?:\?[^"]*)?"/);
-  const coreTag = '<script src="core.js?v=20270101-skills-nft-1"></script>';
-  const skillsTag = '<script src="skills-data.js?v=20270101-skills-nft-1"></script>';
-  const boostsTag = '<script src="boosts-data.js?v=20270101-skills-nft-1"></script>';
-  const appTag = '<script src="app.js?v=20270101-skills-nft-1"></script>';
+  const coreTag = '<script src="core.js?v=20270101-animals-2"></script>';
+  const skillsTag = '<script src="skills-data.js?v=20270101-animals-2"></script>';
+  const boostsTag = '<script src="boosts-data.js?v=20270101-animals-2"></script>';
+  const appTag = '<script src="app.js?v=20270101-animals-2"></script>';
   assert.ok(html.includes(coreTag) && html.includes(skillsTag) && html.includes(boostsTag) && html.includes(appTag));
   assert.ok(html.indexOf(coreTag) < html.indexOf(skillsTag));
   assert.ok(html.indexOf(skillsTag) < html.indexOf(boostsTag));
@@ -275,7 +275,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-market-9")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270101-animals-2")'));
 });
 
 
@@ -288,7 +288,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v18"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v19"/);
 });
 
 
@@ -413,16 +413,16 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 });
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
-  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261224-market-9"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20270101-skills-nft-1"></script>');
+  const fishingIndex = html.indexOf('<script src="fishing.js?v=20270101-animals-2"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20270101-animals-2"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.ok(sw.includes('"./fishing.js?v=20261224-market-9"'));
-  assert.ok(sw.includes('"./app.js?v=20270101-skills-nft-1"'));
+  assert.ok(sw.includes('"./fishing.js?v=20270101-animals-2"'));
+  assert.ok(sw.includes('"./app.js?v=20270101-animals-2"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20261224-market-9")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270101-animals-2")'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
@@ -806,4 +806,34 @@ test("animal module uses official pig slop inputs, verified market floors and hi
 test("animal feed stage XP is indexed by animal age band, not species", () => {
   assert.match(app,/feed\.xp\[stageIndex\]/);
   assert.match(app,/function animalFeedCandidates/);
+});
+
+test("animal feed calculations account for permanent food and XP modifiers", () => {
+  assert.match(app,/function animalFeedModifiers\(animalName\)/);
+  assert.match(app,/Efficient Feeding/);
+  assert.match(app,/Clucky Grazing/);
+  assert.match(app,/Chonky Feed \(XP\)/);
+  assert.match(app,/Pig Onesie \(XP\)/);
+  assert.match(app,/result\.totalUnits/);
+});
+test("beehive output estimate applies harvest boosts once and limits Ruins Flower to full hives", () => {
+  assert.match(app,/function beeHiveRows\(farm\)/);
+  assert.match(app,/Bee Suit/);
+  assert.match(app,/Honeycomb Shield/);
+  assert.match(app,/King of Bears/);
+  assert.match(app,/Ruins Flower/);
+  assert.match(app,/CORE\.beeHiveProgress\(\{producedMs:produced,harvestMultiplier,fullHiveBonus\}\)/);
+  assert.match(app,/Hyper Bees\/Flowery Abode y clima ya pueden influir en el progreso acumulado/);
+});
+test("live next-claim output is explicit about excluding feed cost and NFT yield", () => {
+  assert.match(app,/function animalNextClaimProjection\(item\)/);
+  assert.match(app,/Producción por próxima reclamación/);
+  assert.match(app,/No incluye boosts de NFT\/wearables de producción ni coste de comida/);
+});
+test("animal page cache versions are bumped together", () => {
+  assert.match(html,/core\.js\?v=20270101-animals-2/);
+  assert.match(html,/app\.js\?v=20270101-animals-2/);
+  assert.match(sw,/CACHE_NAME = "alarmasfl-shell-v19"/);
+  assert.ok(sw.includes('"./app.js?v=20270101-animals-2"'));
+  assert.match(app,/navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270101-animals-2"\)/);
 });

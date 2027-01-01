@@ -113,3 +113,36 @@ La implementación debe conservar una sola fuente de verdad para funciones compa
 - Boosts Ascension Age: especificación final del repositorio oficial, issue [#7512](https://github.com/sunflower-land/sunflower-land/issues/7512).
 
 No se marca como integración completa un efecto que dependa de probabilidades, duración, XP, stock o un valor de artículo que el simulador no pueda calcular con las entradas disponibles.
+
+
+## Implementación 2 — Animales y abejas (1 de enero de 2027)
+
+| Área | Estado | Qué quedó integrado | Límites explícitos |
+|---|---|---|---|
+| Progresión animal | Integrado | Niveles 1–15, XP por nivel, productos base por nivel y bucle del nivel 15 para gallinas, vacas, ovejas y cerdos. | Las recompensas se muestran como producción base; no se aplican objetos no detectados. |
+| Alimentación P2P web | Integrado | Comparador por tramo que usa recetas de Kernel Blend, Hay, NutriBarley, Mixed Grain, Omnifeed, los cuatro Slops del cerdo y escarabajos; el coste usa floors P2P verificados de ingredientes. | Sin precio verificado el coste queda pendiente. Gemas y entradas no listadas no se convierten a FLOWER. |
+| Modificadores de alimentación | Integrado con alcance limitado | Aplica al comparador Efficient Feeding, dietas por especie, Chonky Feed y Pig Onesie si la granja expone esos rangos/equipos. | No se estiman santuarios temporales ni efectos que la respuesta no identifique. |
+| Estado de animales | Integrado | Lee los animales individuales de henHouse, barn y pigpen; muestra estado, XP, XP al siguiente nivel, awakeAt, comida activa y barro. | La hora real depende del estado/ventanas del juego; se usa awakeAt del perfil cuando existe. |
+| Proyección por próxima reclamación | Integrado con alcance limitado | Muestra productos base al nivel actual, aplica las skills animales reconocidas y valora la venta con comisión P2P por producto. | Es valor neto de venta por reclamación, no beneficio final: excluye coste de comida y boosts de NFT/wearables de producción no modelados. |
+| Colmenas | Integrado | Muestra el Honey acumulado como honey.produced dividido por 86.400.000 ms y estima el yield de cosecha con Bee Suit, Honeycomb Shield, Sweet Bonus, King of Bears y Ruins Flower cuando se reconocen activos. | No promete una hora de cosecha. Hyper Bees, Flowery Abode, flores, santuarios y clima afectan el trabajo acumulado; no se aplican dos veces. |
+| Costes Android | Integrado con referencias separadas | La tabla conserva costes históricos y añade coste de ingredientes P2P verificados para el alimento más rentable; la ganancia usa el coste P2P solo cuando está completo. | Las recetas alternativas de Slop se comparan en detalle en web; los floors ausentes quedan pendientes. |
+| Descanso Android | Integrado | Muestra awakeAt cuando el perfil lo expone, el estado de reclamación y el progreso normalizado de Honey en colmenas. | No se fuerza una estimación de tiempo restante cuando la API no trae awakeAt. |
+
+### Reglas verificadas con el juego
+
+- Descanso base de animales: 24 horas. La reducción por skills/objetos solo se usa en la proyección si se reconoce en la granja.
+- XP de escarabajos: Green 100, Blue 200, Pink 400 y Amber 800.
+- El cerdo usa los umbrales de XP de la vaca y su producción es Truffle: 1 (niveles 1–3), 2 (4–7), 3 (8–14) y 4 (nivel 15). Bristles no se incluye como producción por cosecha; se obtiene por intercambio.
+- Las porciones para completar un nivel se redondean hacia arriba a acciones enteras.
+- El coste de referencia 0→15 del cerdo se corrige de 0,779 a 1,534 FLOWER porque la suma de las cuatro etapas es 1,534. El total anterior no se mantiene como dato válido.
+
+### Fuentes oficiales sincronizadas el 1 de enero de 2027
+
+- sunflower-land/sunflower-land/src/features/game/types/animals.ts
+- src/features/game/lib/animals.ts
+- src/features/game/types/pigFeeds.ts (#7721)
+- src/features/game/lib/updateBeehives.ts
+- src/features/game/events/landExpansion/harvestBeehive.ts
+- src/features/game/types/bumpkinSkills.ts
+
+El comparador no utiliza precios inventados: solo monetiza los ingredientes/productos para los que el catálogo devuelve un precio P2P utilizable.
