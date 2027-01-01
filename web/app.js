@@ -823,10 +823,10 @@ function animalFeedCandidates(animal,stage,stageIndex,xpRequired){
   const xpPerAction=(feed.xp[stageIndex]||0)*modifiers.xpMultiplier;if(xpPerAction<=0)return;
   let priced;
   if(animal.name==="Cerdo"){
-   const options=feed.ingredients.map(([name,quantity])=>({name,quantity,price:marketBuyPrice(name)}))
-    .filter(item=>item.price!==null).sort((a,b)=>a.price*a.quantity-b.price*b.quantity);
-   const best=options[0];
-   priced=best?{cost:best.price*best.quantity,missing:[],details:[{name:best.name,quantity:best.quantity,price:best.price,total:best.price*best.quantity}]}:
+   const allOptions=feed.ingredients.map(([name,quantity])=>({name,quantity,price:marketBuyPrice(name)}));
+   const options=allOptions.filter(item=>item.price!==null).sort((a,b)=>a.price*a.quantity-b.price*b.quantity);
+   const best=options[0],missing=allOptions.filter(item=>item.price===null).map(item=>item.name);
+   priced=best?{cost:best.price*best.quantity,missing,details:[{name:best.name,quantity:best.quantity,price:best.price,total:best.price*best.quantity}]}:
     {cost:null,missing:feed.ingredients.map(([name])=>name),details:[]};
   }else priced=animalIngredientCost(feed.ingredients);
   const result=CORE.animalFeedPlan({xpRequired,foodQuantity:foodQty,feeds:[{name:feed.name,xpPerAction,unitCost:priced.cost,ingredients:priced.details,verified:priced.cost!==null}]}).plans[0];
@@ -848,13 +848,14 @@ function animalFeedComparisonRows(){
   const candidateText=candidates.map(item=>{
    const cost=item.totalCost===null?"sin floor P2P verificado":flower(item.totalCost);
    const inputs=item.ingredients?.length?" · "+item.ingredients.map(v=>esc(v.name)+" ×"+fmt(v.quantity)+" @ "+flower(v.price)).join(", "):"";
-   return "<b>"+esc(item.name)+"</b>: "+fmt(item.actions)+" acciones · "+cost+inputs+(item.modifiers?.length?" · "+esc(item.modifiers.join(", ")):"");
+   const missingText=item.missing?.length?" · otras opciones sin precio: "+item.missing.map(esc).join(", "):"";
+   return "<b>"+esc(item.name)+"</b>: "+fmt(item.actions)+" acciones · "+cost+inputs+missingText+(item.modifiers?.length?" · "+esc(item.modifiers.join(", ")):"");
   });
-  const missing=[...new Set(candidates.filter(x=>x.totalCost===null).map(x=>x.name))];
+  const missing=[...new Set(candidates.flatMap(x=>x.missing||[]))];
   rows.push([animal.name,stage.from+"→"+stage.to,fmt(xpRequired),esc(stage.food),flower(favoriteReference),
    candidateText.join("<br>")||"Datos de alimentación no disponibles",
    best?esc(best.name)+" · "+flower(best.costPer1000Xp)+" / 1.000 XP":"Pendiente",
-   missing.length?tag("Faltan precios: "+missing.length,"warn"):tag("Precios verificados disponibles","good")]);
+   missing.length?tag("Cobertura parcial: "+missing.length+" entradas sin precio","warn"):tag("Todas las entradas cotizadas","good")]);
  }));
  return rows;
 }

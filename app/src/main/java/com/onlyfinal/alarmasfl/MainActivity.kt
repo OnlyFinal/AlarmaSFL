@@ -1215,10 +1215,13 @@ class MainActivity : Activity() {
             return item?.let { marketPriceFor(it) }?.takeIf { it > 0.0 }
         }
         if (animalName == "Cerdo") {
-            val availableOptions = ingredients.mapNotNull { (name, quantity) ->
+            val pricedOptions = ingredients.map { (name, quantity) ->
                 p2pPrice(name)?.let { it * quantity }
             }
-            return availableOptions.minOrNull()
+            // A Pig Slop can use any one listed ingredient. If one alternative
+            // has no P2P quote, the true cheapest recipe is not yet knowable.
+            if (pricedOptions.any { it == null }) return null
+            return pricedOptions.filterNotNull().minOrNull()
         }
         val prices = ingredients.map { (name, quantity) ->
             val price = p2pPrice(name) ?: return null

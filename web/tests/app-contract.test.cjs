@@ -838,3 +838,10 @@ test("animal page cache versions are bumped together", () => {
   assert.ok(sw.includes('"./app.js?v=20270101-animals-2"'));
   assert.match(app,/navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270101-animals-2"\)/);
 });
+
+test("pig feed comparison keeps unquoted Slop alternatives visible", () => {
+  assert.match(app,/const allOptions=feed\.ingredients\.map/);
+  assert.match(app,/const best=options\[0\],missing=allOptions\.filter/);
+  assert.match(app,/otras opciones sin precio/);
+  assert.match(app,/Cobertura parcial:/);
+});
