@@ -126,19 +126,6 @@ object ProductionProfitability {
         append("\nLas cifras base excluyen fertilizantes, clima, ventanas temporales y drops aleatorios. No se mezclan Coins con FLOWER.\n")
     }
 
-eInputs.isEmpty()) "0" else "faltan precios")
-                    .append(" FLOWER · coste receta/24h = ").append(totalRecipeCost?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
-                append("  Resultado tras receta (Coins aparte) = ").append(flowerProfit?.let(::fmt) ?: "PENDIENTE").append(" FLOWER/24h\n")
-                if(toolUses>m.stock+m.restock) append("  AVISO: usos requeridos superan stock + reposición diaria registrados.\n")
-            }
-        }
-        append("\nFÓRMULAS\nCultivos: ciclos completos × unidades/cosecha × precio neto − ciclos × coste de semilla.\n")
-        append("Frutas: (colectas × fruto/colecta + 1 Wood final) × precio neto − semilla − coste de Axe/receta.\n")
-        append("Invernadero: ciclos completos × unidades/ciclo × precio neto − ciclos × coste de semilla.\n")
-        append("Materiales: unidades/24h × precio P2P neto − herramientas/recetas consumidas.\n")
-        append("\nNo se inventan rendimientos, semillas, colectas ni tiempos ausentes: esos resultados quedan marcados como pendientes.\n")
-    }
-
     private fun marketPrice(context:Context,name:String):Double? {
         val prefs=context.getSharedPreferences(SflData.PREFS,Context.MODE_PRIVATE)
         val remote=MarketplaceCatalog.read(context,prefs.getString("marketplace_catalog","[]") ?: "[]",MarketplaceCatalog.tradeResourceNames(context))
