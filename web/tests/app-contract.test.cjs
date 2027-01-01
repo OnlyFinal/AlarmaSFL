@@ -67,10 +67,10 @@ test("profile connection is asynchronous before using await", () => {
 
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css(?:\?[^"]*)?"/);
-  const coreTag = '<script src="core.js?v=20270101-production-5"></script>';
-  const skillsTag = '<script src="skills-data.js?v=20270101-production-5"></script>';
-  const boostsTag = '<script src="boosts-data.js?v=20270101-production-5"></script>';
-  const appTag = '<script src="app.js?v=20270101-production-5"></script>';
+  const coreTag = '<script src="core.js?v=20270101-production-6"></script>';
+  const skillsTag = '<script src="skills-data.js?v=20270101-production-6"></script>';
+  const boostsTag = '<script src="boosts-data.js?v=20270101-production-6"></script>';
+  const appTag = '<script src="app.js?v=20270101-production-6"></script>';
   assert.ok(html.includes(coreTag) && html.includes(skillsTag) && html.includes(boostsTag) && html.includes(appTag));
   assert.ok(html.indexOf(coreTag) < html.indexOf(skillsTag));
   assert.ok(html.indexOf(skillsTag) < html.indexOf(boostsTag));
@@ -275,7 +275,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270101-production-5")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270101-production-6")'));
 });
 
 
@@ -288,7 +288,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v22"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v23"/);
 });
 
 
@@ -414,15 +414,15 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
   const fishingIndex = html.indexOf('<script src="fishing.js?v=20261224-market-9"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20270101-production-5"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20270101-production-6"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
   assert.ok(sw.includes('"./fishing.js?v=20261224-market-9"'));
-  assert.ok(sw.includes('"./app.js?v=20270101-production-5"'));
+  assert.ok(sw.includes('"./app.js?v=20270101-production-6"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270101-production-5")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270101-production-6")'));
 });
 
 test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
@@ -832,11 +832,11 @@ test("live next-claim output is explicit about excluding feed cost and NFT yield
 });
 test("animal page cache versions are bumped together", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(html,/core\.js\?v=20270101-production-5/);
-  assert.match(html,/app\.js\?v=20270101-production-5/);
-  assert.match(sw,/CACHE_NAME = "alarmasfl-shell-v22"/);
-  assert.ok(sw.includes('"./app.js?v=20270101-production-5"'));
-  assert.match(app,/navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270101-production-5"\)/);
+  assert.match(html,/core\.js\?v=20270101-production-6/);
+  assert.match(html,/app\.js\?v=20270101-production-6/);
+  assert.match(sw,/CACHE_NAME = "alarmasfl-shell-v23"/);
+  assert.ok(sw.includes('"./app.js?v=20270101-production-6"'));
+  assert.match(app,/navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270101-production-6"\)/);
 });
 
 test("pig feed comparison keeps unquoted Slop alternatives visible", () => {
