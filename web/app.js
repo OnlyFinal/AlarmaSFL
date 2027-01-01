@@ -2156,17 +2156,54 @@ function renderFactionShopRows(){
  ]));
 }
 
+function inventoryCategoryLabel(name){
+ const resourceCategory=resourceCategoryForItem(name);
+ if(resourceCategory)return RESOURCE_CATEGORY_LABELS[resourceCategory]||"Otros recursos";
+ const item=getMarketItem(name);
+ return String(item?.collection||item?.category||"Otros objetos");
+}
 function inventoryPage(){
  const farm=farmObject();if(!farm)return card("Inventario",emptyState("Necesitas conectar una granja","Las páginas P2P funcionan sin perfil, pero el inventario necesita el Farm ID.",pageLink("overview","Conectar granja","btn btn-primary")));
- const inv=farmInventory(),rows=Object.entries(inv).map(([name,value])=>{
-  const qty=inventoryAmount(value),p=marketPrice(name),gross=p!==null?qty*p:null,net=CORE.inventoryValue(qty,p,currentFee(name));
+ const inv=farmInventory();
+ const items=Object.entries(inv).map(([name,raw])=>{
+  const quantity=inventoryAmount(raw),unitPrice=marketPrice(name),feeRate=currentFee(name);
+  const grossValue=unitPrice!==null?quantity*unitPrice:null;
+  const netValue=CORE.inventoryValue(quantity,unitPrice,feeRate);
   const replacement=number(state.references["replacement:"+name]);
-  const decision=gross===null?"Sin precio":replacement!==null?(net!==null&&net>replacement*qty?"Comparar venta":"Conservar / usar"):"Definir coste propio";
-  return [marketItemCell(name),fmt(qty),flower(p),fmt(marketFloor(name)),flower(gross),flower(net),replacement===null?"—":flower(replacement),decision];
+  const category=inventoryCategoryLabel(name);
+  const decision=grossValue===null?"Sin cotización":netValue===null?"Comisión desconocida":replacement===null?"Definir coste propio":netValue>replacement*quantity?"Comparar venta":"Conservar / usar";
+  return {name,quantity,unitPrice,feeRate,grossValue,netValue,replacement,category,decision};
  });
- return card("Valor y decisión de inventario","<p>Valor bruto = cantidad × última venta P2P. Valor neto descuenta comisión solo cuando se conoce la isla/VIP o se indica una comisión manual. Floor y mejor oferta no sustituyen la última venta.</p>"+
- '<div class="page-actions">'+actionButton("Guardar captura actual","inventory-snapshot","btn btn-primary")+actionButton("Comparar con captura anterior","inventory-compare","btn btn-soft")+'</div><div id="inventoryCompare"></div>'+
- table(["Objeto","Cantidad","Precio P2P de referencia","Floor","Valor bruto","Valor neto después de impuesto","Coste propio/unidad","Orientación"],rows));
+ const priced=items.filter(item=>item.grossValue!==null);
+ const netPriced=items.filter(item=>item.netValue!==null);
+ const grossTotal=priced.reduce((sum,item)=>sum+item.grossValue,0);
+ const netTotal=netPriced.reduce((sum,item)=>sum+item.netValue,0);
+ const categoryNames=[...new Set(items.map(item=>item.category))].sort((a,b)=>a.localeCompare(b,"es"));
+ const categoryOptions=[["all","Todas las categorías"],...categoryNames.map(category=>[category,category])];
+ const rows=items.map(item=>{
+  const costInput='<input class="inventory-cost-input" type="number" min="0" step="any" inputmode="decimal" data-inventory-cost="'+esc(item.name)+'" aria-label="Coste propio por unidad de '+esc(item.name)+'" placeholder="Sin definir" value="'+(item.replacement===null?"":String(item.replacement))+'">';
+  return [marketItemCell(item.name),esc(item.category),fmt(item.quantity),item.unitPrice===null?"Sin cotización":flower(item.unitPrice),
+   item.unitPrice===null?"—":(marketFloor(item.name)===null?"—":fmt(marketFloor(item.name))),
+   item.grossValue===null?"Sin cotización":flower(item.grossValue),
+   item.netValue===null?"Pendiente":flower(item.netValue),costInput,esc(item.decision)];
+ });
+ const coverage=items.length?priced.length+"/"+items.length:"0/0";
+ const netCoverage=items.length?netPriced.length+"/"+items.length:"0/0";
+ const savedForFarm=state.snapshots.filter(snapshot=>String(snapshot?.farmId||"")===String(state.farmId||"")&&snapshot?.values&&typeof snapshot.values==="object").length;
+ return card("Valor y decisión de inventario",
+  '<p>El valor bruto usa la última venta P2P disponible; el valor neto descuenta la comisión solo cuando la isla, VIP y mejoras necesarias están verificadas. Los costes propios son datos manuales por unidad; no se sustituyen por precios NPC ni por cotizaciones de mercado.</p>'+
+  '<div class="grid grid-auto inventory-metrics">'+metric("Objetos registrados",fmt(items.length),"Perfil de granja conectado")+
+   metric("Valor bruto conocido",flower(grossTotal),coverage+" con cotización P2P")+
+   metric("Valor neto conocido",flower(netTotal),netCoverage+" con comisión calculable")+
+   metric("Capturas de esta granja",fmt(savedForFarm),"Guardadas en este navegador")+'</div>'+
+  '<div class="grid grid-auto inventory-controls">'+field("Buscar objeto","inventorySearch","Nombre del recurso o artículo","")+
+   selectField("Categoría","inventoryCategory",categoryOptions,"all")+'</div>'+
+  '<div class="page-actions">'+actionButton("Guardar captura actual","inventory-snapshot","btn btn-primary")+
+   actionButton("Comparar con la última captura","inventory-compare","btn btn-soft")+'</div>'+
+  '<div id="inventoryCompare"></div><div id="inventoryTable">'+
+   table(["Objeto","Categoría","Cantidad","Precio P2P","Floor","Valor bruto","Valor neto","Coste propio / unidad","Orientación"],rows)+
+  '</div>'+
+  '<p class="help">Cobertura parcial: los objetos sin precio o sin comisión verificable permanecen visibles, pero no se incluyen como valor confirmado. El coste propio se puede borrar dejando el campo vacío.</p>');
 }
 
 function financeDateKey(value=Date.now()){
@@ -4213,7 +4250,7 @@ function bindPage(){
  if(state.page==="collectibles"){bindCollectibles();renderCollectibles();}
  if(state.page==="audit")renderAudit();
  if(state.page==="alerts")renderAlarms();
- if(state.page==="inventory")renderInventoryCompare();
+ if(state.page==="inventory"){bindInventoryPage();renderInventoryCompare();}
  if(state.page==="guide"){renderChecklist();renderGuideProgression();$("#guideExpansionCount")?.addEventListener("input",renderGuideProgression);$("#guideIsland")?.addEventListener("change",renderGuideProgression);}
  if(state.page==="factions")bindFactionEconomy();
  if(state.page==="shops")bindShops();
@@ -4234,6 +4271,43 @@ function bindPage(){
  if(state.page==="auctions")loadAuctions();
 }
 
+function bindInventoryPage(){
+ const search=$("#inventorySearch"),category=$("#inventoryCategory");
+ const filterRows=()=>{
+  const query=String(search?.value||"").trim().toLocaleLowerCase("es");
+  const selected=category?.value||"all";
+  $$("#inventoryTable tbody tr").forEach(row=>{
+   const rowCategory=String(row.querySelector("td:nth-child(2)")?.textContent||"").trim();
+   const matchesText=!query||row.textContent.toLocaleLowerCase("es").includes(query);
+   const matchesCategory=selected==="all"||rowCategory===selected;
+   row.hidden=!(matchesText&&matchesCategory);
+  });
+ };
+ search?.addEventListener("input",filterRows);
+ category?.addEventListener("change",filterRows);
+ for(const input of $$("#inventoryTable [data-inventory-cost]")){
+  input.addEventListener("change",()=>{
+   const item=input.dataset.inventoryCost;
+   if(!item)return;
+   const raw=input.value.trim();
+   if(raw===""){
+    delete state.references["replacement:"+item];
+    addAudit("Inventario","Coste propio eliminado",[item],["Se eliminó el coste unitario manual; no se introdujo un precio alternativo."],"Coste propio sin definir.",[]);
+    render();showToast("Coste propio eliminado.");return;
+   }
+   const cost=number(raw);
+   if(cost===null||cost<0){
+    const previous=number(state.references["replacement:"+item]);
+    input.value=previous===null?"":String(previous);
+    showToast("El coste propio debe ser un número igual o mayor que cero.");return;
+   }
+   state.references["replacement:"+item]=cost;
+   addAudit("Inventario","Coste propio actualizado",[item,cost],["Coste unitario introducido manualmente.","No se usa como precio NPC ni como cotización P2P."],"Guardado localmente.",[]);
+   render();showToast("Coste propio guardado.");
+  });
+ }
+ filterRows();
+}
 function bindPets(){
  const bindValue=(id,handler)=>{const node=$("#"+id);if(node)node.addEventListener("change",()=>{handler(node.value);render();});};
  bindValue("petType",v=>{state.petType=v;writeLocal("sfl_pet_type",v);const meta=state.petData.petTypes[v];state.petClass=(meta.commonNames||[]).length?"common":"nft";writeLocal("sfl_pet_class",state.petClass);});
@@ -4561,12 +4635,26 @@ function renderChecklist(){
  const tasks=parseStored("sfl_guide_tasks",defaults);
  host.innerHTML=tasks.map((task,index)=>'<label class="check-row"><input type="checkbox" data-guide-task="'+index+'" '+(task.done?"checked":"")+'> <span>'+esc(task.name)+'</span></label>').join("");
 }
-function renderInventoryCompare(){
+function renderInventoryCompare(options={}){
  const host=$("#inventoryCompare");if(!host)return;
- const old=state.snapshots[0]?.values;if(!old){host.innerHTML='<p class="help">No hay una captura anterior. Guarda una captura para comparar el próximo cambio.</p>';return;}
+ const farmId=String(state.farmId||"");
+ const snapshots=state.snapshots.filter(snapshot=>String(snapshot?.farmId||"")===farmId&&snapshot?.values&&typeof snapshot.values==="object");
+ const baseline=snapshots[options.previous?1:0];
+ if(!baseline){
+  host.innerHTML=options.previous
+   ?'<p class="help">Primera captura guardada. Guarda otra después de cambiar el inventario para ver las diferencias.</p>'
+   :'<p class="help">No hay una captura válida para esta granja. Guarda una captura para comparar cantidades; las capturas de otros Farm ID no se mezclan.</p>';
+  return;
+ }
  const current=Object.fromEntries(Object.entries(farmInventory()).map(([name,value])=>[name,inventoryAmount(value)]));
- const names=[...new Set([...Object.keys(old),...Object.keys(current)])];
- host.innerHTML=table(["Objeto","Antes","Ahora","Cambio"],names.map(name=>[marketItemCell(name),fmt(old[name]||0),fmt(current[name]||0),fmt((current[name]||0)-(old[name]||0))]));
+ const names=[...new Set([...Object.keys(baseline.values),...Object.keys(current)])].sort((a,b)=>a.localeCompare(b,"es"));
+ const timestamp=Number(baseline.at);
+ const dateLabel=Number.isFinite(timestamp)&&timestamp>0?new Date(timestamp).toLocaleString("es-ES"):"fecha no registrada";
+ host.innerHTML='<p class="help">Inventario actual frente a la captura del '+esc(dateLabel)+'. Solo se compara con el Farm ID conectado.</p>'+
+  table(["Objeto","Captura anterior","Ahora","Cambio"],names.map(name=>{
+   const before=number(baseline.values[name])??0,after=number(current[name])??0,delta=after-before;
+   return [marketItemCell(name),fmt(before),fmt(after),(delta>0?"+":"")+fmt(delta)];
+  }));
 }
 function renderFactionItems(){const saved=parseStored("sfl_faction_items",[]);$("#factionItems").innerHTML=saved.map(item=>'<div class="list-row">'+esc(item.name)+' · '+fmt(item.cost)+' marks</div>').join("")||'<p class="help">Sin artículos guardados.</p>';}
 function renderChapterItems(){const saved=parseStored("sfl_chapter_items",[]);$("#chapterItems").innerHTML=saved.map(item=>'<div class="list-row">'+esc(item.name)+' · '+fmt(item.cost)+' tickets</div>').join("")||'<p class="help">Sin objetivos guardados.</p>';}
@@ -5364,8 +5452,8 @@ function pageActions(action){
  if(action==="inventory-snapshot"){
   const inv=farmInventory(),values=Object.fromEntries(Object.entries(inv).map(([name,raw])=>[name,inventoryAmount(raw)]));
   if(!Object.keys(values).length){showToast("No hay inventario cargado.");return;}
-  state.snapshots.unshift({at:Date.now(),values});state.snapshots=state.snapshots.slice(0,10);saveLocal();
-  showToast("Captura de inventario guardada.");renderInventoryCompare();
+  state.snapshots.unshift({at:Date.now(),farmId:String(state.farmId||""),values});state.snapshots=state.snapshots.slice(0,50);saveLocal();
+  showToast("Captura de inventario guardada.");renderInventoryCompare({previous:true});
  }
  if(action==="inventory-compare")renderInventoryCompare();
  if(action==="audit-clear"){if(confirm("¿Borrar todo el historial de auditoría?")){state.audit=[];saveLocal();renderAudit();}}
