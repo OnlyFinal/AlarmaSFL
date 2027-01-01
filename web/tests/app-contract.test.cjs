@@ -1436,3 +1436,28 @@ test("videos page contains the public tutorial directory and a local searchable 
   assert.match(app, /sfl_video_library/);
   assert.match(app, /function bindVideosArchive\(\)/);
 });
+
+
+test("official fish processing recipes, seasonal map drops and chum amounts are integrated", () => {
+  const vm = require("node:vm");
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, "crustaceans.js"), "utf8"), context);
+  const data = context.window.ALARMASFL_CRUSTACEANS;
+  assert.equal(data.processing.timeSeconds["Fish Flake"], 3600);
+  assert.equal(data.processing.timeSeconds["Fish Stick"], 7200);
+  assert.equal(data.processing.timeSeconds["Crab Stick"], 14400);
+  assert.equal(data.processing.timeSeconds["Fish Oil"], 57600);
+  assert.equal(data.processing.recipes["Fish Flake"].base.Anchovy, 4);
+  assert.equal(data.processing.recipes["Fish Flake"].seasons.spring.Porgy, 2);
+  assert.equal(data.processing.recipes["Fish Stick"].seasons.winter.Angelfish, 2);
+  assert.equal(data.processing.recipes["Fish Oil"].seasons.autumn["Mahi Mahi"], 4);
+  assert.equal(data.processing.recipes["Crab Stick"].seasons.winter["Garden Eel"], 1);
+  assert.equal(data.chumAmounts.Sunflower, 50);
+  assert.equal(data.chumAmounts.Gold, 1);
+  assert.equal(data.crustaceanChumAmounts["Chewed Bone"], 3);
+  assert.equal(data.mapPieceTriggers.chapters["Crabs and Traps"].find(x => x.fish === "Anchovy").odds, 0.008);
+  assert.equal(data.mapPieceTriggers.chapters["Cave Dwellers"].find(x => x.marvel === "Manatee").odds, 0.01);
+  assert.match(app, /function calculateFishProcessing\(\)/);
+  assert.match(app, /function renderFishMapPieceTriggers\(\)/);
+  assert.match(app, /function renderFishChumRows\(\)/);
+});

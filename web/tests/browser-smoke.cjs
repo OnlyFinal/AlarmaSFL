@@ -325,11 +325,27 @@ async function main() {
     console.log("OK: calculadora de Mercado usa la comisión del tipo de objeto.");
 
     await openPage(page, "fishing");
+    await page.locator("#fishProcessingProduct").selectOption("Fish Flake");
+    await page.locator("#fishProcessingSeason").selectOption("spring");
+    await page.locator("#fishProcessingBatches").fill("1");
+    await page.locator('[data-action="fish-processing-calc"]').click();
+    const processText = await page.locator("#fishProcessingResult").innerText();
+    assert.match(processText, /Anchovy/);
+    assert.match(processText, /Porgy/);
+    assert.match(processText, /Sea Bass/);
+    assert.match(processText, /1\s?h/);
+    await page.locator("#fishMapPieceChapter").selectOption("Crabs and Traps");
+    const pieceText = await page.locator("#fishMapPieceRows").innerText();
+    assert.match(pieceText, /Anchovy/);
+    assert.match(pieceText, /Giant Isopod/);
+    await page.locator("#fishChumSearch").fill("Iron");
+    assert.match(await page.locator("#fishChumRows").innerText(), /5/);
+    await page.locator("#fishChumSearch").fill("");
     assert.equal(await page.locator("#crustaceanRows tbody tr").count(), 16);
     await page.locator("#crustaceanSearch").fill("Lobster");
     assert.equal(await page.locator("#crustaceanRows tbody tr").count(), 1);
     assert.match(await page.locator("#crustaceanRows").innerText(), /Wild Grass|Frost Pebble/);
-    console.log("OK: las 16 especies y sus opciones de chum se muestran y filtran.");
+    console.log("OK: recetas estacionales, probabilidades de mapas, chum y 16 crustáceos se muestran y filtran.");
 
     await openPage(page, "pumpkin-pete-quests");
     await page.locator("#peteQuestion").fill("E2E: Golden Fish");

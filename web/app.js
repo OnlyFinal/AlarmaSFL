@@ -3351,6 +3351,9 @@ function bindExpansions(){
 
 const FISHING_DATA=window.ALARMASFL_FISHING||{source:"ChuckFresco",sourceUrl:"https://chuckfresco.com/sfl/fishing",fishMarketUrl:"https://chuckfresco.com/sfl/fish-market",marineMarvelsUrl:"https://chuckfresco.com/sfl/marine-marvels",seasons:[],baits:[],fish:[],marineMarvels:[]};
 const CRUSTACEANS_DATA=window.ALARMASFL_CRUSTACEANS||null;
+const FISH_PROCESSING_DATA=CRUSTACEANS_DATA?.processing||null;
+const FISH_MAP_PIECE_DATA=CRUSTACEANS_DATA?.mapPieceTriggers||null;
+const FISH_CHUM_AMOUNTS={...(CRUSTACEANS_DATA?.chumAmounts||{}),...(CRUSTACEANS_DATA?.crustaceanChumAmounts||{})};
 function fishingPage(){
  return card("Pesca: coste de cebos y captura esperada","<p>Separa coste de cebo, chum y captura. Introduce la probabilidad observada de una captura; el valor neto descuenta el impuesto del pez si su nombre y comisión son conocidos.</p>"+
  '<div class="grid grid-auto">'+field("Cebo","fishBait","Nombre")+field("Pez obtenido","fishCatch","Nombre exacto")+field("Coste P2P del cebo (auto si existe)","fishBaitCost","Auto si está en mercado")+field("Coste del chum","fishChumCost","0")+field("Intentos","fishAttempts","0")+field("Probabilidad de captura (%)","fishChance","0")+field("Precio P2P del pez (auto si existe)","fishPrice","Auto si está en mercado")+'</div>'+
@@ -3370,7 +3373,7 @@ function fishingPage(){
  '<div class="page-actions"><a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.fishMarketUrl)+'" target="_blank" rel="noopener noreferrer">Fish Market · capturas garantizadas ↗</a> '+
  '<a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.marineMarvelsUrl)+'" target="_blank" rel="noopener noreferrer">Marine Marvels · mapas y drops ↗</a></div>'+
  note("Las imágenes proceden de los sprites del juego; los drops de mapas de Marine Marvels son una mecánica distinta de la captura normal."))+
- guaranteedBaitReferenceCard()+crustaceansReferenceCard()+
+ guaranteedBaitReferenceCard()+fishProcessingReferenceCard()+fishMapPieceReferenceCard()+fishChumReferenceCard()+crustaceansReferenceCard()+
  card("Fuentes","<p>Guía base: ChuckFresco. Cebos garantizados: código oficial de Sunflower Land. Trampas y crustáceos: guía SFL Farmhand con fecha de actualización visible.</p>"+
  '<div class="page-actions"><a class="btn btn-sm btn-soft" href="'+esc(FISHING_DATA.sourceUrl)+'" target="_blank" rel="noopener noreferrer">Fishing Guide · ChuckFresco ↗</a> <a class="btn btn-sm btn-soft" href="https://github.com/sunflower-land/sunflower-land/blob/main/src/features/game/types/fishing.ts" target="_blank" rel="noopener noreferrer">Reglas oficiales de pesca ↗</a> <a class="btn btn-sm btn-soft" href="'+esc(CRUSTACEANS_DATA?.sourceUrl||"https://sflfarmhand.com/guias/crustaceos")+'" target="_blank" rel="noopener noreferrer">Guía de crustáceos ↗</a></div>');
 }
@@ -3398,6 +3401,103 @@ function crustaceanOptionCost(option){
  const priced=lines.map(([name,qty])=>({name,qty,price:marketBuyPrice(name)}));
  const complete=priced.every(row=>row.price!==null);
  return {label:priced.map(row=>row.qty+" "+row.name).join(" + "),cost:complete?priced.reduce((sum,row)=>sum+row.qty*row.price,0):null,complete};
+}
+function fishProcessingReferenceCard(){
+ const data=FISH_PROCESSING_DATA;
+ if(!data)return card("Fish Market: procesado de peces",note("Las recetas oficiales no están cargadas.","warn"));
+ return card("Fish Market · recetas y rentabilidad estacional",
+  '<p>Las recetas cambian según la estación y cada tanda produce una unidad. Se separan el coste de comprar ingredientes al floor P2P, su coste de oportunidad con ventas completadas y el ingreso neto posible del producto procesado. El tiempo es acumulado para una sola cola, sin suponer slots paralelos ni boosts.</p>'+
+  '<div class="grid grid-auto">'+
+   selectField("Producto procesado","fishProcessingProduct",Object.keys(data.recipes).map(name=>[name,name]),"Fish Flake")+
+   selectField("Estación","fishProcessingSeason",[["spring","Primavera"],["summer","Verano"],["autumn","Otoño"],["winter","Invierno"]],"spring")+
+   field("Tandas","fishProcessingBatches","1","1","number")+
+  '</div><div class="page-actions">'+actionButton("Calcular receta y rentabilidad","fish-processing-calc","btn btn-primary")+'</div>'+
+  '<div id="fishProcessingResult"></div>'+
+  '<p class="help">Fuente oficial: <a href="https://github.com/sunflower-land/sunflower-land/blob/'+esc(CRUSTACEANS_DATA.officialSourceCommit)+'/src/features/game/types/fishProcessing.ts" target="_blank" rel="noopener noreferrer">fishProcessing.ts</a>. Precios ausentes o comisiones desconocidas quedan pendientes.</p>');
+}
+function p2pLastSalePrice(name){
+ const item=getMarketItem(name),price=number(item?.latest);
+ return price!==null&&price>0?price:null;
+}
+function calculateFishProcessing(){
+ const host=$("#fishProcessingResult");if(!host)return;
+ const product=$("#fishProcessingProduct")?.value,season=$("#fishProcessingSeason")?.value;
+ const batches=Math.max(1,Math.min(10000,Math.floor(number($("#fishProcessingBatches")?.value)||1)));
+ const recipe=FISH_PROCESSING_DATA?.recipes?.[product],duration=FISH_PROCESSING_DATA?.timeSeconds?.[product];
+ if(!recipe||!recipe.seasons?.[season]||!Number.isFinite(Number(duration))){host.innerHTML=note("Selecciona un producto y una estación válidos.","warn");return;}
+ const ingredients={...recipe.base,...recipe.seasons[season]};
+ const rows=Object.entries(ingredients).map(([name,quantity])=>{
+  const required=quantity*batches,floor=marketBuyPrice(name),lastSale=p2pLastSalePrice(name),fee=currentFee(name);
+  const opportunity=lastSale!==null&&fee!==null?lastSale*(1-fee):null;
+  return {name,perBatch:quantity,required,floor,lastSale,opportunity,
+   buyCost:floor!==null?floor*required:null,
+   opportunityCost:opportunity!==null?opportunity*required:null};
+ });
+ const buyComplete=rows.every(row=>row.buyCost!==null),opportunityComplete=rows.every(row=>row.opportunityCost!==null);
+ const buyCost=buyComplete?rows.reduce((sum,row)=>sum+row.buyCost,0):null;
+ const opportunityCost=opportunityComplete?rows.reduce((sum,row)=>sum+row.opportunityCost,0):null;
+ const outputSale=p2pLastSalePrice(product),outputFee=currentFee(product);
+ const revenue=outputSale!==null&&outputFee!==null?outputSale*batches*(1-outputFee):null;
+ const profitBuy=revenue!==null&&buyCost!==null?revenue-buyCost:null;
+ const profitOwn=revenue!==null&&opportunityCost!==null?revenue-opportunityCost:null;
+ const warnings=[
+  ...rows.filter(row=>row.floor===null).map(row=>"Sin floor P2P de "+row.name),
+  ...rows.filter(row=>row.opportunityCost===null).map(row=>"Sin venta completada o comisión para valorar "+row.name),
+  ...(revenue===null?["Sin última venta completada o comisión verificable para "+product]:[])
+ ];
+ host.innerHTML='<div class="grid grid-auto">'+
+  metric("Tandas",fmt(batches),product+" · "+({spring:"Primavera",summer:"Verano",autumn:"Otoño",winter:"Invierno"}[season]))+
+  metric("Tiempo base total",productionDuration(Number(duration)*batches),"Una cola, sin boosts")+
+  metric("Compra de ingredientes",flower(buyCost),buyComplete?"Floor P2P de todos los insumos":"Faltan cotizaciones")+
+  metric("Coste de oportunidad",flower(opportunityCost),opportunityComplete?"Última venta neta de comisión":"Faltan ventas/comisiones")+
+  metric("Venta neta del producto",flower(revenue),outputSale===null?"Sin venta completada":outputFee===null?"Comisión pendiente":"Última venta menos comisión")+
+  metric("Beneficio comprando insumos",flower(profitBuy))+
+  metric("Beneficio usando inventario",flower(profitOwn))+'</div>'+
+  table(["Ingrediente","Por tanda","Total","Floor P2P/unidad","Compra total","Última venta","Oportunidad neta total"],rows.map(row=>[
+   marketItemCell(row.name),fmt(row.perBatch),fmt(row.required),flower(row.floor),flower(row.buyCost),flower(row.lastSale),flower(row.opportunityCost)
+  ]))+
+  note("No incluye coste de edificio, combustible, herramientas ni multiplicadores. "+(warnings.length?"Pendiente: "+warnings.join("; "):"Todos los precios y tasas necesarios están disponibles."),warnings.length?"warn":"green");
+ addAudit("Pesca","Procesado · "+product+" · "+season,[batches,...rows.map(row=>row.name+" × "+row.required),outputSale,outputFee],
+  ["Receta oficial = ingredientes base + ingredientes de estación.","Compra = cantidad requerida × floor P2P.","Oportunidad = cantidad requerida × última venta completada × (1 − comisión).","Ingreso neto = tandas × última venta completada del producto × (1 − comisión).","Beneficio = ingreso neto − coste de compra u oportunidad.","Tiempo = segundos oficiales por tanda × número de tandas."],
+  "Compra "+flower(buyCost)+" · Oportunidad "+flower(opportunityCost)+" · Venta neta "+flower(revenue)+" · Beneficio compra "+flower(profitBuy),
+  warnings);
+}
+function fishMapPieceReferenceCard(){
+ const data=FISH_MAP_PIECE_DATA;
+ if(!data)return card("Piezas de mapas · Marine Marvels",note("Las probabilidades oficiales no están cargadas.","warn"));
+ return card("Piezas de mapas · probabilidades por capítulo",
+  '<p>Probabilidad de obtener una pieza de Marine Marvel al capturar cada especie. Combina las probabilidades base con las reglas específicas del capítulo seleccionado. No es la probabilidad de capturar el pez ni la de completar el mapa.</p>'+
+  '<div class="grid grid-auto">'+selectField("Capítulo","fishMapPieceChapter",[["base","Base"],...Object.keys(data.chapters).map(name=>[name,name])],"base")+'</div>'+
+  '<div id="fishMapPieceMeta" class="statline"></div><div id="fishMapPieceRows"></div>'+
+  '<p class="help">Fuente oficial: <a href="https://github.com/sunflower-land/sunflower-land/blob/'+esc(CRUSTACEANS_DATA.officialSourceCommit)+'/src/features/game/types/fishing.ts" target="_blank" rel="noopener noreferrer">fishing.ts · getMapPieceFishTriggers()</a>. Las reglas del capítulo sustituyen a la regla base del mismo pez.</p>');
+}
+function renderFishMapPieceTriggers(){
+ const host=$("#fishMapPieceRows");if(!host)return;
+ const selected=$("#fishMapPieceChapter")?.value||"base",data=FISH_MAP_PIECE_DATA;
+ const merged=new Map((data?.base||[]).map(row=>[row.fish,row]));
+ for(const row of data?.chapters?.[selected]||[])merged.set(row.fish,row);
+ const rows=[...merged.values()].sort((a,b)=>a.fish.localeCompare(b.fish,"es"));
+ host.innerHTML=table(["Pez capturado","Marine Marvel","Probabilidad de pieza"],rows.map(row=>[
+  marketItemCell(row.fish),esc(row.marvel),(row.odds*100).toLocaleString("es-ES",{maximumFractionDigits:3})+"%"
+ ]),"No hay reglas de mapas documentadas para este capítulo.");
+ const meta=$("#fishMapPieceMeta");if(meta)meta.textContent=rows.length+" peces con probabilidad documentada · "+(selected==="base"?"valores base":"capítulo "+selected);
+}
+function fishChumReferenceCard(){
+ return card("Chum · cantidades oficiales y coste P2P",
+  '<p>Cantidad de material necesaria para crear una unidad de chum. Incluye cebos de pesca y chum para trampas de crustáceos. El coste usa floor P2P unitario verificado; las cotizaciones ausentes quedan pendientes.</p>'+
+  '<div class="grid grid-auto">'+field("Buscar chum","fishChumSearch","Ej. Crab, Gold, Carrot")+'</div>'+
+  '<div id="fishChumMeta" class="statline"></div><div id="fishChumRows"></div>'+
+  '<p class="help">Fuente oficial: <a href="https://github.com/sunflower-land/sunflower-land/blob/'+esc(CRUSTACEANS_DATA.officialSourceCommit)+'/src/features/game/types/fishing.ts" target="_blank" rel="noopener noreferrer">fishing.ts</a> y <a href="https://github.com/sunflower-land/sunflower-land/blob/'+esc(CRUSTACEANS_DATA.officialSourceCommit)+'/src/features/game/types/crustaceans.ts" target="_blank" rel="noopener noreferrer">crustaceans.ts</a>.</p>');
+}
+function renderFishChumRows(){
+ const host=$("#fishChumRows");if(!host)return;
+ const q=String($("#fishChumSearch")?.value||"").trim().toLocaleLowerCase("es");
+ const rows=Object.entries(FISH_CHUM_AMOUNTS).filter(([name])=>!q||name.toLocaleLowerCase("es").includes(q)).sort((a,b)=>a[0].localeCompare(b[0],"es"));
+ host.innerHTML=table(["Material de chum","Cantidad","Floor P2P/unidad","Coste por chum"],rows.map(([name,amount])=>{
+  const price=marketBuyPrice(name);
+  return [marketItemCell(name),fmt(amount),flower(price),flower(price!==null?price*amount:null)];
+ }),"No hay materiales que coincidan.");
+ const meta=$("#fishChumMeta");if(meta)meta.textContent=rows.length+" de "+Object.keys(FISH_CHUM_AMOUNTS).length+" materiales de chum.";
 }
 function crustaceansReferenceCard(){
  const data=CRUSTACEANS_DATA;
@@ -3431,7 +3531,13 @@ function renderCrustaceans(){
  ]),"No hay crustáceos que coincidan con la búsqueda.");
  const meta=$("#crustaceanMeta");if(meta)meta.textContent=rows.length+" de "+(data?.entries?.length||0)+" especies · el coste no incluye Coins ni fabricación de trampas.";
 }
-function bindCrustaceans(){$("#crustaceanSearch")?.addEventListener("input",renderCrustaceans);$("#crustaceanTrap")?.addEventListener("change",renderCrustaceans);renderCrustaceans();}
+function bindCrustaceans(){
+ $("#crustaceanSearch")?.addEventListener("input",renderCrustaceans);
+ $("#crustaceanTrap")?.addEventListener("change",renderCrustaceans);
+ $("#fishMapPieceChapter")?.addEventListener("change",renderFishMapPieceTriggers);
+ $("#fishChumSearch")?.addEventListener("input",renderFishChumRows);
+ renderCrustaceans();renderFishMapPieceTriggers();renderFishChumRows();
+}
 function bindFishingGuide(){
  const search=$("#fishGuideSearch"),season=$("#fishGuideSeason"),bait=$("#fishGuideBait");
  if(search)search.oninput=renderFishingGuide;
@@ -5513,6 +5619,7 @@ function pageActions(action){
   $("#flowerResult").innerHTML=note("Ciclos completos: "+fmt(report.cycles)+" · Producción modelada: "+fmt(report.produced)+" · "+out,report.status==="complete"?"green":"");
   addAudit("Flores",text("flowerSeed"),[text("flowerSeed"),product,value("flowerTime"),value("flowerUnits"),value("flowerSeedCost"),price,fee],["Ciclos = floor(86400 / tiempo)","Producción = ciclos × unidades reales por cosecha","Venta neta = producción × P2P × (1 − comisión)","Beneficio = venta neta − ciclos × coste de semilla"],out,[...(currentFee()===null?["Falta comisión de venta conocida."]:[])]);
  }
+ if(action==="fish-processing-calc"){calculateFishProcessing();return;}
  if(action==="fishing-calc"){
   const bait=text("fishBait"),fish=text("fishCatch").trim(),cost=value("fishBaitCost")??marketBuyPrice(bait),chum=value("fishChumCost")||0,attempts=value("fishAttempts"),chance=value("fishChance"),price=value("fishPrice")??(fish?marketPrice(fish):null),fee=fish?currentFee(fish):null;
   const spend=cost!==null&&attempts!==null?(cost+chum)*attempts:null,expected=attempts!==null&&chance!==null?attempts*chance/100:null,gross=expected!==null&&price!==null?expected*price:null,saleNet=gross!==null&&fee!==null?gross*(1-fee):null,profit=saleNet!==null&&spend!==null?saleNet-spend:null;
