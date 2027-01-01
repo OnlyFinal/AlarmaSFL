@@ -21,9 +21,30 @@ jobs:
           node --check web/app.js
           node --check web/fishing.js
           node --check web/animal-simulator.js
+          node --check web/tests/browser-smoke.cjs
           node --experimental-strip-types --check backend/src/index.ts
       - name: Backend regression tests
         run: npm test
         working-directory: backend
       - name: Contract and calculation tests
         run: node --test web/tests/*.test.cjs
+      - name: Install Chromium for browser tests
+        run: |
+          npm install --prefix /tmp/alarmasfl-e2e --no-save --no-audit --no-fund playwright@1.55.0
+          /tmp/alarmasfl-e2e/node_modules/.bin/playwright install --with-deps chromium
+      - name: Start local web preview server
+        run: |
+          python3 -m http.server 4173 --directory web > /tmp/alarmasfl-web.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/index.html >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/alarmasfl-web.log
+          exit 1
+      - name: Browser end-to-end tests
+        env:
+          PLAYWRIGHT_MODULE: /tmp/alarmasfl-e2e/node_modules/playwright
+          ALARMASFL_BASE_URL: http://127.0.0.1:4173
+        run: node web/tests/browser-smoke.cjs
