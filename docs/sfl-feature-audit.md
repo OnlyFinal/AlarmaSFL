@@ -95,3 +95,21 @@ La implementación debe conservar una sola fuente de verdad para funciones compa
 6. Solo después de cerrar brechas funcionales, rediseñar la interfaz y repetir las pruebas en móvil y escritorio.
 
 **Regla de calidad:** una función solo pasa a “integrada” cuando sus datos, fórmulas, errores, casos incompletos y comportamiento con el juego actual han sido comprobados.
+
+## Implementación 1 — Skills y boosts NFT (1 de enero de 2027)
+
+| Área | Estado actualizado | Qué hace | Límites explícitos |
+|---|---|---|---|
+| Catálogo de Skills | Integrado | Sincroniza 168 skills, 13 árboles, tiers, costes, requisitos, estado deshabilitado y efectos por rango desde `bumpkinSkills.ts`. | Los materiales de `requirements.items` se advierten, pero no se reservan ni compran. Las restricciones de isla se muestran; no se simula una expansión. |
+| Planificador | Integrado | Importa rangos desde `bumpkin.skills` cuando el perfil los expone; permite modificar el build local y valida puntos, coste de rangos y desbloqueo de tiers. | El plan se guarda en el navegador y no modifica la granja ni el estado del juego. |
+| Catálogo de boosts NFT | Integrado | Registra efectos por artículo y actividad, incluyendo cantidades, probabilidad, recortes de coste, tiempo, stock y XP. | Los efectos informativos no se convierten falsamente en FLOWER/día. La selección de actividad debe coincidir con el uso real del artículo. |
+| ROI de skills/NFT | Integrado con alcance limitado | Aplica factores de crecimiento, yield, multiplicador, tasa de producción y costes de skills admitidos; calcula unidades adicionales, costes elegibles, comisión, payback y horizonte. | Solo monetiza los tipos de efecto modelados. El usuario debe introducir precio P2P, ritmo de eventos y costes elegibles; la comisión se toma de isla/VIP/Trading Shrine o se sustituye manualmente. |
+| Auditoría | Integrado | Registra entradas, fórmulas, modificadores aplicados y advertencias del escenario. | El simulador no altera inventario, equipos, skills ni objetos colocados. |
+
+### Fuentes de esta implementación
+
+- Árbol oficial: `sunflower-land/sunflower-land/src/features/game/types/bumpkinSkills.ts`, sincronizado desde el commit registrado en `web/skills-data.js`.
+- Reglas de asignación y rangos: `src/features/game/events/landExpansion/choseSkill.ts` y `upgradeSkill.ts`.
+- Boosts Ascension Age: especificación final del repositorio oficial, issue [#7512](https://github.com/sunflower-land/sunflower-land/issues/7512).
+
+No se marca como integración completa un efecto que dependa de probabilidades, duración, XP, stock o un valor de artículo que el simulador no pueda calcular con las entradas disponibles.

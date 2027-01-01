@@ -6,7 +6,7 @@ const SHELL_ASSETS = [
   "./core.js?v=20270101-skills-nft-1",
   "./skills-data.js?v=20270101-skills-nft-1",
   "./boosts-data.js?v=20270101-skills-nft-1",
-  "./app.js?v=20261224-market-9",
+  "./app.js?v=20270101-skills-nft-1",
   "./catalog.json",
   "./assets/flower-token.webp",
   "./flowers.js",

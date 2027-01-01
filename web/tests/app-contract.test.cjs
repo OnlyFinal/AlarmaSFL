@@ -8,6 +8,8 @@ const root = path.resolve(__dirname, "..");
 const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const core = fs.readFileSync(path.join(root, "core.js"), "utf8");
+const skillsData = fs.readFileSync(path.join(root, "skills-data.js"), "utf8");
+const boostsData = fs.readFileSync(path.join(root, "boosts-data.js"), "utf8");
 const fishing = fs.readFileSync(path.join(root, "fishing.js"), "utf8");
 const worker = fs.readFileSync(path.resolve(root, "../backend/src/index.ts"), "utf8");
 const pricing = fs.readFileSync(path.resolve(root, "../backend/src/pricing.ts"), "utf8");
@@ -65,9 +67,14 @@ test("profile connection is asynchronous before using await", () => {
 
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css(?:\?[^"]*)?"/);
-  const coreIndex = html.indexOf('<script src="core.js"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20261224-market-9"></script>');
-  assert.ok(coreIndex >= 0 && appIndex > coreIndex);
+  const coreTag = html.match(/<script src="core\\.js(?:\\?[^"]*)?"><\\/script>/);
+  const skillsTag = html.match(/<script src="skills-data\\.js(?:\\?[^"]*)?"><\\/script>/);
+  const boostsTag = html.match(/<script src="boosts-data\\.js(?:\\?[^"]*)?"><\\/script>/);
+  const appTag = html.match(/<script src="app\\.js(?:\\?[^"]*)?"><\\/script>/);
+  assert.ok(coreTag && skillsTag && boostsTag && appTag);
+  assert.ok(html.indexOf(coreTag[0]) < html.indexOf(skillsTag[0]));
+  assert.ok(html.indexOf(skillsTag[0]) < html.indexOf(boostsTag[0]));
+  assert.ok(html.indexOf(boostsTag[0]) < html.indexOf(appTag[0]));
   assert.match(app, /const CORE = window\.AlarmSFLCore/);
   assert.match(core, /root\.AlarmSFLCore = api/);
 });
@@ -750,4 +757,29 @@ test("resource sprites use compact dimensions in web tables", () => {
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
   assert.match(css, /\.market-item-icon\{[^}]*width:20px;height:20px/);
   assert.match(css, /\.flower-token-icon\{width:12px;height:12px/);
+});
+
+test("official skill catalog includes all revamp trees and effects", () => {
+  const context = { window: {} };
+  vm.runInNewContext(skillsData, context);
+  const catalog = context.window.AlarmSFLSkills;
+  assert.equal(catalog.skills.length, 168);
+  assert.equal(new Set(catalog.skills.map(skill => skill.tree)).size, 13);
+  assert.ok(catalog.skills.some(skill => skill.upgrade?.effect?.kind === "growthMultiplier"));
+  assert.ok(catalog.skills.some(skill => skill.upgrade?.effect?.kind === "beetleRarity"));
+});
+test("verified NFT boosts are loaded as scoped effects", () => {
+  const context = { window: {} };
+  vm.runInNewContext(boostsData, context);
+  const catalog = context.window.AlarmSFLBoosts;
+  assert.ok(catalog.items.length >= 16);
+  assert.ok(catalog.items.some(item => item.name === "Astrolabe" && item.effects.some(effect => effect.scopes?.includes("spice-rack"))));
+  assert.ok(catalog.items.some(item => item.name === "Ascended Cow" && item.effects.some(effect => effect.simulation?.kind === "timeMultiplier")));
+});
+test("skills and NFT boost pages use the calculation engine", () => {
+  assert.match(app, /CORE\.skillBuildReport/);
+  assert.match(app, /CORE\.projectBoostROI/);
+  assert.match(app, /function currentSkillBuild\(\)/);
+  assert.match(app, /data-sim-nft/);
+  assert.match(app, /data-skill-rank/);
 });
