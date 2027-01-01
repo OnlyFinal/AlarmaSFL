@@ -520,3 +520,15 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Keep nested animal reference cards and wide data tables inside the page grid. */
+.animal-sim{
+ display:grid;grid-template-columns:minmax(0,1fr);
+ width:100%;min-width:0;max-width:100%;
+}
+.animal-sim-panel,.animal-reference-entry,.animal-sim .card,
+.animal-sim .table-wrap,.animal-sim .animal-data-grid,.animal-sim .animal-boost-grid{
+ min-width:0;max-width:100%;
+}
+.animal-sim .table-wrap{width:100%;overflow-x:auto}
