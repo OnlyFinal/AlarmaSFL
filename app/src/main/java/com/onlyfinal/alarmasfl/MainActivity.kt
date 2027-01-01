@@ -55,6 +55,7 @@ class MainActivity : Activity() {
     private var marketPriceRefreshRequestedAt = 0L
     private var switchTab: ((Int) -> Unit)? = null
     private lateinit var animalProfitabilityContainer: LinearLayout
+    private lateinit var skillsNftContainer: LinearLayout
     private lateinit var farmWorkshop: FarmWorkshop
     private var selectedAnimalIndex = 0
     private lateinit var cropTableContainer: LinearLayout
@@ -529,7 +530,6 @@ class MainActivity : Activity() {
             "EDIFICIOS Y MEJORAS" to "Coming soon · Requisitos, materiales, Coins, tiempos de construcción, niveles y compostadores.",
             "ARTESANÍA Y RECETAS" to "Coming soon · Ingredientes, cantidades, posiciones de fabricación y coste total frente al precio P2P.",
             "INVENTARIO, COFRES Y SUBASTAS" to "Coming soon · Valor del inventario, decisión de vender o guardar, probabilidades y valor esperado de premios.",
-            "GUÍA Y SIMULADOR DE SKILLS/NFT" to "Coming soon · Plan de progreso, objetivos, buffs y simulación de skills, wearables y NFT antes de adquirirlos."
         )
         comingSoonItems.forEach { (title, description) ->
             val card = LinearLayout(this).apply {
@@ -550,6 +550,13 @@ class MainActivity : Activity() {
             })
             root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
         }
+        root.addView(heading("11. SKILLS Y NFT · PLANIFICADOR"))
+        skillsNftContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(6), 0, dp(8))
+        }
+        root.addView(skillsNftContainer)
+
 
         root.addView(heading("4. ALARMAS CONFIGURADAS"))
         alarmList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -873,6 +880,7 @@ class MainActivity : Activity() {
             if (activeIndex == 5) renderAnimalProgressionTable()
             if (activeIndex == 6) refreshMaterialProfitSummary()
             if (activeIndex == 8) updateCalculationAuditStatus()
+            if (activeIndex == 9) renderSkillsNftModule()
             if (activeIndex == 11) farmWorkshop.refresh()
         }
         switchTab?.invoke(selectedSectionIndex)
@@ -1189,6 +1197,385 @@ class MainActivity : Activity() {
         }
         return AnimalProfitability.standardCosts[foodName]?.getOrNull(animalIndex)
     }
+
+
+    private fun readSkillsCatalog(): org.json.JSONObject =
+        assets.open("sfl_skills_data.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
+
+    private fun readBoostsCatalog(): org.json.JSONObject =
+        assets.open("sfl_nft_boosts.json").bufferedReader().use { org.json.JSONObject(it.readText()) }
+
+    private fun savedSkillBuild(farm: org.json.JSONObject?): org.json.JSONObject {
+        val saved = prefs.getString("sfl_skills_build", null)
+        if (!saved.isNullOrBlank()) {
+            return try { org.json.JSONObject(saved) } catch (_: Exception) { org.json.JSONObject() }
+        }
+        val build = org.json.JSONObject()
+        val actual = farm?.optJSONObject("bumpkin")?.optJSONObject("skills")
+        if (actual != null) {
+            val keys = actual.keys()
+            while (keys.hasNext()) {
+                val name = keys.next()
+                val rank = farmNumber(actual.opt(name))?.toInt() ?: 0
+                if (rank > 0) build.put(name, rank)
+            }
+        }
+        if (build.length() > 0) prefs.edit().putString("sfl_skills_build", build.toString()).apply()
+        return build
+    }
+
+    private fun saveSkillBuild(build: org.json.JSONObject) {
+        prefs.edit().putString("sfl_skills_build", build.toString()).apply()
+    }
+
+    private fun nativeSkillEffectDescription(effect: org.json.JSONObject?, rank: Int): String {
+        if (effect == null) return "Efecto base; sin rango configurable."
+        val kind = effect.optString("kind", "desconocido")
+        val values = effect.optJSONArray("ranks")
+        val rankValue = values?.opt(rank - 1)
+        val readable = when {
+            rankValue is Number -> when (kind) {
+                "growthMultiplier" -> "tiempo × " + formatFarmNumber(rankValue.toDouble())
+                "additiveYield" -> "+" + formatFarmNumber(rankValue.toDouble()) + " unidades/evento"
+                "yieldBonus", "productionRate" -> "+" + formatFarmNumber(rankValue.toDouble() * 100.0) + "%"
+                "timeReduction" -> "-" + formatFarmNumber(rankValue.toDouble() * 100.0) + "% tiempo"
+                "costMultiplier" -> "coste × " + formatFarmNumber(rankValue.toDouble())
+                "multiplier" -> "×" + formatFarmNumber(rankValue.toDouble())
+                "cooldown", "flatTimeBonus" -> formatDurationMs(rankValue.toDouble())
+                "chance", "dropChance" -> formatFarmNumber(rankValue.toDouble()) + "% probabilidad"
+                "xpBonus" -> "+" + formatFarmNumber(rankValue.toDouble() * 100.0) + "% XP"
+                else -> formatFarmNumber(rankValue.toDouble())
+            }
+            else -> when (kind) {
+                "aoe" -> "efecto de área por rango"
+                "yieldWithDebuff", "growthWithDebuff", "growthWithOilDebuff" -> "buff y debuff combinado"
+                "beetleRarity" -> "probabilidades por rareza"
+                "frenziedFish" -> "peces extra y probabilidad"
+                "doubleNom" -> "comida adicional y coste de ingredientes"
+                "stockBonus" -> "aumento de stock"
+                else -> "efecto especial; revisar detalle oficial"
+            }
+        }
+        return kind + " · R" + rank + ": " + readable
+    }
+
+    private fun nativeFindNamedItem(value: Any?, name: String): Boolean {
+        return when (value) {
+            is org.json.JSONObject -> {
+                val keys = value.keys()
+                var found = false
+                while (keys.hasNext() && !found) {
+                    val key = keys.next()
+                    val child = value.opt(key)
+                    found = key.equals(name, true) ||
+                        (child is String && child.equals(name, true)) ||
+                        nativeFindNamedItem(child, name)
+                }
+                found
+            }
+            is org.json.JSONArray -> (0 until value.length()).any { nativeFindNamedItem(value.opt(it), name) }
+            else -> false
+        }
+    }
+
+    private fun validateNativeSkillBuild(
+        skills: org.json.JSONArray,
+        build: org.json.JSONObject,
+        totalPoints: Int?
+    ): Triple<List<String>, List<String>, Int> {
+        val errors = mutableListOf<String>()
+        val warnings = mutableListOf<String>()
+        val trees = (0 until skills.length()).mapNotNull { skills.optJSONObject(it)?.optString("tree") }
+            .filter { it.isNotBlank() }.distinct()
+        val upgradePointCosts = mapOf(1 to 1, 2 to 3, 3 to 6)
+        val unlocked = mutableMapOf<String, Int>()
+        val treeDetails = mutableListOf<String>()
+        var pointsUsed = 0
+        trees.forEach { tree ->
+            val tierOneCosts = (0 until skills.length()).mapNotNull { index ->
+                val skill = skills.optJSONObject(index) ?: return@mapNotNull null
+                val req = skill.optJSONObject("requirements") ?: return@mapNotNull null
+                if (skill.optString("tree") == tree && req.optInt("tier", 1) == 1) req.optInt("points", 0) else null
+            }.sorted()
+            val thresholdTwo = tierOneCosts.take((tierOneCosts.size + 1) / 2).sum()
+            val thresholdThree = tierOneCosts.sum() + 1
+            var used = 0
+            for (index in 0 until skills.length()) {
+                val skill = skills.optJSONObject(index) ?: continue
+                if (skill.optString("tree") != tree || build.optInt(skill.optString("name"), 0) <= 0) continue
+                val req = skill.optJSONObject("requirements") ?: org.json.JSONObject()
+                if (req.optInt("tier", 1) != 3) used += req.optInt("points", 0)
+            }
+            val available = when {
+                used >= thresholdThree -> 3
+                used >= thresholdTwo -> 2
+                else -> 1
+            }
+            unlocked[tree] = available
+            treeDetails += tree + ": " + used + " puntos de árbol · Tier " + available +
+                " (umbral T2 " + thresholdTwo + " / T3 " + thresholdThree + ")"
+        }
+        for (index in 0 until skills.length()) {
+            val skill = skills.optJSONObject(index) ?: continue
+            val name = skill.optString("name")
+            val rank = build.optInt(name, 0)
+            if (rank <= 0) continue
+            val req = skill.optJSONObject("requirements") ?: org.json.JSONObject()
+            val tier = req.optInt("tier", 1)
+            val points = req.optInt("points", 0)
+            val upgrade = skill.optJSONObject("upgrade")
+            val maxRank = upgrade?.optInt("maxLevel", 1) ?: 1
+            pointsUsed += points + maxOf(0, rank - 1) * (upgradePointCosts[tier] ?: 0)
+            if (rank > maxRank) errors += name + ": rango superior al máximo " + maxRank + "."
+            if (skill.optBoolean("disabled")) errors += name + ": skill deshabilitada."
+            if (upgrade == null && rank > 1) errors += name + ": no admite mejoras."
+            val available = unlocked[skill.optString("tree")] ?: 1
+            if (tier > available) errors += name + ": requiere Tier " + tier + "; el árbol solo desbloquea " + available + "."
+            if (rank >= 2) {
+                val required = minOf(3, tier + rank - 1)
+                if (available < required) errors += name + ": rango " + rank + " requiere desbloquear Tier " + required + "."
+            }
+            val items = req.optJSONObject("items")
+            if (items != null && items.length() > 0) warnings += name + ": revisar materiales (" + farmMapLines(items) + ")."
+        }
+        if (totalPoints == null) warnings += "Introduce los puntos totales ganados para verificar el presupuesto."
+        else if (pointsUsed > totalPoints) errors += "El build consume " + pointsUsed + " puntos, pero solo hay " + totalPoints + "."
+        warnings.addAll(treeDetails)
+        return Triple(errors, warnings, pointsUsed)
+    }
+
+    private fun renderSkillsNftModule() {
+        if (!::skillsNftContainer.isInitialized) return
+        skillsNftContainer.removeAllViews()
+        val catalog = try { readSkillsCatalog() } catch (error: Exception) {
+            skillsNftContainer.addView(screenLabel("No se pudo cargar el catálogo oficial de Skills: " + error.message, 13f, 0xFF8B342C.toInt()))
+            return
+        }
+        val boostsCatalog = try { readBoostsCatalog() } catch (error: Exception) {
+            skillsNftContainer.addView(screenLabel("No se pudo cargar el catálogo NFT: " + error.message, 13f, 0xFF8B342C.toInt()))
+            return
+        }
+        val skills = catalog.optJSONArray("skills") ?: org.json.JSONArray()
+        val boosts = boostsCatalog.optJSONArray("items") ?: org.json.JSONArray()
+        val rawFarm = prefs.getString("farm_profile_json", null)
+        val farm = rawFarm?.let { try { farmState(org.json.JSONObject(it)) } catch (_: Exception) { null } }
+        val bumpkin = farm?.optJSONObject("bumpkin")
+        val build = savedSkillBuild(farm)
+        val trees = (0 until skills.length()).mapNotNull { skills.optJSONObject(it)?.optString("tree") }
+            .filter { it.isNotBlank() }.distinct()
+        fun textLine(value: String, size: Float = 12f, color: Int = 0xFFFFEBD0.toInt()) =
+            TextView(this).apply {
+                text = value
+                textSize = size
+                setTextColor(color)
+                setPadding(0, dp(4), 0, dp(4))
+            }
+        fun card(title: String): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), dp(12), dp(13), dp(13))
+            background = screenCard()
+            addView(textLine(title, 16f, 0xFFFFD987.toInt()).apply {
+                setTypeface(null, android.graphics.Typeface.BOLD)
+            })
+            skillsNftContainer.addView(this, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(12)
+            })
+        }
+        fun input(parent: LinearLayout, title: String, initial: String, hintText: String): EditText {
+            parent.addView(textLine(title, 12f, 0xFFD0B991.toInt()))
+            val edit = EditText(this).apply {
+                setSingleLine(true)
+                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED
+                setTextColor(0xFFFFEBD0.toInt())
+                setHintTextColor(0xFFB9A17A.toInt())
+                setPadding(dp(10), dp(7), dp(10), dp(7))
+                hint = hintText
+                if (initial.isNotBlank()) setText(initial)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF30283A.toInt())
+                    cornerRadius = dp(8).toFloat()
+                    setStroke(dp(1), 0xFF806344.toInt())
+                }
+            }
+            parent.addView(edit, LinearLayout.LayoutParams(-1, -2))
+            return edit
+        }
+
+        val skillCard = card("SKILLS · " + skills.length() + " skills / " + trees.size + " árboles")
+        val sourceCommit = catalog.optJSONObject("source")?.optString("commit") ?: "sin SHA"
+        skillCard.addView(textLine("Fuente oficial sunflower-land/sunflower-land · commit " + sourceCommit.take(10) +
+            ". Se importan los rangos de bumpkin.skills al primer uso; el plan se guarda localmente y no modifica la granja."))
+        val selectedCount = { (0 until skills.length()).count { idx ->
+            val item = skills.optJSONObject(idx) ?: return@count false
+            build.optInt(item.optString("name"), 0) > 0
+        } }
+        skillCard.addView(textLine("Skills registradas en tu build: " + selectedCount(), 13f, 0xFF9AD18D.toInt()))
+        val xp = farmNumber(bumpkin?.opt("experience"))
+        val ascension = farmNumber(farm?.optJSONObject("island")?.opt("ascensionLevel"))?.toInt() ?: 0
+        val inferredPoints = farmNumber(bumpkin?.opt("totalSkillPoints"))
+            ?: farmNumber(bumpkin?.opt("skillPoints"))
+            ?: if (xp != null && ascension <= 0) bumpkinProgress(xp).first.toDouble() else null
+        val pointInput = input(
+            skillCard,
+            "PUNTOS TOTALES GANADOS (no puntos restantes)",
+            prefs.getString("sfl_total_skill_points", null) ?: inferredPoints?.toInt()?.toString().orEmpty(),
+            if (ascension > 0) "Ascensión activa: introduce total acumulado" else "Nivel total / puntos acumulados"
+        )
+        pointInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                prefs.edit().putString("sfl_total_skill_points", s?.toString().orEmpty()).apply()
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        skillCard.addView(textLine("Árbol de Skills", 12f, 0xFFD0B991.toInt()))
+        val treeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, trees)
+        }
+        skillCard.addView(treeSpinner, LinearLayout.LayoutParams(-1, -2))
+        val rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        skillCard.addView(rows)
+        val validation = textLine("Pulsa VALIDAR BUILD para comprobar presupuesto y desbloqueo de tiers.")
+        skillCard.addView(validation)
+
+        fun persistBuild() {
+            saveSkillBuild(build)
+            val count = selectedCount()
+            for (childIndex in 0 until skillCard.childCount) {
+                val view = skillCard.getChildAt(childIndex)
+                if (view is TextView && view.text.toString().startsWith("Skills registradas en tu build:")) {
+                    view.text = "Skills registradas en tu build: " + count
+                }
+            }
+        }
+        fun renderRows(tree: String) {
+            rows.removeAllViews()
+            for (index in 0 until skills.length()) {
+                val skill = skills.optJSONObject(index) ?: continue
+                if (skill.optString("tree") != tree) continue
+                val name = skill.optString("name")
+                val req = skill.optJSONObject("requirements") ?: org.json.JSONObject()
+                val upgrade = skill.optJSONObject("upgrade")
+                val effect = upgrade?.optJSONObject("effect")
+                val maxRank = upgrade?.optInt("maxLevel", 1) ?: 1
+                val rank = build.optInt(name, 0).coerceIn(0, maxRank)
+                val line = buildString {
+                    append(name).append("\nTier ").append(req.optInt("tier", 1))
+                    append(" · ").append(req.optInt("points", 0)).append(" pts")
+                    append("\n").append(nativeSkillEffectDescription(effect, if (rank > 0) rank else 1))
+                    if (skill.optBoolean("disabled")) append("\nDESHABILITADA")
+                }
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, dp(4), 0, dp(4))
+                }
+                row.addView(textLine(line, 10.5f, if (skill.optBoolean("disabled")) 0xFFFF8D82.toInt() else 0xFFFFEBD0.toInt()),
+                    LinearLayout.LayoutParams(0, -2, 1f))
+                val rankSpinner = Spinner(this)
+                rankSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+                    (0..maxRank).map { if (it == 0) "No" else "R" + it })
+                rankSpinner.setSelection(rank)
+                rankSpinner.isEnabled = !skill.optBoolean("disabled")
+                row.addView(rankSpinner, LinearLayout.LayoutParams(dp(72), -2))
+                var ignoreFirst = true
+                rankSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                    override fun onNothingSelected(parent: AdapterView<*>?) {}
+                    override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                        if (ignoreFirst) { ignoreFirst = false; return }
+                        if (position == 0) build.remove(name) else build.put(name, position)
+                        persistBuild()
+                    }
+                }
+                rows.addView(row)
+                rows.addView(View(this).apply { setBackgroundColor(0x556B573F) },
+                    LinearLayout.LayoutParams(-1, dp(1)))
+            }
+        }
+        treeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                renderRows(trees.getOrNull(position) ?: trees.firstOrNull().orEmpty())
+            }
+        }
+        renderRows(trees.firstOrNull().orEmpty())
+        skillCard.addView(Button(this).apply {
+            text = "VALIDAR BUILD Y PRESUPUESTO"
+            isAllCaps = false
+            setOnClickListener {
+                val total = pointInput.text.toString().trim().toIntOrNull()
+                val report = validateNativeSkillBuild(skills, build, total)
+                validation.text = buildString {
+                    append(if (report.first.isEmpty() && total != null) "BUILD VÁLIDO" else "BUILD PARA REVISAR")
+                    append("\nPuntos usados: ").append(report.third)
+                    append("\nPuntos restantes: ").append(total?.minus(report.third)?.toString() ?: "sin verificar")
+                    if (report.first.isNotEmpty()) append("\n\nERRORES:\n").append(report.first.joinToString("\n"))
+                    if (report.second.isNotEmpty()) append("\n\nDESGLOSE POR ÁRBOL / AVISOS:\n").append(report.second.joinToString("\n"))
+                }
+                saveCalculationAudit(
+                    module = "Skills",
+                    title = "Validación de build oficial",
+                    status = if (report.first.isEmpty() && total != null) "OK" else "INCOMPLETO",
+                    inputs = listOf("Puntos ganados: " + (total?.toString() ?: "no introducidos"), "Skills seleccionadas: " + selectedCount(), "Puntos usados: " + report.third),
+                    steps = report.second,
+                    result = validation.text.toString(),
+                    warnings = report.first
+                )
+            }
+        })
+        if (farmSkillsAvailable(bumpkin)) skillCard.addView(textLine(
+            "Granja conectada: " + (bumpkin?.optJSONObject("skills")?.length() ?: 0) + " skills en el perfil.",
+            11f, 0xFF9AD18D.toInt()
+        ))
+
+        val nftCard = card("NFT, WEARABLES Y BOOSTS · " + boosts.length() + " objetos")
+        nftCard.addView(textLine("Efectos confirmados por objeto. Tener un NFT en inventario no garantiza que el boost esté activo: comprueba que esté equipado, colocado o que cumpla las condiciones."))
+        val placed = farm?.optJSONObject("home")?.optJSONObject("collectibles")
+        val interior = farm?.optJSONObject("interior")?.optJSONObject("ground")?.optJSONObject("collectibles")
+        val equipped = bumpkin?.optJSONObject("equipped")
+        for (index in 0 until boosts.length()) {
+            val item = boosts.optJSONObject(index) ?: continue
+            val name = item.optString("name")
+            val quantity = farm?.let { inventoryAmount(it, name) }
+            val active = nativeFindNamedItem(equipped, name) || nativeFindNamedItem(placed, name) || nativeFindNamedItem(interior, name)
+            val effects = item.optJSONArray("effects") ?: org.json.JSONArray()
+            val lines = (0 until effects.length()).mapNotNull { idx ->
+                effects.optJSONObject(idx)?.optString("label")?.takeIf { it.isNotBlank() }
+            }
+            nftCard.addView(textLine(
+                name + " · " + item.optString("category") + "\nInventario: " +
+                    (quantity?.let { formatFarmNumber(it) } ?: "dato no incluido") + " · " +
+                    if (active) "objeto detectado como activo" else "actividad no confirmada",
+                12f, if (active) 0xFF9AD18D.toInt() else 0xFFFFEBD0.toInt()
+            ))
+            lines.forEach { nftCard.addView(textLine("• " + it, 11f, 0xFFD0B991.toInt())) }
+        }
+        nftCard.addView(textLine("Fuente de boosts: especificación oficial de Ascension Age. Los efectos de XP, stock, cooldown, AoE y condiciones especiales se muestran, pero no se convierten automáticamente en FLOWER/día.", 11f, 0xFFD0B991.toInt()))
+
+        val webCard = card("SIMULADOR COMPLETO DE ROI")
+        webCard.addView(textLine("El simulador web permite seleccionar los boosts aplicables, introducir costes elegibles, comisión de isla/VIP/Trading Shrine, ritmo de eventos y horizonte de uso."))
+        webCard.addView(Button(this).apply {
+            text = "ABRIR SIMULADOR SKILLS + NFT EN WEB"
+            isAllCaps = false
+            setOnClickListener {
+                try {
+                    startActivity(android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://onlyfinal.github.io/AlarmaSFL/")
+                    ))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "No se pudo abrir la versión web.", Toast.LENGTH_LONG).show()
+                }
+            }
+        })
+        if (farm == null) skillsNftContainer.addView(textLine(
+            "Conecta tu Farm ID para importar el build de Skills y detectar objetos del inventario. El planificador también funciona en modo manual.",
+            12f, 0xFFFFD987.toInt()
+        ))
+    }
+
+    private fun farmSkillsAvailable(bumpkin: org.json.JSONObject?): Boolean =
+        bumpkin?.optJSONObject("skills")?.length()?.let { it > 0 } ?: false
 
     private fun renderAnimalProgressionTable() {
         if (!::animalProfitabilityContainer.isInitialized) return

@@ -1,0 +1,3822 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "repository": "sunflower-land/sunflower-land",
+    "file": "src/features/game/types/bumpkinSkills.ts",
+    "branch": "main",
+    "commit": "7fb628b40772ec97814362f22766eca3a9ef62ce",
+    "syncedAt": "2027-01-01"
+  },
+  "skillPointsPerRank": {
+    "1": 1,
+    "2": 3,
+    "3": 6
+  },
+  "rankUnlockRule": "A skill's rank 2 requires the tree's next tier; rank 3 requires tier 3. Tree thresholds are derived from tier-1 skill costs.",
+  "skills": [
+    {
+      "name": "Green Thumb",
+      "tree": "Crops",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.95,
+            0.94,
+            0.925
+          ]
+        }
+      }
+    },
+    {
+      "name": "Young Farmer",
+      "tree": "Crops",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.125,
+            0.15
+          ]
+        }
+      }
+    },
+    {
+      "name": "Experienced Farmer",
+      "tree": "Crops",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.125,
+            0.15
+          ]
+        }
+      }
+    },
+    {
+      "name": "Old Farmer",
+      "tree": "Crops",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.125,
+            0.15
+          ]
+        }
+      }
+    },
+    {
+      "name": "Chonky Scarecrow",
+      "tree": "Crops",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "aoe",
+          "ranks": [
+            {
+              "xLeft": 3,
+              "xRight": 3,
+              "depth": 7
+            },
+            {
+              "xLeft": 4,
+              "xRight": 3,
+              "depth": 8
+            },
+            {
+              "xLeft": 4,
+              "xRight": 4,
+              "depth": 9
+            }
+          ],
+          "aoeYield": [
+            0,
+            0.05,
+            0.1
+          ]
+        }
+      }
+    },
+    {
+      "name": "Betty's Friend",
+      "tree": "Crops",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "coinBonus",
+          "ranks": [
+            0.3,
+            0.45,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Strong Roots",
+      "tree": "Crops",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.875,
+            0.85
+          ]
+        }
+      }
+    },
+    {
+      "name": "Coin Swindler",
+      "tree": "Crops",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "coinBonus",
+          "ranks": [
+            0.1,
+            0.2,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Golden Sunflower",
+      "tree": "Crops",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "dropChance",
+          "ranks": [
+            0.14285714285714285,
+            0.18181818181818182,
+            0.25
+          ]
+        }
+      }
+    },
+    {
+      "name": "Horror Mike",
+      "tree": "Crops",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "aoe",
+          "ranks": [
+            {
+              "xLeft": 3,
+              "xRight": 3,
+              "depth": 7
+            },
+            {
+              "xLeft": 4,
+              "xRight": 3,
+              "depth": 8
+            },
+            {
+              "xLeft": 4,
+              "xRight": 4,
+              "depth": 9
+            }
+          ],
+          "aoeYield": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Laurie's Gains",
+      "tree": "Crops",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "aoe",
+          "ranks": [
+            {
+              "xLeft": 3,
+              "xRight": 3,
+              "depth": 7
+            },
+            {
+              "xLeft": 4,
+              "xRight": 3,
+              "depth": 8
+            },
+            {
+              "xLeft": 4,
+              "xRight": 4,
+              "depth": 9
+            }
+          ],
+          "aoeYield": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Instant Growth",
+      "tree": "Crops",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic",
+        "cooldown": 259200000
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "cooldown",
+          "ranks": [
+            259200000,
+            216000000,
+            172800000
+          ]
+        }
+      }
+    },
+    {
+      "name": "Acre Farm",
+      "tree": "Crops",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithDebuff",
+          "buff": [
+            1,
+            1.4,
+            1.8
+          ],
+          "debuff": [
+            0.5,
+            0.6,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Hectare Farm",
+      "tree": "Crops",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithDebuff",
+          "buff": [
+            1,
+            1.4,
+            1.8
+          ],
+          "debuff": [
+            0.5,
+            0.6,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fruitful Fumble",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fruity Heaven",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            0.9,
+            0.85,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fruity Profit",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "coinBonus",
+          "ranks": [
+            0.5,
+            0.75,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "Loyal Macaw",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.2,
+            0.25,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "name": "No Axe No Worries",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatDebuff",
+          "ranks": [
+            1,
+            0.9,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Catchup",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.85,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fruity Woody",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            1,
+            1.25,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pear Turbocharge",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "multiplier",
+          "ranks": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Crime Fruit",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "stockBonus",
+          "ranks": {
+            "Tomato Seed": [
+              10,
+              25,
+              50
+            ],
+            "Lemon Seed": [
+              10,
+              25,
+              50
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Generous Orchard",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            20,
+            30,
+            50
+          ]
+        }
+      }
+    },
+    {
+      "name": "Long Pickings",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthWithDebuff",
+          "buff": [
+            0.75,
+            0.65,
+            0.55
+          ],
+          "debuff": [
+            1.1,
+            1.125,
+            1.15
+          ]
+        }
+      }
+    },
+    {
+      "name": "Short Pickings",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthWithDebuff",
+          "buff": [
+            0.75,
+            0.65,
+            0.55
+          ],
+          "debuff": [
+            1.1,
+            1.125,
+            1.15
+          ]
+        }
+      }
+    },
+    {
+      "name": "Zesty Vibes",
+      "tree": "Fruit Patch",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithDebuff",
+          "buff": [
+            1,
+            1.5,
+            2
+          ],
+          "debuff": [
+            0.25,
+            0.4,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lumberjack's Extra",
+      "tree": "Trees",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tree Charge",
+      "tree": "Trees",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.875,
+            0.85
+          ]
+        }
+      }
+    },
+    {
+      "name": "More Axes",
+      "tree": "Trees",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "stockBonus",
+          "ranks": {
+            "Axe": [
+              50,
+              100,
+              150
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Insta-Chop",
+      "tree": "Trees",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": null
+    },
+    {
+      "name": "Tough Tree",
+      "tree": "Trees",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            10,
+            20,
+            30
+          ]
+        }
+      }
+    },
+    {
+      "name": "Feller's Discount",
+      "tree": "Trees",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            0.8,
+            0.75,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Money Tree",
+      "tree": "Trees",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tree Turnaround",
+      "tree": "Trees",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            15,
+            25,
+            35
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tree Blitz",
+      "tree": "Trees",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic",
+        "cooldown": 86400000
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "cooldown",
+          "ranks": [
+            86400000,
+            64800000,
+            43200000
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fisherman's 5 Fold",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "dailyLimit",
+          "ranks": [
+            5,
+            7,
+            10
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fishy Chance",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            10,
+            12.5,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fishy Roll",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            10,
+            12.5,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "name": "Reel Deal",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            0.5,
+            0.45,
+            0.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fisherman's 10 Fold",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "dailyLimit",
+          "ranks": [
+            10,
+            18,
+            25
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fishy Fortune",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "coinBonus",
+          "ranks": [
+            1,
+            1.25,
+            1.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Big Catch",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": true,
+      "power": false,
+      "upgrade": null
+    },
+    {
+      "name": "Fishy Gamble",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            20,
+            25,
+            30
+          ]
+        }
+      }
+    },
+    {
+      "name": "Frenzied Fish",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "frenziedFish",
+          "flat": [
+            1,
+            2,
+            3
+          ],
+          "crit": [
+            50,
+            50,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "name": "More With Less",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "dailyLimit",
+          "ranks": [
+            10,
+            25,
+            50
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fishy Feast",
+      "tree": "Fishing",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "xpBonus",
+          "ranks": [
+            0.2,
+            0.3,
+            0.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Efficient Feeding",
+      "tree": "Animals",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            0.95,
+            0.94,
+            0.925
+          ]
+        }
+      }
+    },
+    {
+      "name": "Restless Animals",
+      "tree": "Animals",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.85,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fine Fibers",
+      "tree": "Animals",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bountiful Bounties",
+      "tree": "Animals",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "coinBonus",
+          "ranks": [
+            0.5,
+            0.75,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "Double Bale",
+      "tree": "Animals",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "multiplier",
+          "ranks": [
+            2,
+            2.5,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bale Economy",
+      "tree": "Animals",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": null
+    },
+    {
+      "name": "Featherweight",
+      "tree": "Animals",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithDebuff",
+          "buff": [
+            0.35,
+            0.45,
+            0.55
+          ],
+          "debuff": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Abundant Harvest",
+      "tree": "Animals",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.2,
+            0.35,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Heartwarming Instruments",
+      "tree": "Animals",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "xpBonus",
+          "ranks": [
+            0.5,
+            0.6,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Kale Mix",
+      "tree": "Animals",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatBonus",
+          "ranks": [
+            3,
+            2.5,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Alternate Medicine",
+      "tree": "Animals",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": null
+    },
+    {
+      "name": "Healthy Livestock",
+      "tree": "Animals",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "sicknessWithSpread",
+          "sickness": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "spread": [
+            1,
+            0.5,
+            0.01
+          ]
+        }
+      }
+    },
+    {
+      "name": "Merino Whisperer",
+      "tree": "Animals",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithDebuff",
+          "buff": [
+            0.35,
+            0.6,
+            0.9
+          ],
+          "debuff": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Truffle Yield",
+      "tree": "Animals",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldBonus",
+          "ranks": [
+            0.1,
+            0.2,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Clucky Grazing",
+      "tree": "Animals",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costWithDebuff",
+          "buff": [
+            0.75,
+            0.65,
+            0.5
+          ],
+          "debuff": [
+            1.5,
+            1.55,
+            1.65
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sheepwise Diet",
+      "tree": "Animals",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costWithDebuff",
+          "buff": [
+            0.75,
+            0.65,
+            0.5
+          ],
+          "debuff": [
+            1.5,
+            1.55,
+            1.65
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cow-Smart Nutrition",
+      "tree": "Animals",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costWithDebuff",
+          "buff": [
+            0.75,
+            0.65,
+            0.5
+          ],
+          "debuff": [
+            1.5,
+            1.55,
+            1.65
+          ]
+        }
+      }
+    },
+    {
+      "name": "Swill Savvy",
+      "tree": "Animals",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costWithDebuff",
+          "buff": [
+            0.75,
+            0.65,
+            0.5
+          ],
+          "debuff": [
+            1.5,
+            1.55,
+            1.65
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bristle Payout",
+      "tree": "Animals",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldBonus",
+          "ranks": [
+            0.1,
+            0.2,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Chonky Feed",
+      "tree": "Animals",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "xpWithFeedDebuff",
+          "xp": [
+            2,
+            2.5,
+            3
+          ],
+          "feed": [
+            1.5,
+            1.75,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Leathercraft Mastery",
+      "tree": "Animals",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithDebuff",
+          "buff": [
+            0.35,
+            0.6,
+            0.8
+          ],
+          "debuff": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Barnyard Rouse",
+      "tree": "Animals",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring",
+        "cooldown": 432000000
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "cooldown",
+          "ranks": [
+            432000000,
+            345600000,
+            302400000
+          ]
+        }
+      }
+    },
+    {
+      "name": "Glass Room",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Seedy Business",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            0.85,
+            0.8,
+            0.75
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rice and Shine",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.95,
+            0.94,
+            0.925
+          ]
+        }
+      }
+    },
+    {
+      "name": "Victoria's Secretary",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "coinBonus",
+          "ranks": [
+            0.5,
+            0.75,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "Olive Express",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.85,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rice Rocket",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.85,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Vine Velocity",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.85,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Seeded Bounty",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.5,
+            0.75,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "Greenhouse Guru",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "desert",
+        "cooldown": 345600000
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "cooldown",
+          "ranks": [
+            345600000,
+            302400000,
+            259200000
+          ]
+        }
+      }
+    },
+    {
+      "name": "Greenhouse Gamble",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            30,
+            40,
+            50
+          ]
+        }
+      }
+    },
+    {
+      "name": "Slick Saver",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatReduction",
+          "ranks": [
+            1,
+            1.5,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Greasy Plants",
+      "tree": "Greenhouse",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithOilDebuff",
+          "yield": [
+            1,
+            1.5,
+            2
+          ],
+          "oilMultiplier": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rock'N'Roll",
+      "tree": "Mining",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Iron Bumpkin",
+      "tree": "Mining",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Speed Miner",
+      "tree": "Mining",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.8,
+            0.75,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tap Prospector",
+      "tree": "Mining",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": null
+    },
+    {
+      "name": "Forge-Ward Profits",
+      "tree": "Mining",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "coinBonus",
+          "ranks": [
+            0.2,
+            0.3,
+            0.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Iron Hustle",
+      "tree": "Mining",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.7,
+            0.65,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Frugal Miner",
+      "tree": "Mining",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            0.8,
+            0.7,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rocky Favor",
+      "tree": "Mining",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithDebuff",
+          "buff": [
+            1,
+            1.4,
+            1.8
+          ],
+          "debuff": [
+            0.5,
+            0.6,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fire Kissed",
+      "tree": "Mining",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            1,
+            1.35,
+            1.75
+          ]
+        }
+      }
+    },
+    {
+      "name": "Midas Sprint",
+      "tree": "Mining",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.875,
+            0.85
+          ]
+        }
+      }
+    },
+    {
+      "name": "Ferrous Favor",
+      "tree": "Mining",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithDebuff",
+          "buff": [
+            1,
+            1.5,
+            2
+          ],
+          "debuff": [
+            0.5,
+            0.6,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Golden Touch",
+      "tree": "Mining",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.5,
+            0.75,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "More Picks",
+      "tree": "Mining",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "stockBonus",
+          "ranks": {
+            "Pickaxe": [
+              70,
+              140,
+              280
+            ],
+            "Stone Pickaxe": [
+              20,
+              40,
+              80
+            ],
+            "Iron Pickaxe": [
+              7,
+              14,
+              28
+            ],
+            "Gold Pickaxe": [
+              2,
+              4,
+              8
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Fireside Alchemist",
+      "tree": "Mining",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.85,
+            0.75,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Midas Rush",
+      "tree": "Mining",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.8,
+            0.75,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fast Feasts",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "timeReduction",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Nom Nom",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "coinBonus",
+          "ranks": [
+            0.1,
+            0.3,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Munching Mastery",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "xpBonus",
+          "ranks": [
+            0.05,
+            0.075,
+            0.1
+          ]
+        }
+      }
+    },
+    {
+      "name": "Swift Sizzle",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "timeReduction",
+          "ranks": [
+            0.4,
+            0.45,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Frosted Cakes",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "timeReduction",
+          "ranks": [
+            0.1,
+            0.2,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Juicy Boost",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "xpBonus",
+          "ranks": [
+            0.1,
+            0.2,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Turbo Fry",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "timeReduction",
+          "ranks": [
+            0.5,
+            0.55,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Drive-Through Deli",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "xpBonus",
+          "ranks": [
+            0.15,
+            0.2,
+            0.25
+          ]
+        }
+      }
+    },
+    {
+      "name": "Instant Gratification",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic",
+        "cooldown": 345600000
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "cooldown",
+          "ranks": [
+            345600000,
+            302400000,
+            259200000
+          ]
+        }
+      }
+    },
+    {
+      "name": "Double Nom",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "doubleNom",
+          "food": [
+            1,
+            2,
+            3
+          ],
+          "ingredients": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fiery Jackpot",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            20,
+            35,
+            50
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fry Frenzy",
+      "tree": "Cooking",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "timeReduction",
+          "ranks": [
+            0.6,
+            0.65,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sweet Bonus",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Hyper Bees",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "productionRate",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Blooming Boost",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.875,
+            0.85
+          ]
+        }
+      }
+    },
+    {
+      "name": "Flower Sale",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            0.8,
+            0.75,
+            0.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Buzzworthy Treats",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "xpBonus",
+          "ranks": [
+            0.1,
+            0.2,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Blossom Bonding",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatBonus",
+          "ranks": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pollen Power Up",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Petalled Perk",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            10,
+            17.5,
+            25
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bee Collective",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            20,
+            27.5,
+            35
+          ]
+        }
+      }
+    },
+    {
+      "name": "Flower Power",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.8,
+            0.7,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Flowery Abode",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "rateWithGrowthDebuff",
+          "rate": [
+            0.5,
+            0.75,
+            1
+          ],
+          "growth": [
+            1.5,
+            1.6,
+            1.7
+          ]
+        }
+      }
+    },
+    {
+      "name": "Petal Blessed",
+      "tree": "Bees & Flowers",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring",
+        "cooldown": 345600000
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "cooldown",
+          "ranks": [
+            345600000,
+            302400000,
+            259200000
+          ]
+        }
+      }
+    },
+    {
+      "name": "Crop Extension Module I",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": null
+    },
+    {
+      "name": "Crop Processor Unit",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthWithOilDebuff",
+          "growth": [
+            0.95,
+            0.9,
+            0.85
+          ],
+          "oilPenalty": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Oil Gadget",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "oilReduction",
+          "ranks": [
+            0.1,
+            0.15,
+            0.2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Oil Extraction",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            1,
+            1.5,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "name": "Leak-Proof Tank",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "multiplier",
+          "ranks": [
+            3,
+            4,
+            5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Crop Extension Module II",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": null
+    },
+    {
+      "name": "Crop Extension Module III",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": null
+    },
+    {
+      "name": "Rapid Rig",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthWithOilDebuff",
+          "growth": [
+            0.8,
+            0.7,
+            0.6
+          ],
+          "oilPenalty": [
+            0.4,
+            0.5,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Oil Be Back",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.8,
+            0.7,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Oil Rig",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatBonus",
+          "ranks": "OIL_DRILL_WOOL_BY_RANK"
+        }
+      }
+    },
+    {
+      "name": "Field Expansion Module",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatBonus",
+          "ranks": [
+            5,
+            7,
+            10
+          ]
+        }
+      }
+    },
+    {
+      "name": "Field Extension Module",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatBonus",
+          "ranks": [
+            5,
+            7,
+            10
+          ]
+        }
+      }
+    },
+    {
+      "name": "Efficiency Extension Module",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "desert"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "oilReduction",
+          "ranks": [
+            0.3,
+            0.4,
+            0.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Grease Lightning",
+      "tree": "Machinery",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "desert",
+        "cooldown": 345600000
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "cooldown",
+          "ranks": [
+            345600000,
+            302400000,
+            259200000
+          ]
+        }
+      }
+    },
+    {
+      "name": "Efficient Bin",
+      "tree": "Compost",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            5,
+            7,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "name": "Turbo Charged",
+      "tree": "Compost",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            5,
+            7,
+            9
+          ]
+        }
+      }
+    },
+    {
+      "name": "Wormy Treat",
+      "tree": "Compost",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Feathery Business",
+      "tree": "Compost",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            2,
+            1.5,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sprout Surge",
+      "tree": "Compost",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": null
+    },
+    {
+      "name": "Blend-tastic",
+      "tree": "Compost",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": null
+    },
+    {
+      "name": "Premium Worms",
+      "tree": "Compost",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            10,
+            15,
+            20
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fruitful Bounty",
+      "tree": "Compost",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "multiplier",
+          "ranks": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Swift Decomposer",
+      "tree": "Compost",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.875,
+            0.85
+          ]
+        }
+      }
+    },
+    {
+      "name": "Composting Bonanza",
+      "tree": "Compost",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatTimeBonus",
+          "ranks": [
+            3600000,
+            5400000,
+            7200000
+          ]
+        }
+      }
+    },
+    {
+      "name": "Root Rocket",
+      "tree": "Compost",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": null
+    },
+    {
+      "name": "Composting Overhaul",
+      "tree": "Compost",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            2,
+            5,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Composting Revamp",
+      "tree": "Compost",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldWithDebuff",
+          "buff": [
+            5,
+            8,
+            10
+          ],
+          "debuff": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cheap Rakes",
+      "tree": "Aging",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            0.8,
+            0.7,
+            0.6
+          ]
+        }
+      }
+    },
+    {
+      "name": "Speedy Aging",
+      "tree": "Aging",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.85,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Salty Seas",
+      "tree": "Aging",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.9,
+            0.85,
+            0.8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Wide Rakes",
+      "tree": "Aging",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Bacalhau",
+      "tree": "Aging",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fish Smoking",
+      "tree": "Aging",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "multiplier",
+          "ranks": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Refiner",
+      "tree": "Aging",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            15,
+            25,
+            35
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sea Blessed",
+      "tree": "Aging",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            5,
+            6.5,
+            8
+          ]
+        }
+      }
+    },
+    {
+      "name": "Ager",
+      "tree": "Aging",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "multiplier",
+          "ranks": [
+            2,
+            3,
+            4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Salt Surge",
+      "tree": "Aging",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "basic",
+        "cooldown": 259200000
+      },
+      "disabled": false,
+      "power": true,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "cooldown",
+          "ranks": [
+            259200000,
+            216000000,
+            172800000
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lean Compost",
+      "tree": "Cave",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "costMultiplier",
+          "ranks": [
+            0.95,
+            0.9,
+            0.85
+          ]
+        }
+      }
+    },
+    {
+      "name": "Rapid Mycelium",
+      "tree": "Cave",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "growthMultiplier",
+          "ranks": [
+            0.95,
+            0.9,
+            0.85
+          ]
+        }
+      }
+    },
+    {
+      "name": "Mushroom Bloom",
+      "tree": "Cave",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatBonus",
+          "ranks": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Muddy Bounty",
+      "tree": "Cave",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "yieldBonus",
+          "ranks": [
+            0.1,
+            0.2,
+            0.3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sturdy Shovel",
+      "tree": "Cave",
+      "requirements": {
+        "points": 1,
+        "tier": 1,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            10,
+            20,
+            30
+          ]
+        }
+      }
+    },
+    {
+      "name": "Fungal Harvest",
+      "tree": "Cave",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "additiveYield",
+          "ranks": [
+            0.2,
+            0.3,
+            0.4
+          ]
+        }
+      }
+    },
+    {
+      "name": "Beetle Nest",
+      "tree": "Cave",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "flatBonus",
+          "ranks": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sturdy Drill",
+      "tree": "Cave",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            20,
+            30,
+            40
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tool Hoarder",
+      "tree": "Cave",
+      "requirements": {
+        "points": 2,
+        "tier": 2,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "stockBonus",
+          "ranks": {
+            "Sand Shovel": [
+              25,
+              50,
+              100
+            ],
+            "Sand Drill": [
+              5,
+              10,
+              20
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "Rare Breeds",
+      "tree": "Cave",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "beetleRarity",
+          "ranks": [
+            {
+              "Green Beetle": 35,
+              "Blue Beetle": 35,
+              "Pink Beetle": 15,
+              "Amber Beetle": 15
+            },
+            {
+              "Green Beetle": 30,
+              "Blue Beetle": 30,
+              "Pink Beetle": 20,
+              "Amber Beetle": 20
+            },
+            {
+              "Green Beetle": 25,
+              "Blue Beetle": 25,
+              "Pink Beetle": 25,
+              "Amber Beetle": 25
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Twin Beetles",
+      "tree": "Cave",
+      "requirements": {
+        "points": 3,
+        "tier": 3,
+        "island": "spring"
+      },
+      "disabled": false,
+      "power": false,
+      "upgrade": {
+        "maxLevel": 3,
+        "effect": {
+          "kind": "chance",
+          "ranks": [
+            5,
+            10,
+            15
+          ]
+        }
+      }
+    }
+  ]
+}
