@@ -173,3 +173,5 @@ Los costes de semilla publicados en la tabla oficial se conservan en FLOWER; Oil
 
 
 **Corrección de rango aleatorio (revisión de código fuente):** `randomInt(min, max)` usa `Math.floor(Math.random() * (max - min) + min)`, con máximo exclusivo. `randomInt(3, 6)` produce 3, 4 o 5; la media exacta es 4. Se ha corregido el ciclo de Fruit Patch en las proyecciones y pruebas.
+
+**Disponibilidad temporal de cultivos:** Saltwort y Crystal Leaf se mantienen como filas del catálogo porque forman parte de Chapter Crop Week, pero la web ya no los presenta como margen permanente: se identifican como cultivos de evento y el beneficio queda fuera del ranking operativo general. Android ya los mostraba como no disponibles fuera del evento.

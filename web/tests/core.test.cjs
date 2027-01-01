@@ -315,3 +315,11 @@ test("fruit lifecycle stays pending when its sale fee or seed cost is unknown", 
   assert.equal(result.saleNet, null);
   assert.equal(result.marginBeforeTreeRemoval, null);
 });
+
+test("fruit tree expected lifecycle uses the exclusive randomInt maximum", () => {
+  const result=C.fruitTreeCycle({growthSeconds:3600,expectedHarvests:4,minHarvests:3,maxHarvests:5,
+    unitsPerHarvest:1,pricePerUnit:1,feeRate:0,seedCost:0});
+  assert.equal(result.expectedHarvests,4);
+  assert.equal(result.minHarvests,3);
+  assert.equal(result.maxHarvests,5);
+});

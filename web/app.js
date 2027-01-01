@@ -103,6 +103,7 @@ const RESOURCE_MATERIALS = [
  {name:"Sunstone",seconds:259200,yield:null,nodes:null,tool:"Gold Pickaxe",coins:100,recipe:[["Wood",3],["Gold",3]],stock:5,restock:0},
  {name:"Oil",seconds:72000,yield:null,nodes:null,tool:"Oil Drill",coins:100,recipe:[["Wood",20],["Iron",9],["Leather",10]],stock:5,restock:0}
 ];
+const EVENT_ONLY_CROPS=new Set(["Saltwort","Crystal Leaf"]); // Chapter Crop Week, not permanent crops.
 const CROPS = [
  ["Potato","B",300],["Pumpkin","B",1800],["Rhubarb","B",600],["Sunflower","B",60],["Zucchini","B",1800],
  ["Beetroot","M",14400],["Broccoli","M",7200],["Cabbage","M",7200],["Carrot","M",3600],["Cauliflower","M",28800],
@@ -1137,10 +1138,11 @@ function cropProductionModel(name,group,baseSeconds){
  return {seconds,output:Math.max(0,output),used};
 }
 function cropProductionReport(name,group,baseSeconds){
- const model=cropProductionModel(name,group,baseSeconds),price=marketPrice(name),fee=currentFee(name);
- return {...model,price,fee,seedCost:CROP_SEED_COST[name]??null,
-  economics:CORE.crop24h({growthSeconds:model.seconds,unitsPerHarvest:model.output,
-   seedCostPerCycle:CROP_SEED_COST[name]??null,pricePerUnit:price,feeRate:fee})};
+ const model=cropProductionModel(name,group,baseSeconds),price=marketPrice(name),fee=currentFee(name),eventOnly=EVENT_ONLY_CROPS.has(name);
+ const economics=CORE.crop24h({growthSeconds:model.seconds,unitsPerHarvest:model.output,
+  seedCostPerCycle:CROP_SEED_COST[name]??null,pricePerUnit:price,feeRate:fee});
+ if(eventOnly){economics.profit=null;economics.status="event-only";}
+ return {...model,price,fee,eventOnly,seedCost:CROP_SEED_COST[name]??null,economics};
 }
 function fruitProductionModel(item){
  let seconds=item.seconds,output=1;const used=[];
@@ -1205,8 +1207,9 @@ function greenhouseProductionReport(item){
 }
 function cropProductionRows(list){
  return list.map(([name,group,seconds])=>{const r=cropProductionReport(name,group,seconds),e=r.economics;
-  return [marketItemCell(name),group,fmt(r.seconds/3600)+" h",fmt(e.cycles),fmt(r.output),fmt(e.produced),
-   flower(r.price),flower(e.saleNet),flower(e.seedTotal),flower(e.profit),
+  return [marketItemCell(name),r.eventOnly?group+" · evento":group,fmt(r.seconds/3600)+" h",fmt(e.cycles),fmt(r.output),fmt(e.produced),
+   flower(r.price),flower(e.saleNet),r.eventOnly?"Solo Chapter Crop Week":flower(e.seedTotal),
+   r.eventOnly?"Disponibilidad limitada":flower(e.profit),
    '<button class="btn btn-sm btn-soft" data-production-audit="crop:'+esc(name)+'">Auditar</button>'];});
 }
 function fruitProductionRows(){
@@ -1226,7 +1229,7 @@ function productionPage(){
  return card("Cultivos · producción por parcela / 24 h","<p>Base: 1 parcela, replantación inmediata y solo ciclos completos. Los precios de venta son floors P2P verificados y el neto aplica la comisión de tu isla/VIP. La semilla se valora con el precio oficial de tienda en FLOWER.</p>"+
   '<div class="toolbar">'+selectField("Grupo","cropGroup",[["","Todos"],["B","Básicos"],["M","Medios"],["A","Avanzados"]])+selectField("Ordenar","cropSort",[["name","Nombre"],["time","Tiempo"],["cycles","Cosechas/24h"],["profit","Margen 24h"]])+field("Buscar","cropSearch","Cultivo")+'</div>'+
   '<div id="cropTable">'+table(["Cultivo","Grupo","Tiempo con skills","Cosechas/24h","Ud./cosecha","Ud./24h","P2P/ud.","Venta neta/24h","Semillas/24h","Margen FLOWER/24h",""],cropProductionRows(list))+'</div>'+
-  note("Se aplican solo Green Thumb, Strong Roots, Young/Experienced/Old Farmer, Acre Farm y Hectare Farm detectadas en tu perfil. No incluye fertilizantes, clima, objetos por posición ni drops probabilísticos.") )+
+  note("Se aplican solo Green Thumb, Strong Roots, Young/Experienced/Old Farmer, Acre Farm y Hectare Farm detectadas en tu perfil. Saltwort y Crystal Leaf son cultivos temporales de Chapter Crop Week: la tabla enseña su rendimiento potencial, pero no los cuenta como margen permanente. No incluye fertilizantes, clima, objetos por posición ni drops probabilísticos.") )+
  card("Fruit Patch · ciclo de vida del árbol","<p>Los árboles normales producen de 3 a 5 veces (4 cosechas esperadas porque randomInt(3, 6) excluye el máximo); Celestine, Lunara y Duskberry producen exactamente 4. El margen mostrado descuenta la semilla y la comisión de venta, pero se detiene antes de la tala final, el Axe y el Wood.</p>"+
   table(["Fruta","Tiempo entre cosechas","Cosechas por árbol","Duración esperada","Ud./cosecha","Ud. ciclo","P2P/ud.","Venta neta del árbol","Semilla FLOWER","Margen antes de tala",""],fruitProductionRows())+
   note("Las skills Catchup, Long Pickings, Short Pickings, Fruitful Fumble y Zesty Vibes se aplican cuando están activas. Se incorporan algunos boosts colocados/equipados detectables; los drops aleatorios se mantienen como advertencia.") )+
@@ -2568,7 +2571,8 @@ function auditCrop(name){
    "Coste de semillas = ciclos × precio oficial de semilla",
    "Margen = venta neta − semillas"],
   "Unidades/24h: "+fmt(e.produced)+" · Venta neta: "+flower(e.saleNet)+" · Semillas: "+flower(e.seedTotal)+" · Margen: "+flower(e.profit),
-  e.status==="complete"?["Proyección por 1 parcela; no incluye fertilizantes, clima, boosts de colocación/posición ni drops probabilísticos."]:
+  report.eventOnly?["Saltwort/Crystal Leaf solo se pueden cultivar durante Chapter Crop Week; el margen no se cuenta como producción operativa permanente.","No incluye fertilizantes, clima, boosts por posición/AOE ni drops probabilísticos."]:
+   e.status==="complete"?["Proyección por 1 parcela; no incluye fertilizantes, clima, boosts de colocación/posición ni drops probabilísticos."]:
    ["Falta precio P2P, comisión o dato esencial; no se rellena como cero."]);
  showToast("Auditoría de cultivo guardada.");
 }
