@@ -1,6 +1,6 @@
 "use strict";
 
-// Browser-level smoke tests for the actual web app. Remote APIs are deliberately
+// Browser-level acceptance checks for navigation, user actions and calculations. Remote APIs are deliberately
 // replaced with empty JSON fixtures: this validates page rendering, delegated
 // UI events and deterministic local workflows without depending on live SFL data.
 const assert = require("node:assert/strict");
