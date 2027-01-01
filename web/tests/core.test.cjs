@@ -297,7 +297,7 @@ test("bee hive progress distinguishes incomplete and full hives", () => {
   assert.ok(Math.abs(full.estimatedHarvest-1.4)<1e-9);
 });
 
-test("fruit tree lifecycle uses 4.5 expected harvests and keeps axe/tree removal outside margin", () => {
+test("fruit tree lifecycle uses four expected harvests and keeps axe/tree removal outside margin", () => {
   const result = C.fruitTreeCycle({growthSeconds: 21600, expectedHarvests: 4, minHarvests: 3, maxHarvests: 5,
     unitsPerHarvest: 1, pricePerUnit: 0.2, feeRate: 0.1, seedCost: 30});
   assert.equal(result.production, 4);
@@ -311,7 +311,7 @@ test("fruit tree lifecycle uses 4.5 expected harvests and keeps axe/tree removal
 test("fruit lifecycle stays pending when its sale fee or seed cost is unknown", () => {
   const result = C.fruitTreeCycle({growthSeconds: 3600, expectedHarvests: 4, minHarvests: 3, maxHarvests: 5, unitsPerHarvest: 1,
     pricePerUnit: 0.2, feeRate: null, seedCost: null});
-  assert.equal(result.gross, 0.9);
+  assert.equal(result.gross, 0.8);
   assert.equal(result.saleNet, null);
   assert.equal(result.marginBeforeTreeRemoval, null);
 });
