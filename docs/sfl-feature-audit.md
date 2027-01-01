@@ -146,3 +146,27 @@ No se marca como integración completa un efecto que dependa de probabilidades, 
 - src/features/game/types/bumpkinSkills.ts
 
 El comparador no utiliza precios inventados: solo monetiza los ingredientes/productos para los que el catálogo devuelve un precio P2P utilizable.
+
+
+## Implementación 3 — Producción: cultivos, Fruit Patch e invernadero (1 de enero de 2027)
+
+| Área | Estado | Qué quedó integrado | Límites explícitos |
+|---|---|---|---|
+| Cultivos | Integrado con alcance explícito | 25 cultivos con tiempos oficiales, precio oficial de semilla en FLOWER, producción base por parcela y proyección de ciclos completos/24 h. Se aplica Green Thumb, Strong Roots, Young/Experienced/Old Farmer, Acre Farm y Hectare Farm cuando el perfil expone sus rangos. | Una parcela por fila; no presupone cuántas parcelas están plantadas. Excluye efectos de fertilizante, clima, posición/AOE, ventanas temporales y drops aleatorios. |
+| Fruit Patch | Integrado con ciclo vital esperado | 9 frutas, coste/tiempo oficial de semilla, 3–6 cosechas por árbol (4,5 esperadas) y 4 cosechas fijas para Celestine/Lunara/Duskberry. Aplica Catchup, Long/Short Pickings, Fruitful Fumble, Zesty Vibes y varios boosts equipados/colocados que el perfil permite detectar. | El margen es explícitamente previo a tala: no deduce Axe ni valora Wood final. Los modificadores probabilísticos de Generous Orchard y weather no se convierten en cosechas garantizadas. |
+| Invernadero | Integrado con costes separados | Grape/Rice/Olive, tiempos, cuatro macetas máximas, precio oficial de semilla, Oil por ciclo y skills Glass Room, Seeded Bounty, Greasy Plants, Slick Saver, Rice and Shine y crecimiento específico. Rice Shirt y varios boosts concretos son reconocidos si aparecen activos. | La rentabilidad 24 h queda pendiente si falta precio P2P verificable de Oil/producto o comisión. No incluye fertilizante, clima, ventanas temporales ni críticos aleatorios. |
+| Auditoría | Integrada | Fórmulas, cotizaciones, cantidades, costes de semilla/Oil, skills aplicadas y advertencias por módulo se guardan en Auditoría. | Los ciclos de 24 h son completos y presuponen replantación inmediata; no equivalen a actividad real observada. |
+| Android | Referencia compartida actualizada | La aplicación muestra el mismo catálogo oficial de semillas/tiempos y extiende el cálculo nativo de producción con venta neta, semilla y margen cuando hay datos suficientes. | No se infiere una tasa entre Coins y FLOWER; datos de Oil/mercado ausentes permanecen pendientes. |
+
+### Fuentes oficiales contrastadas
+
+- `src/features/game/types/crops.ts`: cultivo, precio y tiempo de semilla; Rice/Olive y semilla de invernadero.
+- `src/features/game/types/fruits.ts`: frutas, semillas, coste y tiempo del Fruit Patch; Grape seed.
+- `src/features/game/events/landExpansion/fruitPlanted.ts`: rango aleatorio 3–6 y ciclo de regrowth.
+- `src/features/game/events/landExpansion/fruitHarvested.ts`: producción de frutas y efectos activos.
+- `src/features/game/events/landExpansion/fruitTreeRemoved.ts`: tala, Axe y recompensa de Wood.
+- `src/features/game/events/landExpansion/plantGreenhouse.ts`: Oil/cycle, Seeded Bounty, Slick Saver, Greasy Plants, Rice Shirt y tiempos.
+- `src/features/game/events/landExpansion/harvestGreenHouse.ts`: yield base y boosts de Glass Room, Seeded Bounty, Greasy Plants y wearables.
+- `src/features/game/events/landExpansion/plant.ts` y `harvest.ts`: tiempo/rendimiento de cultivos y skills de cosecha.
+
+Los costes de semilla publicados en la tabla oficial se conservan en FLOWER; Oil solo se monetiza con una cotización P2P verificable. Las ventas se netean con la comisión de la isla/VIP/Trading Shrine y no se mezclan monedas.

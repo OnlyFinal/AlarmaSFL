@@ -333,5 +333,22 @@
       fullDurationMs:duration,excessWorkMs:Math.max(0,produced-duration)};
   }
 
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,skillBuildReport,projectBoostROI,animalFeedPlan,animalCycleEconomics,beeHiveProgress};
+  /* Fruit patch lifecycle: normal seeds yield 3–6 harvests (4.5 expected);
+     Full Moon fruits have exactly four. Margin excludes tree removal/tool economics. */
+  function fruitTreeCycle({growthSeconds,expectedHarvests=4.5,minHarvests=3,maxHarvests=6,unitsPerHarvest=1,
+      pricePerUnit,feeRate,seedCost}) {
+    const seconds=number(growthSeconds),harvests=number(expectedHarvests),minimum=number(minHarvests),
+      maximum=number(maxHarvests),units=number(unitsPerHarvest),price=number(pricePerUnit),
+      fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate),seed=number(seedCost);
+    if(seconds===null||seconds<=0||harvests===null||harvests<=0||units===null||units<0)
+      return {status:"invalid",expectedHarvests:harvests,production:null,gross:null,saleNet:null,seedCost:seed,marginBeforeTreeRemoval:null};
+    const production=harvests*units,gross=price===null||price<=0?null:production*price;
+    const saleNet=gross===null||fee===null?null:gross*(1-fee);
+    const margin=saleNet===null||seed===null?null:saleNet-seed;
+    return {status:margin===null?"incomplete":"complete",growthSeconds:seconds,expectedHarvests:harvests,
+      minHarvests:minimum,maxHarvests:maximum,expectedDurationSeconds:seconds*harvests,
+      unitsPerHarvest:units,production,gross,saleNet,seedCost:seed,feeRate:fee,marginBeforeTreeRemoval:margin};
+  }
+
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,skillBuildReport,projectBoostROI,animalFeedPlan,animalCycleEconomics,beeHiveProgress,fruitTreeCycle};
 });
