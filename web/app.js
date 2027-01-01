@@ -780,6 +780,31 @@ function animalSkillOutputModifier(animalName,product){
  }
  return {flat,multiplier,used};
 }
+function animalFeedModifiers(animalName){
+ let quantityMultiplier=1,xpMultiplier=1;const used=[];
+ const multiply=(label,value)=>{quantityMultiplier*=value;used.push(label+" ×"+value);};
+ if(animalName==="Gallina"){
+  if(farmHasPlacedAnimalBoost("Fat Chicken"))multiply("Fat Chicken",.9);
+  if(farmHasPlacedAnimalBoost("Cluckulator"))multiply("Cluckulator",.75);
+ }
+ if(animalName==="Vaca"&&farmHasPlacedAnimalBoost("Dr Cow"))multiply("Dr Cow",.95);
+ if(animalName==="Oveja"&&farmHasPlacedAnimalBoost("Mermaid Sheep"))multiply("Mermaid Sheep",.95);
+ if(["Vaca","Oveja"].includes(animalName)&&farmHasEquippedAnimalWearable("Infernal Bullwhip"))multiply("Infernal Bullwhip",.5);
+ const efficient=farmSkillRank("Efficient Feeding");
+ if(efficient)multiply("Efficient Feeding",[.95,.94,.925][efficient-1]);
+ const dietSkills={"Clucky Grazing":"Gallina","Sheepwise Diet":"Oveja","Cow-Smart Nutrition":"Vaca","Swill Savvy":"Cerdo"};
+ for(const [skill,target] of Object.entries(dietSkills)){
+  const rank=farmSkillRank(skill);if(!rank)continue;
+  multiply(skill,animalName===target?[.75,.65,.5][rank-1]:[1.5,1.55,1.65][rank-1]);
+ }
+ const chonky=farmSkillRank("Chonky Feed");
+ if(chonky){
+  const quantity=[1.5,1.75,2][chonky-1],xp=[2,2.5,3][chonky-1];
+  multiply("Chonky Feed (cantidad)",quantity);xpMultiplier*=xp;used.push("Chonky Feed (XP) ×"+xp);
+ }
+ if(farmHasEquippedAnimalWearable("Pig Onesie")){xpMultiplier*=1.05;used.push("Pig Onesie (XP) ×1.05");}
+ return {quantityMultiplier,xpMultiplier,used};
+}
 function animalBaseFoodInputs(feedName){
  return STANDARD_FOOD_INGREDIENTS[feedName]||[];
 }
@@ -791,10 +816,11 @@ function animalIngredientCost(inputs){
  return {cost:missing.length?null:cost,missing,details};
 }
 function animalFeedCandidates(animal,stage,stageIndex,xpRequired){
- const candidates=[],foodQty=ANIMAL_REQUIRED_FOOD[animal.name]||1;
+ const candidates=[],modifiers=animalFeedModifiers(animal.name);
+ const foodQty=(ANIMAL_REQUIRED_FOOD[animal.name]||1)*modifiers.quantityMultiplier;
  const data=animal.name==="Cerdo"?PIG_FEED_DATA:STANDARD_FEED_DATA;
  data.forEach(feed=>{
-  const xpPerAction=feed.xp[stageIndex]||0;if(xpPerAction<=0)return;
+  const xpPerAction=(feed.xp[stageIndex]||0)*modifiers.xpMultiplier;if(xpPerAction<=0)return;
   let priced;
   if(animal.name==="Cerdo"){
    const options=feed.ingredients.map(([name,quantity])=>({name,quantity,price:marketBuyPrice(name)}))
@@ -804,12 +830,12 @@ function animalFeedCandidates(animal,stage,stageIndex,xpRequired){
     {cost:null,missing:feed.ingredients.map(([name])=>name),details:[]};
   }else priced=animalIngredientCost(feed.ingredients);
   const result=CORE.animalFeedPlan({xpRequired,foodQuantity:foodQty,feeds:[{name:feed.name,xpPerAction,unitCost:priced.cost,ingredients:priced.details,verified:priced.cost!==null}]}).plans[0];
-  if(result)candidates.push({...result,kind:"food",missing:priced.missing});
+  if(result)candidates.push({...result,kind:"food",missing:priced.missing,modifiers:modifiers.used,ingredients:priced.details.map(item=>({...item,quantity:item.quantity*result.totalUnits,total:item.total*result.totalUnits}))});
  });
  BEETLES.forEach(beetle=>{
   const price=marketBuyPrice(beetle.name);
   const result=CORE.animalFeedPlan({xpRequired,foodQuantity:1,feeds:[{name:beetle.name,xpPerAction:beetle.xp,unitCost:price,kind:"beetle",verified:price!==null}]}).plans[0];
-  if(result)candidates.push({...result,kind:"beetle",missing:price===null?[beetle.name]:[],ingredients:price===null?[]:[{name:beetle.name,quantity:result.actions,price,total:result.totalCost}]});
+  if(result)candidates.push({...result,kind:"beetle",missing:price===null?[beetle.name]:[],ingredients:price===null?[]:[{name:beetle.name,quantity:result.actions,price,total:result.totalCost}],modifiers:[]});
  });
  return candidates.sort((a,b)=>(a.totalCost??Infinity)-(b.totalCost??Infinity));
 }
@@ -822,7 +848,7 @@ function animalFeedComparisonRows(){
   const candidateText=candidates.map(item=>{
    const cost=item.totalCost===null?"sin floor P2P verificado":flower(item.totalCost);
    const inputs=item.ingredients?.length?" · "+item.ingredients.map(v=>esc(v.name)+" ×"+fmt(v.quantity)+" @ "+flower(v.price)).join(", "):"";
-   return "<b>"+esc(item.name)+"</b>: "+fmt(item.actions)+" acciones · "+cost+inputs;
+   return "<b>"+esc(item.name)+"</b>: "+fmt(item.actions)+" acciones · "+cost+inputs+(item.modifiers?.length?" · "+esc(item.modifiers.join(", ")):"");
   });
   const missing=[...new Set(candidates.filter(x=>x.totalCost===null).map(x=>x.name))];
   rows.push([animal.name,stage.from+"→"+stage.to,fmt(xpRequired),esc(stage.food),flower(favoriteReference),
@@ -866,7 +892,7 @@ function animalPageContent(showFarm){
  if(!showFarm)return card("Referencia de animales","<p>Consulta por nivel y compara alimentos, Slops y escarabajos. Los costes actuales se reconstruyen con ingredientes y floors P2P verificados. Los precios que falten quedan pendientes.</p>"+
  '<div class="toolbar">'+selectField("Comparación de alimentación","animalMode",[["favorite","Comida favorita"],["profitable","Comida más rentable"]],state.animalMode)+'</div>'+
  (state.animalMode==="profitable"?
-  '<div class="note">Coste por 1.000 XP con ingredientes reales por acción y floors P2P verificados. El cerdo usa las recetas oficiales de Slop y compara las alternativas listadas. Los precios ausentes siguen pendientes.</div>'+
+  '<div class="note">Coste por 1.000 XP con ingredientes reales por acción y floors P2P verificados. Aplica Efficient Feeding, dietas por especie y Chonky Feed cuando aparecen en tu build. El cerdo usa las recetas oficiales de Slop. Los precios ausentes siguen pendientes.</div>'+
   table(["Animal","Etapa","XP etapa","Comida favorita","Coste favorita / 1.000 XP","Coste de otras comidas y escarabajos","Mejor entre datos disponibles","Cobertura"],animalFeedComparisonRows()):
   '<div class="note note-green">Mostrando los costes históricos por tramo. Cambia el selector para comparar alimentos y escarabajos con cotizaciones P2P actuales.</div>')+
  '<div class="statline">'+tag(FEEDS.length+" alimentos considerados")+' '+tag(ANIMALS.length+" animales")+' '+tag("Precio de compra = floor P2P")+'</div>')+rows;
@@ -894,8 +920,15 @@ function animalRemainingLabel(awakeAt){
 }
 function beeHiveRows(farm){
  const raw=farm?.beehives||{},hives=raw.hives&&typeof raw.hives==="object"?raw.hives:raw;
+ let harvestMultiplier=1,fullHiveBonus=0;
+ if(farmHasEquippedAnimalWearable("Bee Suit"))harvestMultiplier+=.1;
+ if(farmHasEquippedAnimalWearable("Honeycomb Shield"))harvestMultiplier+=1;
+ const sweet=farmSkillRank("Sweet Bonus");if(sweet)harvestMultiplier+=[.1,.15,.2][sweet-1];
+ if(farmHasPlacedAnimalBoost("King of Bears"))harvestMultiplier+=.25;
+ if(farmHasPlacedAnimalBoost("Ruins Flower"))fullHiveBonus=.05;
  return Object.entries(hives||{}).filter(([,hive])=>hive&&typeof hive==="object").map(([id,hive])=>{
-  const produced=number(hive.honey?.produced)??0,progress=CORE.beeHiveProgress({producedMs:produced});
+  const produced=number(hive.honey?.produced)??0;
+  const progress=CORE.beeHiveProgress({producedMs:produced,harvestMultiplier,fullHiveBonus});
   return {id:String(id),produced,progress,flowers:Array.isArray(hive.flowers)?hive.flowers.length:0,swarm:!!hive.swarm,updatedAt:number(hive.honey?.updatedAt)};
  });
 }
@@ -930,7 +963,7 @@ function myAnimalsPage(){
   esc(item.feedBuff)+(item.feedBuffRemaining!==null?" · "+fmt(item.feedBuffRemaining)+" usos":"")+(item.mud!==null?" · barro "+fmt(item.mud):"")
  ]);
  const petRows=pets.map(pet=>[esc(pet.name),esc(pet.id),fmt(pet.xp),fmt(pet.level),fmt(pet.energy),esc(pet.state)]);
- const hiveRows=hives.map(hive=>[esc(hive.id),flower(hive.progress.baseHoney),fmt(hive.progress.progress*100)+"%",fmt(hive.flowers)+" flores",
+ const hiveRows=hives.map(hive=>[esc(hive.id),flower(hive.progress.baseHoney),fmt(hive.progress.progress*100)+"%",flower(hive.progress.estimatedHarvest),fmt(hive.flowers)+" flores",
   hive.swarm?tag("Enjambre activo","good"):"—",hive.updatedAt?timestamp(hive.updatedAt):"—"]);
  const activeSkills=["Restless Animals","Efficient Feeding","Abundant Harvest","Fine Fibers","Featherweight","Merino Whisperer","Leathercraft Mastery","Truffle Yield","Sweet Bonus","Hyper Bees","Flowery Abode"];
  const skillRows=activeSkills.map(name=>[esc(name),farmSkillRank(name)>0?tag("R"+farmSkillRank(name),"good"):"No detectada",
@@ -950,8 +983,8 @@ function myAnimalsPage(){
   metric("Colmenas detectadas",fmt(hives.length),"Perfil actual")+
   metric("Honey base equivalente",fmt(hives.reduce((sum,h)=>sum+h.progress.baseHoney,0)),"Normalizado a 24 h por colmena")+
   metric("Flores conectadas",fmt(hives.reduce((sum,h)=>sum+h.flowers,0)),"Asociadas a las colmenas")+
-  '</div>'+table(["Colmena","Honey base equivalente","Progreso a 1 Honey","Flores","Enjambre","Última actualización"],hiveRows,"No hay colmenas en el perfil actual.")+
-  '<p class="help">Progreso = honey.produced ÷ 86.400.000 ms. No predice una hora garantizada de cosecha: las flores, tasas, santuarios y el clima afectan la producción real; el yield final se determina al recoger.</p>')+
+  '</div>'+table(["Colmena","Honey base equivalente","Progreso a 1 Honey","Cosecha estimada con boosts activos","Flores","Enjambre","Última actualización"],hiveRows,"No hay colmenas en el perfil actual.")+
+  '<p class="help">Progreso = honey.produced ÷ 86.400.000 ms. La cosecha estimada incluye Bee Suit, Honeycomb Shield, Sweet Bonus, King of Bears y Ruins Flower si están activos. Hyper Bees/Flowery Abode y clima ya pueden influir en el progreso acumulado; no se aplican dos veces ni se predice una hora garantizada.</p>')+
  card("Skills de animales y abejas detectadas",table(["Skill","Rango","Tipo de efecto"],skillRows)+
   '<p class="help">Se leen rangos del perfil. Inventario no equivale a objeto activo: wearables, coleccionables colocados y efectos temporales se distinguen por su ubicación/estado.</p>')+
  card("Mascotas de tu granja",table(["Mascota","ID","XP","Nivel","Energía","Estado"],petRows,"No se han encontrado mascotas colocadas en petHouse.pets.")+
