@@ -272,7 +272,7 @@
       else if(effect.kind==="premiumChanceDelta"&&value>=0){premiumChanceDelta+=value;applied.push(effect.label||"NFT");}
     }
     if((extraUnitsPerEvent>0||dailyExtraEvents>0)&&price<=0)warnings.push("Falta precio P2P por unidad/reel adicional; los outputs planos no se monetizan.");
-    const extraOutputValue=(extraUnitsPerEvent*(events+dailyExtraEvents))*price + dailyExtraEvents*price;
+    const extraOutputValue=extraUnitsPerEvent*(events+dailyExtraEvents)*price;
     const premiumValue= premiumChanceDelta*events*premiumDelta;
     const boostedGross = gross*productionFactor + extraOutputValue + premiumValue;
     const baseSaleNet = gross*(1-fee), boostedSaleNet = boostedGross*(1-fee);

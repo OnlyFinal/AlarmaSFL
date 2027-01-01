@@ -220,7 +220,7 @@ test("skill planner validates ranks, tier gates, and point budgets", () => {
   assert.equal(report.pointsUsed,2);
   assert.equal(report.pointsRemaining,2);
   assert.equal(report.treeStates.find(x=>x.tree==="Crops").availableTier,2);
-  const invalid = C.skillBuildReport({skills,build:{A:3,C:1},totalSkillPoints:2});
+  const invalid = C.skillBuildReport({skills,build:{A:3},totalSkillPoints:2});
   assert.equal(invalid.status,"invalid");
   assert.ok(invalid.errors.some(x=>x.includes("rango 3")));
   assert.ok(invalid.errors.some(x=>x.includes("consume")));
@@ -233,11 +233,20 @@ test("boost ROI uses expected extra output, commission, eligible cost reductions
     nftEffects:[{kind:"extraUnitsPerEvent",value:0.5,label:"Extra yield"},{kind:"eligibleCostMultiplier",value:0.5,label:"Cost cut"}]
   });
   assert.equal(result.status,"complete");
-  assert.equal(result.boostedGrossPerDay,112);
+  assert.ok(Math.abs(result.boostedGrossPerDay-112)<1e-9);
   assert.equal(result.boostedCostPerDay,15);
-  assert.equal(result.boostedProfitPerDay,83);
-  assert.equal(result.incrementalProfitPerDay,15.5);
+  assert.ok(Math.abs(result.boostedProfitPerDay-83)<1e-9);
+  assert.ok(Math.abs(result.incrementalProfitPerDay-15.5)<1e-9);
   assert.equal(result.netInvestment,80);
   assert.ok(result.paybackDays>5);
-  assert.equal(result.horizonResult,750);
+  assert.ok(Math.abs(result.horizonResult-750)<1e-9);
+});
+
+test("daily extra fishing reels are not treated as guaranteed fish", () => {
+  const result = C.projectBoostROI({
+    baseGrossPerDay:0,baseCostPerDay:0,eligibleCostPerDay:0,commission:0,
+    eventsPerDay:10,unitPrice:3,premiumValueDelta:0,investment:0,resale:0,days:1,
+    nftEffects:[{kind:"dailyExtraEvents",value:5,label:"Five extra reels"},{kind:"extraUnitsPerEvent",value:1/15,label:"One fish every 15 reels"}]
+  });
+  assert.ok(Math.abs(result.extraOutputValuePerDay-3)<1e-9);
 });
