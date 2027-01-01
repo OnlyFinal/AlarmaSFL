@@ -288,5 +288,50 @@
     return {status:warnings.length?"review":"complete",baseProfitPerDay,boostedGrossPerDay:boostedGross,boostedSaleNetPerDay:boostedSaleNet,boostedCostPerDay:boostedCost,boostedProfitPerDay,incrementalProfitPerDay,paybackDays,netInvestment,horizonDays:horizon,horizonResult,extraOutputValuePerDay:extraOutputValue,premiumValuePerDay:premiumValue,productionFactor,costFactor,eligibleCostFactor,applied,warnings};
   }
 
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,skillBuildReport,projectBoostROI};
+  function animalFeedPlan({xpRequired,feeds,foodQuantity=1}) {
+    const xp=number(xpRequired),quantity=number(foodQuantity);
+    if(xp===null||xp<0||quantity===null||quantity<=0||!Array.isArray(feeds))return {status:"invalid",plans:[],missing:[]};
+    const missing=[];
+    const plans=feeds.map(feed=>{
+      const xpPerAction=number(feed.xpPerAction),unitCost=number(feed.unitCost);
+      if(xpPerAction===null||xpPerAction<=0)return null;
+      const actions=Math.ceil(xp/xpPerAction),totalCost=unitCost===null?null:actions*quantity*unitCost;
+      if(totalCost===null)missing.push(feed.name);
+      return {name:feed.name,kind:feed.kind||"food",xpPerAction,actions,foodQuantity:quantity,totalUnits:actions*quantity,
+        totalCost,costPer1000Xp:totalCost===null||xp===0?null:totalCost/xp*1000,ingredients:feed.ingredients||[],verified:feed.verified===true};
+    }).filter(Boolean);
+    const priced=plans.filter(p=>p.totalCost!==null).sort((a,b)=>a.totalCost-b.totalCost);
+    return {status:plans.length===0?"incomplete":missing.length?"partial":"complete",xpRequired:xp,foodQuantity:quantity,plans,missing,bestAvailable:priced[0]||null,allPriced:missing.length===0};
+  }
+  function animalCycleEconomics({animalCount=1,sleepHours=24,sleepMultiplier=1,producePerCycle,prices,feeRates,feedCostPerDay=0,horizonHours=24}) {
+    const count=number(animalCount),sleep=number(sleepHours),multiplier=number(sleepMultiplier),horizon=number(horizonHours),feed=number(feedCostPerDay);
+    const outputs=producePerCycle&&typeof producePerCycle==="object"?producePerCycle:{};
+    if(count===null||count<0||sleep===null||sleep<=0||multiplier===null||multiplier<=0||horizon===null||horizon<0||feed===null||feed<0)
+      return {status:"invalid",cyclesPerAnimal:null,gross:null,saleNet:null,feedCost:null,profit:null,products:[]};
+    const cycles=horizon/(sleep*multiplier),products=[],missing=[],missingTax=[];let gross=0,saleNet=0;
+    for(const [name,rawQty] of Object.entries(outputs)){
+      const qty=number(rawQty),price=number(prices?.[name]),fee=feeRates?.[name]===null||feeRates?.[name]===undefined?null:clampRate(feeRates[name]);
+      if(qty===null||qty<0){missing.push(name);continue;}
+      const produced=qty*cycles*count,productGross=price===null||price<=0?null:produced*price;
+      const productNet=productGross===null||fee===null?null:productGross*(1-fee);
+      if(productGross===null)missing.push(name);else gross+=productGross;
+      if(productGross!==null&&fee===null)missingTax.push(name);else if(productNet!==null)saleNet+=productNet;
+      products.push({name,quantityPerCycle:qty,produced,price,fee,gross:productGross,saleNet:productNet});
+    }
+    const feedCost=feed*(horizon/24)*count,complete=missing.length===0&&missingTax.length===0;
+    return {status:complete?"complete":missingTax.length?"missing-tax":"missing-price",cyclesPerAnimal:cycles,animalCount:count,
+      gross:missing.length?null:gross,saleNet:complete?saleNet:null,feedCost,profit:complete?saleNet-feedCost:null,products,
+      missing:[...new Set(missing)],missingTax:[...new Set(missingTax)],
+      assumptions:["Recogida y re-alimentación inmediatas al completar cada ciclo","Sin enfermedad, huecos de actividad ni retrasos del jugador","Rendimiento base o boosts explícitos introducidos por el llamador"]};
+  }
+  function beeHiveProgress({producedMs,fullDurationMs=86400000,harvestMultiplier=1,fullHiveBonus=0}) {
+    const produced=number(producedMs),duration=number(fullDurationMs),multiplier=number(harvestMultiplier),bonus=number(fullHiveBonus);
+    if(produced===null||produced<0||duration===null||duration<=0||multiplier===null||multiplier<0||bonus===null||bonus<0)
+      return {status:"invalid",baseHoney:null,estimatedHarvest:null,progress:null,isFull:false};
+    const baseHoney=produced/duration,progress=Math.min(1,baseHoney),isFull=baseHoney>=1;
+    return {status:"complete",baseHoney,progress,isFull,estimatedHarvest:baseHoney*multiplier+(isFull?bonus:0),
+      fullDurationMs:duration,excessWorkMs:Math.max(0,produced-duration)};
+  }
+
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,estimateDays,inventoryValue,skillBuildReport,projectBoostROI,animalFeedPlan,animalCycleEconomics,beeHiveProgress};
 });

@@ -264,3 +264,35 @@ test("skill ROI handles flat yield and reduces only eligible cost", () => {
   assert.equal(result.boostedCostPerDay,25);
   assert.equal(result.boostedProfitPerDay,79);
 });
+
+test("animal feed planner uses whole feeding actions and keeps unpriced feeds pending", () => {
+  const report = C.animalFeedPlan({xpRequired:121,foodQuantity:3,feeds:[
+    {name:"Hay",xpPerAction:60,unitCost:0.02,verified:true,ingredients:[{name:"Wheat",quantity:1}]},
+    {name:"Beetle",xpPerAction:100,unitCost:null,kind:"beetle"}
+  ]});
+  assert.equal(report.status,"partial");
+  assert.equal(report.plans[0].actions,3);
+  assert.equal(report.plans[0].totalUnits,9);
+  assert.ok(Math.abs(report.plans[0].totalCost-0.18)<1e-9);
+  assert.equal(report.plans[1].totalCost,null);
+  assert.equal(report.bestAvailable.name,"Hay");
+});
+test("animal cycle economics applies commission once and scales feed cost by cycles", () => {
+  const report=C.animalCycleEconomics({animalCount:2,sleepHours:24,sleepMultiplier:.8,horizonHours:24,feedCostPerDay:1.5,
+    producePerCycle:{Egg:2,Feather:1},prices:{Egg:.1,Feather:.2},feeRates:{Egg:.1,Feather:.1}});
+  assert.equal(report.status,"complete");
+  assert.equal(report.cyclesPerAnimal,1.25);
+  assert.ok(Math.abs(report.gross-1)<1e-9);
+  assert.ok(Math.abs(report.saleNet-.9)<1e-9);
+  assert.ok(Math.abs(report.feedCost-3)<1e-9);
+  assert.ok(Math.abs(report.profit+2.1)<1e-9);
+});
+test("bee hive progress distinguishes incomplete and full hives", () => {
+  const partial=C.beeHiveProgress({producedMs:43200000});
+  assert.equal(partial.progress,.5);
+  assert.equal(partial.estimatedHarvest,.5);
+  assert.equal(partial.isFull,false);
+  const full=C.beeHiveProgress({producedMs:86400000,harvestMultiplier:1.35,fullHiveBonus:.05});
+  assert.equal(full.isFull,true);
+  assert.equal(full.estimatedHarvest,1.4);
+});

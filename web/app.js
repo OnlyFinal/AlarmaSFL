@@ -116,24 +116,26 @@ const ANIMALS = [
  {name:"Gallina",key:"henHouse",building:"Hen House",unlock:6,coins:50,ration:1,feed:1.237,loopXP:320,stages:[{from:1,to:3,cost:.059,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:.109,food:"Hay",xpFood:60},{from:7,to:10,cost:.262,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:.807,food:"Mixed Grain",xpFood:80}],xp:[60,60,120,120,120,180,180,180,180,240,240,240,240,240,320],produce:{Egg:[1,1,1,2,2,2,2,3,3,3,3,3,4,4,5],Feather:[0,0,1,1,1,1,1,1,2,2,2,2,2,2,3]}},
  {name:"Vaca",key:"barn",building:"Barn",unlock:14,coins:100,ration:5,feed:18.553,loopXP:960,stages:[{from:1,to:3,cost:.885,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:1.628,food:"Hay",xpFood:60},{from:7,to:10,cost:3.937,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:12.104,food:"Mixed Grain",xpFood:80}],xp:[180,180,360,360,360,540,540,540,540,720,720,720,720,720,960],produce:{Milk:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4],Leather:[1,1,1,1,1,2,2,2,2,3,3,3,3,3,4]}},
  {name:"Oveja",key:"barn",building:"Barn",unlock:18,coins:120,ration:3,feed:7.421,loopXP:640,stages:[{from:1,to:3,cost:.354,food:"Kernel Blend",xpFood:60},{from:4,to:6,cost:.651,food:"Hay",xpFood:60},{from:7,to:10,cost:1.575,food:"NutriBarley",xpFood:60},{from:11,to:15,cost:4.841,food:"Mixed Grain",xpFood:80}],xp:[120,120,240,240,240,360,360,360,360,480,480,480,480,480,640],produce:{Wool:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4],"Merino Wool":[1,1,1,1,1,2,2,2,2,3,3,3,3,3,4]}},
- {name:"Cerdo",key:"pigpen",building:"Pigpen",unlock:30,coins:100,ration:1,feed:.779,loopXP:960,stages:[{from:1,to:3,cost:.279,food:"Basic Slop",xpFood:60},{from:4,to:6,cost:.760,food:"Hearty Slop",xpFood:60},{from:7,to:10,cost:.289,food:"Rich Slop",xpFood:60},{from:11,to:15,cost:.206,food:"Gourmet Slop",xpFood:80}],xp:[180,180,360,360,360,540,540,540,540,720,720,720,720,720,960],produce:{Truffle:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4]}}
+ {name:"Cerdo",key:"pigpen",building:"Pigpen",unlock:30,coins:100,ration:1,feed:1.534,loopXP:960,stages:[{from:1,to:3,cost:.279,food:"Basic Slop",xpFood:60},{from:4,to:6,cost:.760,food:"Hearty Slop",xpFood:60},{from:7,to:10,cost:.289,food:"Rich Slop",xpFood:60},{from:11,to:15,cost:.206,food:"Gourmet Slop",xpFood:80}],xp:[180,180,360,360,360,540,540,540,540,720,720,720,720,720,960],produce:{Truffle:[1,1,1,2,2,2,2,3,3,3,3,3,3,3,4]}}
 ];
 const BEETLES=[{name:"Green Beetle",xp:100},{name:"Blue Beetle",xp:200},{name:"Pink Beetle",xp:400},{name:"Amber Beetle",xp:800}];
 
 const STANDARD_FEED_DATA=[
- {name:"Kernel Blend",xp:[60,10,10],cost:[.015,.074,.044]},
- {name:"Hay",xp:[10,60,20],cost:[.016,.078,.047]},
- {name:"NutriBarley",xp:[20,20,60],cost:[.020,.101,.061]},
- {name:"Mixed Grain",xp:[30,30,30],cost:[.050,.252,.151]},
- {name:"Omnifeed",xp:[60,60,60],cost:[.118,.589,.354]}
+ {name:"Kernel Blend",xp:[60,10,10,10],cost:[.015,.074,.044],ingredients:[["Corn",1]]},
+ {name:"Hay",xp:[10,60,20,20],cost:[.016,.078,.047],ingredients:[["Wheat",1]]},
+ {name:"NutriBarley",xp:[20,20,60,30],cost:[.020,.101,.061],ingredients:[["Barley",1]]},
+ {name:"Mixed Grain",xp:[30,30,30,80],cost:[.050,.252,.151],ingredients:[["Wheat",1],["Corn",1],["Barley",1]]},
+ {name:"Omnifeed",xp:[60,60,60,80],cost:[.118,.589,.354],ingredients:[["Gem",1]]}
 ];
-
 const PIG_FEED_DATA=[
- {name:"Basic Slop",xp:[60,10,10,10],cost:0.023},
- {name:"Hearty Slop",xp:[10,60,20,20],cost:0.036},
- {name:"Rich Slop",xp:[20,20,60,30],cost:0.0074},
- {name:"Gourmet Slop",xp:[30,30,30,80],cost:0.0043}
+ {name:"Basic Slop",xp:[60,10,10,10],ingredients:[["Sunflower",800],["Potato",150],["Rhubarb",100],["Pumpkin",60],["Zucchini",60],["Carrot",25],["Yam",25],["Cabbage",15],["Broccoli",15],["Soybean",9]]},
+ {name:"Hearty Slop",xp:[10,60,20,20],ingredients:[["Beetroot",15],["Pepper",15],["Cauliflower",8],["Parsnip",5],["Tomato",20],["Lemon",4],["Blueberry",4]]},
+ {name:"Rich Slop",xp:[20,20,60,30],ingredients:[["Eggplant",6],["Wheat",6],["Turnip",6],["Corn",5],["Onion",5],["Radish",5],["Kale",4],["Artichoke",4],["Barley",3],["Orange",3],["Apple",2],["Banana",2],["Anchovy",1],["Butterflyfish",1],["Blowfish",1],["Clownfish",1],["Sea Bass",1],["Sea Horse",1],["Horse Mackerel",1],["Halibut",1],["Squid",1],["Porgy",1],["Muskellunge",1],["Wild Mushroom",1],["Isopod",1],["Barnacle",1]]},
+ {name:"Gourmet Slop",xp:[30,30,30,80],ingredients:[["Rice",1],["Olive",1],["Grape",1],["Celestine",1],["Lunara",1],["Duskberry",1],["Red Snapper",1],["Moray Eel",1],["Olive Flounder",1],["Napoleanfish",1],["Surgeonfish",1],["Angelfish",1],["Zebra Turkeyfish",1],["Ray",1],["Hammerhead shark",1],["Barred Knifejaw",1],["Walleye",1],["Rock Blackfish",1],["Tilapia",1],["Tuna",1],["Mahi Mahi",1],["Blue Marlin",1],["Oarfish",1],["Football fish",1],["Sunfish",1],["Coelacanth",1],["Parrotfish",1],["Whale Shark",1],["Saw Shark",1],["White Shark",1],["Cobia",1],["Trout",1],["Weakfish",1],["Magic Mushroom",1],["Blue Crab",1],["Lobster",1],["Hermit Crab",1],["Shrimp",1],["Mussel",1],["Oyster",1],["Anemone",1],["Sea Slug",1],["Sea Snail",1],["Garden Eel",1],["Sea Grapes",1],["Octopus",1],["Sea Urchin",1],["Horseshoe Crab",1]]}
 ];
+const STANDARD_FOOD_INGREDIENTS={"Kernel Blend":[["Corn",1]],Hay:[["Wheat",1]],NutriBarley:[["Barley",1]],"Mixed Grain":[["Wheat",1],["Corn",1],["Barley",1]],Omnifeed:[["Gem",1]]};
+const ANIMAL_REQUIRED_FOOD={"Gallina":1,"Vaca":5,"Oveja":3,"Cerdo":1};
+const ANIMAL_SLEEP_MS=86400000;
 const FEEDS=["Kernel Blend","Hay","NutriBarley","Mixed Grain","Omnifeed",...PIG_FEED_DATA.map(x=>x.name),...BEETLES.map(x=>x.name)];
 
 const savedMarketCache=parseStored("sfl_market_cache",null);
@@ -718,60 +720,116 @@ function animalMarketRevenue(animal){
  const fees=Object.fromEntries(names.map(name=>[name,currentFee(name)]));
  return CORE.productBasketValue(animal.produce,prices,fees);
 }
-function animalFeedComparisonRows(){
- const beetles=BEETLES.map(beetle=>({name:beetle.name,xp:beetle.xp,price:marketBuyPrice(beetle.name)}));
- const rows=[];
- ANIMALS.forEach(animal=>{
-  animal.stages.forEach((stage,stageIndex)=>{
-   const xpRequired=animal.xp.slice(stage.from-1,stage.to).reduce((sum,value)=>sum+value,0);
-   const candidates=[];
-   const favoriteCostPer1k=xpRequired>0?stage.cost/xpRequired*1000:null;
-   candidates.push({name:stage.food,per1k:favoriteCostPer1k,total:stage.cost,servings:null,source:"Coste total de la tabla de referencia"});
-   const animalIndex=animal.name==="Gallina"?0:animal.name==="Vaca"?1:animal.name==="Oveja"?2:-1;
-   if(animalIndex>=0){
-    STANDARD_FEED_DATA.forEach(feed=>{
-     const xp=feed.xp[animalIndex],unitCost=feed.cost[animalIndex];
-     if(xp<=0||unitCost<=0)return;
-     const servings=Math.ceil(xpRequired/xp),total=servings*unitCost;
-     candidates.push({name:feed.name,per1k:total/xpRequired*1000,total,servings,source:"Coste de referencia por ración"});
-    });
-   }
-   if(animal.name==="Cerdo"){
-    PIG_FEED_DATA.forEach((feed,feedIndex)=>{
-     if(feed.name===stage.food)return;
-     const xp=feed.xp[stageIndex];
-     if(xp<=0||feed.cost<=0)return;
-     const servings=Math.ceil(xpRequired/xp),total=servings*feed.cost;
-     candidates.push({name:feed.name,per1k:total/xpRequired*1000,total,servings,source:"Coste de receta de slop de referencia"});
-    });
-   }
-   beetles.forEach(beetle=>{
-    if(beetle.price===null)return;
-    const servings=Math.ceil(xpRequired/beetle.xp),total=servings*beetle.price;
-    candidates.push({name:beetle.name,per1k:total/xpRequired*1000,total,servings,source:"Floor P2P por escarabajo"});
-   });
-   const ordered=candidates.filter(item=>item.per1k!==null).sort((x,y)=>x.per1k-y.per1k);
-   const best=ordered[0]||null;
-   const priceCoverage=beetles.every(item=>item.price!==null);
-   const foodCells=[
-    ...STANDARD_FEED_DATA.filter(()=>animalIndex>=0).map(feed=>{
-     const xp=feed.xp[animalIndex],servings=Math.ceil(xpRequired/xp),total=servings*feed.cost[animalIndex];
-     return esc(feed.name)+": "+fmt(servings)+" raciones · "+flower(total);
-    }),
-    ...(animal.name==="Cerdo"?PIG_FEED_DATA.map(feed=>{
-     const xp=feed.xp[stageIndex],servings=Math.ceil(xpRequired/xp),total=servings*feed.cost;
-     return esc(feed.name)+": "+fmt(servings)+" raciones · "+flower(total);
-    }):[]),
-    ...beetles.map(beetle=>beetle.price===null?esc(beetle.name)+": sin floor":esc(beetle.name)+": "+fmt(Math.ceil(xpRequired/beetle.xp))+" · "+flower(Math.ceil(xpRequired/beetle.xp)*beetle.price))
-   ];
-   rows.push([
-    animal.name,stage.from+"→"+stage.to,fmt(xpRequired),esc(stage.food),flower(favoriteCostPer1k),
-    foodCells.join("<br>"),
-    best?esc(best.name)+" · "+flower(best.per1k):"Pendiente",
-    priceCoverage?tag("Comparación completa","good"):tag("Precios de escarabajo parciales","warn")
-   ]);
-  });
+function farmSkillRank(name){
+ const raw=farmObject()?.bumpkin?.skills?.[name];
+ return Math.max(0,Math.min(3,Math.trunc(number(raw?.level??raw)??0)));
+}
+function farmHasPlacedAnimalBoost(name){
+ const farm=farmObject();if(!farm)return false;
+ return [farm.collectibles,farm.home?.collectibles,farm.interior?.ground?.collectibles,farm.interior?.level_one?.collectibles].some(location=>{
+  if(!location||typeof location!=="object")return false;
+  const value=location[name];return Array.isArray(value)?value.length>0:!!value;
  });
+}
+function farmHasEquippedAnimalWearable(name){
+ const equipped=farmObject()?.bumpkin?.equipped;
+ return !!equipped&&typeof equipped==="object"&&Object.values(equipped).some(value=>String(value?.name??value)===name);
+}
+function animalSleepModel(animalName,feedBuff=null){
+ let duration=ANIMAL_SLEEP_MS;const used=[];
+ const apply=(label,factor)=>{duration*=factor;used.push(label+" ×"+factor);};
+ if(animalName==="Gallina"){
+  if(farmHasPlacedAnimalBoost("El Pollo Veloz")){duration-=7200000;used.push("El Pollo Veloz −2 h");}
+  if(farmHasPlacedAnimalBoost("Speed Chicken"))apply("Speed Chicken",.9);
+  if(farmHasPlacedAnimalBoost("Janitor Chicken"))apply("Janitor Chicken",.95);
+  if(farmHasPlacedAnimalBoost("Flamingo Chicken"))apply("Flamingo Chicken",.975);
+ }
+ if(animalName==="Oveja"){
+  if(farmHasEquippedAnimalWearable("Dream Scarf"))apply("Dream Scarf",.8);
+  if(farmHasPlacedAnimalBoost("Farm Dog"))apply("Farm Dog",.75);
+  if(farmHasPlacedAnimalBoost("Beetle Sheep"))apply("Beetle Sheep",.925);
+ }
+ if(animalName==="Vaca"){
+  if(farmHasPlacedAnimalBoost("Mammoth"))apply("Mammoth",.75);
+  if(farmHasPlacedAnimalBoost("Ascended Cow"))apply("Ascended Cow",.975);
+ }
+ if(inventoryAmount(farmInventory()["Wrangler"])>0)apply("Wrangler",.9);
+ const restless=farmSkillRank("Restless Animals");
+ if(restless)apply("Restless Animals",[.9,.85,.8][restless-1]);
+ if(feedBuff==="Truffle Seasoning")apply("Truffle Seasoning",.5);
+ return {baseMs:ANIMAL_SLEEP_MS,effectiveMs:Math.max(0,duration),used};
+}
+function animalSkillOutputModifier(animalName,product){
+ const rank=name=>farmSkillRank(name);let flat=0,multiplier=1;const used=[];
+ const add=(name,amount)=>{if(amount){flat+=amount;used.push(name+" "+(amount>0?"+":"")+fmt(amount));}};
+ if(["Egg","Wool","Milk"].includes(product)){
+  const r=rank("Abundant Harvest");if(r)add("Abundant Harvest",[.2,.35,.5][r-1]);
+ }
+ if(["Feather","Leather","Merino Wool"].includes(product)){
+  const r=rank("Fine Fibers");if(r)add("Fine Fibers",[.1,.15,.2][r-1]);
+  for(const skill of ["Featherweight","Merino Whisperer","Leathercraft Mastery"]){
+   const level=rank(skill);if(!level)continue;
+   const target=skill==="Featherweight"?"Feather":skill==="Merino Whisperer"?"Merino Wool":"Leather";
+   const buff=skill==="Featherweight"?[.35,.45,.55]:skill==="Merino Whisperer"?[.35,.6,.9]:[.35,.6,.8];
+   const value=product===target?buff[level-1]:-[.1,.15,.2][level-1];
+   add(skill,value);
+  }
+ }
+ if(product==="Truffle"){
+  const r=rank("Truffle Yield");if(r){multiplier=1+[.1,.2,.3][r-1];used.push("Truffle Yield ×"+fmt(multiplier));}
+ }
+ return {flat,multiplier,used};
+}
+function animalBaseFoodInputs(feedName){
+ return STANDARD_FOOD_INGREDIENTS[feedName]||[];
+}
+function animalIngredientCost(inputs){
+ if(!inputs?.length)return {cost:null,missing:["receta no disponible"],details:[]};
+ let cost=0;const details=[],missing=[];
+ for(const [name,quantity] of inputs){const price=marketBuyPrice(name);if(price===null){missing.push(name);continue;}
+  const total=price*quantity;cost+=total;details.push({name,quantity,price,total});}
+ return {cost:missing.length?null:cost,missing,details};
+}
+function animalFeedCandidates(animal,stage,stageIndex,xpRequired){
+ const candidates=[],foodQty=ANIMAL_REQUIRED_FOOD[animal.name]||1;
+ const data=animal.name==="Cerdo"?PIG_FEED_DATA:STANDARD_FEED_DATA;
+ data.forEach(feed=>{
+  const xpPerAction=feed.xp[stageIndex]||0;if(xpPerAction<=0)return;
+  let priced;
+  if(animal.name==="Cerdo"){
+   const options=feed.ingredients.map(([name,quantity])=>({name,quantity,price:marketBuyPrice(name)}))
+    .filter(item=>item.price!==null).sort((a,b)=>a.price*a.quantity-b.price*b.quantity);
+   const best=options[0];
+   priced=best?{cost:best.price*best.quantity,missing:[],details:[{name:best.name,quantity:best.quantity,price:best.price,total:best.price*best.quantity}]}:
+    {cost:null,missing:feed.ingredients.map(([name])=>name),details:[]};
+  }else priced=animalIngredientCost(feed.ingredients);
+  const result=CORE.animalFeedPlan({xpRequired,foodQuantity:foodQty,feeds:[{name:feed.name,xpPerAction,unitCost:priced.cost,ingredients:priced.details,verified:priced.cost!==null}]}).plans[0];
+  if(result)candidates.push({...result,kind:"food",missing:priced.missing});
+ });
+ BEETLES.forEach(beetle=>{
+  const price=marketBuyPrice(beetle.name);
+  const result=CORE.animalFeedPlan({xpRequired,foodQuantity:1,feeds:[{name:beetle.name,xpPerAction:beetle.xp,unitCost:price,kind:"beetle",verified:price!==null}]}).plans[0];
+  if(result)candidates.push({...result,kind:"beetle",missing:price===null?[beetle.name]:[],ingredients:price===null?[]:[{name:beetle.name,quantity:result.actions,price,total:result.totalCost}]});
+ });
+ return candidates.sort((a,b)=>(a.totalCost??Infinity)-(b.totalCost??Infinity));
+}
+function animalFeedComparisonRows(){
+ const rows=[];
+ ANIMALS.forEach(animal=>animal.stages.forEach((stage,stageIndex)=>{
+  const xpRequired=animal.xp.slice(stage.from-1,stage.to).reduce((sum,value)=>sum+value,0);
+  const candidates=animalFeedCandidates(animal,stage,stageIndex,xpRequired);
+  const favoriteReference=stage.cost/xpRequired*1000,best=candidates.find(item=>item.totalCost!==null);
+  const candidateText=candidates.map(item=>{
+   const cost=item.totalCost===null?"sin floor P2P verificado":flower(item.totalCost);
+   const inputs=item.ingredients?.length?" · "+item.ingredients.map(v=>esc(v.name)+" ×"+fmt(v.quantity)+" @ "+flower(v.price)).join(", "):"";
+   return "<b>"+esc(item.name)+"</b>: "+fmt(item.actions)+" acciones · "+cost+inputs;
+  });
+  const missing=[...new Set(candidates.filter(x=>x.totalCost===null).map(x=>x.name))];
+  rows.push([animal.name,stage.from+"→"+stage.to,fmt(xpRequired),esc(stage.food),flower(favoriteReference),
+   candidateText.join("<br>")||"Datos de alimentación no disponibles",
+   best?esc(best.name)+" · "+flower(best.costPer1000Xp)+" / 1.000 XP":"Pendiente",
+   missing.length?tag("Faltan precios: "+missing.length,"warn"):tag("Precios verificados disponibles","good")]);
+ }));
  return rows;
 }
 function animalPageContent(showFarm){
@@ -796,7 +854,7 @@ function animalPageContent(showFarm){
   const feedAuditNote=feedCostConsistent?"Suma de etapas y total coinciden.":"Inconsistencia: total registrado "+fmt(animal.feed)+" vs suma de etapas "+fmt(stageFeedTotal)+" FLOWER."; 
   return card(animal.name+" · "+animal.building,
    '<div class="statline">'+tag("Desbloqueo nivel "+animal.unlock)+' '+tag("Compra "+animal.coins+" Coins")+' '+tag("Ración ×"+animal.ration)+'</div>'+
-   '<p class="muted small">XP exacta por nivel. El coste por nivel se reparte dentro del tramo de la tabla original y se marca como aproximado. Los productos por nivel se muestran en unidades, sin asumir boosts. El valor total suma todos los niveles 1–15; no compara solo el último nivel contra el coste completo.</p>'+
+   '<p class="muted small">XP exacta por nivel. El coste histórico por tramo se conserva como referencia aproximada. La comparación inferior calcula aparte ingredientes y floors P2P actuales. Los productos por nivel parten de la producción base. El valor total suma todos los niveles 1–15; no compara solo el último nivel contra el coste completo.</p>'+
    table(["Nivel","XP del nivel","XP acumulada","Comida favorita","Coste aprox. FLOWER","Productos por nivel"],levelRows)+
    '<div class="grid grid-auto">'+metric("Coste feed 0→15",flower(feed),feedAuditNote)+
    metric("Valor bruto P2P niveles 1–15",flower(animalRevenue),production.missing.length?"Faltan cotizaciones: "+production.missing.join(", "):"Suma de todos los productos por nivel")+
@@ -805,26 +863,41 @@ function animalPageContent(showFarm){
    '<p class="help">Bucle en nivel 15: '+animal.loopXP+" XP por vuelta. El cálculo de rentabilidad no incluye construcción, Coins ni buffs aún no conectados.</p>"+
    '<button class="btn btn-sm btn-soft" data-audit-animal="'+esc(animal.name)+'">Auditar progresión</button>');
  }).join("");
- if(!showFarm)return card("Referencia de animales","<p>Consulta por nivel y compara el coste de la comida favorita con los escarabajos. Los escarabajos alimentan al animal de uno en uno y aportan 100, 200, 400 u 800 XP. Su coste usa el floor de compra P2P; la comida favorita usa el coste de la referencia.</p>"+
+ if(!showFarm)return card("Referencia de animales","<p>Consulta por nivel y compara alimentos, Slops y escarabajos. Los costes actuales se reconstruyen con ingredientes y floors P2P verificados. Los precios que falten quedan pendientes.</p>"+
  '<div class="toolbar">'+selectField("Comparación de alimentación","animalMode",[["favorite","Comida favorita"],["profitable","Comida más rentable"]],state.animalMode)+'</div>'+
  (state.animalMode==="profitable"?
-  '<div class="note">Coste normalizado por 1.000 XP. Se compara el coste de la referencia para la comida favorita con el floor P2P de cada escarabajo. Si faltan precios de algún escarabajo, el resultado es parcial y no se declara un ganador definitivo.</div>'+
+  '<div class="note">Coste por 1.000 XP con ingredientes reales por acción y floors P2P verificados. El cerdo usa las recetas oficiales de Slop y compara las alternativas listadas. Los precios ausentes siguen pendientes.</div>'+
   table(["Animal","Etapa","XP etapa","Comida favorita","Coste favorita / 1.000 XP","Coste de otras comidas y escarabajos","Mejor entre datos disponibles","Cobertura"],animalFeedComparisonRows()):
-  '<div class="note note-green">Mostrando alimentación favorita por tramo. Cambia el selector para comparar el coste por 1.000 XP contra los cuatro escarabajos.</div>')+
+  '<div class="note note-green">Mostrando los costes históricos por tramo. Cambia el selector para comparar alimentos y escarabajos con cotizaciones P2P actuales.</div>')+
  '<div class="statline">'+tag(FEEDS.length+" alimentos considerados")+' '+tag(ANIMALS.length+" animales")+' '+tag("Precio de compra = floor P2P")+'</div>')+rows;
  const groups=farmAnimalGroups();
  const farmRows=groups.map(({animal,count,entries})=>[animal.name,count,entries.map(([id,raw])=>esc(raw.name||raw.type||id)).join(", ")||"Sin animales leídos"]);
  return card("Tus animales y mascotas",state.farm?table(["Animal","Cantidad detectada","Identificación"],farmRows):emptyState("Conecta tu granja","El informe usa henHouse, barn y pigpen cuando esos grupos aparecen en el perfil.",pageLink("overview","Conectar granja","btn btn-primary")))+animalPageContent(false);
 }
+function animalRemainingLabel(awakeAt){
+ const value=number(awakeAt);if(value===null)return "No disponible";
+ const ms=Math.abs(value)<1e12?value*1000:value,remaining=ms-Date.now();
+ if(remaining<=0)return "Listo para revisar";
+ const hours=Math.floor(remaining/3600000),minutes=Math.floor((remaining%3600000)/60000);
+ return hours>=24?Math.floor(hours/24)+" d "+(hours%24)+" h":hours+" h "+minutes+" min";
+}
+function beeHiveRows(farm){
+ const raw=farm?.beehives||{},hives=raw.hives&&typeof raw.hives==="object"?raw.hives:raw;
+ return Object.entries(hives||{}).filter(([,hive])=>hive&&typeof hive==="object").map(([id,hive])=>{
+  const produced=number(hive.honey?.produced)??0,progress=CORE.beeHiveProgress({producedMs:produced});
+  return {id:String(id),produced,progress,flowers:Array.isArray(hive.flowers)?hive.flowers.length:0,swarm:!!hive.swarm,updatedAt:number(hive.honey?.updatedAt)};
+ });
+}
 function myAnimalsPage(){
  const farm=farmObject();
- if(!farm)return card("Animales y mascotas",emptyState("Conecta tu granja","Esta página lee henHouse.animals, barn.animals, pigpen.animals y petHouse.pets.",pageLink("overview","Conectar granja","btn btn-primary")));
+ if(!farm)return card("Animales y mascotas",emptyState("Conecta tu granja","Esta página lee corrales, mascotas y colmenas expuestos por el perfil de Community API.",pageLink("overview","Conectar granja","btn btn-primary")));
  const groups=farmAnimalGroups();
  const roster=groups.flatMap(({animal,entries})=>entries.map(([id,raw])=>{
-  const level=animalLevelFromXP(raw.type,raw.experience);
-  return {building:animal.building,animal:raw.type||animal.name,id:String(raw.id||id),
-   xp:number(raw.experience),level:level.level,toNext:level.next,state:String(raw.state||"—"),
-   awakeAt:raw.awakeAt??null,feedBuff:raw.feedBuff?.name||"—",
+  const level=animalLevelFromXP(raw.type,raw.experience),sleep=animalSleepModel(animal.name,raw.feedBuff?.name);
+  const awakeAt=number(raw.awakeAt);
+  return {building:animal.building,animal:raw.type||animal.name,id:String(raw.id||id),xp:number(raw.experience),level:level.level,
+   toNext:level.next,state:String(raw.state||"—"),awakeAt,remaining:awakeAt!==null?animalRemainingLabel(awakeAt):"No expuesto",
+   sleepHours:sleep.effectiveMs/3600000,sleepBoosts:sleep.used,feedBuff:raw.feedBuff?.name||"—",
    feedBuffRemaining:raw.feedBuff?.harvestsRemaining??null,mud:raw.mud?.harvestsRemaining??null};
  }));
  const petsSource=farm?.petHouse?.pets||{};
@@ -832,27 +905,41 @@ function myAnimalsPage(){
   id:String(pet.id||id),name:String(pet.type||pet.name||"Mascota"),xp:number(pet.experience),
   level:number(pet.level),energy:number(pet.energy),state:String(pet.state||"—")
  }));
- const total=roster.length,ready=roster.filter(item=>item.state==="ready").length,sick=roster.filter(item=>item.state==="sick").length;
+ const hives=beeHiveRows(farm),total=roster.length,ready=roster.filter(item=>item.state==="ready").length,sick=roster.filter(item=>item.state==="sick").length;
  const animalRows=roster.map(item=>[
   esc(item.building),esc(item.animal),esc(item.id),fmt(item.level),fmt(item.xp),fmt(item.toNext),
   tag(item.state,item.state==="ready"?"good":item.state==="sick"?"bad":""),
-  esc(item.awakeAt?timestamp(item.awakeAt):"—"),
+  esc(item.remaining),fmt(item.sleepHours)+" h"+(item.sleepBoosts.length?" · "+esc(item.sleepBoosts.join(", ")):" · base/boosts conocidos"),
   esc(item.feedBuff)+(item.feedBuffRemaining!==null?" · "+fmt(item.feedBuffRemaining)+" usos":"")+(item.mud!==null?" · barro "+fmt(item.mud):"")
  ]);
  const petRows=pets.map(pet=>[esc(pet.name),esc(pet.id),fmt(pet.xp),fmt(pet.level),fmt(pet.energy),esc(pet.state)]);
+ const hiveRows=hives.map(hive=>[esc(hive.id),flower(hive.progress.baseHoney),fmt(hive.progress.progress*100)+"%",fmt(hive.flowers)+" flores",
+  hive.swarm?tag("Enjambre activo","good"):"—",hive.updatedAt?timestamp(hive.updatedAt):"—"]);
+ const activeSkills=["Restless Animals","Efficient Feeding","Abundant Harvest","Fine Fibers","Featherweight","Merino Whisperer","Leathercraft Mastery","Truffle Yield","Sweet Bonus","Hyper Bees","Flowery Abode"];
+ const skillRows=activeSkills.map(name=>[esc(name),farmSkillRank(name)>0?tag("R"+farmSkillRank(name),"good"):"No detectada",
+  esc(GAME_SKILLS.find(skill=>skill.name===name)?.upgrade?.effect?.kind||"Efecto especial")]);
  return card("Estado real de tus animales",'<div class="grid grid-auto">'+
   metric("Animales detectados",fmt(total),"Datos del perfil Community API")+
   metric("Listos para recoger",fmt(ready),"Estado «ready» recibido")+
   metric("Enfermos",fmt(sick),"Estado «sick» recibido")+
   metric("Mascotas",fmt(pets.length),"Ubicadas en petHouse.pets")+'</div>'+
   '<div class="statline">'+groups.map(group=>tag(group.animal.name+": "+group.count)).join(" ")+'</div>'+
-  table(["Corral","Tipo","ID","Nivel","XP","XP al siguiente","Estado","Despierta","Mejora activa"],animalRows,"No se han encontrado animales en los corrales del perfil."))+
+  table(["Corral","Tipo","ID","Nivel","XP","XP al siguiente","Estado","Próximo despertar","Sueño teórico","Mejora activa"],animalRows,"No se han encontrado animales en los corrales del perfil.")+
+  '<p class="help">Próximo despertar usa awakeAt cuando el perfil lo expone. El sueño teórico incluye solo efectos permanentes reconocibles; las ventanas temporales pueden modificar la hora efectiva.</p>')+
+ card("Colmenas de tu granja · Honey",'<div class="grid grid-auto">'+
+  metric("Colmenas detectadas",fmt(hives.length),"Perfil actual")+
+  metric("Honey base equivalente",fmt(hives.reduce((sum,h)=>sum+h.progress.baseHoney,0)),"Normalizado a 24 h por colmena")+
+  metric("Flores conectadas",fmt(hives.reduce((sum,h)=>sum+h.flowers,0)),"Asociadas a las colmenas")+
+  '</div>'+table(["Colmena","Honey base equivalente","Progreso a 1 Honey","Flores","Enjambre","Última actualización"],hiveRows,"No hay colmenas en el perfil actual.")+
+  '<p class="help">Progreso = honey.produced ÷ 86.400.000 ms. No predice una hora garantizada de cosecha: las flores, tasas, santuarios y el clima afectan la producción real; el yield final se determina al recoger.</p>')+
+ card("Skills de animales y abejas detectadas",table(["Skill","Rango","Tipo de efecto"],skillRows)+
+  '<p class="help">Se leen rangos del perfil. Inventario no equivale a objeto activo: wearables, coleccionables colocados y efectos temporales se distinguen por su ubicación/estado.</p>')+
  card("Mascotas de tu granja",table(["Mascota","ID","XP","Nivel","Energía","Estado"],petRows,"No se han encontrado mascotas colocadas en petHouse.pets.")+
-  '<p class="help">Se muestran las mascotas colocadas que la respuesta de tu granja expone; los campos ausentes permanecen pendientes.</p>')+
- card("Referencia y alimentación","<p>Consulta la progresión completa, XP por nivel y costes de comida. La tabla de referencia se mantiene separada de los datos vivos de tu granja.</p>"+pageLink("animals","Abrir referencia de animales","btn btn-soft")+
+  '<p class="help">Se muestran las mascotas colocadas que el perfil expone; los campos ausentes permanecen pendientes.</p>')+
+ card("Referencia y alimentación","<p>Consulta progresión completa, XP por nivel, costes por ingrediente y comparación de rentabilidad P2P.</p>"+pageLink("animals","Abrir referencia de animales","btn btn-soft")+
   pageLink("pets","Abrir herramienta de mascotas","btn btn-soft"));
 }
-function animalsReferencePage(){return animalPageContent(false);}
+
 function farmDeliveryOrders(){
  const farm=farmObject();
  const delivery=farm?.delivery||farm?.deliveries||farm?.orders||{};

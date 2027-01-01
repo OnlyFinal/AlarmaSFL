@@ -790,3 +790,18 @@ test("all 13 skill trees have a dedicated ROI activity or scoped activity", () =
   assert.match(app,/case "additiveYield":return \{kind:"extraUnitsPerEvent"/);
   assert.match(app,/case "costMultiplier":return \{kind:"eligibleCostMultiplier"/);
 });
+
+test("animal module uses official pig slop inputs, verified market floors and hive progress", () => {
+  assert.match(app,/const PIG_FEED_DATA=\[/);
+  assert.match(app,/\["Soybean",9\]/);
+  assert.match(app,/\["Moray Eel",1\]/);
+  assert.match(app,/function beeHiveRows\(farm\)/);
+  assert.match(app,/CORE\.beeHiveProgress/);
+  assert.match(app,/marketBuyPrice\(name\)/);
+  assert.match(app,/ANIMAL_REQUIRED_FOOD/);
+  assert.match(app,/Restless Animals/);
+});
+test("animal feed stage XP is indexed by animal age band, not species", () => {
+  assert.match(app,/feed\.xp\[stageIndex\]/);
+  assert.match(app,/function animalFeedCandidates/);
+});
