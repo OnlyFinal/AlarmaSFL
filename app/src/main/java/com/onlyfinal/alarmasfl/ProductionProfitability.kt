@@ -6,8 +6,8 @@ import kotlin.math.floor
 /** Reference-driven 24-hour production calculations. Unknown values stay explicitly pending. */
 object ProductionProfitability {
     data class Crop(val name:String,val group:String,val seconds:Int)
-    data class Fruit(val name:String)
-    data class Greenhouse(val name:String,val seconds:Int?)
+    data class Fruit(val name:String,val seedCost:Double,val seconds:Int,val harvests:Double,val minHarvests:Int,val maxHarvests:Int)
+    data class Greenhouse(val name:String,val seconds:Int,val seedCost:Double,val oil:Double)
     data class Material(val name:String,val seconds:Int?,val multiplier:Double?,val nodes:Int?,val tool:String,val coins:Int,val recipe:String,val stock:Int,val restock:Int,val recipeInputs:List<Pair<String,Double>>)
 
     val crops = listOf(
@@ -17,38 +17,76 @@ object ProductionProfitability {
         Crop("Artichoke","A",129600),Crop("Barley","A",172800),Crop("Corn","A",72000),Crop("Crystal Leaf","A",86400),
         Crop("Eggplant","A",57600),Crop("Kale","A",129600),Crop("Onion","A",72000),Crop("Radish","A",86400),Crop("Turnip","A",86400),Crop("Wheat","A",86400)
     )
-    val fruits = listOf("Tomato","Lemon","Blueberry","Orange","Apple","Banana","Celestine","Lunara","Duskberry")
-    val greenhouse = listOf(Greenhouse("Grape",null),Greenhouse("Rice",115200),Greenhouse("Olive",158400))
-    val materials = listOf(
-        Material("Wood",7200,1.2,19,"Axe",20,"Ninguno",200,50,emptyList()),
-        Material("Stone",14400,2.2,17,"Pickaxe",20,"3 Wood",60,15,listOf("Wood" to 3.0)),
-        Material("Iron",28800,0.5,10,"Stone Pickaxe",20,"3 Wood + 5 Stone",20,5,listOf("Wood" to 3.0,"Stone" to 5.0)),
-        Material("Gold",86400,1.0,6,"Iron Pickaxe",80,"3 Wood + 5 Iron",5,1,listOf("Wood" to 3.0,"Iron" to 5.0)),
-        Material("Crimstone",86400,1.0,2,"Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
-        Material("Sunstone",null,null,null,"Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
-        Material("Oil",null,null,null,"Oil Drill",100,"20 Wood + 9 Iron + 10 Leather",5,0,listOf("Wood" to 20.0,"Iron" to 9.0,"Leather" to 10.0))
+    private val cropSeedPrices = mapOf(
+        "Sunflower" to .01, "Potato" to .10, "Rhubarb" to .15, "Pumpkin" to .20, "Zucchini" to .20,
+        "Carrot" to .50, "Yam" to .50, "Cabbage" to 1.0, "Broccoli" to 1.0, "Soybean" to 1.5,
+        "Beetroot" to 2.0, "Pepper" to 2.0, "Cauliflower" to 3.0, "Parsnip" to 5.0,
+        "Eggplant" to 6.0, "Corn" to 7.0, "Onion" to 7.0, "Radish" to 7.0, "Wheat" to 5.0,
+        "Turnip" to 5.0, "Kale" to 7.0, "Artichoke" to 7.0, "Barley" to 10.0,
+        "Saltwort" to 10.0, "Crystal Leaf" to 10.0
     )
-
-    private fun fmt(v:Double)=String.format(java.util.Locale.US,"%.6f",v).trimEnd('0').trimEnd('.')
-    fun report(context:Context, feeRate:Double?):String = buildString {
-        append("PRODUCCIÓN · AUDITORÍA DE RENTABILIDAD\nHorizonte: 24 horas; precios P2P y comisión real de la granja. Sin precios NPC.\n\n")
-        append("CULTIVOS · GRUPO Y TIEMPO\n")
+    fun cropSeedPrice(name:String):Double? = cropSeedPrices[name]
+    val fruits = listOf(
+        Fruit("Tomato",5.0,7200,4.5,3,6),Fruit("Lemon",15.0,14400,4.5,3,6),
+        Fruit("Blueberry",30.0,21600,4.5,3,6),Fruit("Orange",50.0,28800,4.5,3,6),
+        Fruit("Apple",70.0,43200,4.5,3,6),Fruit("Banana",70.0,43200,4.5,3,6),
+        Fruit("Celestine",300.0,21600,4.0,4,4),Fruit("Lunara",750.0,43200,4.0,4,4),
+        Fruit("Duskberry",1250.0,86400,4.0,4,4)
+    )
+       fun report(context:Context, feeRate:Double?):String = buildString {
+        append("PRODUCCIÓN · AUDITORÍA DE RENTABILIDAD\nHorizonte de cultivos: 24 h por parcela/maceta. Precios de venta P2P; comisión real cuando está disponible.\n\n")
+        append("CULTIVOS · SEMILLAS OFICIALES Y CICLOS COMPLETOS\n")
         crops.forEach { c ->
             val cycles=floor(86400.0/c.seconds).toInt()
-            append("• ").append(c.name).append(" · grupo ").append(c.group).append(" · estación exacta pendiente · ")
-                .append(c.seconds).append(" s · cosechas completas/24h: ").append(cycles)
-                .append(" · rentabilidad PENDIENTE: falta coste de semilla y unidades reales por cosecha.\n")
+            val seed=cropSeedPrice(c.name)
+            val price=marketPrice(context,c.name)
+            val net=if(price!=null&&feeRate!=null)price*(1.0-feeRate) else null
+            val units=cycles.toDouble()
+            val sales=net?.times(units)
+            val seedCost=seed?.times(cycles)
+            val margin=if(sales!=null&&seedCost!=null)sales-seedCost else null
+            append("• ").append(c.name).append(" · grupo ").append(c.group).append(" · ")
+                .append(c.seconds).append(" s base · cosechas completas/24h: ").append(cycles)
+                .append(" · producción base: ").append(fmt(units)).append(" unidades/24h\n")
+            append("  Semilla oficial = ").append(seed?.let(::fmt) ?: "sin referencia").append(" FLOWER/ciclo · coste/24h = ")
+                .append(seedCost?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
+            append("  Floor/venta P2P = ").append(price?.let(::fmt) ?: "sin floor").append(" FLOWER · venta neta/24h = ")
+                .append(sales?.let(::fmt) ?: "PENDIENTE").append(" FLOWER · margen = ")
+                .append(margin?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
         }
-        append("\nFRUTAS · CICLO COMPLETO DE CADA SEMILLA\n")
+        append("\nFRUIT PATCH · CICLO VITAL DEL ÁRBOL\n")
         fruits.forEach { f ->
-            append("• ").append(f).append(" · colectas por semilla, intervalo, fruto/colecta y coste de semilla: pendientes de la tabla exacta.")
-                .append(" · tala final: +1 Wood por árbol y consume 1 Axe. La madera se suma al valor del ciclo completo.\n")
+            val price=marketPrice(context,f.name)
+            val net=if(price!=null&&feeRate!=null)price*(1.0-feeRate) else null
+            val produced=f.harvests
+            val sales=net?.times(produced)
+            val margin=if(sales!=null)sales-f.seedCost else null
+            append("• ").append(f.name).append(" · tiempo entre cosechas: ").append(f.seconds/3600.0).append(" h · cosechas: ")
+                .append(f.minHarvests).append("–").append(f.maxHarvests).append(" (esperado ").append(fmt(f.harvests)).append(") · ")
+                .append("duración esperada: ").append(fmt(f.seconds*f.harvests/3600.0)).append(" h\n")
+            append("  Rendimiento base: ").append(fmt(produced)).append(" frutos por árbol · P2P: ")
+                .append(price?.let(::fmt) ?: "sin floor").append(" · venta neta esperada: ")
+                .append(sales?.let(::fmt) ?: "PENDIENTE").append(" FLOWER · semilla: ").append(fmt(f.seedCost))
+                .append(" FLOWER · margen antes de tala: ").append(margin?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
         }
-        append("\nINVERNADERO\n")
+        append("  NOTA: el margen no deduce Axe ni añade el Wood que se recibe al talar. Se muestra valor esperado, no una promesa de 4,5 cosechas exactas.\n")
+        append("\nINVERNADERO · UNA MACETA (MÁXIMO 4)\n")
         greenhouse.forEach { g ->
-            append("• ").append(g.name).append(" · tiempo: ").append(g.seconds?.toString() ?: "pendiente")
-                .append(" s · ciclos completos/24h: ").append(g.seconds?.let { floor(86400.0/it).toInt().toString() } ?: "—")
-                .append(" · rentabilidad PENDIENTE: coste de semilla y unidades por ciclo.\n")
+            val cycles=floor(86400.0/g.seconds).toInt()
+            val price=marketPrice(context,g.name)
+            val oilPrice=marketPrice(context,"Oil")
+            val net=if(price!=null&&feeRate!=null)price*(1.0-feeRate) else null
+            val oilCost=oilPrice?.times(g.oil)
+            val totalCost=oilCost?.plus(g.seedCost)
+            val sales=net?.times(cycles.toDouble())
+            val margin=if(sales!=null&&totalCost!=null)sales-totalCost*cycles else null
+            append("• ").append(g.name).append(" · ").append(g.seconds/3600.0).append(" h · ").append(cycles)
+                .append(" ciclos completos/24h · rendimiento base: ").append(cycles).append(" unidades/24h\n")
+            append("  Semilla: ").append(fmt(g.seedCost)).append(" FLOWER/ciclo · Oil: ").append(fmt(g.oil))
+                .append(" unidades/ciclo · precio Oil: ").append(oilPrice?.let(::fmt) ?: "sin floor")
+                .append(" · coste total/ciclo: ").append(totalCost?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
+            append("  Venta neta/24h: ").append(sales?.let(::fmt) ?: "PENDIENTE")
+                .append(" FLOWER · margen 24h: ").append(margin?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
         }
         append("\nMATERIALES · PRODUCCIÓN Y COSTE EN 24H\n")
         materials.forEach { m ->
@@ -76,6 +114,19 @@ object ProductionProfitability {
                     .append(" · reposición diaria = +").append(m.restock).append('\n')
                 append("  Coins por uso = ").append(m.coins).append(" · Coins/24h = ").append(m.coins.toLong()*toolUses).append('\n')
                 append("  Receta/uso = ").append(m.recipe).append(" · coste receta/uso = ").append(recipeCost?.let(::fmt) ?: if(m.recipeInputs.isEmpty()) "0" else "faltan precios")
+                    .append(" FLOWER · coste receta/24h = ").append(totalRecipeCost?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
+                append("  Resultado tras receta (Coins aparte) = ").append(flowerProfit?.let(::fmt) ?: "PENDIENTE").append(" FLOWER/24h\n")
+                if(toolUses>m.stock+m.restock) append("  AVISO: usos requeridos superan stock + reposición diaria registrados.\n")
+            }
+        }
+        append("\nFÓRMULAS\nCultivos: ciclos completos × unidades por cosecha × neto P2P − ciclos × semilla oficial FLOWER.\n")
+        append("Frutas: cosechas esperadas × frutos por cosecha × neto P2P − semilla; margen antes de tala/Axe/Wood.\n")
+        append("Invernadero: ciclos completos × rendimiento × neto P2P − semillas − Oil; el Oil requiere floor P2P.\n")
+        append("Materiales: unidades/24h × precio P2P neto − herramientas/recetas consumidas.\n")
+        append("\nLas cifras base excluyen fertilizantes, clima, ventanas temporales y drops aleatorios. No se mezclan Coins con FLOWER.\n")
+    }
+
+eInputs.isEmpty()) "0" else "faltan precios")
                     .append(" FLOWER · coste receta/24h = ").append(totalRecipeCost?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
                 append("  Resultado tras receta (Coins aparte) = ").append(flowerProfit?.let(::fmt) ?: "PENDIENTE").append(" FLOWER/24h\n")
                 if(toolUses>m.stock+m.restock) append("  AVISO: usos requeridos superan stock + reposición diaria registrados.\n")

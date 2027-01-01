@@ -101,7 +101,7 @@ class MainActivity : Activity() {
         CropGrowthReference("Eggplant", "A", 57600), CropGrowthReference("Kale", "A", 129600),
         CropGrowthReference("Onion", "A", 72000), CropGrowthReference("Radish", "A", 86400),
         CropGrowthReference("Turnip", "A", 86400), CropGrowthReference("Wheat", "A", 86400),
-        CropGrowthReference("Olive", "I", 158400, "Invernadero"), CropGrowthReference("Rice", "I", 115200, "Invernadero")
+        CropGrowthReference("Grape", "I", 43200, "Invernadero"), CropGrowthReference("Olive", "I", 158400, "Invernadero"), CropGrowthReference("Rice", "I", 115200, "Invernadero")
     )
 
     private data class ToolReference(
@@ -482,7 +482,7 @@ class MainActivity : Activity() {
         // Materials are rendered lazily when this section is opened.
 
         root.addView(heading("8. CULTIVOS Y TIEMPOS BASE"))
-        root.addView(label("Toca cualquier encabezado para ordenar. La ganancia de 24 h solo aparece cuando hay rendimiento por parcela y coste de semilla validados.", 13f, 0xFF71806B.toInt()))
+        root.addView(label("Toca cualquier encabezado para ordenar. El margen/24 h usa producción base + skills y precio P2P verificado, menos semillas oficiales; invernadero se audita aparte.", 13f, 0xFF71806B.toInt()))
         cropTableContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(cropTableContainer)
         cropGrowthSummary = label("", 12f, 0xFF334638.toInt()).apply {
@@ -1932,40 +1932,74 @@ class MainActivity : Activity() {
     private fun refreshCropTable() {
         if (!::cropTableContainer.isInitialized) return
         val fee = currentFarmSaleFee()
+        val response = prefs.getString("farm_profile_json", null)?.let {
+            try { org.json.JSONObject(it) } catch (_: Exception) { null }
+        }
+        val farm = response?.let(::farmState)
+        val skills = farm?.optJSONObject("bumpkin")?.optJSONObject("skills")
+        fun rank(name: String): Int = (farmNumber(skills?.opt(name))?.toInt() ?: 0).coerceIn(0, 3)
         val rows = cropGrowthReferences.map { crop ->
             val item = findWidgetMarketItem(crop.name)
             val price = item?.let { marketPriceFor(it) }
-            val net = if (price != null && fee != null) price * (1.0 - fee.rate) else null
-            val harvests = kotlin.math.floor(86_400.0 / crop.timeSeconds.toDouble()).toInt()
+            val green = rank("Green Thumb")
+            val strong = if (crop.tier == "A") rank("Strong Roots") else 0
+            var seconds = crop.timeSeconds.toDouble()
+            if (green > 0) seconds *= listOf(.95, .94, .925)[green - 1]
+            if (strong > 0) seconds *= listOf(.9, .875, .85)[strong - 1]
+            val harvests = kotlin.math.floor(86_400.0 / seconds).toInt()
+            var yield = 1.0
+            fun addSkill(name: String, values: List<Double>, applies: Boolean) {
+                val level = rank(name)
+                if (level > 0 && applies) yield += values[level - 1]
+            }
+            addSkill("Young Farmer", listOf(.1, .125, .15), crop.tier == "B")
+            addSkill("Experienced Farmer", listOf(.1, .125, .15), crop.tier == "M")
+            addSkill("Old Farmer", listOf(.1, .125, .15), crop.tier == "A")
+            val acre = rank("Acre Farm")
+            if (acre > 0 && crop.tier != "I") yield += if (crop.tier == "A") listOf(1.0, 1.4, 1.8)[acre - 1] else -listOf(.5, .6, .7)[acre - 1]
+            val hectare = rank("Hectare Farm")
+            if (hectare > 0 && crop.tier != "I") yield += if (crop.tier == "A") -listOf(.5, .6, .7)[hectare - 1] else listOf(1.0, 1.4, 1.8)[hectare - 1]
+            yield = yield.coerceAtLeast(0.0)
+            val seedCost = ProductionProfitability.cropSeedPrice(crop.name)
+            val units = harvests * yield
+            val netPerUnit = if (price != null && fee != null) price * (1.0 - fee.rate) else null
+            val seedTotal = if (crop.tier != "I" && crop.availability == "Disponible" && seedCost != null) harvests * seedCost else null
+            val sales = if (crop.tier != "I" && crop.availability == "Disponible" && netPerUnit != null) units * netPerUnit else null
+            val profit = if (sales != null && seedTotal != null) sales - seedTotal else null
             val status = when {
                 crop.availability != "Disponible" -> crop.availability
-                price == null -> "P2P sin precio"
+                crop.tier == "I" -> "Invernadero · ver costes de Oil"
+                price == null -> "P2P sin floor"
                 fee == null -> "Carga tu granja"
-                else -> "Lista para revisar"
+                seedCost == null -> "Semilla sin referencia"
+                else -> "Proyección base + skills"
             }
             SortableTableRow(
                 cells = listOf(
-                    crop.name, crop.tier, formatDurationMs(crop.timeSeconds * 1000.0),
-                    harvests.toString(),
-                    price?.let { "${formatTableNumber(it)} FLOWER" } ?: "Sin precio",
-                    net?.let { "${formatTableNumber(it)} FLOWER" } ?: "Pendiente",
-                    "Pendiente", "Pendiente", status
+                    crop.name, crop.tier, formatDurationMs(seconds * 1000.0), harvests.toString(),
+                    price?.let { "${formatTableNumber(it)} FLOWER" } ?: "Sin floor",
+                    netPerUnit?.let { "${formatTableNumber(it)} FLOWER" } ?: "Pendiente",
+                    if (crop.tier == "I") "1 base" else formatFarmNumber(yield),
+                    if (crop.tier == "I") "Ver invernadero" else formatFarmNumber(units),
+                    seedTotal?.let { "${formatTableNumber(it)} FLOWER" } ?: if (crop.tier == "I") "Separado" else "Pendiente",
+                    profit?.let { "${formatTableNumber(it)} FLOWER" } ?: if (crop.tier == "I") "Ver informe" else "Pendiente",
+                    status
                 ),
-                sortValues = listOf(null, null, crop.timeSeconds.toDouble(), harvests.toDouble(), price, net, null, null, null),
+                sortValues = listOf(null, null, seconds, harvests.toDouble(), price, netPerUnit, yield, units, seedTotal, profit, null),
                 imageUrls = mapOf(0 to (OfficialSflAssets.cropImageUrl(crop.name) ?: "")).filterValues { it.isNotBlank() }
             )
         }
         renderSortableTable(
             cropTableContainer,
             listOf(
-                "Cultivo", "Grupo", "Tiempo", "Cosechas / 24 h", "Precio P2P / ud.",
-                "Neto / ud.", "Unidades / cosecha", "Ganancia / 24 h", "Estado"
+                "Cultivo", "Grupo", "Tiempo + skills", "Cosechas / 24 h", "Floor P2P / ud.",
+                "Neto / ud.", "Unidades / cosecha", "Unidades / 24 h", "Semillas / 24 h", "Margen FLOWER / 24 h", "Estado"
             ),
-            listOf(160, 75, 110, 125, 130, 125, 135, 145, 135),
+            listOf(145, 65, 115, 110, 125, 115, 125, 115, 125, 145, 165),
             rows,
-            cropTableSortColumn,
+            cropTableSortColumn.coerceIn(0, 10),
             cropTableDescending,
-            setOf(2, 3, 4, 5, 6, 7)
+            setOf(2, 3, 4, 5, 6, 7, 8, 9)
         ) { column, descending ->
             cropTableSortColumn = column
             cropTableDescending = descending
