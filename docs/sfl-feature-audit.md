@@ -27,7 +27,7 @@ La presencia de una página no se considera prueba de que su función esté comp
 | Producción | Calcula producción diaria de cultivos, árboles, invernadero, máquina, flores y nodos con skills, NFTs, wearables y buffs. | Catálogo versionado con 25 cultivos, 9 frutas y 3 productos de invernadero; tiempos de crecimiento, niveles y temporadas oficiales; cosechas completas/24 h, rendimiento base sin boosts, estimación de consumo de semillas de fruta con 3–5 cosechas (media 4), ingresos netos desde ventas P2P y coste de semilla por floor P2P. Se separan resultado de caja (solo faltantes a comprar, requiere inventario real) y margen económico (reposición de todas las semillas). La cola de Crop Machine se lee del perfil cuando viene incluida. | Completar efectos de skills/NFTs/wearables/buds/fertilizantes/clima por parcela, floración y cosecha; validar producción de Fruit Patch con duración aleatoria, invernadero con boosts y Crop Machine con combustible/colas completas. Si falta inventario o floor P2P, el resultado dependiente queda pendiente; no se usan precios NPC. |
 | Aging Shed | Desglosa recetas y costes de cebos, fermentados, pickles, fertilizantes y especias; compara producir y comprar/vender. | Catálogo oficial de 38 peces; 171 recetas iniciables de Fermentation Rack y 108 históricas; 4 recetas iniciables de Spice Rack y 2 históricas. La calculadora del Aging Rack incluye XP Aged/Prime, costes de sal, tiempo y boosts. Las tres colas se muestran con estado/tiempo restante y la ETA asigna los nuevos lotes a los slots que se liberan primero, teniendo en cuenta trabajos existentes. Costes e ingresos usan P2P propio y cada cálculo se audita. | Completar la detección automática de coleccionables/ropa colocados en todos los formatos de perfil y contrastar la ETA con granjas reales; las recetas históricas siguen ocultas para nuevos trabajos. |
 | Facciones | Muestra marks, rango, progreso a recompensas y tienda de Eldric. | Catálogo oficial de 85 artículos de Eldric (4 facciones, collectibles, wearables, keys y food), con precios/requisitos; tabla de premios semanales para puestos 1–100 en semana normal y bonus, calendario de 28 bonus weeks y semana actual detectada. Proyecta Marks y días al objetivo, calcula coste total y días para comprar artículo, mantiene Coins/SFL/Marks separados y conserva leaderboard Community API. | Importar automáticamente toda la facción y el ritmo medio personal desde historial; validar tienda y requisitos en perfiles reales. Las tasas de conversión siguen separadas; no se convierten Marks/Coins/SFL a FLOWER. |
-| Inventario | Valora inventario a precio P2P y compara vender, conservar o fabricar; guarda cambios entre visitas. | Parcial: inventario de perfil, precios, impuestos, snapshots y comparador. | Mejorar cantidades compuestas, objetos no comerciables, coste de oportunidad y persistencia entre dispositivos. |
+| Inventario | Valora inventario a precio P2P y compara vender, conservar o fabricar; guarda cambios entre visitas. | Parcial: perfil, cotizaciones/tasas verificables, costes propios por unidad editables, filtros, métricas de cobertura y capturas locales aisladas por Farm ID. | Normalizar cantidades compuestas, completar la valoración de objetos no comerciables, modelar coste de oportunidad fiable y sincronizar costes/capturas entre dispositivos. |
 | Finanzas | Registra historial P2P, FLOWER ganado/gastado, contrapartes y cartera. | Proxy propio a `marketplaceProfile`, perfil, contadores de operaciones, profit, FLOWER semanal, trades, contrapartes, anuncios/ofertas, libro manual, snapshots y export/import local. | Requiere validar respuesta en una granja elegible (VIP + Bumpkin 50+); traducir IDs de objetos con catálogo completo y sincronizar registro entre dispositivos. |
 | Simulador | Activa/desactiva skills, NFTs, wearables, coleccionables y buffs para comparar FLOWER/día y retorno por temporada. | Comparador manual de escenario más panel de Skills activas: importa rangos desde bumpkin.skills, muestra effectKind, rankEffects/rankFields, descripción y debuff, filtrados por árbol. Los efectos especiales/contextuales se identifican, pero no se suman automáticamente; el ROI sigue usando multiplicadores que el usuario valida. | Modelar stacking, condiciones, duración, incompatibilidades y efectos de NFTs/wearables/coleccionables; convertir solo efectos con alcance verificado en multiplicadores aplicables al rendimiento por temporada. |
 | Skills | Árbol y planificador de habilidades, puntos, tiers, rangos, efectos y builds. | Catálogo oficial de 168 skills y 13 árboles; puntos y Shards por rango, desbloqueos por árbol, búsqueda/filtros, cinco builds guardadas, importación de granja e import/export JSON. | Falta comparar todos los efectos especiales con resultados reales en juego y validar estados de ascensión. |
@@ -149,6 +149,37 @@ La prueba detectó dos problemas durante el trabajo: el módulo Animales podía 
 
 Los tamaños se validan con Chromium en un navegador automatizado, no con una colección de teléfonos físicos. Las respuestas de APIs externas se simulan para que la prueba sea determinista; no valida una granja real, las cotizaciones en vivo ni el comportamiento de la APK Android. El cierre de este punto certifica la interfaz web y su comportamiento responsive dentro de los viewports declarados, no una certificación de todos los dispositivos posibles.
 
+## Inventario reforzado — punto 7
+
+**Estado: completado en CI el 1 de enero de 2027.**  
+**Rama:** `feature/primerascripto-parity`  
+**Commit validado:** `14ac25add69297c5e172b7147831fe6484043b5f`  
+**Ejecución:** [GitHub Actions #195](https://github.com/OnlyFinal/AlarmaSFL/actions/runs/53215438395) — resultado `success`.
+
+### Cambios implementados
+
+- El coste propio por unidad ahora es editable en cada fila, acepta valores numéricos iguales o mayores que cero, se guarda en el almacenamiento local y se puede borrar dejando el campo vacío.
+- La modificación de costes propios se registra en Auditoría y no se presenta como precio NPC ni como cotización P2P.
+- Se añadieron búsqueda por nombre y filtro por categoría.
+- El resumen muestra cantidad de objetos, valor bruto conocido y cobertura de cotizaciones, valor neto conocido y cobertura de comisiones, además de capturas guardadas para la granja conectada.
+- Los objetos sin cotización o sin comisión calculable permanecen visibles como pendientes y no se incorporan a los totales confirmados.
+- Las capturas guardan fecha, cantidades y Farm ID. El historial mantiene hasta 50 registros y la comparación ignora capturas de otras granjas o capturas antiguas sin identificador.
+
+### Validación automatizada
+
+La suite Playwright/Chromium prueba un perfil simulado con Wood y Sunflower Seeds:
+
+- Introduce un coste propio de 0,025 FLOWER/unidad para Wood y verifica que persiste tras recargar.
+- Filtra por el nombre del objeto y comprueba que solo queda visible la fila correspondiente.
+- Guarda una captura con 5 Wood, cambia la cantidad actual a 9 y compara el inventario.
+- Inserta una captura ajena con 999 Wood de otro Farm ID y comprueba que no se mezcla; el cambio esperado para la granja activa es **+4 Wood**.
+
+CI #195 también volvió a ejecutar los controles de sintaxis, regresión del backend, contratos/cálculos, instalación de Chromium, servidor local y pruebas E2E; todos finalizaron correctamente.
+
+### Alcance y límites
+
+La validación usa un perfil y respuestas de API simulados: no sustituye una prueba con una granja real ni verifica precios actuales en vivo. Los costes propios y capturas todavía se guardan en el navegador y no se sincronizan entre dispositivos. Por eso Inventario continúa clasificado como **Parcial** hasta completar formatos de cantidades compuestas, objetos no comerciables y coste de oportunidad automatizado.
+
 ## Orden recomendado de implementación
 
 1. Congelar contratos de API, catálogo, precios y forma del perfil; probar el arranque en navegador real.
@@ -157,5 +188,6 @@ Los tamaños se validan con Chromium en un navegador automatizado, no con una co
 4. Conectar módulos de Community API: mapa, entregas, capítulo, facciones, subastas, eventos y estadísticas.
 5. **Completado:** pruebas E2E por las 39 rutas y acciones representativas; resultados y límites documentados en la sección anterior.
 6. **Completado:** rediseño responsive y pruebas E2E en escritorio, tablet y móvil; resultados y límites documentados en la sección anterior.
+7. **Completado:** inventario con costes propios editables, búsqueda/filtro, cobertura transparente y capturas aisladas por Farm ID; límites documentados en la sección anterior.
 
 **Regla de calidad:** una función solo pasa a “integrada” cuando sus datos, fórmulas, errores, casos incompletos y comportamiento con el juego actual han sido comprobados.
