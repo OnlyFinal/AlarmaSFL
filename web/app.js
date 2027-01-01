@@ -2772,7 +2772,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270101-production-4").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270101-production-5").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   const search=$("#navSearch");
   if(search)search.addEventListener("input",navFilter);
