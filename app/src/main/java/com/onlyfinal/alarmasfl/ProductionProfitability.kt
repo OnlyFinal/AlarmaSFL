@@ -48,6 +48,9 @@ object ProductionProfitability {
         Material("Oil",null,null,null,"Oil Drill",100,"20 Wood + 9 Iron + 10 Leather",5,0,listOf("Wood" to 20.0,"Iron" to 9.0,"Leather" to 10.0))
     )
 
+    private fun fmt(value:Double):String =
+        String.format(java.util.Locale.US, "%.6f", value).trimEnd('0').trimEnd('.').ifEmpty { "0" }
+
     fun report(context:Context, feeRate:Double?):String = buildString {
         append("PRODUCCIÓN · AUDITORÍA DE RENTABILIDAD\nHorizonte de cultivos: 24 h por parcela/maceta. Precios de venta P2P; comisión real cuando está disponible.\n\n")
         append("CULTIVOS · SEMILLAS OFICIALES Y CICLOS COMPLETOS\n")
