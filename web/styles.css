@@ -532,3 +532,8 @@ footer{padding:24px 4px;color:var(--muted);font-size:10px;text-align:center}
  min-width:0;max-width:100%;
 }
 .animal-sim .table-wrap{width:100%;overflow-x:auto}
+
+
+@media(max-width:520px){
+ #pageRoot .btn{min-height:40px}
+}
