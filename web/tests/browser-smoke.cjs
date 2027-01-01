@@ -91,6 +91,19 @@ async function main() {
     if (url.origin === baseOrigin) {
       return route.continue();
     }
+    if (url.pathname === "/v1/farm/e2e-inventory-farm") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          data: { farm: { island: { type: "basic" }, inventory: {
+            Wood: { amount: 5 },
+            "Sunflower Seeds": { amount: 3 }
+          } } }
+        }),
+        headers: { "access-control-allow-origin": "*" }
+      });
+    }
     if (request.resourceType() === "image") {
       return route.fulfill({
         status: 200,
@@ -246,6 +259,11 @@ async function main() {
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("#navigation [data-page]").first().waitFor({ timeout: 30000 });
     await openPage(page, "inventory");
+    await page.waitForFunction(
+      () => document.querySelectorAll("#pageRoot [data-inventory-cost]").length === 2,
+      null,
+      { timeout: 7000 }
+    );
     assert.equal(await page.locator("[data-inventory-cost]").count(), 2,
       "Cada objeto debe tener un campo de coste propio editable.");
     await page.locator('[data-inventory-cost="Wood"]').fill("0.025");
