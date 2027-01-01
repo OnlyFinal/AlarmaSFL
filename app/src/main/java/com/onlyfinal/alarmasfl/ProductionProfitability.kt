@@ -33,7 +33,22 @@ object ProductionProfitability {
         Fruit("Celestine",300.0,21600,4.0,4,4),Fruit("Lunara",750.0,43200,4.0,4,4),
         Fruit("Duskberry",1250.0,86400,4.0,4,4)
     )
-       fun report(context:Context, feeRate:Double?):String = buildString {
+    val greenhouse = listOf(
+        Greenhouse("Grape",43200,160.0,3.0),
+        Greenhouse("Rice",115200,240.0,4.0),
+        Greenhouse("Olive",158400,320.0,6.0)
+    )
+    val materials = listOf(
+        Material("Wood",7200,1.2,19,"Axe",20,"Ninguno",200,50,emptyList()),
+        Material("Stone",14400,2.2,17,"Pickaxe",20,"3 Wood",60,15,listOf("Wood" to 3.0)),
+        Material("Iron",28800,0.5,10,"Stone Pickaxe",20,"3 Wood + 5 Stone",20,5,listOf("Wood" to 3.0,"Stone" to 5.0)),
+        Material("Gold",86400,1.0,6,"Iron Pickaxe",80,"3 Wood + 5 Iron",5,1,listOf("Wood" to 3.0,"Iron" to 5.0)),
+        Material("Crimstone",86400,1.0,2,"Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
+        Material("Sunstone",null,null,null,"Gold Pickaxe",100,"3 Wood + 3 Gold",5,0,listOf("Wood" to 3.0,"Gold" to 3.0)),
+        Material("Oil",null,null,null,"Oil Drill",100,"20 Wood + 9 Iron + 10 Leather",5,0,listOf("Wood" to 20.0,"Iron" to 9.0,"Leather" to 10.0))
+    )
+
+    fun report(context:Context, feeRate:Double?):String = buildString {
         append("PRODUCCIÓN · AUDITORÍA DE RENTABILIDAD\nHorizonte de cultivos: 24 h por parcela/maceta. Precios de venta P2P; comisión real cuando está disponible.\n\n")
         append("CULTIVOS · SEMILLAS OFICIALES Y CICLOS COMPLETOS\n")
         crops.forEach { c ->
