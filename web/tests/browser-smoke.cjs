@@ -231,6 +231,55 @@ async function main() {
     assert.match(calcResult, /1[.,]25/);
     console.log("OK: la calculadora muestra el beneficio esperado de 1.25 FLOWER.");
 
+    // Inventory cost inputs persist locally; snapshots compare quantities for the same farm only.
+    await page.evaluate(() => {
+      localStorage.setItem("sfl_farm_id", "e2e-inventory-farm");
+      localStorage.setItem("sfl_farm_data", JSON.stringify({
+        data: { farm: { island: { type: "basic" }, inventory: {
+          Wood: { amount: 5 },
+          "Sunflower Seeds": { amount: 3 }
+        } } }
+      }));
+      localStorage.setItem("sfl_reference_tables", "{}");
+      localStorage.setItem("sfl_inventory_snapshots", "[]");
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("#navigation [data-page]").first().waitFor({ timeout: 30000 });
+    await openPage(page, "inventory");
+    assert.equal(await page.locator("[data-inventory-cost]").count(), 2,
+      "Cada objeto debe tener un campo de coste propio editable.");
+    await page.locator('[data-inventory-cost="Wood"]').fill("0.025");
+    await page.locator('[data-inventory-cost="Wood"]').press("Tab");
+    const savedCosts = await page.evaluate(() => JSON.parse(localStorage.getItem("sfl_reference_tables") || "{}"));
+    assert.equal(savedCosts["replacement:Wood"], 0.025,
+      "El coste unitario manual debe guardarse en el navegador.");
+    await page.locator("#inventorySearch").fill("wood");
+    const filteredRows = await page.locator("#inventoryTable tbody tr:visible").count();
+    assert.equal(filteredRows, 1, "La búsqueda debe filtrar el inventario sin borrar los otros objetos.");
+    await page.locator("#inventorySearch").fill("");
+    await page.locator('[data-action="inventory-snapshot"]').click();
+    const savedSnapshot = await page.evaluate(() => JSON.parse(localStorage.getItem("sfl_inventory_snapshots") || "[]")[0]);
+    assert.equal(savedSnapshot.farmId, "e2e-inventory-farm");
+    assert.equal(savedSnapshot.values.Wood, 5);
+    await page.evaluate(() => {
+      const farm = JSON.parse(localStorage.getItem("sfl_farm_data"));
+      farm.data.farm.inventory.Wood.amount = 9;
+      localStorage.setItem("sfl_farm_data", JSON.stringify(farm));
+      const history = JSON.parse(localStorage.getItem("sfl_inventory_snapshots") || "[]");
+      history.unshift({ at: Date.now(), farmId: "another-farm", values: { Wood: 999 } });
+      localStorage.setItem("sfl_inventory_snapshots", JSON.stringify(history));
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator("#navigation [data-page]").first().waitFor({ timeout: 30000 });
+    await openPage(page, "inventory");
+    await page.locator('[data-action="inventory-compare"]').click();
+    const woodChange = await page.locator("#inventoryCompare tbody tr").filter({ hasText: "Wood" }).last().locator("td").last().innerText();
+    assert.equal(woodChange, "+4",
+      "La comparación debe mostrar el cambio real y excluir capturas de otros Farm ID.");
+    assert.equal(await page.locator('[data-inventory-cost="Wood"]').inputValue(), "0.025",
+      "El coste propio debe mantenerse al recargar la página.");
+    console.log("OK: inventario edita costes, filtra objetos y compara capturas por Farm ID.");
+
     await openPage(page, "audit");
     const auditText = await page.locator("#pageRoot").innerText();
     assert.match(auditText, /Compra y reventa|Calculadoras/i);
