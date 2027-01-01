@@ -1384,8 +1384,9 @@ test("simulator lists live profile skills and official numerical rankEffects/ran
 
 test("inventory supports manual appraisals and same-farm portable backups", () => {
   assert.match(app, /data-inventory-appraisal=/);
-  assert.match(app, /inventoryReferenceKey\("appraisal",name\)/);
-  assert.match(app, /inventoryReferenceKey\("replacement",name\)/);
+  assert.match(app, /inventoryReferenceValue\("appraisal",name\)/);
+  assert.match(app, /inventoryReferenceValue\("replacement",name\)/);
+  assert.match(app, /inventoryReferenceKey\(kind,item\)/);
   assert.match(app, /El respaldo pertenece a otro Farm ID/);
   assert.match(app, /inventory:\+String\(farmId\|\|"unassigned"\)/);
   assert.match(app, /alarmasfl-inventory-backup-v1/);
