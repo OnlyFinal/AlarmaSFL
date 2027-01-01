@@ -413,11 +413,11 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 });
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
-  const fishingIndex = html.indexOf('<script src="fishing.js?v=20270101-animals-2"></script>');
+  const fishingIndex = html.indexOf('<script src="fishing.js?v=20261224-market-9"></script>');
   const appIndex = html.indexOf('<script src="app.js?v=20270101-animals-2"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
-  assert.ok(sw.includes('"./fishing.js?v=20270101-animals-2"'));
+  assert.ok(sw.includes('"./fishing.js?v=20261224-market-9"'));
   assert.ok(sw.includes('"./app.js?v=20270101-animals-2"'));
 });
 
@@ -831,6 +831,7 @@ test("live next-claim output is explicit about excluding feed cost and NFT yield
   assert.match(app,/No incluye boosts de NFT\/wearables de producción ni coste de comida/);
 });
 test("animal page cache versions are bumped together", () => {
+  const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
   assert.match(html,/core\.js\?v=20270101-animals-2/);
   assert.match(html,/app\.js\?v=20270101-animals-2/);
   assert.match(sw,/CACHE_NAME = "alarmasfl-shell-v19"/);
