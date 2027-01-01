@@ -4415,6 +4415,356 @@ function bindInventoryPage(){
  filterRows();
 }
 
+
+function bindPets(){
+ const bindValue=(id,handler)=>{const node=$("#"+id);if(node)node.addEventListener("change",()=>{handler(node.value);render();});};
+ bindValue("petType",v=>{state.petType=v;writeLocal("sfl_pet_type",v);const meta=state.petData.petTypes[v];state.petClass=(meta.commonNames||[]).length?"common":"nft";writeLocal("sfl_pet_class",state.petClass);});
+ bindValue("petClass",v=>{state.petClass=v;writeLocal("sfl_pet_class",v);});
+ bindValue("petCurrentXP",v=>{state.petCurrentXP=Math.max(0,Math.floor(number(v)||0));writeLocal("sfl_pet_current_xp",state.petCurrentXP);});
+ bindValue("petTargetLevel",v=>{state.petTargetLevel=Math.max(1,Math.floor(number(v)||1));writeLocal("sfl_pet_target_level",state.petTargetLevel);});
+ bindValue("petCostLimit",v=>{state.petCostLimit=v;writeLocal("sfl_pet_cost_limit",v);});
+ for(const input of $$("#pageRoot [data-pet-food]"))input.addEventListener("change",()=>{state.petFoods[input.dataset.petFood]=input.checked;store("sfl_pet_foods",state.petFoods);render();});
+ for(const input of $$("#pageRoot [data-pet-boost]"))input.addEventListener("change",()=>{state.petBoosts={...state.petBoosts,[input.dataset.petBoost]:input.checked};store("sfl_pet_boosts",state.petBoosts);render();});
+ for(const id of ["petAura","petBib"]){const input=$("#"+id);if(input)input.addEventListener("change",()=>{state.petBoosts={...state.petBoosts,[id==="petAura"?"aura":"bib"]:input.value};store("sfl_pet_boosts",state.petBoosts);render();});}
+}
+
+function bindSkills(){
+ const total=$("#skillTotalPoints"),shards=$("#skillShards"),island=$("#skillIsland"),tree=$("#skillTree"),search=$("#skillSearch");
+ if(total)total.addEventListener("change",()=>{state.skillTotalPoints=Math.max(0,Math.floor(number(total.value)||0));writeLocal("sfl_skill_total_points",state.skillTotalPoints);render();});
+ if(shards)shards.addEventListener("change",()=>{state.skillShards=Math.max(0,Math.floor(number(shards.value)||0));writeLocal("sfl_skill_shards",state.skillShards);render();});
+ if(island)island.addEventListener("change",()=>{state.skillIsland=island.value;writeLocal("sfl_skill_island",state.skillIsland);render();});
+ if(tree)tree.addEventListener("change",()=>{state.skillTree=tree.value;writeLocal("sfl_skill_tree",state.skillTree);render();});
+ if(search)search.addEventListener("change",()=>{state.skillSearch=search.value;writeLocal("sfl_skill_search",state.skillSearch);render();});
+}
+
+function bindProduction(){
+ const draw=()=>{
+  $("#cropTable").innerHTML=table(["Cultivo","Grupo","Crecimiento","Cosechas/24h/parcela","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico",""],cropProductionRows());
+  $("#fruitProductionTable").innerHTML=table(["Fruta","Crecimiento/reposición","Cosechas/24h/parche","Cosechas por plantón","Plantones esperados","Última venta P2P","Ingreso neto P2P","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico"],fruitProductionRows());
+  $("#greenhouseProductionTable").innerHTML=table(["Cultivo","Crecimiento","Cosechas/24h/pot","Unidades/24h","Última venta P2P","Ingreso neto P2P","Semillas necesarias","Semillas propias usadas","Compra faltantes P2P","Reposición total P2P","Resultado de caja","Margen económico"],greenhouseProductionRows());
+ };
+ for(const id of ["cropGroup","cropSort"]){const node=$("#"+id);if(node)node.addEventListener("change",draw);}
+ const search=$("#cropSearch");if(search)search.addEventListener("input",draw);
+ for(const id of ["productionPlots","productionFruitPatches","productionGreenhousePots"]){
+  const node=$("#"+id);if(node)node.addEventListener("input",draw);
+ }
+}
+function priceWidgetOptionRows(market=state.marketSource){
+ const source=market==="sequence"?dedupeResourceItems(state.sequenceItems):dedupeResourceItems(state.marketItems.filter(item=>isResourceItem(item)));
+ let names=market==="sequence"
+  ? source.map(item=>item.name).filter(Boolean)
+  : Object.keys(state.priceFeed?.prices||{});
+ if(!names.length)names=source.map(item=>item.name).filter(Boolean);
+ if(!names.length)names=["Pepper","Blueberry"];
+ return [...new Set(names)].sort((a,b)=>a.localeCompare(b)).map(name=>[name,name]);
+}
+function syncAlarmItemOptions(market){
+ const select=$("#alarmItem");if(!select)return;
+ const current=select.value||state.priceWidgetItems[0]||"";
+ const rows=priceWidgetOptionRows(market);
+ select.innerHTML=rows.map(([value,label])=>'<option value="'+esc(value)+'" '+(value.toLowerCase()===current.toLowerCase()?"selected":"")+'>'+esc(label)+'</option>').join("");
+ if(current&&!rows.some(([value])=>value.toLowerCase()===current.toLowerCase())){
+  select.insertAdjacentHTML("beforeend",'<option value="'+esc(current)+'" selected>'+esc(current)+'</option>');
+ }
+}
+function isPlausibleSequenceQuote(name,price){
+ if(price===null||!Number.isFinite(price)||price<0)return false;
+ const key=String(name||"").toLowerCase().replace(/[^a-z]/g,"");
+ return key!=="pepper"||price<=1;
+}
+function sequencePrice(nameOrKey){
+ const query=String(nameOrKey||"").toLocaleLowerCase("es");
+ const item=state.sequenceItems.find(entry=>String(entry.name||"").toLocaleLowerCase("es")===query||String(entry.key||"").toLocaleLowerCase("es")===query);
+ return item&&!item.priceWarning?number(item.latest):null;
+}
+function p2pVerifiedPrice(nameOrKey){
+ if(state.priceFeed?.reference_metric!==FLOWER_REFERENCE_METRIC)return null;
+ const item=getMarketItem(nameOrKey);
+ if(item&&isResourceItem(item))return resourceFloorIsFresh(item)?number(item.floor):null;
+ const prices=state.priceFeed?.prices||{},query=String(nameOrKey||"").toLocaleLowerCase("es");
+ const key=Object.keys(prices).find(name=>name.toLocaleLowerCase("es")===query);
+ return key===undefined?null:number(prices[key]);
+}
+function currentMarketPrice(market,nameOrKey){
+ return market==="sequence"?sequencePrice(nameOrKey):p2pVerifiedPrice(nameOrKey);
+}
+function findSequenceNode(value,depth=0){
+ if(depth>8||!value||typeof value!=="object")return null;
+ if(!Array.isArray(value)){
+  for(const [key,child] of Object.entries(value)){
+   const normalized=key.toLowerCase().replace(/[^a-z]/g,"");
+   if((normalized==="seq"||normalized==="sequence")&&child&&typeof child==="object")return child;
+  }
+  for(const child of Object.values(value)){const found=findSequenceNode(child,depth+1);if(found)return found;}
+ }else for(const child of value){const found=findSequenceNode(child,depth+1);if(found)return found;}
+ return null;
+}
+function sequenceNumber(value,depth=0){
+ if(depth>4||value===null||value===undefined)return null;
+ if(typeof value==="number")return Number.isFinite(value)?value:null;
+ if(typeof value==="string")return number(value);
+ if(typeof value==="object"){
+  for(const key of ["price","floor","value","min","latest","last"]){
+   const parsed=sequenceNumber(value[key],depth+1);
+   if(parsed!==null)return parsed;
+  }
+ }
+ return null;
+}
+function collectSequencePrices(value,out,depth=0){
+ if(depth>8||value===null||value===undefined)return;
+ if(Array.isArray(value)){
+  value.forEach(child=>collectSequencePrices(child,out,depth+1));
+  return;
+ }
+ if(typeof value!=="object")return;
+ const suppliedName=String(value.name||value.item||value.symbol||value.crop||"").trim();
+ const suppliedPrice=sequenceNumber(value);
+ if(suppliedName&&suppliedPrice!==null){out[suppliedName]=suppliedPrice;return;}
+ const reserved=new Set(["price","floor","value","min","max","updated","updatedat","timestamp","lastupdated","volume","trades","count","sequence","seq"]);
+ Object.entries(value).forEach(([key,child])=>{
+  const normalized=key.toLowerCase().replace(/[^a-z]/g,"");
+  const price=sequenceNumber(child);
+  if(price!==null&&!reserved.has(normalized))out[key]=price;
+  else if(child&&typeof child==="object")collectSequencePrices(child,out,depth+1);
+ });
+}
+function sequenceItemsFromPayload(payload){
+ const root=payload?.data&&typeof payload.data==="object"?payload.data:payload;
+ const market=findSequenceNode(root)||root?.seq||root?.sequence||root;
+ const prices={};
+ collectSequencePrices(market,prices);
+ return dedupeResourceItems(Object.entries(prices).map(([name,rawLatest])=>{
+  const parsed=number(rawLatest),valid=isPlausibleSequenceQuote(name,parsed);
+  return {name,key:name,category:"Sequence",latest:valid?parsed:null,priceWarning:!valid,floor:null,bestOffer:null};
+ }).filter(item=>item.name));
+}
+function recordSequencePriceSnapshots(){
+ const now=Date.now(),history=state.sequencePriceHistory||{};
+ (state.sequenceItems||[]).forEach(item=>{
+  const name=String(item.name||"").trim(),price=number(item.latest);
+  if(!name||price===null)return;
+  const points=Array.isArray(history[name])?history[name]:[];
+  const last=points[points.length-1];
+  if(!last||Number(last.p)!==price||now-Number(last.t)>14*60*1000)points.push({t:now,p:price});
+  while(points.length>3000)points.shift();
+  history[name]=points;
+ });
+ state.sequencePriceHistory=history;
+ store("sfl_sequence_price_history",history);
+}
+function ensurePriceWidgetDefaults(){
+ const options=priceWidgetOptionRows().map(item=>item[0]);
+ const selected=state.priceWidgetItems||["Pepper","Blueberry"];
+ state.priceWidgetItems=[0,1].map(i=>{
+  const wanted=selected[i]||options[i]||options[0]||"";
+  return options.find(name=>name.toLowerCase()===wanted.toLowerCase())||options[i]||options[0]||wanted;
+ });
+}
+function bindMarket(){
+ const source=$("#marketSource");
+ if(source){
+  source.value=state.marketSource;
+  source.onchange=()=>{
+   state.marketSource=source.value==="sequence"?"sequence":"p2p";
+   writeLocal("sfl_market_source",state.marketSource);
+   ensurePriceWidgetDefaults();syncPriceWidgetControls();syncAlarmItemOptions(state.marketSource);
+   renderMarketFiltered();renderPriceWidget();renderPriceLookup();
+   if(state.marketSource==="sequence")loadSequencePrices();else loadMarket();
+  };
+ }
+ $("#marketSearch").oninput=renderMarketFiltered;
+ $("#marketGroup").onchange=renderMarketFiltered;
+ $("#marketSort").onchange=renderMarketFiltered;
+ syncPriceWidgetControls();
+ syncAlarmItemOptions(state.marketSource);
+ const lookup=$("#priceLookupItem");
+ if(lookup){
+  const rows=priceWidgetOptionRows(state.marketSource),wanted=state.priceWidgetItems[0]||rows[0]?.[0]||"";
+  lookup.innerHTML=rows.map(([value,label])=>'<option value="'+esc(value)+'" '+(value.toLowerCase()===wanted.toLowerCase()?"selected":"")+'>'+esc(label)+'</option>').join("");
+  lookup.onchange=renderPriceLookup;
+ }
+ ["priceWidgetItem1","priceWidgetItem2","priceWidgetPeriod"].forEach(id=>{
+  const control=$("#"+id);if(control)control.onchange=()=>renderPriceWidget();
+ });
+ const categoryHost=$("#marketCategoryFilters");
+ if(categoryHost)categoryHost.onclick=event=>{
+  const button=event.target.closest("[data-market-category]");
+  if(!button)return;
+  const select=$("#marketGroup");
+  if(select)select.value=button.dataset.marketCategory;
+  renderMarketFiltered();
+ };
+ renderMarketFiltered();renderPriceWidget();renderPriceLookup();
+ if(state.marketSource==="sequence"&&!state.sequenceItems.length)loadSequencePrices();
+}
+function syncPriceWidgetControls(){
+ const rows=priceWidgetOptionRows();
+ ["priceWidgetItem1","priceWidgetItem2"].forEach((id,index)=>{
+  const select=$("#"+id);if(!select)return;
+  const wanted=state.priceWidgetItems[index]||rows[index]?.[0]||"";
+  select.innerHTML=rows.map(([value,label])=>'<option value="'+esc(value)+'" '+(value.toLowerCase()===String(wanted).toLowerCase()?"selected":"")+'>'+esc(label)+'</option>').join("");
+  if(wanted&&!rows.some(([value])=>value.toLowerCase()===wanted.toLowerCase()))select.insertAdjacentHTML("beforeend",'<option value="'+esc(wanted)+'" selected>'+esc(wanted)+'</option>');
+ });
+ const period=$("#priceWidgetPeriod");if(period)period.value=state.priceWidgetPeriod||"24h";
+}
+function renderMarketCategoryFilters(source){
+ const host=$("#marketCategoryFilters");if(!host)return;
+ const resources=dedupeResourceItems((source||[]).filter(item=>isResourceItem(item)));
+ const counts=Object.fromEntries(RESOURCE_CATEGORY_ORDER.map(category=>[category,resources.filter(item=>resourceCategoryForItem(item)===category).length]));
+ const selected=$("#marketGroup")?.value||"";
+ const buttons=[["resource","Todos los recursos",resources.length],...RESOURCE_CATEGORY_ORDER.map(category=>["resource-"+category.toLowerCase(),RESOURCE_CATEGORY_LABELS[category],counts[category]])];
+ host.innerHTML='<div class="market-category-caption">Recursos por categoría</div>'+buttons.map(([key,label,count])=>
+  '<button type="button" class="market-category-chip'+(selected===key?" active":"")+'" data-market-category="'+key+'">'+esc(label)+' <span>'+count+'</span></button>'
+ ).join("");
+}
+function renderMarketFiltered(){
+ const q=$("#marketSearch").value.trim().toLowerCase(),group=$("#marketGroup").value,sort=$("#marketSort").value;
+ const source=dedupeResourceItems(state.marketSource==="sequence"?state.sequenceItems:state.marketItems);
+ const items=source.filter(item=>{
+  const type=String(item.collection||item.category||"").toLowerCase(),resource=isResourceItem(item);
+  let belongs=group==="";
+  if(group==="resource")belongs=resource;
+  else if(group.startsWith("resource-"))belongs=resource&&("resource-"+(resourceCategoryForItem(item)||"Otro").toLowerCase())===group;
+  else if(group==="other")belongs=!resource&&!["collectibles","wearables","buds","pets"].includes(type);
+  else if(group)belongs=type===group;
+  return belongs&&(!q||String(item.name).toLowerCase().includes(q)||String(item.key||"").toLowerCase().includes(q));
+ });
+ items.sort((a,b)=>sort==="latest"?(number(b.latest??b.price)||0)-(number(a.latest??a.price)||0):sort==="floor"?(number(b.floor)||0)-(number(a.floor)||0):sort==="volume"?(number(b.volume)||0)-(number(a.volume)||0):a.name.localeCompare(b.name));
+ const selectedCategory=RESOURCE_CATEGORY_ORDER.find(category=>"resource-"+category.toLowerCase()===group);
+ $("#marketMetaLine").innerHTML=tag(items.length+" objetos")+" "+(selectedCategory?tag(RESOURCE_CATEGORY_LABELS[selectedCategory])+" ":group==="resource"?tag("Todos los recursos")+" ":"")+tag(state.marketSource==="sequence"?"Cotizaciones Sequence":"Última venta P2P, floor y mejor oferta")+" "+(state.marketSource==="p2p"&&state.marketMeta?tag("Captura "+timestamp(state.marketMeta.captured_at)):"");
+ renderMarketCategoryFilters(source);
+ $("#marketTable").innerHTML=marketTableRows(items);
+}
+function rangeDurationMs(range){return ({"1h":3600000,"6h":21600000,"24h":86400000,"7d":604800000})[range]||86400000;}
+function priceWidgetHistory(name,market,range){
+ if(market==="sequence"){
+  const cutoff=Date.now()-rangeDurationMs(range);
+  return Promise.resolve((state.sequencePriceHistory[name]||[]).filter(point=>Number(point.t)>=cutoff&&Number.isFinite(Number(point.p))));
+ }
+ return api("/v1/prices/history?crop="+encodeURIComponent(name)+"&range="+encodeURIComponent(range))
+  .then(data=>(data.points||[]).filter(point=>Number.isFinite(Number(point.t))&&Number.isFinite(Number(point.p))))
+  .catch(error=>({error:error.message,points:[]}));
+}
+function chartTimeLabel(value,range){
+ const numeric=Number(value),milliseconds=Math.abs(numeric)<1e12?numeric*1000:numeric,date=new Date(milliseconds);
+ if(!Number.isFinite(numeric)||Number.isNaN(date.getTime()))return "—";
+ return ["7d","30d","1y"].includes(range)
+  ?date.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})
+  :date.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+}
+function priceWidgetChart(points,targets=[],range="24h"){
+ let values=(points||[]).map(point=>({t:Number(point.t),p:Number(point.p)})).filter(point=>Number.isFinite(point.p));
+ if(values.length<2)return '<div class="empty-state"><strong>Sin histórico suficiente</strong><span>El precio actual puede estar disponible, pero hacen falta al menos dos capturas para dibujar la gráfica.</span></div>';
+ const hasTimes=values.every(point=>Number.isFinite(point.t));
+ if(hasTimes)values.sort((a,b)=>a.t-b.t);
+ const width=720,height=230,left=66,right=18,top=20,bottom=42,plotWidth=width-left-right,plotHeight=height-top-bottom;
+ const rawMin=Math.min(...values.map(point=>point.p)),rawMax=Math.max(...values.map(point=>point.p));
+ const rawSpan=rawMax-rawMin||Math.max(Math.abs(rawMax)*.04,0.000001),min=rawMin-rawSpan*.08,max=rawMax+rawSpan*.08,span=max-min;
+ const firstTime=values[0].t,lastTime=values[values.length-1].t,timeSpan=lastTime-firstTime;
+ const coords=values.map((point,index)=>{
+  const x=hasTimes&&timeSpan>0?left+(point.t-firstTime)/timeSpan*plotWidth:left+index*plotWidth/(values.length-1);
+  const y=top+(max-point.p)/span*plotHeight;
+  return [x,y];
+ });
+ const polyline=coords.map(point=>point.map(value=>value.toFixed(2)).join(",")).join(" ");
+ const areaPath="M "+coords[0][0].toFixed(2)+" "+(top+plotHeight)+" L "+coords.map(point=>point.map(value=>value.toFixed(2)).join(" ")).join(" L ")+" L "+coords[coords.length-1][0].toFixed(2)+" "+(top+plotHeight)+" Z";
+ const grid=[0,.5,1].map(fraction=>{
+  const y=top+fraction*plotHeight,value=max-fraction*span;
+  return '<line class="chart-grid" x1="'+left+'" y1="'+y+'" x2="'+(width-right)+'" y2="'+y+'"/><text class="chart-axis" text-anchor="end" x="'+(left-8)+'" y="'+(y+4)+'">'+esc(fmt(value))+'</text>';
+ }).join("");
+ const targetLines=targets.filter(value=>Number.isFinite(value)&&value>=min&&value<=max).map(value=>{
+  const y=top+(max-value)/span*plotHeight;
+  return '<line class="chart-target" x1="'+left+'" y1="'+y+'" x2="'+(width-right)+'" y2="'+y+'"/><text class="chart-target-label" text-anchor="end" x="'+(width-right-4)+'" y="'+(y-5)+'">Objetivo '+esc(fmt(value))+'</text>';
+ }).join("");
+ const labelAt=index=>hasTimes?chartTimeLabel(values[index].t,range):(index===0?"Inicio":index===values.length-1?"Actual":"Medio");
+ const middle=Math.floor((values.length-1)/2),last=values.length-1;
+ const xLabels='<text text-anchor="start" x="'+left+'" y="'+(height-12)+'">'+esc(labelAt(0))+'</text><text text-anchor="middle" x="'+(left+plotWidth/2)+'" y="'+(height-12)+'">'+esc(labelAt(middle))+'</text><text text-anchor="end" x="'+(width-right)+'" y="'+(height-12)+'">'+esc(labelAt(last))+'</text>';
+ const lastPoint=coords[last];
+ return '<svg class="chart market-widget-chart" viewBox="0 0 '+width+' '+height+'" role="img" aria-label="Gráfica histórica de precios en FLOWER">'+
+  '<path class="chart-area" d="'+areaPath+'"/>'+grid+targetLines+
+  '<polyline class="chart-line" points="'+polyline+'"/>'+
+  '<circle class="chart-point" cx="'+lastPoint[0]+'" cy="'+lastPoint[1]+'" r="4"/>'+xLabels+'</svg>';
+}
+function renderPriceLookup(){
+ const host=$("#priceLookupValue");if(!host)return;
+ const name=$("#priceLookupItem")?.value||"";
+ const price=currentMarketPrice(state.marketSource,name);
+ host.innerHTML=name
+  ? '<div class="metric-card"><div class="metric-label">'+esc(state.marketSource==="p2p"?"PLAZA (P2P)":"SEQUENCE")+'</div><div class="metric-value">'+flower(price)+'</div><div class="metric-note">'+(price===null?"Sin precio verificado para este objeto":("Cotización actual de "+esc(name)))+'</div></div>'
+  : '<p class="help">Selecciona un objeto.</p>';
+}
+async function renderPriceWidget(){
+ const host=$("#priceWidgetRows");if(!host)return;
+ const market=state.marketSource,range=$("#priceWidgetPeriod")?.value||state.priceWidgetPeriod||"24h";
+ const names=[$("#priceWidgetItem1")?.value||state.priceWidgetItems[0],$("#priceWidgetItem2")?.value||state.priceWidgetItems[1]].filter(Boolean);
+ host.innerHTML='<div class="loading">Cargando precios e histórico…</div>';
+ const results=await Promise.all(names.map(async name=>{
+  const price=currentMarketPrice(market,name);
+  const historyResult=await priceWidgetHistory(name,market,range);
+  const points=Array.isArray(historyResult)?historyResult:(historyResult.points||[]);
+  const orderedPoints=[...points].sort((a,b)=>Number(a.t)-Number(b.t));
+  const values=orderedPoints.map(point=>Number(point.p)).filter(Number.isFinite);
+  const change=values.length>1&&values[0]!==0?(values[values.length-1]-values[0])/values[0]*100:null;
+  const alarms=state.alarms.filter(alarm=>alarm.enabled!==false&&alarm.market===market&&alarm.item.toLowerCase()===name.toLowerCase());
+  const targets=alarms.map(alarm=>Number(alarm.target)).filter(Number.isFinite);
+  const rangeText=values.length?("Mín "+fmt(Math.min(...values))+" · Máx "+fmt(Math.max(...values))):"Sin historial";
+  const changeText=change===null?"Δ --":"Δ "+(change>=0?"+":"")+change.toFixed(2)+"%";
+  const trigger=alarms.some(alarm=>price!==null&&(alarm.kind==="buy"?price<=alarm.target:price>=alarm.target));
+  return '<article class="card market-widget-card"><div class="card-head"><div><div class="metric-label">'+esc(market==="p2p"?"PLAZA (P2P)":"SEQUENCE")+'</div><h3>'+esc(name)+'</h3></div>'+tag(trigger?"Objetivo alcanzado":price===null?"Sin precio":"Actualizado",trigger?"good":price===null?"warn":"")+'</div>'+
+   '<div class="market-widget-price">'+flower(price)+'</div><div class="market-widget-meta">'+esc(changeText)+' · '+esc(rangeText)+'</div>'+
+   priceWidgetChart(orderedPoints,targets,range)+'<div class="help">'+(Array.isArray(historyResult)?points.length:(historyResult.error?esc(historyResult.error):points.length))+' capturas en '+esc(range)+'</div>'+
+   (alarms.length?'<div class="help">Objetivos: '+alarms.map(alarm=>esc((alarm.kind==="buy"?"Compra ≤ ":"Venta ≥ ")+fmt(alarm.target))).join(" · ")+'</div>':"")+
+   '</article>';
+ }));
+ host.innerHTML=results.join("")||'<p class="help">Selecciona al menos un objeto para vigilar.</p>';
+ const status=$("#priceWidgetStatus");
+ if(status)status.innerHTML=tag(market==="p2p"?"Última venta P2P verificada":"Cotización Sequence")+" "+tag("Actualizado "+(market==="p2p"&&state.priceFeed?.updated_at?timestamp(state.priceFeed.updated_at):timestamp(state.marketLastRefreshAt||Date.now())));
+}
+function bindCollectibles(){
+ $("#collectibleSearch").oninput=renderCollectibles;
+ $("#collectibleType").onchange=renderCollectibles;
+ renderCollectibles();renderCollectiblePlacements();
+}
+function renderCollectibles(){
+ const q=$("#collectibleSearch").value.toLowerCase(),type=$("#collectibleType").value;
+ const items=state.marketItems.filter(item=>["collectibles","wearables","buds","pets"].includes(item.collection)&&(!type||item.collection===type)&&(!q||item.name.toLowerCase().includes(q)));
+ $("#collectibleRows").innerHTML=table(["Objeto","Colección","Última venta","Floor","Mejor oferta","Estado"],items.map(x=>[marketItemCell(x),esc(x.collection),flower(x.latest),flower(x.floor),flower(x.bestOffer),esc(priceStatus(x))]));
+}
+function renderChecklist(){
+ const host=$("#guideChecklist");if(!host)return;
+ const defaults=[
+  {name:"Revisar los pedidos y entregas de hoy",done:false},
+  {name:"Recoger las cosechas que estén listas",done:false},
+  {name:"Comprobar animales y alimentación",done:false},
+  {name:"Revisar nodos y herramientas disponibles",done:false},
+  {name:"Revisar capítulo, facción y subastas",done:false}
+ ];
+ const tasks=parseStored("sfl_guide_tasks",defaults);
+ host.innerHTML=tasks.map((task,index)=>'<label class="check-row"><input type="checkbox" data-guide-task="'+index+'" '+(task.done?"checked":"")+'> <span>'+esc(task.name)+'</span></label>').join("");
+}
+function renderInventoryCompare(options={}){
+ const host=$("#inventoryCompare");if(!host)return;
+ const farmId=String(state.farmId||"");
+ const snapshots=state.snapshots.filter(snapshot=>String(snapshot?.farmId||"")===farmId&&snapshot?.values&&typeof snapshot.values==="object");
+ const baseline=snapshots[options.previous?1:0];
+ if(!baseline){
+  host.innerHTML=options.previous
+   ?'<p class="help">Primera captura guardada. Guarda otra después de cambiar el inventario para ver las diferencias.</p>'
+   :'<p class="help">No hay una captura válida para esta granja. Guarda una captura para comparar cantidades; las capturas de otros Farm ID no se mezclan.</p>';
+  return;
+ }
+ const current=Object.fromEntries(Object.entries(farmInventory()).map(([name,value])=>[name,inventoryAmount(value)]));
+ const names=[...new Set([...Object.keys(baseline.values),...Object.keys(current)])].sort((a,b)=>a.localeCompare(b,"es"));
+ const timestamp=Number(baseline.at);
+ const dateLabel=Number.isFinite(timestamp)&&timestamp>0?new Date(timestamp).toLocaleString("es-ES"):"fecha no registrada";
+ host.innerHTML='<p class="help">Inventario actual frente a la captura del '+esc(dateLabel)+'. Solo se compara con el Farm ID conectado.</p>'+
+  table(["Objeto","Captura anterior","Ahora","Cambio"],names.map(name=>{
+   const before=number(baseline.values[name])??0,after=number(current[name])??0,delta=after-before;
+   return [marketItemCell(name),fmt(before),fmt(after),(delta>0?"+":"")+fmt(delta)];
+  }));
+}
+
 function renderFactionItems(){const saved=parseStored("sfl_faction_items",[]);$("#factionItems").innerHTML=saved.map(item=>'<div class="list-row">'+esc(item.name)+' · '+fmt(item.cost)+' marks</div>').join("")||'<p class="help">Sin artículos guardados.</p>';}
 function renderChapterItems(){const saved=parseStored("sfl_chapter_items",[]);$("#chapterItems").innerHTML=saved.map(item=>'<div class="list-row">'+esc(item.name)+' · '+fmt(item.cost)+' tickets</div>').join("")||'<p class="help">Sin objetivos guardados.</p>';}
 function announcementDate(value){

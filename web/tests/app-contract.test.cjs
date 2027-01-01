@@ -482,13 +482,14 @@ test("service worker registration is versioned to bypass stale browser worker", 
   assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270101-close-8")'));
 });
 
-test("fishing page retains expected-catch calculator and adds source-backed guide filters", () => {
+test("fishing page retains expected-catch calculator, source-backed guide filters and crustacean directory", () => {
   assert.ok(app.includes('actionButton("Calcular coste esperado","fishing-calc"'));
   assert.ok(app.includes("function renderFishingGuide(){"));
   assert.ok(app.includes("fishGuideSeason"));
   assert.ok(app.includes("fishGuideBait"));
-  assert.ok(app.includes('if(state.page==="fishing")bindFishingGuide();'));
+  assert.ok(app.includes('if(state.page==="fishing"){bindFishingGuide();bindCrustaceans();}'));
   assert.ok(app.includes("Marine Marvels"));
+  assert.ok(app.includes("function renderCrustaceans()"));
 });
 
 
@@ -575,9 +576,10 @@ test("market refresh and local web polling follow the app's 15-minute cadence", 
   assert.ok(app.includes('window.addEventListener("online",()=>{state.isOnline=true;refreshSelectedMarket();})'));
 });
 
-test("web market ROI calculator matches Android's fixed 12.5 percent sale commission", () => {
-  assert.ok(app.includes('CORE.buySell({investment,buyPrice:buy,sellPrice:sell,feePercent:12.5})'));
-  assert.ok(app.includes("Precio mínimo = precio de compra / (1 − 0,125)"));
+test("web market ROI calculator resolves commission from the current item and farm profile", () => {
+  assert.ok(app.includes('CORE.buySell({investment,buyPrice:buy,sellPrice:sell,feePercent})'));
+  assert.ok(app.includes('fee=currentFee(item||null)'));
+  assert.ok(app.includes('metric("Comisión aplicable"'));
   assert.ok(app.includes('metric("Rentabilidad"'));
 });
 
@@ -1091,7 +1093,8 @@ test("Inventory supports editable unit costs, filters and farm-scoped quantity s
   assert.match(app, /function inventoryCategoryLabel\(name\)/);
   assert.match(app, /data-inventory-cost=/);
   assert.match(app, /function bindInventoryPage\(\)/);
-  assert.match(app, /state\.references\["replacement:"\+item\]/);
+  assert.match(app, /bindNumeric\("\[data-inventory-cost\]","replacement:"/);
+  assert.match(app, /state\.references\[key\]=amount/);
   assert.match(app, /inventorySearch/);
   assert.match(app, /inventoryCategory/);
   assert.match(app, /farmId:String\(state\.farmId\|\|""\)/);
