@@ -270,7 +270,7 @@ async function main() {
     await page.locator('[data-inventory-cost="Wood"]').fill("0.025");
     await page.locator('[data-inventory-cost="Wood"]').press("Tab");
     const savedCosts = await page.evaluate(() => JSON.parse(localStorage.getItem("sfl_reference_tables") || "{}"));
-    assert.equal(savedCosts["replacement:Wood"], 0.025,
+    assert.equal(savedCosts["inventory:e2e-inventory-farm:replacement:Wood"], 0.025,
       "El coste unitario manual debe guardarse en el navegador.");
     await page.locator("#inventorySearch").fill("wood");
     const filteredRows = await page.locator("#inventoryTable tbody tr:visible").count();
@@ -369,7 +369,7 @@ async function main() {
     await page.locator('[data-inventory-appraisal="Wood"]').fill("0.5");
     await page.locator('[data-inventory-appraisal="Wood"]').press("Tab");
     const savedAppraisal = await page.evaluate(() => JSON.parse(localStorage.getItem("sfl_reference_tables") || "{}"));
-    assert.equal(savedAppraisal["appraisal:Wood"], 0.5);
+    assert.equal(savedAppraisal["inventory:e2e-inventory-farm:appraisal:Wood"], 0.5);
     assert.equal(await page.locator("#pageRoot [data-action='inventory-export']").count(), 1);
     console.log("OK: valoración manual de inventario separada del precio P2P.");
 

@@ -784,6 +784,19 @@ function overviewPage(){
   ["Finanzas","Historial P2P y valoración del inventario.","finance"]
  ].map(item=>'<div class="card"><div class="metric-label">HERRAMIENTA</div><h3>'+item[0]+'</h3><p class="muted small">'+item[1]+'</p>'+pageLink(item[2],"Abrir","btn btn-sm btn-soft")+'</div>').join("")+'</div>');
 }
+function inventoryReferenceKey(kind,name,farmId=state.farmId){
+ return "inventory:"+String(farmId||"unassigned")+":"+kind+":"+String(name);
+}
+function inventoryReferenceValue(kind,name){
+ const key=inventoryReferenceKey(kind,name),current=number(state.references[key]);
+ if(current!==null)return current;
+ // Migrate older pre-farm-scoped values into the farm currently connected once.
+ const legacyKey=(kind==="replacement"?"replacement:":"appraisal:")+String(name),legacy=number(state.references[legacyKey]);
+ if(legacy!==null&&String(state.farmId||"")){
+  state.references[key]=legacy;delete state.references[legacyKey];saveLocal();
+ }
+ return legacy;
+}
 function inventoryAmount(value){
  if(typeof value==="number"||typeof value==="string")return number(value)??0;
  if(Array.isArray(value)){
@@ -2182,7 +2195,7 @@ function inventoryPage(){
  const items=Object.entries(inv).map(([name,raw])=>{
   const quantity=inventoryAmount(raw),unitPrice=marketPrice(name),feeRate=currentFee(name);
   const grossValue=unitPrice!==null?quantity*unitPrice:null,netValue=CORE.inventoryValue(quantity,unitPrice,feeRate);
-  const replacement=number(state.references["replacement:"+name]),appraisal=number(state.references["appraisal:"+name]);
+  const replacement=inventoryReferenceValue("replacement",name),appraisal=inventoryReferenceValue("appraisal",name);
   const manualValue=appraisal!==null?quantity*appraisal:null,category=inventoryCategoryLabel(name);
   const decision=grossValue===null?(appraisal!==null?"Valor manual, sin venta P2P":"Sin cotización"):
    netValue===null?"Comisión desconocida":replacement===null?"Definir coste propio":netValue>replacement*quantity?"Comparar venta":"Conservar / usar";
@@ -4499,11 +4512,11 @@ function bindInventoryPage(){
   });
  };
  search?.addEventListener("input",filterRows);category?.addEventListener("change",filterRows);
- const bindNumeric=(selector,keyPrefix,label,dataKey)=>{
+ const bindNumeric=(selector,kind,label,dataKey)=>{
   for(const input of $$("#inventoryTable "+selector)){
    input.addEventListener("change",()=>{
     const item=input.dataset[dataKey];if(!item)return;
-    const raw=input.value.trim(),key=keyPrefix+item;
+    const raw=input.value.trim(),key=inventoryReferenceKey(kind,item);
     if(raw===""){
      delete state.references[key];addAudit("Inventario",label+" eliminado",[item],["Se eliminó el dato manual por unidad; no se sustituyó por un precio de mercado."],"Dato manual sin definir.",[]);
      render();showToast(label+" eliminado.");return;
@@ -4516,8 +4529,8 @@ function bindInventoryPage(){
    });
   }
  };
- bindNumeric("[data-inventory-cost]","replacement:","Coste propio","inventoryCost");
- bindNumeric("[data-inventory-appraisal]","appraisal:","Valoración manual","inventoryAppraisal");
+ bindNumeric("[data-inventory-cost]","replacement","Coste propio","inventoryCost");
+ bindNumeric("[data-inventory-appraisal]","appraisal","Valoración manual","inventoryAppraisal");
  filterRows();
 }
 
@@ -5670,12 +5683,13 @@ function pageActions(action){
  if(action==="save-guide")return;
  if(action==="audit-nodes")renderAuditNodeReport();
  if(action==="inventory-export"){
-  const costs={},appraisals={};
+  const farmId=String(state.farmId||""),costs={},appraisals={};
+  const costPrefix="inventory:"+farmId+":replacement:",appraisalPrefix="inventory:"+farmId+":appraisal:";
   for(const [key,raw] of Object.entries(state.references||{})){
-   if(key.startsWith("replacement:")){const n=number(raw);if(n!==null&&n>=0)costs[key.slice(12)]=n;}
-   if(key.startsWith("appraisal:")){const n=number(raw);if(n!==null&&n>=0)appraisals[key.slice(10)]=n;}
+   if(key.startsWith(costPrefix)){const n=number(raw);if(n!==null&&n>=0)costs[key.slice(costPrefix.length)]=n;}
+   if(key.startsWith(appraisalPrefix)){const n=number(raw);if(n!==null&&n>=0)appraisals[key.slice(appraisalPrefix.length)]=n;}
   }
-  const farmId=String(state.farmId||""),payload={schema:"alarmasfl-inventory-backup-v1",farmId,exportedAt:Date.now(),unitCosts:costs,manualValues:appraisals,
+  const payload={schema:"alarmasfl-inventory-backup-v1",farmId,exportedAt:Date.now(),unitCosts:costs,manualValues:appraisals,
    snapshots:state.snapshots.filter(x=>String(x?.farmId||"")===farmId&&x.values&&typeof x.values==="object")};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="alarmasfl-inventory-"+(farmId||"sin-granja")+".json";link.click();URL.revokeObjectURL(url);
@@ -5997,16 +6011,18 @@ function installGlobalEvents(){
    try{
     const payload=JSON.parse(await target.files[0].text());
     if(payload?.schema!=="alarmasfl-inventory-backup-v1"||!payload.unitCosts||typeof payload.unitCosts!=="object"||!payload.manualValues||typeof payload.manualValues!=="object")throw new Error("Respaldo de inventario no válido.");
-    for(const [name,raw] of Object.entries(payload.unitCosts)){const n=number(raw);if(name&&n!==null&&n>=0)state.references["replacement:"+name]=n;}
-    for(const [name,raw] of Object.entries(payload.manualValues)){const n=number(raw);if(name&&n!==null&&n>=0)state.references["appraisal:"+name]=n;}
-    const sameFarm=String(payload.farmId||"")===String(state.farmId||"");let imported=0;
-    if(sameFarm&&Array.isArray(payload.snapshots)){
+    const sameFarm=String(payload.farmId||"")===String(state.farmId||"");
+    if(!sameFarm)throw new Error("El respaldo pertenece a otro Farm ID; no se importó ningún dato.");
+    for(const [name,raw] of Object.entries(payload.unitCosts)){const n=number(raw);if(name&&n!==null&&n>=0)state.references[inventoryReferenceKey("replacement",name)]=n;}
+    for(const [name,raw] of Object.entries(payload.manualValues)){const n=number(raw);if(name&&n!==null&&n>=0)state.references[inventoryReferenceKey("appraisal",name)]=n;}
+    let imported=0;
+    if(Array.isArray(payload.snapshots)){
      const valid=payload.snapshots.filter(x=>x&&String(x.farmId||"")===String(state.farmId||"")&&x.values&&typeof x.values==="object"&&Number.isFinite(Number(x.at)));
      const merged=new Map([...state.snapshots,...valid].map(x=>[String(x.id||x.farmId+":"+x.at),x]));
      state.snapshots=[...merged.values()].sort((a,b)=>Number(b.at)-Number(a.at)).slice(0,50);imported=valid.length;
     }
     saveLocal();addAudit("Inventario","Respaldo importado",[payload.farmId,Object.keys(payload.unitCosts).length,Object.keys(payload.manualValues).length,imported],["Se validaron valores manuales no negativos.","Las capturas se aceptan únicamente para el Farm ID activo."],"Costes y valoraciones importados; capturas "+imported+".",sameFarm?[]:["Capturas de otro Farm ID omitidas."]);
-    render();showToast(sameFarm?"Respaldo de inventario importado.":"Costes y valoraciones importados; capturas de otra granja omitidas.");
+    render();showToast("Respaldo de inventario importado para esta granja.");
    }catch(error){showToast("No se pudo importar el respaldo: "+error.message);}finally{target.value="";}return;
   }
   if(target instanceof HTMLInputElement&&target.id==="peteArchiveFile"&&target.files?.[0]){
@@ -6033,7 +6049,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270101-close-9").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270101-close-10").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   bindMobileNavigation();
   await loadSkillCatalog();
