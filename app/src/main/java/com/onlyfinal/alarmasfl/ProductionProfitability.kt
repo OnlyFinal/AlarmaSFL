@@ -157,6 +157,8 @@ object ProductionProfitability {
     }
 
     /** Returns placed node count and base-node equivalents (tier 1/2/3 = 1/4/16). */
+    fun placedNodeStats(context:Context,key:String):Pair<Int,Double>? = placedNodeStats(prefsFarm(context),key)
+
     private fun placedNodeStats(farm:org.json.JSONObject?,key:String):Pair<Int,Double>? {
         val collection=farm?.optJSONObject(key) ?: return null
         var count=0

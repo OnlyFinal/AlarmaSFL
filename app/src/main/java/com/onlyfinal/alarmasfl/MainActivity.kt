@@ -3467,7 +3467,8 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
         }
 
         val rows = ProductionProfitability.materials.map { material ->
-            val computable = material.seconds != null && material.multiplier != null && material.nodes != null
+            val nodeStats = material.nodeKey?.let { ProductionProfitability.placedNodeStats(this,it) }
+            val computable = material.seconds != null && material.multiplier != null && nodeStats != null
             if (!computable) {
                 SortableTableRow(
                     cells = listOf(
@@ -3480,9 +3481,10 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
             } else {
                 val seconds = material.seconds!!
                 val multiplier = material.multiplier!!
-                val nodes = material.nodes!!
+                val nodes = nodeStats!!.first
+                val baseEquivalents = nodeStats.second
                 val cycles = kotlin.math.floor(86_400.0 / seconds).toInt()
-                val unitsPerDay = cycles * nodes * multiplier
+                val unitsPerDay = cycles * baseEquivalents * multiplier
                 val toolUses = cycles * nodes
                 val marketPrice = p2pPrice(material.name)
                 val netUnit = if (marketPrice != null && fee != null) marketPrice * (1.0 - fee.rate) else null
@@ -3505,7 +3507,7 @@ private val bumpkinLevelXp = longArrayOf(0, 2, 22, 205, 555, 1155, 2155, 3405, 5
                     cells = listOf(
                         material.name,
                         formatDurationMs(seconds * 1000.0),
-                        formatTableNumber(unitsPerDay, 2),
+                        formatTableNumber(unitsPerDay, 2) + " (" + formatTableNumber(baseEquivalents, 1) + " eq.)",
                         marketPrice?.let { "${formatTableNumber(it)} FLOWER" } ?: "Sin precio P2P",
                         netUnit?.let { "${formatTableNumber(it)} FLOWER" } ?: "Pendiente",
                         toolUses.toString(),
