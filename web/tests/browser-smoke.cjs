@@ -300,6 +300,63 @@ async function main() {
       "El coste propio debe mantenerse al recargar la página.");
     console.log("OK: inventario edita costes, filtra objetos y compara capturas por Farm ID.");
 
+    // Exchange converter: one verified rate and coherent reverse calculation.
+    await openPage(page, "coin-converter");
+    await page.locator("#coinFlower").fill("2");
+    await page.locator("#coinRate").fill("250");
+    await page.locator('[data-action="coin-convert"]').click();
+    assert.match(await page.locator("#coinResult").innerText(), /500 Coins/);
+    await page.locator("#coinAmount").fill("500");
+    await page.locator('[data-action="coin-reverse"]').click();
+    assert.match(await page.locator("#coinResult").innerText(), /2(?:[,.]0+)? FLOWER/);
+    assert.equal(await page.evaluate(() => localStorage.getItem("sfl_coin_rate")), "250");
+    console.log("OK: conversor con tasa manual única en ambas direcciones.");
+
+    // Generic non-resource object uses the default 10% fee, not a hardcoded 12.5%.
+    await openPage(page, "market");
+    await page.locator("#appTradeItem").fill("Generic non-resource item");
+    await page.locator("#appTradeInvestment").fill("10");
+    await page.locator("#appTradeBuy").fill("2");
+    await page.locator("#appTradeSell").fill("2.5");
+    await page.locator('[data-action="market-profit-calc"]').click();
+    const marketCalcText = await page.locator("#appTradeResult").innerText();
+    assert.match(marketCalcText, /10%/);
+    assert.match(marketCalcText, /1[.,]25/);
+    console.log("OK: calculadora de Mercado usa la comisión del tipo de objeto.");
+
+    await openPage(page, "fishing");
+    assert.equal(await page.locator("#crustaceanRows tbody tr").count(), 16);
+    await page.locator("#crustaceanSearch").fill("Lobster");
+    assert.equal(await page.locator("#crustaceanRows tbody tr").count(), 1);
+    assert.match(await page.locator("#crustaceanRows").innerText(), /Wild Grass|Frost Pebble/);
+    console.log("OK: las 16 especies y sus opciones de chum se muestran y filtran.");
+
+    await openPage(page, "pumpkin-pete-quests");
+    await page.locator("#peteQuestion").fill("E2E: Golden Fish");
+    await page.locator("#peteAnswer").fill("Catch it!");
+    await page.locator("#peteReward").fill("0.25");
+    await page.locator('[data-action="pete-save"]').click();
+    await page.locator("#peteSearch").fill("Golden Fish");
+    assert.match(await page.locator("#peteArchiveRows").innerText(), /Catch it!/);
+    console.log("OK: archivo local de Pumpkin Pete guarda y busca preguntas.");
+
+    await openPage(page, "videos");
+    await page.locator("#videoTitle").fill("E2E fishing walkthrough");
+    await page.locator("#videoTopic").fill("Pesca");
+    await page.locator("#videoUrl").fill("https://www.youtube.com/watch?v=_tC5eExK6G4");
+    await page.locator('[data-action="video-add"]').click();
+    await page.locator("#videoSearch").fill("fishing");
+    assert.match(await page.locator("#videoArchiveRows").innerText(), /E2E fishing walkthrough/);
+    console.log("OK: biblioteca local de vídeos añade y filtra URLs HTTPS.");
+
+    await openPage(page, "inventory");
+    await page.locator('[data-inventory-appraisal="Wood"]').fill("0.5");
+    await page.locator('[data-inventory-appraisal="Wood"]').press("Tab");
+    const savedAppraisal = await page.evaluate(() => JSON.parse(localStorage.getItem("sfl_reference_tables") || "{}"));
+    assert.equal(savedAppraisal["appraisal:Wood"], 0.5);
+    assert.equal(await page.locator("#pageRoot [data-action='inventory-export']").count(), 1);
+    console.log("OK: valoración manual de inventario separada del precio P2P.");
+
     await openPage(page, "audit");
     const auditText = await page.locator("#pageRoot").innerText();
     assert.match(auditText, /Compra y reventa|Calculadoras/i);
