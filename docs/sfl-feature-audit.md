@@ -86,13 +86,42 @@ La implementación debe conservar una sola fuente de verdad para funciones compa
 - El Worker permite auctions, discordAnnouncements, ticketLeaderboard, marksLeaderboard y statsLeaderboard; los tipos de esos botones coinciden con la lista permitida.
 - Se detectaron discrepancias de costes de animales y falta de datos loopXP en la web; se añadieron salvaguardas y pruebas. La siguiente ejecución de CI debe confirmar esos cambios.
 
+## Pruebas de extremo a extremo — punto 5
+
+**Estado: completado en CI el 1 de enero de 2027.**  
+**Rama:** `feature/primerascripto-parity`  
+**Commit validado:** `73f7f1acfc893145b24acbf9b167bcb26faae6bc`  
+**Ejecución:** [GitHub Actions #171](https://github.com/OnlyFinal/AlarmaSFL/actions/runs/53202676434) — resultado `success`.
+
+### Cobertura automatizada
+
+Se añadió `web/tests/browser-smoke.cjs`, ejecutado con Chromium/Playwright desde el workflow `.github/workflows/parity-tests.yml`.
+
+- Las **39 rutas** declaradas en la navegación se abren mediante clic real. Todas renderizan contenido y ninguna termina en la tarjeta de error de interfaz.
+- Guía: edita y guarda el nivel y el objetivo; se comprueba la persistencia en el almacenamiento local.
+- Excavación: en un tablero 3×3, una pista de arena en el centro obliga a que sus cuatro vecinas ortogonales estén vacías; el test comprueba las cuatro y después verifica que «Limpiar tablero» borre las marcas.
+- Animales: cambia a la pestaña de comidas, vuelve al catálogo y filtra por Vaca; se comprueba que solo queda visible ese animal.
+- Calculadora: inversión 10 FLOWER, compra 2, venta 2,5 y comisión 10%. El resultado conocido es 5 unidades, 11,25 FLOWER netos y 1,25 FLOWER de beneficio.
+- Auditoría: se comprueba que la acción de compra/reventa quede registrada.
+- Errores de ejecución: se comprueba que no se produzcan excepciones JavaScript sin controlar.
+
+### Corrección detectada por E2E
+
+El recorrido de navegación descubrió que `bindPets()` recorría los controles de comida y boosts mediante `$` (`querySelector`) como si fuera una colección. Se corrigieron ambos bucles a `$$` (`querySelectorAll`). La página de Mascotas y el recorrido completo pasaron después de la corrección.
+
+El runner de CI se fijó en Ubuntu 24.04 porque la versión de Playwright utilizada no admitía la imagen Ubuntu 26.04 que resolvía `ubuntu-latest` en ese momento.
+
+### Alcance y límites
+
+En el navegador de CI se simulan las respuestas de APIs externas para mantener la prueba determinista. Por eso esta ejecución valida navegación, renderizado e interacciones locales, pero **no sustituye** una prueba con una granja real ni certifica que Community API, el Worker, cotizaciones actuales, datos VIP, permisos o perfiles específicos respondan correctamente. Tampoco equivale a una prueba manual en Android o en todos los tamaños de pantalla.
+
 ## Orden recomendado de implementación
 
 1. Congelar contratos de API, catálogo, precios y forma del perfil; probar el arranque en navegador real.
 2. Completar módulos con datos disponibles: mercado, inventario, animales, producción y nodos.
 3. Incorporar datasets oficiales versionados: recetas, skills, edificios, expansiones, cocina, flores, pesca, mascotas y cofres.
 4. Conectar módulos de Community API: mapa, entregas, capítulo, facciones, subastas, eventos y estadísticas.
-5. Hacer pruebas de extremo a extremo por página y acción; verificar cálculos con escenarios conocidos.
+5. **Completado:** pruebas E2E por las 39 rutas y acciones representativas; resultados y límites documentados en la sección anterior.
 6. Solo después de cerrar brechas funcionales, rediseñar la interfaz y repetir las pruebas en móvil y escritorio.
 
 **Regla de calidad:** una función solo pasa a “integrada” cuando sus datos, fórmulas, errores, casos incompletos y comportamiento con el juego actual han sido comprobados.
