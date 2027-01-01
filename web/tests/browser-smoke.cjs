@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 const playwrightPath = process.env.PLAYWRIGHT_MODULE || "playwright";
 const { chromium } = require(playwrightPath);
 
+// CI runs this suite on Ubuntu 24.04 for the pinned Playwright Chromium build.
 const baseURL = process.env.ALARMASFL_BASE_URL || "http://127.0.0.1:4173";
 const baseOrigin = new URL(baseURL).origin;
 const transparentPng = Buffer.from(
