@@ -1028,15 +1028,19 @@ function inventoryPage(){
 }
 
 const SIM_OPERATIONS=[
- ["fruit-patch","Fruit Patch / Full Moon Fruit"],["fermentation","Fermentation"],["spice-rack","Spice Rack"],["expansion","Expansiones"],
- ["fishing","Pesca"],["animal-chicken","Animales · Gallinas"],["animal-sheep","Animales · Ovejas"],["animal-cow","Animales · Vacas"],
- ["beehive","Colmenas"],["aging-fish","Aging · Pescado"],["salt-node","Nodos · Salt"],["animal-feed","Duración de alimento animal"],
- ["rice-greenhouse","Invernadero · Rice"],["potion-house","Potion House"]
+ ["crops","Cultivos"],["fruit-patch","Fruit Patch / Full Moon Fruit"],["trees","Árboles"],["fermentation","Fermentation"],
+ ["spice-rack","Spice Rack"],["expansion","Expansiones"],["fishing","Pesca"],["animal-chicken","Animales · Gallinas"],
+ ["animal-sheep","Animales · Ovejas"],["animal-cow","Animales · Vacas"],["beehive","Colmenas"],["aging-fish","Aging · Pescado"],
+ ["salt-node","Nodos · Salt"],["animal-feed","Duración de alimento animal"],["rice-greenhouse","Invernadero · Rice"],
+ ["greenhouse","Invernadero · general"],["mining","Minería"],["cooking","Cocina"],["bees-flowers","Abejas y flores"],
+ ["machinery","Maquinaria"],["compost","Compost"],["cave","Cueva"],["potion-house","Potion House"]
 ];
 const SIM_SCOPE_TREES={
- "fruit-patch":["Fruit Patch","Crops"],fermentation:["Aging"],"spice-rack":["Aging"],expansion:["Machinery"],fishing:["Fishing"],
- "animal-chicken":["Animals"],"animal-sheep":["Animals"],"animal-cow":["Animals"],beehive:["Bees & Flowers"],"aging-fish":["Aging"],
- "salt-node":["Mining","Cave"],"animal-feed":["Animals"],"rice-greenhouse":["Greenhouse"],"potion-house":["Cooking"]
+ crops:["Crops"],"fruit-patch":["Fruit Patch","Crops"],trees:["Trees"],fermentation:["Aging"],"spice-rack":["Aging"],
+ expansion:["Machinery"],fishing:["Fishing"],"animal-chicken":["Animals"],"animal-sheep":["Animals"],"animal-cow":["Animals"],
+ beehive:["Bees & Flowers"],"aging-fish":["Aging"],"salt-node":["Mining","Cave"],"animal-feed":["Animals"],
+ "rice-greenhouse":["Greenhouse"],greenhouse:["Greenhouse"],mining:["Mining"],cooking:["Cooking"],
+ "bees-flowers":["Bees & Flowers"],machinery:["Machinery"],compost:["Compost"],cave:["Cave"],"potion-house":["Cooking"]
 };
 function currentSkillBuild(){
  const stored=parseStored("sfl_skill_build",null);
@@ -1100,10 +1104,11 @@ function skillRoiModifier(skill,rank){
  const value=number(effect.values?.ranks);if(value===null)return null;
  switch(effect.kind){
   case "growthMultiplier":return {kind:"timeMultiplier",value,label:skill.name+" R"+rank};
-  case "additiveYield":case "yieldBonus":case "productionRate":return {kind:"productionFactor",value:1+value,label:skill.name+" R"+rank};
+  case "additiveYield":return {kind:"extraUnitsPerEvent",value,label:skill.name+" R"+rank};
+  case "yieldBonus":case "productionRate":return {kind:"productionFactor",value:1+value,label:skill.name+" R"+rank};
   case "multiplier":return value>0?{kind:"productionFactor",value,label:skill.name+" R"+rank}:null;
   case "timeReduction":return {kind:"timeMultiplier",value:1-value,label:skill.name+" R"+rank};
-  case "costMultiplier":return {kind:"costMultiplier",value,label:skill.name+" R"+rank};
+  case "costMultiplier":return {kind:"eligibleCostMultiplier",value,label:skill.name+" R"+rank};
   default:return null;
  }
 }
@@ -1130,8 +1135,8 @@ function bindSimulator(){renderSimulatorBoosts();$("#simScope")?.addEventListene
 function simulatorPage(){
  return card("Simulador de mejoras, skills y NFTs","<p>Calcula el efecto económico de los boosts elegidos para una actividad concreta. Selecciona solo skills compradas/planificadas que correspondan a esa actividad y NFTs realmente equipados o colocados. La comisión P2P se aplica una sola vez sobre la venta bruta diaria.</p>"+
   '<div class="toolbar">'+selectField("Actividad","simScope",SIM_OPERATIONS,"animal-chicken")+'</div>'+
-  '<div class="grid grid-auto">'+field("Venta bruta P2P base / día (FLOWER)","simBaseGross","0")+field("Coste operativo base / día (FLOWER)","simBaseCost","0")+field("Parte del coste que el boost puede reducir / día","simEligibleCost","0")+field("Artículo vendido (para calcular el impuesto automático)","simSaleItem","Nombre exacto del artículo")+field("Comisión manual opcional (decimal)","simFee","Vacío = isla/VIP")+field("Eventos / cosechas / reels por día","simEvents","1","1")+field("Valor esperado P2P por unidad/reel adicional","simUnitPrice","0")+field("Diferencia de valor Prime Aged vs normal","simPremiumDelta","0")+field("Inversión P2P (FLOWER)","simCost","0")+field("Reventa recuperable (FLOWER)","simResale","0")+field("Horizonte de uso (días)","simDays","30","30")+'</div>'+
-  '<p class="help">Para efectos por unidad indica ciclos/eventos diarios y precio P2P por unidad adicional. El impuesto se calcula automáticamente con el artículo, isla, VIP y Trading Shrine de la granja; escribe una comisión manual solo para sustituirlo. Para recortes de coste, introduce solo el coste elegible (por ejemplo Salt u Oil).</p>'+
+  '<div class="grid grid-auto">'+field("Venta bruta diaria SOLO del producto afectado (FLOWER)","simBaseGross","0")+field("Coste operativo base / día (FLOWER)","simBaseCost","0")+field("Parte del coste que el boost puede reducir / día","simEligibleCost","0")+field("Artículo vendido (para calcular el impuesto automático)","simSaleItem","Nombre exacto del artículo")+field("Comisión manual opcional (decimal)","simFee","Vacío = isla/VIP")+field("Eventos / cosechas / reels por día","simEvents","1","1")+field("Valor esperado P2P por unidad/reel adicional","simUnitPrice","0")+field("Diferencia de valor Prime Aged vs normal","simPremiumDelta","0")+field("Inversión P2P (FLOWER)","simCost","0")+field("Reventa recuperable (FLOWER)","simResale","0")+field("Horizonte de uso (días)","simDays","30","30")+'</div>'+
+  '<p class="help">Para efectos por unidad indica ciclos/eventos diarios y precio P2P por unidad adicional. La venta bruta base debe ser solo del producto/efecto seleccionado, no de toda la granja. Los eventos/día deben corresponder a sus cosechas o ciclos. El impuesto se calcula automáticamente con artículo, isla, VIP y Trading Shrine; escribe una comisión manual solo para sustituirlo. Para recortes de coste, introduce solo el coste elegible (por ejemplo Salt u Oil).</p>'+
   card("Skills del árbol correspondiente",'<div id="simSkillBoosts"></div>')+
   card("NFTs y wearables con boost confirmado",'<div id="simNftBoosts"></div>')+
   actionButton("Calcular ROI con los boosts seleccionados","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+

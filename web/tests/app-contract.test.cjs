@@ -783,3 +783,10 @@ test("skills and NFT boost pages use the calculation engine", () => {
   assert.match(app, /data-sim-nft/);
   assert.match(app, /data-skill-rank/);
 });
+
+test("all 13 skill trees have a dedicated ROI activity or scoped activity", () => {
+  for (const scope of ["crops","fruit-patch","trees","fishing","animal-chicken","rice-greenhouse","mining","cooking","bees-flowers","machinery","compost","aging-fish","cave"])
+    assert.ok(app.includes('"'+scope+'"'), "missing simulator scope "+scope);
+  assert.match(app,/case "additiveYield":return \{kind:"extraUnitsPerEvent"/);
+  assert.match(app,/case "costMultiplier":return \{kind:"eligibleCostMultiplier"/);
+});

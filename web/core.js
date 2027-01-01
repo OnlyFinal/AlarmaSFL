@@ -260,6 +260,8 @@
       if(effect.kind==="productionFactor"&&value>0){productionFactor*=value;applied.push(effect.label||"Skill");}
       else if(effect.kind==="timeMultiplier"&&value>0){productionFactor*=1/value;applied.push(effect.label||"Skill");}
       else if(effect.kind==="costMultiplier"&&value>=0){costFactor*=value;applied.push(effect.label||"Skill");}
+      else if(effect.kind==="eligibleCostMultiplier"&&value>=0){eligibleCostFactor*=value;applied.push(effect.label||"Skill");}
+      else if(effect.kind==="extraUnitsPerEvent"&&value>=0){extraUnitsPerEvent+=value;applied.push(effect.label||"Skill");}
       else warnings.push((effect.label||"Skill")+": su efecto no se traduce directamente a FLOWER/día en este simulador.");
     }
     for(const effect of (nftEffects||[])){

@@ -250,3 +250,17 @@ test("daily extra fishing reels are not treated as guaranteed fish", () => {
   });
   assert.ok(Math.abs(result.extraOutputValuePerDay-3)<1e-9);
 });
+
+test("skill ROI handles flat yield and reduces only eligible cost", () => {
+  const result = C.projectBoostROI({
+    baseGrossPerDay:100,baseCostPerDay:30,eligibleCostPerDay:10,commission:0,
+    eventsPerDay:4,unitPrice:2,premiumValueDelta:0,investment:0,resale:0,days:1,
+    skillEffects:[
+      {kind:"extraUnitsPerEvent",value:0.5,label:"Flat yield"},
+      {kind:"eligibleCostMultiplier",value:0.5,label:"Eligible cost cut"}
+    ]
+  });
+  assert.equal(result.boostedGrossPerDay,104);
+  assert.equal(result.boostedCostPerDay,25);
+  assert.equal(result.boostedProfitPerDay,79);
+});
