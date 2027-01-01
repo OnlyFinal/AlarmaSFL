@@ -41,6 +41,31 @@ async function openPage(page, id) {
   assert.ok(body.length > 0, `La página "${id}" debe mostrar contenido`);
 }
 
+
+async function assertNoHorizontalOverflow(page, label) {
+  const metrics = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    document: document.documentElement.scrollWidth,
+    body: document.body.scrollWidth
+  }));
+  assert.ok(
+    metrics.document <= metrics.viewport + 1 && metrics.body <= metrics.viewport + 1,
+    `${label}: desbordamiento horizontal (${JSON.stringify(metrics)})`
+  );
+}
+
+async function openMobilePage(page, id) {
+  const toggle = page.locator("#mobileNavToggle");
+  if (await toggle.getAttribute("aria-expanded") !== "true") {
+    await toggle.click();
+  }
+  assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+  assert.equal(await page.locator("#navigation").isVisible(), true);
+  await openPage(page, id);
+  assert.equal(await toggle.getAttribute("aria-expanded"), "false",
+    "La navegación móvil debe cerrarse después de elegir una sección.");
+}
+
 async function main() {
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -98,6 +123,43 @@ async function main() {
       await openPage(page, id);
     }
     console.log(`OK: ${ids.length} destinos de navegación renderizan sin errores.`);
+
+    // Responsive acceptance: wide desktop keeps the persistent sidebar, while
+    // tablet/mobile use an accessible collapsible menu and never scroll sideways.
+    assert.equal(await page.locator("#mobileNavToggle").isVisible(), false,
+      "El botón móvil no debe aparecer en escritorio ancho.");
+    assert.equal(await page.locator("#navigation").isVisible(), true,
+      "La navegación lateral debe permanecer visible en escritorio.");
+    await assertNoHorizontalOverflow(page, "Escritorio 1440 px");
+
+    await page.setViewportSize({ width: 768, height: 1024 });
+    assert.equal(await page.locator("#mobileNavToggle").isVisible(), true,
+      "En tablet debe aparecer el menú compacto.");
+    assert.equal(await page.locator("#navigation").isVisible(), false,
+      "En tablet la navegación debe comenzar plegada.");
+    await openMobilePage(page, "overview");
+    await assertNoHorizontalOverflow(page, "Tablet 768 px");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await page.locator("#mobileNavToggle").isVisible(), true);
+    assert.equal(await page.locator("#navigation").isVisible(), false);
+    const mobilePages = ["production", "market", "digging", "animals", "skills", "inventory", "calculators"];
+    for (const id of mobilePages) {
+      await openMobilePage(page, id);
+      await assertNoHorizontalOverflow(page, `Móvil 390 px · ${id}`);
+    }
+    const mobileTable = page.locator("#pageRoot .table-wrap").first();
+    if (await mobileTable.count()) {
+      const overflowX = await mobileTable.evaluate(node => getComputedStyle(node).overflowX);
+      assert.ok(["auto", "scroll"].includes(overflowX),
+        "Las tablas deben conservar desplazamiento horizontal dentro de su propio contenedor en móvil.");
+    }
+    const touchTargets = await page.locator("#pageRoot .btn").evaluateAll(nodes =>
+      nodes.map(node => Math.round(node.getBoundingClientRect().height))
+    );
+    assert.ok(touchTargets.every(height => height >= 40),
+      "Los botones principales deben tener un alto táctil mínimo de 40 px en móvil.");
+    console.log("OK: escritorio, tablet y móvil se adaptan sin desbordamiento horizontal; menú y controles táctiles funcionan.");
 
     // Verify the guide form persists the user's inputs locally.
     await openPage(page, "guide");
