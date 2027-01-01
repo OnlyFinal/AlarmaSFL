@@ -83,6 +83,7 @@ async function main() {
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const pageErrors = [];
+  let inventoryFarmWoodAmount = 5;
 
   page.on("pageerror", error => pageErrors.push(error.message));
   await page.route("**/*", async route => {
@@ -97,7 +98,7 @@ async function main() {
         contentType: "application/json",
         body: JSON.stringify({
           data: { farm: { island: { type: "basic" }, inventory: {
-            Wood: { amount: 5 },
+            Wood: { amount: inventoryFarmWoodAmount },
             "Sunflower Seeds": { amount: 3 }
           } } }
         }),
@@ -287,6 +288,7 @@ async function main() {
       history.unshift({ at: Date.now(), farmId: "another-farm", values: { Wood: 999 } });
       localStorage.setItem("sfl_inventory_snapshots", JSON.stringify(history));
     });
+    inventoryFarmWoodAmount = 9;
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("#navigation [data-page]").first().waitFor({ timeout: 30000 });
     await openPage(page, "inventory");
