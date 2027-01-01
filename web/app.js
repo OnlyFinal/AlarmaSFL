@@ -7,6 +7,8 @@
 const API = "https://alarmasfl.finalshadovv.workers.dev";
 const CORE = window.AlarmSFLCore;
 if (!CORE) throw new Error("No se ha cargado el motor de cálculos.");
+const GAME_SKILLS = window.AlarmSFLSkills?.skills || [];
+const GAME_BOOSTS = window.AlarmSFLBoosts?.items || [];
 
 const $ = (selector, root=document) => root.querySelector(selector);
 const $$ = (selector, root=document) => Array.from(root.querySelectorAll(selector));
@@ -1024,18 +1026,124 @@ function inventoryPage(){
  '<div class="page-actions">'+actionButton("Guardar captura actual","inventory-snapshot","btn btn-primary")+actionButton("Comparar con captura anterior","inventory-compare","btn btn-soft")+'</div><div id="inventoryCompare"></div>'+
  table(["Objeto","Cantidad","Precio P2P de referencia","Floor","Valor bruto","Valor neto después de impuesto","Coste propio/unidad","Orientación"],rows));
 }
+
+const SIM_OPERATIONS=[
+ ["fruit-patch","Fruit Patch / Full Moon Fruit"],["fermentation","Fermentation"],["spice-rack","Spice Rack"],["expansion","Expansiones"],
+ ["fishing","Pesca"],["animal-chicken","Animales · Gallinas"],["animal-sheep","Animales · Ovejas"],["animal-cow","Animales · Vacas"],
+ ["beehive","Colmenas"],["aging-fish","Aging · Pescado"],["salt-node","Nodos · Salt"],["animal-feed","Duración de alimento animal"],
+ ["rice-greenhouse","Invernadero · Rice"],["potion-house","Potion House"]
+];
+const SIM_SCOPE_TREES={
+ "fruit-patch":["Fruit Patch","Crops"],fermentation:["Aging"],"spice-rack":["Aging"],expansion:["Machinery"],fishing:["Fishing"],
+ "animal-chicken":["Animals"],"animal-sheep":["Animals"],"animal-cow":["Animals"],beehive:["Bees & Flowers"],"aging-fish":["Aging"],
+ "salt-node":["Mining","Cave"],"animal-feed":["Animals"],"rice-greenhouse":["Greenhouse"],"potion-house":["Cooking"]
+};
+function currentSkillBuild(){
+ const stored=parseStored("sfl_skill_build",null);
+ if(stored&&typeof stored==="object"&&!Array.isArray(stored))return stored;
+ const actual=farmObject()?.bumpkin?.skills,build={};
+ if(actual&&typeof actual==="object")GAME_SKILLS.forEach(skill=>{const rank=number(actual[skill.name]);if(rank!==null&&rank>0)build[skill.name]=Math.floor(rank);});
+ if(Object.keys(build).length)store("sfl_skill_build",build);
+ return build;
+}
+function skillEffectAtRank(skill,rank){
+ const effect=skill?.upgrade?.effect;if(!effect||rank<1)return null;
+ const values={};Object.entries(effect).forEach(([key,value])=>{if(key!=="kind")values[key]=Array.isArray(value)?value[rank-1]??value[value.length-1]:value;});
+ return {kind:effect.kind||"unknown",values};
+}
+function skillEffectText(skill,rank){
+ const effect=skillEffectAtRank(skill,rank);
+ if(!effect)return skill?.power?"Skill de poder; efecto no numérico por rango.":"Skill sin efecto de rango escalable.";
+ return effect.kind+" · "+JSON.stringify(effect.values);
+}
+function skillTreeOptions(){return [...new Set(GAME_SKILLS.map(skill=>skill.tree).filter(Boolean))].map(tree=>[tree,tree]);}
+function skillRowsHTML(tree){
+ const build=currentSkillBuild();
+ return GAME_SKILLS.filter(skill=>skill.tree===tree).map(skill=>{
+  const rank=Math.max(0,Math.floor(number(build[skill.name])||0)),max=skill.upgrade?.maxLevel??1,req=skill.requirements||{};
+  const itemReq=req.items&&Object.keys(req.items).length?" · Materiales: "+Object.entries(req.items).map(([name,qty])=>name+" × "+qty).join(", "):"";
+  const options=Array.from({length:max+1},(_,i)=>'<option value="'+i+'" '+(rank===i?"selected":"")+'>'+(i===0?"No incluir":"Rango "+i)+'</option>').join("");
+  return '<div class="list-row skill-build-row"><div class="two-line"><b>'+esc(skill.name)+'</b><span class="muted small">'+esc(skill.tree)+' · Tier '+fmt(req.tier||1)+' · '+fmt(req.points||0)+' punto(s) iniciales · Isla: '+esc(req.island||"—")+'</span><span class="muted small">'+esc(skillEffectText(skill,rank||1))+esc(itemReq)+'</span>'+(skill.disabled?tag("Deshabilitada","warn"):"")+'</div><select class="control" style="max-width:130px" data-skill-rank="'+esc(skill.name)+'" '+(skill.disabled?"disabled":"")+'>'+options+'</select></div>';
+ }).join("")||emptyState("No hay skills en este árbol","Selecciona otro árbol.");
+}
+function skillReportHTML(report){
+ const status=report.status==="valid"?tag("Build válido","good"):report.status==="invalid"?tag("Build inválido","warn"):tag("Revisar datos","warn");
+ return '<div class="grid grid-auto"><div class="metric"><span class="metric-label">Puntos totales</span><b>'+fmt(report.totalSkillPoints)+'</b></div><div class="metric"><span class="metric-label">Puntos usados</span><b>'+fmt(report.pointsUsed)+'</b></div><div class="metric"><span class="metric-label">Puntos restantes</span><b>'+fmt(report.pointsRemaining)+'</b></div><div class="metric"><span class="metric-label">Skills seleccionadas</span><b>'+fmt(report.selected.length)+'</b></div></div><p>'+status+'</p>'+
+  (report.errors.length?'<div class="note warn"><b>Errores</b><ul>'+report.errors.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':note("No se detectan conflictos de puntos ni de tiers.","green"))+
+  (report.warnings.length?'<div class="note warn"><b>Revisar</b><ul>'+report.warnings.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':"")+
+  '<details class="details"><summary>Desbloqueo de tiers por árbol</summary>'+table(["Árbol","Puntos invertidos","Umbral T2 / T3","Disponible"],report.treeStates.map(t=>[esc(t.tree),fmt(t.used),fmt(t.thresholds[2])+" / "+fmt(t.thresholds[3]),"Tier "+t.availableTier]))+'</details>';
+}
+function getCurrentSkillReport(){
+ const level=number($("#skillLevel")?.value),asc=number($("#skillAscension")?.value)||0;
+ return CORE.skillBuildReport({skills:GAME_SKILLS,build:currentSkillBuild(),totalSkillPoints:level===null?null:level+asc});
+}
+function renderSkillPlanner(){
+ const tree=$("#skillTreeFilter")?.value||"Crops";
+ if($("#skillRows"))$("#skillRows").innerHTML=skillRowsHTML(tree);
+ const report=getCurrentSkillReport();
+ if($("#skillsResult"))$("#skillsResult").innerHTML=skillReportHTML(report);
+ return report;
+}
+function bindSkills(){
+ renderSkillPlanner();
+ $("#skillTreeFilter")?.addEventListener("change",renderSkillPlanner);
+ ["skillLevel","skillAscension"].forEach(id=>$("#"+id)?.addEventListener("input",renderSkillPlanner));
+ $("#skillRows")?.addEventListener("change",event=>{
+  const target=event.target;if(!(target instanceof HTMLSelectElement)||!target.matches("[data-skill-rank]"))return;
+  const build=currentSkillBuild(),rank=Math.max(0,Math.floor(number(target.value)||0)),name=target.dataset.skillRank;
+  if(rank)build[name]=rank;else delete build[name];
+  store("sfl_skill_build",build);renderSkillPlanner();
+ });
+}
+function skillRoiModifier(skill,rank){
+ const effect=skillEffectAtRank(skill,rank);if(!effect)return null;
+ const value=number(effect.values?.ranks);if(value===null)return null;
+ switch(effect.kind){
+  case "growthMultiplier":return {kind:"timeMultiplier",value,label:skill.name+" R"+rank};
+  case "additiveYield":case "yieldBonus":case "productionRate":return {kind:"productionFactor",value:1+value,label:skill.name+" R"+rank};
+  case "multiplier":return value>0?{kind:"productionFactor",value,label:skill.name+" R"+rank}:null;
+  case "timeReduction":return {kind:"timeMultiplier",value:1-value,label:skill.name+" R"+rank};
+  case "costMultiplier":return {kind:"costMultiplier",value,label:skill.name+" R"+rank};
+  default:return null;
+ }
+}
+function simSelectedSkills(scope){
+ const trees=SIM_SCOPE_TREES[scope]||[],build=currentSkillBuild();
+ return GAME_SKILLS.filter(skill=>trees.includes(skill.tree)&&(number(build[skill.name])||0)>0);
+}
+function renderSimulatorBoosts(){
+ const scope=$("#simScope")?.value||"animal-chicken",selectedSkills=parseStored("sfl_sim_active_skills",[]),selectedNfts=parseStored("sfl_sim_active_nfts",[]),build=currentSkillBuild();
+ const skillRows=simSelectedSkills(scope).map(skill=>{
+  const rank=Math.floor(number(build[skill.name])||0),modifier=skillRoiModifier(skill,rank);
+  return '<label class="check-row"><input type="checkbox" data-sim-skill="'+esc(skill.name)+'" '+(selectedSkills.includes(skill.name)?"checked":"")+' '+(!modifier?"disabled":"")+'><span><b>'+esc(skill.name)+' · R'+rank+'</b><small>'+esc(skillEffectText(skill,rank))+(modifier?" · Se aplica al rendimiento base del árbol.":" · Visible, pero este efecto no se monetiza en el ROI general.")+'</small></span></label>';
+ }).join("")||'<p class="help">No hay skills del planificador asociadas a esta actividad. Añade skills en la pestaña Skills.</p>';
+ const nftRows=GAME_BOOSTS.filter(item=>item.effects.some(effect=>effect.scope===scope)).map(item=>{
+  const effects=item.effects.filter(effect=>effect.scope===scope),simulatable=effects.some(effect=>!!effect.simulation),owned=inventoryAmount(farmInventory()[item.name])>0;
+  const equipped=Object.values(farmObject()?.bumpkin?.equipped||{}).some(value=>value===item.name),active=selectedNfts.includes(item.name);
+  return '<label class="check-row"><input type="checkbox" data-sim-nft="'+esc(item.name)+'" '+(active?"checked":"")+' '+(!simulatable?"disabled":"")+'><span><b>'+esc(item.name)+'</b> '+(owned?tag("En inventario","good"):equipped?tag("Equipado","good"):tag("Verifica que esté activo","warn"))+
+   effects.map(effect=>'<small>'+esc(effect.label)+(effect.simulation?" · Aplicable al escenario":" · No se convierte a FLOWER/día")+'</small>').join("")+'</span></label>';
+ }).join("")||'<p class="help">No hay boosts NFT listados para esta actividad.</p>';
+ if($("#simSkillBoosts"))$("#simSkillBoosts").innerHTML=skillRows;
+ if($("#simNftBoosts"))$("#simNftBoosts").innerHTML=nftRows;
+}
+function bindSimulator(){renderSimulatorBoosts();$("#simScope")?.addEventListener("change",renderSimulatorBoosts);}
 function simulatorPage(){
- return card("Simulador de mejoras, NFTs y wearables","<p>Activa una mejora por efecto y compara el rendimiento antes y después. No se suman porcentajes de categorías diferentes automáticamente: introduce el multiplicador final validado por cada cálculo.</p>"+
- '<div class="grid grid-auto">'+field("FLOWER base / día","simBase","0")+field("Multiplicador actual","simCurrent","1","1")+field("Multiplicador con mejora","simNext","1","1")+field("Coste de compra P2P","simCost","0")+field("Valor de reventa P2P","simResale","0")+field("Días de uso previstos","simDays","30","30")+'</div>'+
- actionButton("Comparar escenario","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
- card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>'));
+ return card("Simulador de mejoras, skills y NFTs","<p>Calcula el efecto económico de los boosts elegidos para una actividad concreta. Selecciona solo skills compradas/planificadas que correspondan a esa actividad y NFTs realmente equipados o colocados. La comisión P2P se aplica una sola vez sobre la venta bruta diaria.</p>"+
+  '<div class="toolbar">'+selectField("Actividad","simScope",SIM_OPERATIONS,"animal-chicken")+'</div>'+
+  '<div class="grid grid-auto">'+field("Venta bruta P2P base / día (FLOWER)","simBaseGross","0")+field("Coste operativo base / día (FLOWER)","simBaseCost","0")+field("Parte del coste que el boost puede reducir / día","simEligibleCost","0")+field("Comisión P2P (decimal; 0,125 = 12,5%)","simFee","0.125","0.125")+field("Eventos / cosechas / reels por día","simEvents","1","1")+field("Valor esperado P2P por unidad/reel adicional","simUnitPrice","0")+field("Diferencia de valor Prime Aged vs normal","simPremiumDelta","0")+field("Inversión P2P (FLOWER)","simCost","0")+field("Reventa recuperable (FLOWER)","simResale","0")+field("Horizonte de uso (días)","simDays","30","30")+'</div>'+
+  '<p class="help">Para efectos por unidad indica ciclos/eventos diarios y precio P2P por unidad adicional. Para recortes de coste, introduce solo el coste elegible (por ejemplo Salt u Oil), no todos los ingredientes.</p>'+
+  card("Skills del árbol correspondiente",'<div id="simSkillBoosts"></div>')+
+  card("NFTs y wearables con boost confirmado",'<div id="simNftBoosts"></div>')+
+  actionButton("Calcular ROI con los boosts seleccionados","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
+  note("Los efectos de XP, stock de semillas, duración de buffs o progreso de expansión se muestran en el catálogo, pero no se convierten automáticamente en FLOWER/día. No se inventa un precio NPC ni un valor sin cotización P2P."));
 }
 function skillsPage(){
- return card("Planificador de puntos de skill","<p>La referencia distribuye un punto por nivel, incluyendo niveles de ascensión. Los tiers 2 y 3 se desbloquean con la inversión dentro de cada árbol. Este planificador ayuda a repartir el presupuesto antes de gastar puntos en el juego.</p>"+
- '<div class="grid grid-auto">'+field("Nivel actual","skillLevel","0")+field("Puntos adicionales de ascensión","skillAscension","0")+field("Puntos ya gastados","skillSpent","0")+'</div>'+
- '<div class="toolbar">'+selectField("Árbol","skillTree",[["farming","Farming"],["cooking","Cooking"],["fishing","Fishing"],["mining","Mining"],["foraging","Foraging"],["crafting","Crafting"],["composting","Composting"],["greenhouse","Greenhouse"]])+field("Puntos asignados a este árbol","skillTreePoints","0")+'</div>'+
- actionButton("Calcular puntos disponibles","skills-calc","btn btn-primary")+'<div id="skillsResult"></div>'+
- note("Todavía no he cargado las descripciones y prerequisitos completos de cada skill del juego en esta tabla. El presupuesto de puntos se calcula, pero no se valida un build hasta disponer del árbol oficial actualizado."));
+ const farm=farmObject(),trees=skillTreeOptions(),profileLevel=number(farm?.bumpkin?.level??farm?.bumpkin?.experience?.level)??0,ascension=number(farm?.island?.ascensionLevel)??0;
+ return card("Planificador oficial de Skills · 13 árboles","<p>Catálogo sincronizado con el árbol oficial del juego: requisitos, tiers, skills deshabilitadas y efectos por rango. Coste de mejora por rango: Tier 1 = 1 punto, Tier 2 = 3 puntos, Tier 3 = 6 puntos. Las mejoras exigen desbloquear el siguiente tier del árbol.</p>"+
+  '<div class="grid grid-auto">'+field("Nivel Bumpkin total (puntos ganados)","skillLevel","Nivel",profileLevel)+field("Puntos adicionales por ascensión","skillAscension","0",ascension)+'</div>'+
+  '<div class="toolbar">'+selectField("Árbol de skills","skillTreeFilter",trees,trees[0]?.[0]||"Crops")+'<span class="muted small">'+fmt(GAME_SKILLS.length)+' skills · '+fmt(trees.length)+' árboles</span></div>'+
+  '<div id="skillRows"></div>'+actionButton("Validar build y puntos","skills-calc","btn btn-primary")+'<div id="skillsResult"></div>'+
+  note("Si hay una granja conectada, se importan los rangos detectados en bumpkin.skills. El plan se guarda localmente y no modifica tu granja. Los requisitos de materiales e isla se muestran para revisión."));
 }
 function eventsPage(){return card("Eventos y bonificaciones","<p>Consulta anuncios y eventos temporales. Las bonificaciones se aplican al simulador solo cuando se introduce su efecto y vigencia confirmados.</p>"+actionButton("Actualizar anuncios","load-announcements","btn btn-primary")+'<div id="announcementRows"></div>');}
 function auctionsPage(){return card("Calendario de subastas","<p>La Community API documenta el calendario de subastas y resultados. Si el Worker no los sirve todavía, la sección lo indica como fuente pendiente.</p>"+actionButton("Consultar calendario","load-auctions","btn btn-primary")+'<div id="auctionRows"></div>');}
@@ -1066,9 +1174,13 @@ function coinConverterPage(){
 function collectiblesPage(){
  const items=state.marketItems.filter(item=>["collectibles","wearables","buds","pets"].includes(String(item.collection).toLowerCase()));
  const rows=items.slice(0,300).map(item=>[marketItemCell(item),esc(item.collection),flower(number(item.latest??item.referencePrice)),fmt(item.floor),fmt(item.bestOffer),esc(priceStatus(item))]);
+ const boostRows=GAME_BOOSTS.map(item=>[esc(item.name),esc(item.category==="wearable"?"Wearable":"Collectible"),fmt(inventoryAmount(farmInventory()[item.name])),item.effects.map(effect=>esc(effect.label)).join("<br>")]);
  return card("Coleccionables, wearables y NFTs","<p>Catálogo P2P disponible desde el Worker. El precio de venta verificada se separa de floor y mejor oferta. Los objetos sin venta completada no se usan para cálculos de rentabilidad.</p>"+
- '<div class="toolbar"><input id="collectibleSearch" class="control" placeholder="Buscar NFT o wearable…" style="max-width:250px">'+selectField("Tipo","collectibleType",[["","Todos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"]])+'</div>'+
- '<div id="collectibleRows">'+table(["Objeto","Colección","Última venta P2P","Floor","Mejor oferta","Estado"],rows)+'</div>');
+  '<div class="toolbar"><input id="collectibleSearch" class="control" placeholder="Buscar NFT o wearable…" style="max-width:250px">'+selectField("Tipo","collectibleType",[["","Todos"],["collectibles","Collectibles"],["wearables","Wearables"],["buds","Buds"],["pets","Pets"]])+'</div>'+
+  '<div id="collectibleRows">'+table(["Objeto","Colección","Última venta P2P","Floor","Mejor oferta","Estado"],rows)+'</div>')+
+  card("Boosts oficiales de NFTs y wearables",'<p>Catálogo de efectos documentados en la implementación de Ascension Age. Inventario detectado no significa automáticamente equipado o colocado: confirma la actividad antes de incluir un boost en el ROI.</p>'+
+   table(["Objeto","Tipo","Inventario detectado","Efectos confirmados"],boostRows)+
+   '<p class="help">Los efectos de XP, stock, duración o progreso se mantienen como informativos y no se convierten automáticamente en FLOWER/día.</p>');
 }
 function expansionsPage(){
  return card("Planificador de expansiones","<p>Calcula los materiales que faltan a partir del inventario de tu granja y valora la compra de lo que falta a precio P2P. Los requisitos dependen de isla, ruta y nivel: importa una tabla validada antes de considerar completa una expansión.</p>"+
@@ -1440,7 +1552,8 @@ function bindPage(){
  if(state.page==="chapter"){renderChapterItems();loadCommunityLeaderboard("ticketLeaderboard","ticketLeaderboard","ranking de tickets");}
  if(state.page==="statistics")loadCommunityLeaderboard("statsLeaderboard","statsLeaderboard","estadísticas globales");
  if(state.page==="cooking"||state.page==="crafting")renderRecipeSaved();
- if(state.page==="simulator")renderBoostNotes();
+ if(state.page==="skills")bindSkills();
+  if(state.page==="simulator")bindSimulator();
  if(state.page==="animals"&&$("#animalMode")){
   $("#animalMode").value=state.animalMode;
   $("#animalMode").onchange=()=>{state.animalMode=$("#animalMode").value;writeLocal("sfl_animal_mode",state.animalMode);render();};
@@ -1979,146 +2092,25 @@ function pageActions(action){
   addAudit("Aging Shed",text("agingName"),[quantity,cost,extra,price,fee],["Coste completo = ingredientes + costes adicionales","Venta bruta = unidades × precio P2P de referencia","Venta neta = venta bruta × (1 − impuesto del objeto)","Resultado = venta neta − coste completo"],flower(profit),[...(cost===null?["Falta coste de fabricación."]:[]),...(price===null?["Falta precio P2P."]:[]),...(fee===null?["Falta impuesto de venta aplicable."]:[])]);
  }
  if(action==="simulator-calc"){
-  const base=value("simBase"),current=value("simCurrent"),next=value("simNext"),cost=value("simCost"),resale=value("simResale"),days=value("simDays")||1;
-  const currentDaily=base!==null&&current!==null?base*current:null,nextDaily=base!==null&&next!==null?base*next:null,increment=currentDaily!==null&&nextDaily!==null?nextDaily-currentDaily:null,netCost=cost!==null?Math.max(0,cost-(resale||0)):null,payback=increment>0?netCost/increment:null;
-  $("#simulatorResult").innerHTML=note("Producción actual/día: "+flower(currentDaily)+" · Nueva/día: "+flower(nextDaily)+" · Incremento/día: "+flower(increment)+" · Recuperación: "+(payback===null?"No calculable":fmt(payback)+" días"));
-  addAudit("Simulador","ROI de mejora",[base,current,next,cost,resale,days],["Producción actual = base × multiplicador actual","Producción nueva = base × nuevo multiplicador","Incremento diario = nueva − actual","Coste neto = precio compra − valor reventa","Recuperación = coste neto / incremento diario"],"Incremento "+flower(increment)+"; recuperación "+fmt(payback)+" días",increment===null||increment<=0?["El incremento diario debe ser mayor que cero."]:[]);
- }
- if(action==="skills-calc"){
-  const level=value("skillLevel"),asc=value("skillAscension")||0,spent=value("skillSpent")||0,tree=value("skillTreePoints")||0;
-  const total=level!==null?level+asc:null,remaining=total!==null?total-spent:null;
-  $("#skillsResult").innerHTML=note("Puntos totales previstos: "+fmt(total)+" · Disponibles: "+fmt(remaining)+" · En el árbol seleccionado: "+fmt(tree));
-  addAudit("Skills","Presupuesto de puntos",[level,asc,spent,tree],["Puntos totales = nivel + ascensión (cuando cada nivel concede 1 punto)","Disponibles = total − gastados"],"Disponibles "+fmt(remaining),remaining!==null&&remaining<0?["Los puntos gastados superan el presupuesto indicado."]:[]);
- }
- if(action==="bumpkin-calc"){
-  const current=value("bumpkinXP"),target=value("bumpkinTotalTarget"),daily=value("bumpkinDaily"),remaining=current!==null&&target!==null?Math.max(0,target-current):null,days=CORE.estimateDays(current,target,daily);
-  $("#bumpkinResult").innerHTML=note("XP restante: "+fmt(remaining)+" · Días estimados: "+fmt(days));
-  addAudit("Nivel Bumpkin","Proyección XP",[value("bumpkinCurrent"),current,target,daily],["XP restante = objetivo − XP actual","Días = XP restante / XP diaria"],"XP restante "+fmt(remaining)+" · días "+fmt(days),days===null?["Falta XP diaria positiva."]:[]);
- }
- if(action==="chest-calc"){
-  const outcomes=text("chestOutcomes").split(/\r?\n/).filter(Boolean).map(line=>{const [v,p]=line.split(",");return {value:number(v),probability:number(p)};});
-  const result=CORE.expectedValue(outcomes),cost=value("chestCost"),net=result.expected!==null&&cost!==null?result.expected-cost:null;
-  $("#chestResult").innerHTML=note("Probabilidad total: "+fmt(result.sumProbability)+"% · Valor esperado: "+flower(result.expected)+" · Diferencia: "+flower(net),result.status==="complete"?"green":"red");
-  addAudit("Cofres",text("chestName"),outcomes.map(x=>fmt(x.value)+" FLOWER · "+fmt(x.probability)+"%"),["Valor esperado = suma(valor × probabilidad)","Beneficio esperado = valor esperado − coste de llave"],"EV "+flower(result.expected)+" · neto "+flower(net),result.status==="complete"?[]:["La suma de probabilidades no es 100% o faltan valores."]);
- }
- if(action==="coin-convert"||action==="coin-reverse"){
-  const amount=action==="coin-convert"?value("coinFlower"):value("coinAmount"),rate=action==="coin-convert"?value("coinRate"):value("coinReverseRate");
-  const result=amount!==null&&rate!==null?(action==="coin-convert"?amount*rate:amount*rate/1000):null;
-  $("#coinResult").textContent=action==="coin-convert"?fmt(result)+" Coins":flowerText(result);
- }
- if(action==="recipe-calc"||action==="cooking-calc"||action==="crafting-calc"){
-  const name=text("recipeName"),units=value("recipeOutput"),time=value("recipeTime"),xp=value("recipeXP"),
-    lines=safeIngredientLines(text("recipeIngredients")),cost=calcIngredientCost(lines),
-    explicit=value("recipeSalePrice"),salePrice=explicit??marketPrice(name),fee=currentFee(name);
-  const gross=units!==null&&salePrice!==null?units*salePrice:null;
-  const saleNet=gross!==null&&fee!==null?gross*(1-fee):null;
-  const profitBuy=saleNet!==null&&cost.buyTotal!==null?saleNet-cost.buyTotal:null;
-  const profitOwn=saleNet!==null&&cost.opportunityTotal!==null?saleNet-cost.opportunityTotal:null;
-  const layout=state.page==="crafting"?text("recipeLayout"):"";
-  $("#recipeResult").innerHTML='<div class="grid grid-auto">'+
-    metric("Coste de comprar ingredientes",flower(cost.buyTotal),cost.missingBuy.length?"Faltan: "+cost.missingBuy.join(", "):"Floor P2P")+
-    metric("Coste oportunidad inventario",flower(cost.opportunityTotal),cost.missingOpportunity.length?"Faltan: "+cost.missingOpportunity.join(", "):"Última venta completada")+
-    metric("Venta bruta",flower(gross),"Unidades × última venta del producto")+
-    metric("Venta neta",flower(saleNet),fee===null?"Falta comisión":"Comisión aplicada")+
-    metric("Beneficio comprando inputs",flower(profitBuy),"Venta neta − coste al floor")+
-    metric("Beneficio usando inventario",flower(profitOwn),"Venta neta − valor de oportunidad")+
-    metric("XP por hora",time>0&&xp!==null?fmt(xp/(time/60)):"Pendiente","XP indicada / duración")+'</div>'+
-    (state.page==="crafting"?'<p class="help">Distribución: '+esc(layout||"No indicada")+'</p>':"");
-  addAudit(state.page==="cooking"?"Cocina":"Crafteo",name,
-    ["Unidades de salida: "+units,"Tiempo: "+time+" minutos","XP: "+xp,...lines.map(x=>x.name+" × "+x.quantity),"Distribución: "+(layout||"No aplica")],
-    ["Coste de compra = suma(cantidad × floor P2P por ingrediente)","Coste de oportunidad = suma(cantidad × última venta P2P por ingrediente)","Venta bruta = unidades de salida × última venta P2P del producto","Venta neta = venta bruta × (1 − comisión), solo si se conoce","Beneficio comprando inputs = venta neta − coste al floor","Beneficio usando inventario = venta neta − valor de oportunidad","XP/h = XP / horas"],
-    "Compra inputs: "+flower(cost.buyTotal)+" · Oportunidad inventario: "+flower(cost.opportunityTotal)+" · Venta bruta: "+flower(gross)+" · Venta neta: "+flower(saleNet)+" · Beneficio compra: "+flower(profitBuy)+" · Beneficio inventario: "+flower(profitOwn),
-    [...cost.missingBuy.map(x=>"Falta floor P2P de "+x),...cost.missingOpportunity.map(x=>"Falta precio P2P de referencia de "+x),...cost.missingOpportunityTax.map(x=>"Falta impuesto de venta para valorar inventario propio: "+x),...(salePrice===null?["Falta precio P2P del producto de salida."]:[]),...(fee===null?["Impuesto de venta desconocido para el producto de salida."]:[])]);
- }
- if(action==="expansion-calc"||action==="building-calc"){
-  const isExpansion=action==="expansion-calc",lines=safeIngredientLines(text(isExpansion?"expansionMaterials":"buildingMaterials"));
-  const inv=farmInventory(),result=lines.map(item=>{
-   const required=item.quantity,owned=inventoryAmount(inv[item.name]),missing=required!==null?Math.max(0,required-owned):null,p=marketBuyPrice(item.name);
-   return {name:item.name,required,owned,missing,price:p,cost:missing!==null&&p!==null?missing*p:null};
-  });
-  const complete=result.every(x=>x.cost!==null),total=complete?result.reduce((sum,x)=>sum+x.cost,0):null;
-  const host=$("#"+(isExpansion?"expansionResult":"buildingResult"));
-  host.innerHTML=table(["Material","Requerido","En inventario","Falta","P2P/unidad","Coste compra"],result.map(x=>[esc(x.name),fmt(x.required),fmt(x.owned),fmt(x.missing),flower(x.price),flower(x.cost)]))+note("Coste de compra P2P de materiales faltantes: "+flower(total),complete?"green":"");
-  addAudit(isExpansion?"Expansiones":"Edificios",text(isExpansion?"expansionName":"buildingName"),result.map(x=>x.name+": req "+x.required+"; tengo "+x.owned+"; falta "+x.missing+"; P2P "+x.price),["Faltante = máximo(0, requerido − inventario)","Coste de compra = faltante × floor P2P"],"Coste total de compra "+flower(total),result.filter(x=>x.cost===null).map(x=>"Falta precio P2P o cantidad para "+x.name));
- }
- if(action==="flower-calc"){
-  const product=text("flowerProduct"),price=value("flowerPrice")??marketPrice(product),fee=currentFee(product);
-  const report=CORE.crop24h({growthSeconds:value("flowerTime"),unitsPerHarvest:value("flowerUnits"),seedCostPerCycle:value("flowerSeedCost"),pricePerUnit:price,feeRate:fee});
-  const out=report.profit===null?"Beneficio pendiente: falta un dato confirmado.":"Beneficio 24h "+flower(report.profit);
-  $("#flowerResult").innerHTML=note("Ciclos completos: "+fmt(report.cycles)+" · Producción modelada: "+fmt(report.produced)+" · "+out,report.status==="complete"?"green":"");
-  addAudit("Flores",text("flowerSeed"),[text("flowerSeed"),product,value("flowerTime"),value("flowerUnits"),value("flowerSeedCost"),price,fee],["Ciclos = floor(86400 / tiempo)","Producción = ciclos × unidades reales por cosecha","Venta neta = producción × P2P × (1 − comisión)","Beneficio = venta neta − ciclos × coste de semilla"],out,[...(currentFee()===null?["Falta comisión de venta conocida."]:[])]);
- }
- if(action==="fishing-calc"){
-  const bait=text("fishBait"),fish=text("fishCatch").trim(),cost=value("fishBaitCost")??marketBuyPrice(bait),chum=value("fishChumCost")||0,attempts=value("fishAttempts"),chance=value("fishChance"),price=value("fishPrice")??(fish?marketPrice(fish):null),fee=fish?currentFee(fish):null;
-  const spend=cost!==null&&attempts!==null?(cost+chum)*attempts:null,expected=attempts!==null&&chance!==null?attempts*chance/100:null,gross=expected!==null&&price!==null?expected*price:null,saleNet=gross!==null&&fee!==null?gross*(1-fee):null,profit=saleNet!==null&&spend!==null?saleNet-spend:null;
-  $("#fishingResult").innerHTML=note("Cebo + chum: "+flower(spend)+" · Capturas esperadas: "+fmt(expected)+" · Venta bruta: "+flower(gross)+" · Venta neta: "+flower(saleNet)+" · Diferencia: "+flower(profit),profit!==null?"green":"");
-  addAudit("Pesca",bait+" → "+(fish||"pez sin identificar"),[bait,fish,cost,chum,attempts,chance,price,fee],["Coste de cebo y chum = intentos × (coste unitario de cebo + coste de chum)","Capturas esperadas = intentos × probabilidad / 100","Venta bruta = capturas esperadas × precio P2P del pez","Venta neta = venta bruta × (1 − comisión individual del pez)","Beneficio esperado = venta neta − coste de cebos/chum"],flower(profit),[...(spend===null?["Faltan datos de coste de cebo o intentos."]:[]),...(expected===null?["Faltan intentos o probabilidad de captura."]:[]),...(price===null?["Falta precio P2P del pez."]:[]),...(!fish?["Identifica el pez para aplicar su comisión correcta."]:[]),...(fee===null?["Falta la comisión aplicable al pez."]:[])]);
- }
- if(action==="pet-calc"){
-  const days=value("petDays"),cost=value("petFoodCost"),xp=value("petXP"),energy=value("petEnergy");
-  const out="Comida "+flower(days!==null&&cost!==null?days*cost:null)+" · XP "+fmt(days!==null&&xp!==null?days*xp:null)+" · Energía "+fmt(days!==null&&energy!==null?days*energy:null);
-  $("#petResult").innerHTML=note(out);addAudit("Mascotas",text("petName"),[text("petLevel"),days,cost,xp,energy],["Totales = ritmo diario × días"],out);
- }
- if(action==="pete-calc"){
-  const reward=value("peteReward"),cost=value("peteCost"),net=reward!==null&&cost!==null?reward-cost:null;
-  $("#peteResult").innerHTML=note("Recompensa FLOWER menos coste P2P: "+flower(net));
-  addAudit("Pumpkin Pete",text("peteQuestion"),[text("peteAnswer"),reward,cost],["Resultado = recompensa FLOWER − coste P2P"],flower(net));
- }
- if(action==="shop-calc"){
-  const stock=value("shopStock"),restock=value("shopRestock"),demand=value("shopDemand"),days=value("shopDays");
-  const projected=stock!==null&&restock!==null&&demand!==null&&days!==null?Math.max(0,stock+(restock-demand)*days):null;
-  $("#shopResult").innerHTML=note("Stock proyectado: "+fmt(projected));
-  addAudit("Tiendas",text("shopName"),[stock,restock,demand,days],["Stock final = máximo(0, stock + (reposición − demanda) × días)"],fmt(projected));
- }
- if(action==="recipe-save"){
-  const saved=parseStored("sfl_recipe_book",[]),entry={page:state.page,name:text("recipeName"),units:value("recipeOutput"),minutes:value("recipeTime"),xp:value("recipeXP"),salePrice:value("recipeSalePrice"),ingredients:text("recipeIngredients"),layout:text("recipeLayout"),savedAt:Date.now()};
-  if(!entry.name||!entry.ingredients.trim()){showToast("Añade nombre e ingredientes antes de guardar.");return;}
-  saved.unshift(entry);store("sfl_recipe_book",saved.slice(0,150));renderRecipeSaved();showToast("Receta guardada.");
- }
- if(action==="calc-buy-sell"){
-  const feeInput=value("calcFee"),itemName=text("calcItem"),automaticFee=currentFee(itemName),feePercent=feeInput===null?(automaticFee===null?null:automaticFee*100):feeInput;
-  const result=CORE.buySell({investment:value("calcInvestment"),buyPrice:value("calcBuy"),sellPrice:value("calcSell"),feePercent});
-  $("#calcResult").innerHTML=note(result.status==="complete"?"Unidades: "+fmt(result.units)+" · Precio mínimo: "+flower(result.breakEvenPrice)+" · Venta neta: "+flower(result.saleNet)+" · Beneficio: "+flower(result.profit)+" · ROI: "+fmt(result.roi)+"%":esc(result.reason),"red");
-  addAudit("Calculadoras","Compra y reventa",[value("calcInvestment"),value("calcBuy"),value("calcSell"),feePercent],["Unidades = inversión / precio de compra","Precio de equilibrio = compra / (1 − comisión)","Venta neta = unidades × venta × (1 − comisión)","Beneficio = venta neta − inversión"],result.status==="complete"?"Beneficio "+flower(result.profit)+"; ROI "+fmt(result.roi)+"%":result.reason,result.status==="complete"?[]:["Se requiere comisión de venta conocida."]);
- }
- if(action==="calc-recipe"){
-  const name=text("calcRecipeName"),units=value("calcRecipeUnits"),cost=value("calcRecipeCost"),price=value("calcRecipePrice")??marketPrice(name),fee=currentFee(name);
-  const result=CORE.recipeProfit({units,price,cost,feeRate:fee});
-  $("#recipeCalcResult").innerHTML=note("Venta bruta: "+flower(result.gross)+" · Venta neta: "+flower(result.saleNet)+" · Coste: "+flower(cost)+" · Beneficio: "+flower(result.profit));
-  addAudit("Calculadoras","Coste receta "+name,[units,price,cost,fee],["Venta bruta = unidades × última venta P2P","Venta neta = venta bruta × (1 − comisión)","Beneficio = venta neta − coste"],flower(result.profit),[...(fee===null?["Falta comisión conocida."]:[]),...(price===null?["Falta última venta P2P."]:[])]);
- }
- if(action==="save-fee"){
-  const fee=value("manualFee");
-  if(fee===null){state.feeRate=null;removeLocal("sfl_manual_fee");showToast("Se usará la comisión automática si el perfil aporta isla y VIP.");}
-  else if(fee<0||fee>=100){showToast("La comisión debe ser 0 o mayor y menor que 100%.");return;}
-  else{state.feeRate=fee/100;writeLocal("sfl_manual_fee",String(fee));showToast("Comisión manual guardada.");}
- }
- if(action==="simulator-calc")return;
- if(action==="save-guide")return;
- if(action==="audit-nodes")renderAuditNodeReport();
- if(action==="inventory-snapshot"){
-  const inv=farmInventory(),values=Object.fromEntries(Object.entries(inv).map(([name,raw])=>[name,inventoryAmount(raw)]));
-  if(!Object.keys(values).length){showToast("No hay inventario cargado.");return;}
-  state.snapshots.unshift({at:Date.now(),values});state.snapshots=state.snapshots.slice(0,10);saveLocal();
-  showToast("Captura de inventario guardada.");renderInventoryCompare();
- }
- if(action==="inventory-compare")renderInventoryCompare();
- if(action==="audit-clear"){if(confirm("¿Borrar todo el historial de auditoría?")){state.audit=[];saveLocal();renderAudit();}}
- if(action==="save-market-widget"){
-  const first=text("priceWidgetItem1").trim(),second=text("priceWidgetItem2").trim(),period=text("priceWidgetPeriod");
-  if(!first&&!second){showToast("Selecciona al menos un objeto para el widget.");return;}
-  state.priceWidgetItems=[first||second,second||first];
-  state.priceWidgetPeriod=["1h","6h","24h","7d"].includes(period)?period:"24h";
-  saveLocal();renderPriceWidget();showToast("Configuración de precios guardada en este navegador.");
- }
- if(action==="market-profit-calc"){
-  const investment=value("appTradeInvestment"),buy=value("appTradeBuy"),sell=value("appTradeSell");
-  const result=CORE.buySell({investment,buyPrice:buy,sellPrice:sell,feePercent:12.5});
-  const host=display("appTradeResult");
-  if(!host)return;
-  if(result.status!=="complete"){
-   host.innerHTML=note("Introduce una inversión y un precio de compra válidos.","warn");
-   return;
+   const scope=text("simScope"),selectedSkills=parseStored("sfl_sim_active_skills",[]),selectedNfts=parseStored("sfl_sim_active_nfts",[]),build=currentSkillBuild(),treeNames=SIM_SCOPE_TREES[scope]||[];
+   const skillEffects=selectedSkills.map(name=>{const skill=GAME_SKILLS.find(item=>item.name===name);return skill&&treeNames.includes(skill.tree)?skillRoiModifier(skill,Math.floor(number(build[name])||0)):null;}).filter(Boolean);
+   const nftEffects=GAME_BOOSTS.filter(item=>selectedNfts.includes(item.name)).flatMap(item=>item.effects.filter(effect=>effect.scope===scope&&effect.simulation).map(effect=>({kind:effect.simulation.kind,value:effect.simulation.value,label:item.name+" · "+effect.label})));
+   const report=CORE.projectBoostROI({baseGrossPerDay:value("simBaseGross"),baseCostPerDay:value("simBaseCost"),eligibleCostPerDay:value("simEligibleCost"),commission:value("simFee"),eventsPerDay:value("simEvents"),unitPrice:value("simUnitPrice"),premiumValueDelta:value("simPremiumDelta"),investment:value("simCost"),resale:value("simResale"),days:value("simDays"),skillEffects,nftEffects});
+   if(report.status==="incomplete"){$("#simulatorResult").innerHTML=note(report.warnings.join(" "),"warn");return;}
+   const warningList=report.warnings.length?'<div class="note warn"><b>Limitaciones</b><ul>'+report.warnings.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>':"";
+   $("#simulatorResult").innerHTML='<div class="grid grid-auto">'+
+    '<div class="metric"><span class="metric-label">Beneficio base / día</span><b>'+flower(report.baseProfitPerDay)+'</b></div>'+
+    '<div class="metric"><span class="metric-label">Beneficio con boosts / día</span><b>'+flower(report.boostedProfitPerDay)+'</b></div>'+
+    '<div class="metric"><span class="metric-label">Incremento / día</span><b>'+flower(report.incrementalProfitPerDay)+'</b></div>'+
+    '<div class="metric"><span class="metric-label">Recuperación</span><b>'+(report.paybackDays===null?"No recuperable":fmt(report.paybackDays)+" días")+'</b></div>'+
+    '<div class="metric"><span class="metric-label">Resultado total a '+fmt(report.horizonDays)+' días</span><b>'+flower(report.horizonResult)+'</b></div>'+
+    '<div class="metric"><span class="metric-label">Venta bruta ajustada / día</span><b>'+flower(report.boostedGrossPerDay)+'</b></div></div>'+
+    note("Aplicados: "+(report.applied.length?report.applied.map(esc).join(", "):"ninguno")+". Costes ajustados: "+flower(report.boostedCostPerDay)+". Unidades/efectos adicionales: "+flower(report.extraOutputValuePerDay+report.premiumValuePerDay),report.status==="complete"?"green":"warn")+warningList;
+   addAudit("Simulador","ROI por skills y NFTs",[scope,value("simBaseGross"),value("simBaseCost"),value("simEligibleCost"),value("simFee"),value("simEvents"),value("simUnitPrice"),value("simPremiumDelta"),value("simCost"),value("simResale"),value("simDays"),skillEffects,nftEffects],["Venta ajustada = venta base × factores de producción/tiempo + valor esperado de unidades adicionales","Venta neta = venta ajustada × (1 − comisión P2P)","Coste ajustado = coste base + reducción aplicada solo al coste elegible","Beneficio/día = venta neta − coste ajustado","Recuperación = inversión neta / incremento diario positivo","Resultado a N días = beneficio diario con boosts × días − inversión neta"],"Incremento "+flower(report.incrementalProfitPerDay)+"; payback "+fmt(report.paybackDays)+" días; resultado "+flower(report.horizonResult),report.warnings);
+  }
+  if(action==="skills-calc"){
+   const report=renderSkillPlanner();
+   addAudit("Skills","Validación de build oficial",[value("skillLevel"),value("skillAscension"),report.pointsUsed,report.pointsRemaining,report.selected.map(item=>item.name+" R"+item.rank)],["Puntos disponibles = nivel total + ascensión − coste inicial y mejoras de rango","Tier 2 requiere la mitad del coste de skills Tier 1 (redondeo superior); Tier 3 requiere todo el coste Tier 1 + 1","Mejoras de rango cuestan 1/3/6 puntos según tier y requieren el siguiente tier del árbol"],"Estado "+report.status+"; usados "+report.pointsUsed+"; restantes "+fmt(report.pointsRemaining),report.errors.concat(report.warnings));
   }
   host.innerHTML='<div class="grid grid-auto">'+
    metric("Cantidad comprable",fmt(result.units)+" unidades")+
@@ -2288,6 +2280,14 @@ function installGlobalEvents(){
  });
  document.addEventListener("change",async event=>{
   const target=event.target;
+  if(target instanceof HTMLInputElement&&target.matches("[data-sim-nft]")){
+   const list=parseStored("sfl_sim_active_nfts",[]),name=target.dataset.simNft;
+   store("sfl_sim_active_nfts",target.checked?[...new Set([...list,name])]:list.filter(x=>x!==name));return;
+  }
+  if(target instanceof HTMLInputElement&&target.matches("[data-sim-skill]")){
+   const list=parseStored("sfl_sim_active_skills",[]),name=target.dataset.simSkill;
+   store("sfl_sim_active_skills",target.checked?[...new Set([...list,name])]:list.filter(x=>x!==name));return;
+  }
   if(target instanceof HTMLInputElement&&target.matches("[data-alarm-toggle]")){
    const index=Number(target.dataset.alarmToggle),alarm=state.alarms[index];
    if(Number.isInteger(index)&&alarm){
