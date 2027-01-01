@@ -333,9 +333,9 @@
       fullDurationMs:duration,excessWorkMs:Math.max(0,produced-duration)};
   }
 
-  /* Fruit patch lifecycle: normal seeds yield 3–6 harvests (4.5 expected);
+  /* Fruit patch lifecycle: randomInt(3,6) has an exclusive maximum, so normal seeds yield 3–5 harvests (4 expected);
      Full Moon fruits have exactly four. Margin excludes tree removal/tool economics. */
-  function fruitTreeCycle({growthSeconds,expectedHarvests=4.5,minHarvests=3,maxHarvests=6,unitsPerHarvest=1,
+  function fruitTreeCycle({growthSeconds,expectedHarvests=4,minHarvests=3,maxHarvests=5,unitsPerHarvest=1,
       pricePerUnit,feeRate,seedCost}) {
     const seconds=number(growthSeconds),harvests=number(expectedHarvests),minimum=number(minHarvests),
       maximum=number(maxHarvests),units=number(unitsPerHarvest),price=number(pricePerUnit),

@@ -117,12 +117,12 @@ const CROP_SEED_COST={"Sunflower":0.01,"Potato":0.10,"Rhubarb":0.15,"Pumpkin":0.
  "Cauliflower":3,"Parsnip":5,"Eggplant":6,"Corn":7,"Onion":7,"Radish":7,"Wheat":5,"Turnip":5,
  "Kale":7,"Artichoke":7,"Barley":10,"Saltwort":10,"Crystal Leaf":10};
 const FRUIT_REFERENCE=[
- {name:"Tomato",seed:"Tomato Seed",seconds:7200,seedCost:5,harvests:4.5,min:3,max:6},
- {name:"Lemon",seed:"Lemon Seed",seconds:14400,seedCost:15,harvests:4.5,min:3,max:6},
- {name:"Blueberry",seed:"Blueberry Seed",seconds:21600,seedCost:30,harvests:4.5,min:3,max:6},
- {name:"Orange",seed:"Orange Seed",seconds:28800,seedCost:50,harvests:4.5,min:3,max:6},
- {name:"Apple",seed:"Apple Seed",seconds:43200,seedCost:70,harvests:4.5,min:3,max:6},
- {name:"Banana",seed:"Banana Plant",seconds:43200,seedCost:70,harvests:4.5,min:3,max:6},
+ {name:"Tomato",seed:"Tomato Seed",seconds:7200,seedCost:5,harvests:4,min:3,max:5},
+ {name:"Lemon",seed:"Lemon Seed",seconds:14400,seedCost:15,harvests:4,min:3,max:5},
+ {name:"Blueberry",seed:"Blueberry Seed",seconds:21600,seedCost:30,harvests:4,min:3,max:5},
+ {name:"Orange",seed:"Orange Seed",seconds:28800,seedCost:50,harvests:4,min:3,max:5},
+ {name:"Apple",seed:"Apple Seed",seconds:43200,seedCost:70,harvests:4,min:3,max:5},
+ {name:"Banana",seed:"Banana Plant",seconds:43200,seedCost:70,harvests:4,min:3,max:5},
  {name:"Celestine",seed:"Celestine Seed",seconds:21600,seedCost:300,harvests:4,min:4,max:4},
  {name:"Lunara",seed:"Lunara Seed",seconds:43200,seedCost:750,harvests:4,min:4,max:4},
  {name:"Duskberry",seed:"Duskberry Seed",seconds:86400,seedCost:1250,harvests:4,min:4,max:4}
@@ -1227,7 +1227,7 @@ function productionPage(){
   '<div class="toolbar">'+selectField("Grupo","cropGroup",[["","Todos"],["B","Básicos"],["M","Medios"],["A","Avanzados"]])+selectField("Ordenar","cropSort",[["name","Nombre"],["time","Tiempo"],["cycles","Cosechas/24h"],["profit","Margen 24h"]])+field("Buscar","cropSearch","Cultivo")+'</div>'+
   '<div id="cropTable">'+table(["Cultivo","Grupo","Tiempo con skills","Cosechas/24h","Ud./cosecha","Ud./24h","P2P/ud.","Venta neta/24h","Semillas/24h","Margen FLOWER/24h",""],cropProductionRows(list))+'</div>'+
   note("Se aplican solo Green Thumb, Strong Roots, Young/Experienced/Old Farmer, Acre Farm y Hectare Farm detectadas en tu perfil. No incluye fertilizantes, clima, objetos por posición ni drops probabilísticos.") )+
- card("Fruit Patch · ciclo de vida del árbol","<p>Los árboles normales producen de 3 a 6 veces (4,5 cosechas esperadas); Celestine, Lunara y Duskberry producen exactamente 4. El margen mostrado descuenta la semilla y la comisión de venta, pero se detiene antes de la tala final, el Axe y el Wood.</p>"+
+ card("Fruit Patch · ciclo de vida del árbol","<p>Los árboles normales producen de 3 a 5 veces (4 cosechas esperadas porque randomInt(3, 6) excluye el máximo); Celestine, Lunara y Duskberry producen exactamente 4. El margen mostrado descuenta la semilla y la comisión de venta, pero se detiene antes de la tala final, el Axe y el Wood.</p>"+
   table(["Fruta","Tiempo entre cosechas","Cosechas por árbol","Duración esperada","Ud./cosecha","Ud. ciclo","P2P/ud.","Venta neta del árbol","Semilla FLOWER","Margen antes de tala",""],fruitProductionRows())+
   note("Las skills Catchup, Long Pickings, Short Pickings, Fruitful Fumble y Zesty Vibes se aplican cuando están activas. Se incorporan algunos boosts colocados/equipados detectables; los drops aleatorios se mantienen como advertencia.") )+
  card("Invernadero · coste de semillas y Oil","<p>Una maceta por cálculo, máximo 4 macetas. Cada ciclo consume semilla y Oil; Oil se valora solo con floor P2P verificado. El margen queda pendiente si no existe cotización del Oil o de la cosecha.</p>"+
@@ -2583,7 +2583,7 @@ function auditFruit(name){
    "Venta neta = frutos × P2P × (1 − comisión)",
    "Margen previo a tala = venta neta − semilla"],
   "Frutos esperados: "+fmt(e.production)+" · Venta neta: "+flower(e.saleNet)+" · Margen antes de tala: "+flower(e.marginBeforeTreeRemoval),
-  ["Ciclo normal aleatorio 3–6; Full Moon fijo en 4.","No incluye coste Axe, producción de Wood al talar, fertilizantes, clima ni drops probabilísticos."]);
+  ["Ciclo normal aleatorio 3–5 (máximo exclusivo del código original); Full Moon fijo en 4.","No incluye coste Axe, producción de Wood al talar, fertilizantes, clima ni drops probabilísticos."]);
  showToast("Auditoría de árbol frutal guardada.");
 }
 function auditGreenhouse(name){

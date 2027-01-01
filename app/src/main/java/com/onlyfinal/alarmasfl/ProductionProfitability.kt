@@ -27,9 +27,9 @@ object ProductionProfitability {
     )
     fun cropSeedPrice(name:String):Double? = cropSeedPrices[name]
     val fruits = listOf(
-        Fruit("Tomato",5.0,7200,4.5,3,6),Fruit("Lemon",15.0,14400,4.5,3,6),
-        Fruit("Blueberry",30.0,21600,4.5,3,6),Fruit("Orange",50.0,28800,4.5,3,6),
-        Fruit("Apple",70.0,43200,4.5,3,6),Fruit("Banana",70.0,43200,4.5,3,6),
+        Fruit("Tomato",5.0,7200,4.0,3,5),Fruit("Lemon",15.0,14400,4.0,3,5),
+        Fruit("Blueberry",30.0,21600,4.0,3,5),Fruit("Orange",50.0,28800,4.0,3,5),
+        Fruit("Apple",70.0,43200,4.0,3,5),Fruit("Banana",70.0,43200,4.0,3,5),
         Fruit("Celestine",300.0,21600,4.0,4,4),Fruit("Lunara",750.0,43200,4.0,4,4),
         Fruit("Duskberry",1250.0,86400,4.0,4,4)
     )
@@ -69,7 +69,7 @@ object ProductionProfitability {
                 .append(sales?.let(::fmt) ?: "PENDIENTE").append(" FLOWER · semilla: ").append(fmt(f.seedCost))
                 .append(" FLOWER · margen antes de tala: ").append(margin?.let(::fmt) ?: "PENDIENTE").append(" FLOWER\n")
         }
-        append("  NOTA: el margen no deduce Axe ni añade el Wood que se recibe al talar. Se muestra valor esperado, no una promesa de 4,5 cosechas exactas.\n")
+        append("  NOTA: el margen no deduce Axe ni añade el Wood que se recibe al talar. Se muestra valor esperado; randomInt(3, 6) usa máximo exclusivo (3–5, media 4).\n")
         append("\nINVERNADERO · UNA MACETA (MÁXIMO 4)\n")
         greenhouse.forEach { g ->
             val cycles=floor(86400.0/g.seconds).toInt()
