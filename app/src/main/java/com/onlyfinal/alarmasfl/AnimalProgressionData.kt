@@ -82,7 +82,7 @@ object AnimalProgressionData {
                 FoodOption(
                     name = name,
                     xpPerPortion = xp,
-                    portions = kotlin.math.round(requiredXp.toDouble() / xp * 10.0) / 10.0,
+                    portions = kotlin.math.ceil(requiredXp.toDouble() / xp),
                     favorite = name == favoriteName
                 )
             }

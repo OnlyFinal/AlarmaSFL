@@ -59,7 +59,7 @@ object AnimalProfitability {
             Stage("6→10",1560,2880,"NutriBarley · 60 XP",1.575,"Wool ×3 + Merino Wool ×3",2.580),
             Stage("10→15",2560,5440,"Mixed Grain · 80 XP",4.841,"Wool ×4 + Merino Wool ×4",7.421)
         )),
-        Animal("Cerdo","Pigpen",30,100,1,0.779,1.823,"Truffle ×4",960,"Truffle ×4",listOf(
+        Animal("Cerdo","Pigpen",30,100,1,1.534,1.823,"Truffle ×4",960,"Truffle ×4",listOf(
             Stage("0→3",720,720,"Basic Slop · 60 XP",0.279,"Truffle ×1",0.103,"Gourmet Slop · 30 XP · Moray Eel",0.103),
             Stage("3→6",1260,1980,"Hearty Slop · 60 XP",0.760,"Truffle ×2",0.284,"Gourmet Slop · 30 XP · Moray Eel",0.284),
             Stage("6→10",2340,4320,"Rich Slop · 60 XP",0.289,"Truffle ×3",0.572),

@@ -161,7 +161,9 @@ test("pig feed comparison includes all four slop recipes and their XP by stage",
   for (const feed of ["Basic Slop", "Hearty Slop", "Rich Slop", "Gourmet Slop"]) {
     assert.ok(app.includes('name:"'+feed+'"'), "missing "+feed);
   }
-  assert.match(app, /animal\.name==="Cerdo"\)[\s\S]*?PIG_FEED_DATA\.forEach/);
+  assert.match(app, /const data=animal\.name==="Cerdo"\?PIG_FEED_DATA:STANDARD_FEED_DATA/);
+  assert.match(app, /feed\.xp\[stageIndex\]/);
+  assert.match(app, /marketBuyPrice\(name\)/);
 });
 
 test("animal profitability remains pending when stage costs disagree with the total reference", () => {

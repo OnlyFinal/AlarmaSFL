@@ -1800,7 +1800,16 @@ class MainActivity : Activity() {
                     animal.optString("state").takeIf { it.isNotBlank() }?.let { details += "Estado: " + it }
                     farmNumber(animal.opt("experience"))?.let { details += "XP: " + formatFarmNumber(it) }
                     farmNumber(animal.opt("baseDurationMs"))?.takeIf { it > 0.0 }?.let {
-                        details += "Ciclo: " + formatDurationMs(it)
+                        details += "Descanso calculado: " + formatDurationMs(it)
+                    }
+                    val animalState = animal.optString("state")
+                    val awakeAt = farmNumber(animal.opt("awakeAt"))?.toLong()
+                    if (animalState == "ready") {
+                        details += "Listo para reclamar"
+                    } else if (awakeAt != null && awakeAt > 0L) {
+                        details += "Próximo despertar: " + farmRemaining(awakeAt)
+                    } else {
+                        details += "Próximo despertar: no expuesto"
                     }
                     animal.optJSONObject("feedBuff")?.optString("name")
                         ?.takeIf { it.isNotBlank() }?.let { details += "Alimento: " + it }
@@ -1839,12 +1848,16 @@ class MainActivity : Activity() {
         } else {
             hiveIds.forEach { hiveId ->
                 val hive = hiveMap?.optJSONObject(hiveId) ?: return@forEach
-                val honey = farmNumber(hive.optJSONObject("honey")?.opt("produced"))
+                val honeyWorkMs = farmNumber(hive.optJSONObject("honey")?.opt("produced"))
+                val honeyBaseEquivalent = honeyWorkMs?.div(86_400_000.0)
                 val flowers = hive.optJSONArray("flowers")?.length() ?: 0
+                val swarm = hive.optBoolean("swarm")
                 section.addView(screenLabel(
-                    "🐝 Colmena #" + hiveId + " · miel: " +
-                        (honey?.let { formatFarmNumber(it) } ?: "sin dato") +
-                        " · flores conectadas: " + flowers,
+                    "🐝 Colmena #" + hiveId +
+                        " · Honey base equivalente: " + (honeyBaseEquivalent?.let { formatFarmNumber(it) } ?: "sin dato") +
+                        " · progreso normalizado: " + (honeyBaseEquivalent?.let { formatFarmNumber((it.coerceAtMost(1.0) * 100.0)) + "%" } ?: "—") +
+                        " · flores conectadas: " + flowers +
+                        " · enjambre: " + if (swarm) "activo" else "no",
                     13f, 0xFFFFEBD0.toInt()
                 ))
             }
@@ -1852,7 +1865,7 @@ class MainActivity : Activity() {
 
         section.addView(screenLabel(
             "Total de animales individuales: " + totalAnimals +
-                ". Las colmenas se muestran aparte porque producen miel y no usan las raciones de los cuatro animales de granja.",
+                ". Las colmenas se muestran aparte porque producen miel y no usan las raciones de los cuatro animales de granja. El progreso de Honey se normaliza dividiendo honey.produced entre 86.400.000 ms; flores, tasas dinámicas y clima pueden alterar la hora real de cosecha.",
             12f, 0xFFD0B991.toInt()
         ))
         applyReadableTheme(section)

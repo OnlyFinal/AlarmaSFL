@@ -874,6 +874,17 @@ function animalPageContent(showFarm){
  const farmRows=groups.map(({animal,count,entries})=>[animal.name,count,entries.map(([id,raw])=>esc(raw.name||raw.type||id)).join(", ")||"Sin animales leídos"]);
  return card("Tus animales y mascotas",state.farm?table(["Animal","Cantidad detectada","Identificación"],farmRows):emptyState("Conecta tu granja","El informe usa henHouse, barn y pigpen cuando esos grupos aparecen en el perfil.",pageLink("overview","Conectar granja","btn btn-primary")))+animalPageContent(false);
 }
+function animalNextClaimProjection(item){
+ const def=ANIMALS.find(animal=>animal.name===({"Chicken":"Gallina","Cow":"Vaca","Sheep":"Oveja","Pig":"Cerdo"}[String(item.animal)]||item.animal));
+ const level=number(item.level);if(!def||level===null||level<1||level>15)return [];
+ const index=Math.trunc(level)-1;
+ return Object.entries(def.produce).map(([name,values])=>{
+  const base=values[index]||0,mod=animalSkillOutputModifier(def.name,name);
+  const quantity=Math.max(0,base*mod.multiplier+mod.flat),price=marketPrice(name),fee=currentFee(name);
+  const net=price!==null&&fee!==null?quantity*price*(1-fee):null;
+  return {animal:item.id,animalName:def.name,level,product:name,quantity,price,fee,net,boosts:mod.used};
+ }).filter(row=>row.quantity>0);
+}
 function animalRemainingLabel(awakeAt){
  const value=number(awakeAt);if(value===null)return "No disponible";
  const ms=Math.abs(value)<1e12?value*1000:value,remaining=ms-Date.now();
@@ -906,6 +917,12 @@ function myAnimalsPage(){
   level:number(pet.level),energy:number(pet.energy),state:String(pet.state||"—")
  }));
  const hives=beeHiveRows(farm),total=roster.length,ready=roster.filter(item=>item.state==="ready").length,sick=roster.filter(item=>item.state==="sick").length;
+ const claimRows=roster.flatMap(animalNextClaimProjection).map(row=>[
+  esc(row.animalName+" #"+row.animal),fmt(row.level),esc(row.product),fmt(row.quantity),
+  row.price===null?"Sin venta P2P":flower(row.price),
+  row.net===null?"Pendiente":flower(row.net),
+  esc(row.boosts.join(", ")||"Producción base")
+ ]);
  const animalRows=roster.map(item=>[
   esc(item.building),esc(item.animal),esc(item.id),fmt(item.level),fmt(item.xp),fmt(item.toNext),
   tag(item.state,item.state==="ready"?"good":item.state==="sick"?"bad":""),
@@ -926,6 +943,9 @@ function myAnimalsPage(){
   '<div class="statline">'+groups.map(group=>tag(group.animal.name+": "+group.count)).join(" ")+'</div>'+
   table(["Corral","Tipo","ID","Nivel","XP","XP al siguiente","Estado","Próximo despertar","Sueño teórico","Mejora activa"],animalRows,"No se han encontrado animales en los corrales del perfil.")+
   '<p class="help">Próximo despertar usa awakeAt cuando el perfil lo expone. El sueño teórico incluye solo efectos permanentes reconocibles; las ventanas temporales pueden modificar la hora efectiva.</p>')+
+ card("Producción por próxima reclamación · nivel y skills actuales",
+  table(["Animal","Nivel","Producto","Cantidad base + skills","Precio P2P / ud.","Venta neta aprox.","Skills aplicadas"],claimRows,"No hay animales con nivel/producción disponibles.")+
+  '<p class="help">La proyección usa el nivel actual y los efectos de skills animales reconocibles. No incluye boosts de NFT/wearables de producción ni coste de comida; por tanto muestra el valor neto P2P de la reclamación, no el beneficio final.</p>')+
  card("Colmenas de tu granja · Honey",'<div class="grid grid-auto">'+
   metric("Colmenas detectadas",fmt(hives.length),"Perfil actual")+
   metric("Honey base equivalente",fmt(hives.reduce((sum,h)=>sum+h.progress.baseHoney,0)),"Normalizado a 24 h por colmena")+

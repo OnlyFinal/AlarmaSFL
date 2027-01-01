@@ -281,7 +281,7 @@ test("animal cycle economics applies commission once and scales feed cost by cyc
   const report=C.animalCycleEconomics({animalCount:2,sleepHours:24,sleepMultiplier:.8,horizonHours:24,feedCostPerDay:1.5,
     producePerCycle:{Egg:2,Feather:1},prices:{Egg:.1,Feather:.2},feeRates:{Egg:.1,Feather:.1}});
   assert.equal(report.status,"complete");
-  assert.equal(report.cyclesPerAnimal,1.25);
+  assert.ok(Math.abs(report.cyclesPerAnimal-1.25)<1e-9);
   assert.ok(Math.abs(report.gross-1)<1e-9);
   assert.ok(Math.abs(report.saleNet-.9)<1e-9);
   assert.ok(Math.abs(report.feedCost-3)<1e-9);
@@ -294,5 +294,5 @@ test("bee hive progress distinguishes incomplete and full hives", () => {
   assert.equal(partial.isFull,false);
   const full=C.beeHiveProgress({producedMs:86400000,harvestMultiplier:1.35,fullHiveBonus:.05});
   assert.equal(full.isFull,true);
-  assert.equal(full.estimatedHarvest,1.4);
+  assert.ok(Math.abs(full.estimatedHarvest-1.4)<1e-9);
 });
