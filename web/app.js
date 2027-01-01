@@ -5521,7 +5521,7 @@ function renderBootError(error){
 function openPage(id){
  if(!PAGE_META[id])return;
  state.page=id;render();
- const active=$("#navigation [data-page]").find(button=>button.dataset.page===id);
+ const active=$$("#navigation [data-page]").find(button=>button.dataset.page===id);
  const group=active?.closest(".nav-group");if(group)group.open=true;
  if(active&&typeof active.scrollIntoView==="function")active.scrollIntoView({block:"nearest"});
  if(window.matchMedia("(max-width: 860px)").matches){
@@ -5660,7 +5660,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-37").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270101-responsive-6").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   bindMobileNavigation();
   await loadSkillCatalog();
