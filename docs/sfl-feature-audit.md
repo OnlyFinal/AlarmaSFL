@@ -115,6 +115,40 @@ El runner de CI se fijó en Ubuntu 24.04 porque la versión de Playwright utiliz
 
 En el navegador de CI se simulan las respuestas de APIs externas para mantener la prueba determinista. Por eso esta ejecución valida navegación, renderizado e interacciones locales, pero **no sustituye** una prueba con una granja real ni certifica que Community API, el Worker, cotizaciones actuales, datos VIP, permisos o perfiles específicos respondan correctamente. Tampoco equivale a una prueba manual en Android o en todos los tamaños de pantalla.
 
+## Rediseño visual y validación responsive — punto 6
+
+**Estado: completado el 1 de enero de 2027.**  
+**Rama:** `feature/primerascripto-parity`  
+**Commit validado:** `ac4b47439cba466d49e247347acb3633efa29004`  
+**Ejecución:** [GitHub Actions #185](https://github.com/OnlyFinal/AlarmaSFL/actions/runs/53203849155) — resultado `success`.
+
+### Cambios de interfaz
+
+- En escritorio ancho, el sidebar permanece visible y el área de trabajo conserva el diseño de dos columnas.
+- En pantallas de hasta 860 px, la navegación pasa a un menú compacto plegable. La búsqueda aparece dentro del menú y el panel se cierra al seleccionar una sección, al pulsar Escape o al volver a escritorio.
+- En móvil, los grupos de navegación se muestran en una columna; en tablet se distribuyen en dos columnas.
+- Se reajustaron encabezados, espacios, tarjetas, métricas, botones y controles para anchos pequeños.
+- Las tablas conservan su anchura de lectura, pero el desplazamiento horizontal queda dentro de cada contenedor, no en toda la página.
+- Los botones del contenido móvil tienen una altura mínima de 40 px.
+- Se corrigió la cuadrícula de la sección Animales para que las tablas y tarjetas anidadas no impongan un ancho mínimo mayor que el viewport.
+- Se actualizó la versión de estilos/scripts y se incrementó el caché offline al shell v55 para que el service worker no mantenga la interfaz anterior.
+
+### Validación de navegador
+
+La suite Playwright/Chromium ejecuta el shell real con respuestas JSON simuladas para las APIs externas y comprueba:
+
+| Entorno | Viewport | Cobertura |
+|---|---:|---|
+| Escritorio | 1440 × 1000 | Las 39 rutas de navegación, renderizado y ausencia de desbordamiento horizontal |
+| Tablet | 768 × 1024 | Menú compacto, apertura/cierre, selección de sección y ausencia de desbordamiento |
+| Móvil | 390 × 844 | Menú plegable, selección de secciones representativas, ausencia de desbordamiento en producción, mercado, excavación, animales, skills, inventario y calculadoras; altura táctil mínima de botones |
+
+La prueba detectó dos problemas durante el trabajo: el módulo Animales podía ensanchar el documento en móvil y algunos botones quedaban por debajo de 40 px. Ambos se corrigieron y la ejecución final #185 terminó correctamente.
+
+### Alcance y límites
+
+Los tamaños se validan con Chromium en un navegador automatizado, no con una colección de teléfonos físicos. Las respuestas de APIs externas se simulan para que la prueba sea determinista; no valida una granja real, las cotizaciones en vivo ni el comportamiento de la APK Android. El cierre de este punto certifica la interfaz web y su comportamiento responsive dentro de los viewports declarados, no una certificación de todos los dispositivos posibles.
+
 ## Orden recomendado de implementación
 
 1. Congelar contratos de API, catálogo, precios y forma del perfil; probar el arranque en navegador real.
@@ -122,6 +156,6 @@ En el navegador de CI se simulan las respuestas de APIs externas para mantener l
 3. Incorporar datasets oficiales versionados: recetas, skills, edificios, expansiones, cocina, flores, pesca, mascotas y cofres.
 4. Conectar módulos de Community API: mapa, entregas, capítulo, facciones, subastas, eventos y estadísticas.
 5. **Completado:** pruebas E2E por las 39 rutas y acciones representativas; resultados y límites documentados en la sección anterior.
-6. Solo después de cerrar brechas funcionales, rediseñar la interfaz y repetir las pruebas en móvil y escritorio.
+6. **Completado:** rediseño responsive y pruebas E2E en escritorio, tablet y móvil; resultados y límites documentados en la sección anterior.
 
 **Regla de calidad:** una función solo pasa a “integrada” cuando sus datos, fórmulas, errores, casos incompletos y comportamiento con el juego actual han sido comprobados.
