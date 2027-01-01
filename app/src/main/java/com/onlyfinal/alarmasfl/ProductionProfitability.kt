@@ -146,7 +146,15 @@ object ProductionProfitability {
         val remote=MarketplaceCatalog.read(context,prefs.getString("marketplace_catalog","[]") ?: "[]",MarketplaceCatalog.tradeResourceNames(context))
         val candidates=MarketplaceCatalog.fromOfficialResources(context)+remote
         val aliases=if(name=="Wood") listOf("Wood","Madera") else listOf(name)
-        return candidates.firstOrNull { item -> aliases.any { item.name.equals(it,true) } }?.latest?.takeIf { it>0.0 }
+        val item = candidates.firstOrNull { candidate -> aliases.any { candidate.name.equals(it,true) } } ?: return null
+        val isResource = item.collection.equals("resources", ignoreCase = true)
+        if (!isResource) return item.latest?.takeIf { it > 0.0 }
+        val metricActive = prefs.getString("p2p_reference_metric", "") ==
+            "resource floor per unit / latest completed sale in FLOWER"
+        if (!metricActive || prefs.getInt("p2p_floor_calculation_version", 0) != 2) return null
+        return (prefs.getString(SflData.priceKey("p2p", item.name), null)
+            ?: prefs.getString(SflData.priceKey("p2p", item.key), null))
+            ?.toDoubleOrNull()?.takeIf { it > 0.0 }
     }
     private fun currentFee(context:Context):Double? {
         val raw=context.getSharedPreferences(SflData.PREFS,Context.MODE_PRIVATE).getString("farm_profile_json",null) ?: return null
