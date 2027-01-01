@@ -601,6 +601,25 @@ function navFilter(){
   group.hidden=visible===0;if(query&&visible)group.open=true;
  });
 }
+function bindMobileNavigation(){
+ const sidebar=$(".sidebar"),toggle=$("#mobileNavToggle"),label=$("#mobileMenuLabel");
+ if(!sidebar||!toggle)return;
+ const close=()=>{
+  sidebar.classList.remove("is-open");
+  toggle.setAttribute("aria-expanded","false");
+  toggle.setAttribute("aria-label","Abrir navegación");
+  if(label)label.textContent="Menú";
+ };
+ toggle.addEventListener("click",()=>{
+  const expanded=sidebar.classList.toggle("is-open");
+  toggle.setAttribute("aria-expanded",String(expanded));
+  toggle.setAttribute("aria-label",expanded?"Cerrar navegación":"Abrir navegación");
+  if(label)label.textContent=expanded?"Cerrar":"Menú";
+  if(expanded&&window.matchMedia("(max-width: 860px)").matches)$("#navSearch")?.focus();
+ });
+ document.addEventListener("keydown",event=>{if(event.key==="Escape")close();});
+ window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 860px)").matches)close();});
+}
 function render(){
  const meta=PAGE_META[state.page]||PAGE_META.overview;
  $("#breadcrumb").textContent=meta.group+(meta.category?" / "+meta.category:"")+" / ALARMASFL";
@@ -5502,9 +5521,16 @@ function renderBootError(error){
 function openPage(id){
  if(!PAGE_META[id])return;
  state.page=id;render();
- const active=$$("#navigation [data-page]").find(button=>button.dataset.page===id);
+ const active=$("#navigation [data-page]").find(button=>button.dataset.page===id);
  const group=active?.closest(".nav-group");if(group)group.open=true;
  if(active&&typeof active.scrollIntoView==="function")active.scrollIntoView({block:"nearest"});
+ if(window.matchMedia("(max-width: 860px)").matches){
+  const sidebar=$(".sidebar"),toggle=$("#mobileNavToggle");
+  sidebar?.classList.remove("is-open");
+  toggle?.setAttribute("aria-expanded","false");
+  toggle?.setAttribute("aria-label","Abrir navegación");
+  const label=$("#mobileMenuLabel");if(label)label.textContent="Menú";
+ }
 }
 function installGlobalEvents(){
  if(document.documentElement.dataset.alarmSflEvents==="bound")return;
@@ -5636,6 +5662,7 @@ async function init(){
   installGlobalEvents();
   if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20261225-parity-37").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
+  bindMobileNavigation();
   await loadSkillCatalog();
   await loadPetData();
   await loadCraftingData();
