@@ -4222,8 +4222,8 @@ function bindPets(){
  bindValue("petCurrentXP",v=>{state.petCurrentXP=Math.max(0,Math.floor(number(v)||0));writeLocal("sfl_pet_current_xp",state.petCurrentXP);});
  bindValue("petTargetLevel",v=>{state.petTargetLevel=Math.max(1,Math.floor(number(v)||1));writeLocal("sfl_pet_target_level",state.petTargetLevel);});
  bindValue("petCostLimit",v=>{state.petCostLimit=v;writeLocal("sfl_pet_cost_limit",v);});
- for(const input of $("#pageRoot [data-pet-food]"))input.addEventListener("change",()=>{state.petFoods[input.dataset.petFood]=input.checked;store("sfl_pet_foods",state.petFoods);render();});
- for(const input of $("#pageRoot [data-pet-boost]"))input.addEventListener("change",()=>{state.petBoosts={...state.petBoosts,[input.dataset.petBoost]:input.checked};store("sfl_pet_boosts",state.petBoosts);render();});
+ for(const input of $$("#pageRoot [data-pet-food]"))input.addEventListener("change",()=>{state.petFoods[input.dataset.petFood]=input.checked;store("sfl_pet_foods",state.petFoods);render();});
+ for(const input of $$("#pageRoot [data-pet-boost]"))input.addEventListener("change",()=>{state.petBoosts={...state.petBoosts,[input.dataset.petBoost]:input.checked};store("sfl_pet_boosts",state.petBoosts);render();});
  for(const id of ["petAura","petBib"]){const input=$("#"+id);if(input)input.addEventListener("change",()=>{state.petBoosts={...state.petBoosts,[id==="petAura"?"aura":"bib"]:input.value};store("sfl_pet_boosts",state.petBoosts);render();});}
 }
 
