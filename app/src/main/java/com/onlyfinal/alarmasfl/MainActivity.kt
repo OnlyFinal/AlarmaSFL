@@ -1183,6 +1183,50 @@ class MainActivity : Activity() {
             .trimEnd('0').trimEnd('.')
     }
 
+    private fun animalFoodP2pCost(animalName: String, foodName: String): Double? {
+        val requiredFood = when (animalName) {
+            "Gallina" -> 1.0
+            "Vaca" -> 5.0
+            "Oveja" -> 3.0
+            "Cerdo" -> 1.0
+            else -> return null
+        }
+        val standardInputs = mapOf(
+            "Kernel Blend" to listOf("Corn" to 1.0),
+            "Hay" to listOf("Wheat" to 1.0),
+            "NutriBarley" to listOf("Barley" to 1.0),
+            "Mixed Grain" to listOf("Wheat" to 1.0, "Corn" to 1.0, "Barley" to 1.0),
+            "Omnifeed" to listOf("Gem" to 1.0)
+        )
+        val pigInputs = mapOf(
+            "Basic Slop" to listOf("Sunflower" to 800.0, "Potato" to 150.0, "Rhubarb" to 100.0, "Pumpkin" to 60.0, "Zucchini" to 60.0, "Carrot" to 25.0, "Yam" to 25.0, "Cabbage" to 15.0, "Broccoli" to 15.0, "Soybean" to 9.0),
+            "Hearty Slop" to listOf("Beetroot" to 15.0, "Pepper" to 15.0, "Cauliflower" to 8.0, "Parsnip" to 5.0, "Tomato" to 20.0, "Lemon" to 4.0, "Blueberry" to 4.0),
+            "Rich Slop" to listOf("Eggplant" to 6.0, "Wheat" to 6.0, "Turnip" to 6.0, "Corn" to 5.0, "Onion" to 5.0, "Radish" to 5.0, "Kale" to 4.0, "Artichoke" to 4.0, "Barley" to 3.0, "Orange" to 3.0, "Apple" to 2.0, "Banana" to 2.0, "Anchovy" to 1.0, "Butterflyfish" to 1.0, "Blowfish" to 1.0, "Clownfish" to 1.0, "Sea Bass" to 1.0, "Sea Horse" to 1.0, "Horse Mackerel" to 1.0, "Halibut" to 1.0, "Squid" to 1.0, "Porgy" to 1.0, "Muskellunge" to 1.0, "Wild Mushroom" to 1.0, "Isopod" to 1.0, "Barnacle" to 1.0),
+            "Gourmet Slop" to listOf("Rice" to 1.0, "Olive" to 1.0, "Grape" to 1.0, "Celestine" to 1.0, "Lunara" to 1.0, "Duskberry" to 1.0, "Red Snapper" to 1.0, "Moray Eel" to 1.0, "Olive Flounder" to 1.0, "Napoleanfish" to 1.0, "Surgeonfish" to 1.0, "Angelfish" to 1.0, "Zebra Turkeyfish" to 1.0, "Ray" to 1.0, "Hammerhead shark" to 1.0, "Barred Knifejaw" to 1.0, "Walleye" to 1.0, "Rock Blackfish" to 1.0, "Tilapia" to 1.0, "Tuna" to 1.0, "Mahi Mahi" to 1.0, "Blue Marlin" to 1.0, "Oarfish" to 1.0, "Football fish" to 1.0, "Sunfish" to 1.0, "Coelacanth" to 1.0, "Parrotfish" to 1.0, "Whale Shark" to 1.0, "Saw Shark" to 1.0, "White Shark" to 1.0, "Cobia" to 1.0, "Trout" to 1.0, "Weakfish" to 1.0, "Magic Mushroom" to 1.0, "Blue Crab" to 1.0, "Lobster" to 1.0, "Hermit Crab" to 1.0, "Shrimp" to 1.0, "Mussel" to 1.0, "Oyster" to 1.0, "Anemone" to 1.0, "Sea Slug" to 1.0, "Sea Snail" to 1.0, "Garden Eel" to 1.0, "Sea Grapes" to 1.0, "Octopus" to 1.0, "Sea Urchin" to 1.0, "Horseshoe Crab" to 1.0)
+        )
+        val ingredients = if (animalName == "Cerdo") {
+            pigInputs[foodName].orEmpty()
+        } else {
+            standardInputs[foodName].orEmpty()
+        }
+        if (ingredients.isEmpty()) return null
+        fun p2pPrice(name: String): Double? {
+            val item = findMaterialMarketItem(name) ?: findWidgetMarketItem(name)
+            return item?.let { marketPriceFor(it) }?.takeIf { it > 0.0 }
+        }
+        if (animalName == "Cerdo") {
+            val availableOptions = ingredients.mapNotNull { (name, quantity) ->
+                p2pPrice(name)?.let { it * quantity }
+            }
+            return availableOptions.minOrNull()
+        }
+        val prices = ingredients.map { (name, quantity) ->
+            val price = p2pPrice(name) ?: return null
+            price * quantity
+        }
+        return prices.sum() * requiredFood
+    }
+
     private fun animalFoodReferenceCost(animalName: String, foodName: String): Double? {
         if (animalName == "Cerdo") {
             return AnimalProfitability.pigCosts.entries.firstOrNull {
@@ -1664,9 +1708,15 @@ class MainActivity : Activity() {
                 val cost = animalFoodReferenceCost(animal.name, food.name) ?: return@mapNotNull null
                 Triple(food, cost, cost / food.xpPerPortion.toDouble())
             }
+            val liveFoodsWithCost = level.foods.mapNotNull { food ->
+                val cost = animalFoodP2pCost(animal.name, food.name) ?: return@mapNotNull null
+                Triple(food, cost, cost / food.xpPerPortion.toDouble())
+            }
             val favorite = level.foods.firstOrNull { it.favorite }
             val cheapest = foodsWithCost.minByOrNull { it.third }
-            val feedCost = cheapest?.let { it.second * it.first.portions }
+            val cheapestLive = liveFoodsWithCost.minByOrNull { it.third }
+            val referenceFeedCost = cheapest?.let { it.second * it.first.portions }
+            val liveFeedCost = cheapestLive?.let { it.second * it.first.portions }
             val alternatives = level.foods.filter { !it.favorite }.joinToString("\n") {
                 "${it.name}: ${it.xpPerPortion} XP · ×${formatTableNumber(it.portions, 1)}"
             }
@@ -1687,11 +1737,12 @@ class MainActivity : Activity() {
             val netProductValue = if (grossProductValue != null && fee != null) {
                 grossProductValue * (1.0 - fee.rate)
             } else null
-            val gain = if (netProductValue != null && feedCost != null) netProductValue - feedCost else null
+            val gain = if (netProductValue != null && liveFeedCost != null) netProductValue - liveFeedCost else null
             val favoriteText = favorite?.let { "${it.name}\n${it.xpPerPortion} XP/porción" } ?: "Sin dato"
             val cheapestText = cheapest?.let { it.first.name } ?: "Sin coste"
             val cheapestPortions = cheapest?.let { formatTableNumber(it.first.portions, 1) } ?: "—"
-            val foodCostText = feedCost?.let { "${formatTableNumber(it)} FLOWER" } ?: "Pendiente"
+            val foodCostText = liveFeedCost?.let { "${formatTableNumber(it)} FLOWER" } ?: "Sin floor P2P verificado"
+            val referenceFoodCostText = referenceFeedCost?.let { "${formatTableNumber(it)} FLOWER" } ?: "Pendiente"
             val valueText = netProductValue?.let { "${formatTableNumber(it)} FLOWER" } ?: "Sin precio P2P/comisión"
             val gainText = gain?.let { (if (it >= 0) "+" else "") + formatTableNumber(it) + " FLOWER" } ?: "Pendiente"
 
@@ -1704,6 +1755,7 @@ class MainActivity : Activity() {
                     alternatives.ifBlank { "—" },
                     cheapestText,
                     cheapestPortions,
+                    referenceFoodCostText,
                     foodCostText,
                     productText,
                     valueText,
@@ -1713,28 +1765,28 @@ class MainActivity : Activity() {
                 sortValues = listOf(
                     level.level.toDouble(), level.xp.toDouble(), level.cumulativeXp.toDouble(),
                     favorite?.xpPerPortion?.toDouble(), null, cheapest?.third,
-                    cheapest?.first?.portions, feedCost, level.produce.sumOf { it.quantity },
+                    cheapest?.first?.portions, referenceFeedCost, liveFeedCost, level.produce.sumOf { it.quantity },
                     netProductValue, gain, gain
                 )
             )
         }
 
         animalProfitabilityContainer.addView(screenLabel(
-            "Coste comida: referencia por ración. Valor de producto: precio P2P neto de la comisión de tu granja. La columna diaria representa un ciclo base de 24 h.",
+            "Coste ref. = datos históricos por ración; coste feed P2P = receta/ingrediente disponible valorado con floor unitario verificado. Si falta una cotización, queda pendiente. Ganancia usa solo el coste P2P actual y el producto neto tras la comisión.",
             13f, 0xFFD0B991.toInt()
         ))
         renderSortableTable(
             animalProfitabilityContainer,
             listOf(
                 "Nivel", "XP", "XP acumulada", "Comida favorita",
-                "Otras comidas y raciones", "Más barata", "Raciones",
-                "Coste comida", "Produce", "Valor neto", "Ganancia", "Ganancia / 24 h"
+                "Otras comidas y raciones", "Más barata (ref.)", "Raciones",
+                "Coste ref.", "Coste feed P2P", "Produce", "Valor neto", "Ganancia", "Ganancia / 24 h"
             ),
-            listOf(90, 75, 110, 150, 205, 135, 90, 120, 155, 125, 130, 145),
+            listOf(90, 75, 110, 150, 205, 135, 90, 115, 130, 155, 125, 130, 145),
             rows,
             animalTableSortColumn,
             animalTableDescending,
-            setOf(0, 1, 2, 3, 6, 7, 9, 10, 11)
+            setOf(0, 1, 2, 3, 6, 7, 8, 10, 11, 12)
         ) { column, descending ->
             animalTableSortColumn = column
             animalTableDescending = descending
