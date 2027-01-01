@@ -1093,7 +1093,7 @@ test("Inventory supports editable unit costs, filters and farm-scoped quantity s
   assert.match(app, /function inventoryCategoryLabel\(name\)/);
   assert.match(app, /data-inventory-cost=/);
   assert.match(app, /function bindInventoryPage\(\)/);
-  assert.match(app, /bindNumeric\("\[data-inventory-cost\]","replacement:"/);
+  assert.match(app, /bindNumeric\("\[data-inventory-cost\]","replacement"/);
   assert.match(app, /state\.references\[key\]=amount/);
   assert.match(app, /inventorySearch/);
   assert.match(app, /inventoryCategory/);
@@ -1388,7 +1388,7 @@ test("inventory supports manual appraisals and same-farm portable backups", () =
   assert.match(app, /inventoryReferenceValue\("replacement",name\)/);
   assert.match(app, /inventoryReferenceKey\(kind,item\)/);
   assert.match(app, /El respaldo pertenece a otro Farm ID/);
-  assert.match(app, /inventory:\+String\(farmId\|\|"unassigned"\)/);
+  assert.ok(app.includes('return "inventory:"+String(farmId||"unassigned")+":"+kind+":"+String(name);'));
   assert.match(app, /alarmasfl-inventory-backup-v1/);
   assert.match(app, /Las capturas se aceptan únicamente para el Farm ID activo/);
   assert.match(app, /inventory-export/);
