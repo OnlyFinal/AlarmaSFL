@@ -282,6 +282,8 @@ async function main() {
     await page.locator("#skillShards").fill("8");
     await page.locator("#skillShards").press("Tab");
     await page.locator('[data-skill-rank="Green Thumb"][data-rank="1"]').click();
+    await page.locator('[data-skill-rank="Young Farmer"][data-rank="1"]').click();
+    await page.locator('[data-skill-rank="Experienced Farmer"][data-rank="1"]').click();
     page.once("dialog", dialog => dialog.accept("Build A · Básica"));
     await page.locator('[data-skill-slot-save="0"]').click();
     await page.locator('[data-skill-rank="Green Thumb"][data-rank="2"]').click();
