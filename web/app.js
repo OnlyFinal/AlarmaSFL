@@ -568,13 +568,37 @@ async function connectFarm(idOverride){
   showToast("Error al cargar la granja: "+error.message);
  }
 }
+// Official Sunflower Land art used by the farm navigation.
+const SFL_GAME_ASSET_BASE="https://sunflower-land.com/game-assets";
+const NAV_GAME_ICONS=Object.freeze({
+ overview:SFL_GAME_ASSET_BASE+"/decorations/potted_sunflower.png",
+ guide:SFL_GAME_ASSET_BASE+"/npcs/human_carry.gif",
+ map:"https://raw.githubusercontent.com/sunflower-land/sunflower-land/c810ec176847d1505d903b5f5e0d91c0db943522/src/assets/icons/map.webp",
+ "my-animals":SFL_GAME_ASSET_BASE+"/animals/chickens/idle_chicken.gif",
+ deliveries:SFL_GAME_ASSET_BASE+"/resources/animals/egg.png",
+ digging:SFL_GAME_ASSET_BASE+"/tools/sand_shovel.png",
+ chapter:"https://raw.githubusercontent.com/sunflower-land/sunflower-land/c810ec176847d1505d903b5f5e0d91c0db943522/src/assets/sfts/treasure/treasure_map.webp",
+ production:"https://raw.githubusercontent.com/sunflower-land/sunflower-land/c810ec176847d1505d903b5f5e0d91c0db943522/src/assets/buildings/salt/salt_node_stage_1.webp",
+ "aging-shed":SFL_GAME_ASSET_BASE+"/buildings/aging_shed_1.webp",
+ factions:SFL_GAME_ASSET_BASE+"/npcs/goblin_digger.gif",
+ inventory:SFL_GAME_ASSET_BASE+"/buildings/icons/warehouse_icon.png",
+ finance:SFL_GAME_ASSET_BASE+"/resources/diamond.png",
+ simulator:SFL_GAME_ASSET_BASE+"/icons/upgrade_building.webp",
+ skills:SFL_GAME_ASSET_BASE+"/skills/land/skill-tree-icon/trees.png"
+});
+function navIconMarkup(item){
+ const src=NAV_GAME_ICONS[item[0]];
+ if(!src)return '<span class="nav-icon nav-icon-text" aria-hidden="true">'+esc(item[3])+'</span>';
+ return '<span class="nav-icon" aria-hidden="true"><img class="nav-icon-image" src="'+src+'" alt="" loading="lazy" decoding="async"><span class="nav-icon-fallback" hidden>'+esc(item[3])+'</span></span>';
+}
+
 function navRender(){
  const nav=$("#navigation");nav.innerHTML="";
  NAV_GROUPS.forEach(group=>{
   const details=document.createElement("details");details.className="nav-group";
   details.open=group.title===(PAGE_META[state.page]?.group)||group.title==="TU GRANJA"||group.title==="ALARMASFL";
   const makeItems=items=>'<div class="nav-items">'+items.map(item=>
-   '<button type="button" class="nav-item" data-page="'+item[0]+'"><span class="nav-icon">'+item[3]+'</span><span>'+esc(item[1])+'</span></button>'
+   '<button type="button" class="nav-item" data-page="'+item[0]+'">'+navIconMarkup(item)+'<span>'+esc(item[1])+'</span></button>'
   ).join("")+'</div>';
   let content="";
   if(group.title==="EL JUEGO"){
@@ -587,7 +611,14 @@ function navRender(){
   details.innerHTML='<summary><span class="nav-group-name">'+esc(group.title)+'</span><span class="nav-group-count">'+group.items.length+'</span></summary>'+content;
   nav.appendChild(details);
  });
- $$("#navigation [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===state.page));
+ $("#navigation .nav-icon-image").forEach(image=>{
+  image.addEventListener("error",()=>{
+   image.hidden=true;
+   const fallback=image.nextElementSibling;
+   if(fallback)fallback.hidden=false;
+  },{once:true});
+ });
+ $("#navigation [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===state.page));
 }
 function navFilter(){
  const query=$("#navSearch").value.trim().toLowerCase();
@@ -6050,7 +6081,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270102-visual-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270102-pixel-ui-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   bindMobileNavigation();
   await loadSkillCatalog();
