@@ -1512,7 +1512,7 @@ test("sidebar uses Sunflower Land pixel typography, clean sections and official 
   assert.ok(app.includes("buildings/aging_shed_1.webp"));
   assert.ok(app.includes("navIconMarkup(item)"));
   assert.ok(app.includes('$$("#navigation .nav-icon-image").forEach'));
-  assert.ok(!app.includes('$("#navigation .nav-icon-image").forEach'), "Use the all-elements helper $ for NodeList iteration");
+  assert.ok(!/(?<!\\$)\\$\\("#navigation \\.nav-icon-image"\\)\\.forEach/.test(app), "Use the all-elements helper $ for NodeList iteration");
   assert.ok(html.includes("styles.css?v=20270102-accessibility-2"));
   assert.ok(html.includes("app.js?v=20270102-startup-fix-1"));
   assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-startup-fix-1")'));
