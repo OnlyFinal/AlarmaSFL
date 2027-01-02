@@ -4763,6 +4763,9 @@ function bindPets(){
 
 function bindSkills(){
  const total=$("#skillTotalPoints"),shards=$("#skillShards"),island=$("#skillIsland"),tree=$("#skillTree"),search=$("#skillSearch");
+ const compareLeft=$("#skillCompareLeft"),compareRight=$("#skillCompareRight");
+ if(compareLeft)compareLeft.addEventListener("change",()=>{state.skillCompareLeft=compareLeft.value;writeLocal("sfl_skill_compare_left",state.skillCompareLeft);render();});
+ if(compareRight)compareRight.addEventListener("change",()=>{state.skillCompareRight=compareRight.value;writeLocal("sfl_skill_compare_right",state.skillCompareRight);render();});
  if(total)total.addEventListener("change",()=>{state.skillTotalPoints=Math.max(0,Math.floor(number(total.value)||0));writeLocal("sfl_skill_total_points",state.skillTotalPoints);render();});
  if(shards)shards.addEventListener("change",()=>{state.skillShards=Math.max(0,Math.floor(number(shards.value)||0));writeLocal("sfl_skill_shards",state.skillShards);render();});
  if(island)island.addEventListener("change",()=>{state.skillIsland=island.value;writeLocal("sfl_skill_island",state.skillIsland);render();});
@@ -6194,7 +6197,9 @@ function installGlobalEvents(){
   if(sequenceHistoryButton){showSequenceHistory(sequenceHistoryButton.dataset.sequenceHistory);return;}
   const petSelect=origin.closest("[data-pet-import]");
   if(petSelect){state.petType=petSelect.dataset.petImport;state.petClass=petSelect.dataset.petNft==="1"?"nft":"common";state.petCurrentXP=Math.max(0,Number(petSelect.dataset.petXp)||0);writeLocal("sfl_pet_type",state.petType);writeLocal("sfl_pet_class",state.petClass);writeLocal("sfl_pet_current_xp",state.petCurrentXP);render();showToast("Mascota cargada en el planificador.");return;}
-  const skillRankButton=origin.closest("[data-skill-rank]");
+  const skillViewButton=origin.closest("[data-skill-view]");
+   if(skillViewButton){const view=skillViewButton.dataset.skillView;if(["plan","compare"].includes(view)){state.skillView=view;writeLocal("sfl_skill_view",view);render();}return;}
+   const skillRankButton=origin.closest("[data-skill-rank]");
   if(skillRankButton){setSkillRank(skillRankButton.dataset.skillRank,Number(skillRankButton.dataset.rank));return;}
   const skillSlotLoad=origin.closest("[data-skill-slot-load]");
   if(skillSlotLoad){const index=Number(skillSlotLoad.dataset.skillSlotLoad),slot=state.skillSlots[index];if(slot){state.skillView="plan";writeLocal("sfl_skill_view","plan");state.skillRanks={...slot.ranks};state.skillTotalPoints=Number(slot.totalPoints)||0;state.skillShards=Number(slot.shards)||0;writeLocal("sfl_skill_total_points",state.skillTotalPoints);writeLocal("sfl_skill_shards",state.skillShards);saveLocal();render();showToast("Build cargada desde ranura "+(index+1)+".");}return;}
