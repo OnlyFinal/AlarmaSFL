@@ -660,7 +660,7 @@ function render(){
  const root=$("#pageRoot");
  try{
   root.innerHTML=pageContent(state.page);
-  $$$("#navigation [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===state.page));
+  $$("#navigation [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===state.page));
   const activeNav=$$("#navigation [data-page]").find(button=>button.dataset.page===state.page);
   const activeGroup=activeNav?.closest(".nav-group");if(activeGroup)activeGroup.open=true;
   writeLocal("sfl_web_page",state.page);
