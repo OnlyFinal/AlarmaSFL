@@ -418,7 +418,7 @@ async function loadCatalog(){
   const response=await fetch("./catalog.json",{cache:"no-cache"});
   if(!response.ok)throw new Error("HTTP "+response.status);
   state.catalog=await response.json();
-  renderIfCurrent(["statistics","market"]);
+  renderIfCurrent(["statistics","market","overview"]);
   return true;
  }catch(error){console.warn("No se pudo cargar el catálogo oficial:",error);return false;}
 }
@@ -6231,9 +6231,10 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270102-release-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270102-release-2").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   bindMobileNavigation();
+  await loadCatalog();
   await loadSkillCatalog();
   await loadPetData();
   await loadCraftingData();
@@ -6257,8 +6258,7 @@ async function init(){
   if(!Array.isArray(state.priceWidgetItems)||!state.priceWidgetItems.length)state.priceWidgetItems=["Pepper","Blueberry"];
   if(!["1h","6h","24h","7d"].includes(state.priceWidgetPeriod))state.priceWidgetPeriod="24h";
   render();
-  setStatus("Cargando catálogo y mercado…","warn");
-  await loadCatalog();
+  setStatus("Cargando mercado…","warn");
   await loadMarket();
   if(state.marketSource==="sequence")await loadSequencePrices();
   ensurePriceWidgetDefaults();
