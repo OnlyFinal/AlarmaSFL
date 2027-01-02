@@ -1105,14 +1105,21 @@ function renderFarmMap(){
  const layer=$("#mapLayer")?.value||"",query=($("#mapSearch")?.value||"").trim().toLocaleLowerCase("es");
  const items=MAP_ITEMS.filter(item=>(!layer||item.group===layer)&&(!query||item.name.toLocaleLowerCase("es").includes(query)||item.group.toLocaleLowerCase("es").includes(query)));
  const detail=$("#farmMapDetails");
- if(!items.length){
-  host.innerHTML=emptyState("No hay objetos en este filtro","Prueba otra capa o elimina el texto de búsqueda.");
+ if(!MAP_ITEMS.length){
+  host.innerHTML=emptyState("Tu isla todavía no tiene objetos con coordenadas","Cuando el perfil incluya posiciones x/y, aparecerán aquí sin inventar ubicaciones.");
   if(detail)detail.innerHTML="";
   return;
  }
- const xs=items.map(x=>x.x),ys=items.map(x=>x.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),width=maxX-minX+1,height=maxY-minY+1;
+ // Keep the complete island coordinate frame while filtering. This prevents
+ // objects from jumping or the map shrinking when the user changes layers.
+ const xs=MAP_ITEMS.map(x=>x.x),ys=MAP_ITEMS.map(x=>x.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),width=maxX-minX+1,height=maxY-minY+1;
  const grouped=new Map();
  items.forEach(item=>{const key=mapCellKey(item);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(item);});
+ if(!items.length){
+  host.innerHTML=emptyState("No hay objetos en este filtro","La isla conserva su tamaño y sus coordenadas. Prueba otra capa o elimina la búsqueda.");
+  if(detail)detail.innerHTML="";
+  return;
+ }
  if(width*height>3600||width>90||height>90){
   host.innerHTML=note("El terreno ocupa "+width+" × "+height+" coordenadas. Para mantener el mapa fluido se muestra el listado de posiciones.")+
    table(["Objeto","Capa","X","Y"],items.map(item=>[esc(item.name),esc(MAP_GROUP_LABELS[item.group]||item.group),item.x,item.y]));
