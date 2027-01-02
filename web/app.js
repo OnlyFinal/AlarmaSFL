@@ -584,7 +584,7 @@ function navRender(){
     '<section class="nav-subgroup"><div class="nav-subgroup-title">'+esc(category)+'</div>'+makeItems(items)+'</section>'
    ).join("");
   }else content=makeItems(group.items);
-  details.innerHTML='<summary>'+esc(group.title)+'</summary>'+content;
+  details.innerHTML='<summary><span class="nav-group-name">'+esc(group.title)+'</span><span class="nav-group-count">'+group.items.length+'</span></summary>'+content;
   nav.appendChild(details);
  });
  $$("#navigation [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===state.page));
@@ -624,6 +624,7 @@ function render(){
  const meta=PAGE_META[state.page]||PAGE_META.overview;
  $("#breadcrumb").textContent=meta.group+(meta.category?" / "+meta.category:"")+" / ALARMASFL";
  $("#pageTitle").textContent=meta.title;
+ $("#pageTitleMark").textContent=meta.icon||"✿";
  $("#pageIntro").textContent=meta.description+". Las cifras del perfil se cargan automáticamente; los datos que no estén en la respuesta del juego quedan identificados como pendientes.";
  const root=$("#pageRoot");
  try{
@@ -764,7 +765,7 @@ function overviewPage(){
    metric("Con floor",fmt(floorCount),"Listings de compra")+
    metric("FLOWER / USD",state.marketMeta?.flower_price_usd?fmt(state.marketMeta.flower_price_usd)+" USD":"Pendiente","Solo si la captura lo entrega")+
   '</div>';
- return '<section class="hero"><div class="hero-kicker">SUNFLOWER LAND · CENTRO DE CONTROL</div><h2>Tu granja, con los números claros.</h2><p>Estado del perfil, cobertura P2P, próximos desbloqueos y coste de reposición. Los datos ausentes se marcan como pendientes, nunca se sustituyen por ceros.</p><div class="hero-actions">'+actionButton("Conectar mi granja","open-farm","btn")+' '+pageLink("market","Abrir mercado","btn")+' '+pageLink("guide","Ver prioridades","btn")+'</div></section>'+
+ return '<section class="hero overview-hero"><div class="overview-hero-copy"><div class="hero-kicker"><span class="hero-kicker-dot"></span>SUNFLOWER LAND · CENTRO DE CONTROL</div><h2>Tu granja, con los números claros.</h2><p>Estado del perfil, cobertura P2P, próximos desbloqueos y coste de reposición. Los datos ausentes se marcan como pendientes, nunca se sustituyen por ceros.</p><div class="hero-actions">'+actionButton("Conectar mi granja","open-farm","btn")+' '+pageLink("market","Abrir mercado","btn")+' '+pageLink("guide","Ver prioridades","btn")+'</div></div><div class="overview-hero-visual" aria-hidden="true"><div class="overview-sun-orbit"><svg viewBox="0 0 220 220" focusable="false"><defs><radialGradient id="sunCenter"><stop offset="0" stop-color="#fbe8a8"/><stop offset="1" stop-color="#dca74b"/></radialGradient></defs><g fill="#f5d17b" stroke="#ffe5a6" stroke-width="1.2"><ellipse cx="110" cy="36" rx="14" ry="32"/><ellipse cx="110" cy="36" rx="14" ry="32" transform="rotate(45 110 110)"/><ellipse cx="110" cy="36" rx="14" ry="32" transform="rotate(90 110 110)"/><ellipse cx="110" cy="36" rx="14" ry="32" transform="rotate(135 110 110)"/><ellipse cx="110" cy="36" rx="14" ry="32" transform="rotate(180 110 110)"/><ellipse cx="110" cy="36" rx="14" ry="32" transform="rotate(225 110 110)"/><ellipse cx="110" cy="36" rx="14" ry="32" transform="rotate(270 110 110)"/><ellipse cx="110" cy="36" rx="14" ry="32" transform="rotate(315 110 110)"/></g><circle cx="110" cy="110" r="38" fill="url(#sunCenter)" stroke="#ffe6a9" stroke-width="4"/><circle cx="110" cy="110" r="27" fill="#956332"/><g fill="#d8a15a"><circle cx="99" cy="99" r="2"/><circle cx="117" cy="98" r="2"/><circle cx="106" cy="111" r="2"/><circle cx="121" cy="114" r="2"/><circle cx="99" cy="120" r="2"/><circle cx="112" cy="126" r="2"/></g></svg></div><div class="hero-float-card hero-float-market"><span>CATÁLOGO P2P</span><strong>'+fmt(catalogCount)+'</strong><small>objetos disponibles</small></div><div class="hero-float-card hero-float-alerts"><span>ALARMAS ACTIVAS</span><strong>'+fmt(activeAlarms)+'</strong><small>límites configurados</small></div></div></section>'+
  card("Estado de la granja",profileCard)+
  nextCard+
  card("Cobertura del mercado P2P",marketCard+'<div class="page-actions">'+pageLink("market","Abrir mercado","btn btn-soft")+' '+pageLink("production","Ver producción","btn")+'</div>')+
@@ -6049,7 +6050,7 @@ async function init(){
  try{
   if(!CORE)throw new Error("No se ha cargado web/core.js; revisa que el archivo exista y se cargue antes de app.js.");
   installGlobalEvents();
-  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270101-close-10").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
+  if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js?v=20270102-visual-1").catch(error=>console.warn("No se pudo activar el modo sin conexión:",error));
   navRender();
   bindMobileNavigation();
   await loadSkillCatalog();
