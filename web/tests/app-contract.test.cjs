@@ -1503,7 +1503,8 @@ test("sidebar uses Sunflower Land pixel typography, clean sections and official 
   assert.ok(styles.includes("background:transparent!important"));
   assert.ok(styles.includes(".sidebar .nav-icon-image"));
   assert.ok(app.includes("const NAV_GAME_ICONS=Object.freeze({"));
-  assert.ok(app.includes("src/assets/icons/map.webp"));
+  assert.ok(app.includes('map:"https://raw.githubusercontent.com/sunflower-land/sunflower-land/c810ec176847d1505d903b5f5e0d91c0db943522/src/assets/sfts/treasure/treasure_map.webp"'));
+  assert.ok(app.includes('chapter:SFL_GAME_ASSET_BASE+"/announcements/crab_chapter_banner.png"'));
   assert.ok(app.includes("animals/chickens/idle_chicken.gif"));
   assert.ok(app.includes("tools/sand_shovel.png"));
   assert.ok(app.includes("src/assets/sfts/treasure/treasure_map.webp"));
