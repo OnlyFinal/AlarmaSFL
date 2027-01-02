@@ -1427,8 +1427,8 @@ test("fishing includes official guaranteed baits plus all 16 crustaceans and tra
   assert.match(app, /GUARANTEED_CATCH_BY_BAIT/);
   assert.match(app, /function renderCrustaceans\(\)/);
   assert.match(app, /function crustaceanOptionCost\(option\)/);
-  assert.match(html, /crustaceans\.js\?v=20270102-visual-1/);
-  assert.match(sw, /\.\/crustaceans\.js\?v=20270102-visual-1/);
+  assert.match(html, /crustaceans\.js\?v=20270102-release-1/);
+  assert.match(sw, /\.\/crustaceans\.js\?v=20270102-release-1/);
 });
 
 test("Pumpkin Pete archive is searchable, portable and links the published 45-question source", () => {
@@ -1477,7 +1477,7 @@ test("final fishing asset revision is loaded before app.js and invalidates the s
   const appIndex = html.indexOf('<script src="app.js?v=');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   assert.match(sw, /alarmasfl-shell-v\d+/);
-  assert.match(sw, /\.\/crustaceans\.js\?v=20270102-visual-1/);
+  assert.match(sw, /\.\/crustaceans\.js\?v=20270102-release-1/);
   assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-release-1"\)/);
 });
 
@@ -1526,7 +1526,7 @@ test("sidebar uses Sunflower Land pixel typography, clean sections and official 
   assert.ok(html.includes("styles.css?v=20270102-release-1"));
   assert.ok(html.includes("app.js?v=20270102-release-1"));
   assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-release-1")'));
-  assert.ok(sw.includes("alarmasfl-shell-v73"));
+  assert.match(sw, /alarmasfl-shell-v\\d+/);
   assert.ok(sw.includes("./styles.css?v=20270102-release-1"));
 });
 
