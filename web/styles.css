@@ -737,3 +737,91 @@ body{font-size:13px;line-height:1.65;letter-spacing:0}
 @media(prefers-reduced-motion:reduce){
  .sidebar .nav-item{transition:none}
 }
+
+
+/* Resumen: the player's actual Sunflower Land Bumpkin takes centre stage. */
+.overview-player-hero{
+ display:grid;grid-template-columns:minmax(0,1.18fr) minmax(300px,.82fr);
+ align-items:center;gap:12px;min-height:350px;padding:30px 34px;
+ background:radial-gradient(470px 280px at 82% 45%,rgba(197,220,142,.2),transparent 72%),
+ linear-gradient(118deg,#183b2c 0%,#245b3b 58%,#47774a 100%);
+ border-color:rgba(237,246,211,.2)
+}
+.overview-player-hero .overview-hero-copy{max-width:690px}
+.overview-farm-id{display:inline-flex;margin-top:9px;color:#d9e6c8;font-size:9px;font-weight:800;letter-spacing:.16em}
+.overview-player-hero h2{font-size:clamp(29px,3.2vw,43px);line-height:1.1;margin:7px 0 10px}
+.overview-player-hero p{max-width:590px;font-size:13px;line-height:1.7}
+.overview-player-tags{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 15px}
+.overview-player-tag{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid rgba(237,246,211,.22);border-radius:7px;background:rgba(255,255,255,.1);color:#f0f2db;font-size:10px}
+.overview-tag-dot{width:7px;height:7px;border-radius:50%;background:#ebc56a;box-shadow:0 0 0 3px rgba(235,197,106,.14)}
+.overview-player-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-width:610px;margin:18px 0 16px}
+.overview-player-stat{display:grid;gap:3px;min-width:0;padding:10px 12px;border:1px solid rgba(235,246,222,.16);border-radius:9px;background:rgba(7,34,21,.22)}
+.overview-player-stat span{color:#c3d6b8;font-size:8px;font-weight:800;letter-spacing:.12em}
+.overview-player-stat strong{color:#fff3ce;font-size:clamp(17px,1.8vw,23px);line-height:1.2;font-weight:800;overflow-wrap:anywhere}
+.overview-player-stat small{color:#cfddc7;font-size:9px;overflow-wrap:anywhere}
+.overview-player-hero .hero-actions{margin-top:9px}
+.overview-player-hero .hero-actions .btn{min-height:40px}
+.overview-bumpkin-visual{min-height:290px;display:grid;place-items:center}
+.overview-bumpkin-stage{
+ width:min(100%,330px);height:300px;position:relative;display:grid;place-items:center;
+ isolation:isolate
+}
+.overview-bumpkin-aura{
+ position:absolute;width:220px;height:220px;border:1px solid rgba(240,231,166,.26);
+ border-radius:50%;box-shadow:0 0 0 16px rgba(241,239,187,.035),0 0 0 39px rgba(241,239,187,.025);
+ transform:scaleX(.78);z-index:-2
+}
+.overview-bumpkin-ground{
+ position:absolute;bottom:25px;width:190px;height:35px;border-radius:50%;
+ background:rgba(7,27,18,.35);filter:blur(10px);z-index:-1
+}
+.overview-bumpkin-img{
+ position:relative;z-index:1;display:block;width:230px;height:255px;object-fit:contain;
+ image-rendering:pixelated;filter:drop-shadow(0 12px 9px rgba(7,25,15,.3));
+ animation:overviewBumpkinFloat 4.8s ease-in-out infinite
+}
+.overview-bumpkin-caption{
+ position:absolute;z-index:2;bottom:0;display:flex;align-items:center;gap:8px;
+ padding:5px 11px;border:1px solid rgba(247,242,204,.3);border-radius:6px;
+ color:#f5e8b7;background:rgba(17,51,32,.84);font-size:9px;font-weight:800;letter-spacing:.12em
+}
+.overview-bumpkin-caption span{color:#edc66e}
+.overview-bumpkin-empty{
+ z-index:1;display:grid;justify-items:center;gap:9px;max-width:220px;padding:20px;
+ color:#f2ebd0;text-align:center;border:1px dashed rgba(244,241,203,.42);
+ border-radius:12px;background:rgba(16,47,29,.42)
+}
+.overview-bumpkin-empty-icon{font-size:34px;image-rendering:pixelated}
+.overview-bumpkin-empty strong{font-size:12px}.overview-bumpkin-empty small{font-size:9px;color:#cbdcc0}
+.overview-bumpkin-stage.avatar-unavailable .overview-bumpkin-caption{display:none}
+.overview-player-hero .hero-float-market{left:-5px;top:5px}
+.overview-player-hero .hero-float-alerts{right:-5px;bottom:12px}
+@keyframes overviewBumpkinFloat{0%,100%{transform:translateY(2px)}50%{transform:translateY(-6px)}}
+@media(max-width:1100px){
+ .overview-player-hero{grid-template-columns:minmax(0,1.1fr) minmax(250px,.9fr);padding:26px}
+ .overview-bumpkin-img{width:205px;height:235px}
+}
+@media(max-width:760px){
+ .overview-player-hero{grid-template-columns:minmax(0,1fr);gap:3px;padding:23px 21px}
+ .overview-player-stats{max-width:none}
+ .overview-bumpkin-visual{min-height:250px;margin-top:2px}
+ .overview-bumpkin-stage{height:250px}
+ .overview-bumpkin-img{width:190px;height:215px}
+ .overview-player-hero .hero-float-market{left:2px;top:2px}
+ .overview-player-hero .hero-float-alerts{right:2px;bottom:6px}
+ .overview-player-hero .hero-actions .btn{flex:0 1 auto}
+}
+@media(max-width:430px){
+ .overview-player-hero{padding:19px 15px}
+ .overview-player-stats{gap:6px}
+ .overview-player-stat{padding:8px 7px}
+ .overview-player-stat span{font-size:7px;letter-spacing:.08em}
+ .overview-player-stat strong{font-size:17px}
+ .overview-bumpkin-stage{height:225px}
+ .overview-bumpkin-img{width:170px;height:195px}
+ .overview-bumpkin-visual{min-height:225px}
+ .overview-player-hero .hero-float-card{min-width:96px;padding:7px 8px}
+ .overview-player-hero .hero-float-card strong{font-size:18px}
+ .overview-player-hero .hero-actions .btn{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){.overview-bumpkin-img{animation:none}}
