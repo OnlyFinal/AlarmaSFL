@@ -735,6 +735,17 @@ function farmBumpkinAvatarUrl(farm=farmObject()){
 function overviewPlayerHero({farm,island,ascension,bumpkinLevel,totalXP,landCount,cap,catalogCount,activeAlarms}){
  const avatar=farmBumpkinAvatarUrl(farm);
  const farmerName=String(farm?.bumpkin?.name||farm?.username||farm?.name||"Tu Bumpkin").trim();
+ let xpProgressHtml="";
+ if(totalXP!==null&&state.bumpkinData){
+  try{
+   const progress=CORE.bumpkinProgress(state.bumpkinData,{experience:totalXP,ascension,targetAscension:ascension,targetLevel:ascension===0?150:50,dailyXP:0});
+   const current=number(progress.currentExperienceProgress),required=number(progress.experienceToNextLevel);
+   if(current!==null&&required!==null&&required>0){
+    const percent=Math.max(0,Math.min(100,current/required*100));
+    xpProgressHtml='<div class="overview-xp-progress"><div class="overview-xp-heading"><span>PROGRESO DEL NIVEL</span><strong>'+fmt(current)+' / '+fmt(required)+' XP</strong></div><div class="overview-xp-track" role="progressbar" aria-label="Progreso de experiencia del Bumpkin" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(percent)+'"><span style="width:'+percent.toFixed(2)+'%"></span></div><small>'+Math.round(percent)+'% hacia el siguiente nivel</small></div>';
+   }
+  }catch(error){console.warn("No se pudo calcular la barra de XP del resumen:",error);}
+ }
  const farmLabel=state.farmId?"FARM ID #"+state.farmId:"PERFIL CONECTADO";
  const islandText=island?expansionIslandLabel(island):"Isla pendiente";
  const avatarHtml=avatar
@@ -755,6 +766,7 @@ function overviewPlayerHero({farm,island,ascension,bumpkinLevel,totalXP,landCoun
     '<div class="overview-player-stat"><span>TERRENOS</span><strong>'+(landCount===null?"—":fmt(landCount))+'</strong><small>'+(cap===null?"Límite pendiente":fmt(cap)+" disponibles")+'</small></div>'+
     '<div class="overview-player-stat"><span>MERCADO P2P</span><strong>'+fmt(catalogCount)+'</strong><small>'+fmt(activeAlarms)+" alarmas activas"+'</small></div>'+
    '</div>'+
+   xpProgressHtml+
    '<div class="hero-actions">'+actionButton(farm?"Actualizar mi granja":"Conectar mi granja","open-farm","btn")+' '+pageLink("market","Abrir mercado","btn")+' '+pageLink("guide","Ver prioridades","btn")+'</div>'+
   '</div>'+
   '<div class="overview-hero-visual overview-bumpkin-visual">'+
