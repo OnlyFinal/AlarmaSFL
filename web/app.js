@@ -225,7 +225,7 @@ function card(title,body,subtitle=""){return '<article class="card"><div class="
 function metric(label,value,note=""){return '<div class="metric-card"><div class="metric-label">'+label+'</div><div class="metric-value">'+value+'</div>'+(note?'<div class="metric-note">'+note+'</div>':'')+'</div>';}
 function note(text,type=""){return '<div class="note '+(type==="green"?"note-green":type==="red"?"note-red":"")+'">'+text+'</div>';}
 function emptyState(title,description,cta=""){return '<div class="empty-state"><strong>'+title+'</strong><span>'+description+'</span>'+(cta?'<div style="margin-top:14px">'+cta+'</div>':'')+'</div>';}
-function table(headers,rows,empty="No hay datos disponibles todavía."){return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+headers.length+'" class="empty">'+empty+'</td></tr>')+'</tbody></table></div>';}
+function table(headers,rows,empty="No hay datos disponibles todavía."){return '<div class="table-wrap"><table><thead><tr>'+headers.map((h,index)=>'<th scope="col"><button type="button" class="table-sort" data-table-sort="'+index+'" aria-label="Ordenar por '+esc(String(h).replace(/<[^>]*>/g,""))+'">'+h+' <span class="table-sort-indicator" aria-hidden="true">↕</span></button></th>').join("")+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join(""):'<tr><td colspan="'+headers.length+'" class="empty">'+empty+'</td></tr>')+'</tbody></table></div>';}
 function tag(text,type=""){return '<span class="tag '+type+'">'+text+'</span>';}
 function timestamp(value){if(value===null||value===undefined||value==="")return "Sin fecha";const numeric=number(value),date=numeric!==null?new Date(numeric*(Math.abs(numeric)<1e12?1000:1)):new Date(value);return Number.isNaN(date.getTime())?"Fecha desconocida":date.toLocaleString("es-ES");}
 function showToast(message){const toast=$("#toast");toast.textContent=message;toast.classList.remove("hidden");clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>toast.classList.add("hidden"),2800);}
@@ -6030,6 +6030,20 @@ function installGlobalEvents(){
   if(peteDelete){const entries=parseStored("sfl_pete_archive",[]),index=Number(peteDelete.dataset.peteDelete);if(Number.isInteger(index)&&entries[index]){entries.splice(index,1);store("sfl_pete_archive",entries);renderPeteArchive();}return;}
   const videoDelete=origin.closest("[data-video-delete]");
   if(videoDelete){const entries=parseStored("sfl_video_library",[]),index=Number(videoDelete.dataset.videoDelete);if(Number.isInteger(index)&&entries[index]){entries.splice(index,1);store("sfl_video_library",entries);renderVideoArchive();}return;}
+  const sortButton=origin.closest("[data-table-sort]");
+  if(sortButton){
+   const wrapper=sortButton.closest(".table-wrap"),tableElement=wrapper?.querySelector("table"),body=tableElement?.tBodies?.[0];
+   if(!body)return;
+   const column=Number(sortButton.dataset.tableSort);if(!Number.isInteger(column)||column<0)return;
+   const nextDirection=wrapper.dataset.sortColumn===String(column)&&wrapper.dataset.sortDirection==="asc"?"desc":"asc";
+   const rows=Array.from(body.rows).filter(row=>!row.querySelector(".empty"));
+   const value=row=>row.cells[column]?.innerText.trim()??"";
+   const numeric=value=>{const cleaned=value.replace(/\s/g,"").replace(/FLOWER|%/gi,"").replace(/\.(?=\d{3}(?:\D|$))/g,"").replace(",",".").replace(/[^\d+\-.]/g,"");return cleaned&&Number.isFinite(Number(cleaned))?Number(cleaned):null;};
+   rows.sort((left,right)=>{const a=value(left),b=value(right),na=numeric(a),nb=numeric(b);const compare=na!==null&&nb!==null?na-nb:a.localeCompare(b,"es",{numeric:true,sensitivity:"base"});return nextDirection==="asc"?compare:-compare;});
+   rows.forEach(row=>body.appendChild(row));wrapper.dataset.sortColumn=String(column);wrapper.dataset.sortDirection=nextDirection;
+   wrapper.querySelectorAll("[data-table-sort]").forEach(button=>{const active=button===sortButton;button.setAttribute("aria-sort",active?(nextDirection==="asc"?"ascending":"descending"):"none");const indicator=button.querySelector(".table-sort-indicator");if(indicator)indicator.textContent=active?(nextDirection==="asc"?"↑":"↓"):"↕";});
+   return;
+  }
   const pageButton=origin.closest("[data-page]");
   if(pageButton){event.preventDefault();openPage(pageButton.dataset.page);return;}
   const actionButton=origin.closest("[data-action]");
