@@ -86,6 +86,7 @@ async function main() {
   let inventoryFarmWoodAmount = 5;
 
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
   await page.route("**/*", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -142,9 +143,11 @@ async function main() {
     await page.goto(`${baseURL}/index.html`, { waitUntil: "domcontentloaded", timeout: 30000 });
     // Expand the first group explicitly so the smoke test is independent of persisted disclosure state.
     const firstNavGroup = page.locator("#navigation .nav-group").first();
-    await firstNavGroup.waitFor({ state: "attached", timeout: 30000 }).catch(async error => {
-      throw new Error("La navegación no se generó. Errores JavaScript: " + (pageErrors.join(" | ") || "ninguno capturado") + ". " + error.message);
-    });
+    await page.waitForFunction(() => document.querySelector("#navigation .nav-group") || document.querySelector("#pageRoot .error-detail"), null, { timeout: 30000 });
+    if (!(await firstNavGroup.count())) {
+      const bootError = await page.locator("#pageRoot .error-detail").textContent().catch(() => "sin detalle");
+      throw new Error("La navegación no se generó. Error de arranque: " + bootError + ". Consola: " + (pageErrors.join(" | ") || "sin errores de consola"));
+    }
     await firstNavGroup.evaluate(element => { element.open = true; });
     await page.locator("#navigation [data-page]").first().waitFor({ state: "visible", timeout: 30000 });
     await page.waitForFunction(
