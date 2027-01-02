@@ -1586,3 +1586,13 @@ test("inventory history lists dated quantities and Farm ID only for the connecte
   assert.match(app, /Farm ID:/);
   assert.match(app, /renderInventoryHistory\(\)/);
 });
+
+
+test("loading, empty and error states expose accessible status semantics", () => {
+  assert.match(app, /function emptyState\(title,description,cta=""\).*?role="status" aria-live="polite"/);
+  assert.match(app, /function note\(text,type=""\).*?role="alert"/);
+  assert.match(app, /page-error" role="alert"/);
+  assert.ok(styles.includes(".page-root .loading::before"));
+  assert.ok(styles.includes("@media(prefers-reduced-motion:reduce)"));
+  assert.ok(styles.includes(".page-root .empty-state"));
+});
