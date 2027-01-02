@@ -1066,8 +1066,8 @@ function collectPlaced(farm){
     state:String(obj.state??raw.state??"")
    };
    const imageValue=obj.imageUrl??obj.image_url??obj.image??obj.iconUrl??obj.icon??obj.spriteUrl??obj.sprite;
-   const imageUrl=typeof imageValue==="string"&&/^https?:\\/\\//i.test(imageValue)?imageValue:
-    imageValue&&typeof imageValue==="object"&&typeof imageValue.url==="string"&&/^https?:\\/\\//i.test(imageValue.url)?imageValue.url:null;
+   const isHttpUrl=value=>typeof value==="string"&&(value.startsWith("https://")||value.startsWith("http://"));
+   const imageUrl=isHttpUrl(imageValue)?imageValue:imageValue&&typeof imageValue==="object"&&isHttpUrl(imageValue.url)?imageValue.url:null;
    placed.push({id:String(id),name:String(name),x:position.x,y:position.y,group,details,imageUrl,raw:obj});
    return;
   }
