@@ -1482,7 +1482,7 @@ test("visual system includes a branded page mark, group counters and an illustra
   assert.match(html, /id="pageTitleMark"/);
   assert.match(app, /\$\("#pageTitleMark"\)\.textContent=meta\.icon\|\|"✿"/);
   assert.match(app, /class="nav-group-count"/);
-  assert.match(app, /class="overview-hero-visual"/);
+  assert.ok(app.includes('class="overview-hero-visual overview-bumpkin-visual"'));
   assert.match(app, /class="hero-float-card hero-float-market"/);
   assert.match(app, /class="hero-float-card hero-float-alerts"/);
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
