@@ -1060,3 +1060,11 @@ footer,.sidebar-foot{font-size:12.5px}
 /* Navegación: feedback claro cuando la búsqueda no encuentra herramientas. */
 .nav-empty-state{margin:8px 6px;padding:12px 10px;border-left:2px solid #b9c98d;color:#c8d5c2;font-size:11px;line-height:1.55;background:rgba(240,248,231,.045);border-radius:0 7px 7px 0}
 .nav-empty-state[hidden]{display:none!important}
+
+
+/* Tablas: encabezados ordenables con estados visibles y controles táctiles. */
+.page-root .table-sort{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 2px;border:0;background:transparent;color:inherit;font:inherit;font-weight:inherit;letter-spacing:inherit;text-transform:inherit;text-align:left;cursor:pointer;white-space:nowrap}
+.page-root .table-sort:hover,.page-root .table-sort:focus-visible{color:#315b3d;text-decoration:underline;text-underline-offset:3px;outline-offset:3px}
+.page-root .table-sort-indicator{display:inline-block;min-width:10px;color:#78916b;font-size:12px;line-height:1}
+.page-root .table-sort[aria-sort="ascending"] .table-sort-indicator,.page-root .table-sort[aria-sort="descending"] .table-sort-indicator{color:#315b3d;font-weight:900}
+@media(max-width:760px){.page-root .table-sort{min-height:34px;padding:5px 2px}}
