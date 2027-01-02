@@ -2788,7 +2788,7 @@ function skillsPage(){
   return '<div class="skill-slot"><span>'+esc(name)+'</span>'+(slot?'<button type="button" class="btn btn-sm btn-soft" data-skill-slot-load="'+index+'">Cargar</button>':'')+
    '<button type="button" class="btn btn-sm btn-soft" data-skill-slot-save="'+index+'">Guardar</button></div>';
  }).join("");
- return '<div class="grid grid-auto">'+
+ return skillViewSwitch()+'<div class="grid grid-auto">'+
   metric("Skills seleccionadas",fmt(plan.selected.length),"De 168 skills oficiales")+
   metric("Puntos utilizados",fmt(plan.usedPoints),plan.totalPoints===null?"Presupuesto no indicado":fmt(plan.totalPoints)+" disponibles")+
   metric("Puntos restantes",plan.availablePoints===null?"—":fmt(plan.availablePoints),"Costes iniciales y mejoras incluidos")+
