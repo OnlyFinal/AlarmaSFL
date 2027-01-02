@@ -1468,7 +1468,7 @@ test("official fish processing recipes, seasonal map drops and chum amounts are 
 
 
 test("final fishing asset revision is loaded before app.js and invalidates the service-worker shell", () => {
-  const fishingIndex = html.indexOf('<script src="crustaceans.js?v=20270102-visual-1"></script>');
+  const fishingIndex = html.indexOf('<script src="crustaceans.js?v=20270101-close-10"></script>');
   const appIndex = html.indexOf('<script src="app.js?v=20270102-visual-1"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   assert.match(sw, /alarmasfl-shell-v60/);
@@ -1483,8 +1483,8 @@ test("visual system includes a branded page mark, group counters and an illustra
   assert.match(app, /\$\("#pageTitleMark"\)\.textContent=meta\.icon\|\|"✿"/);
   assert.match(app, /class="nav-group-count"/);
   assert.match(app, /class="overview-hero-visual"/);
-  assert.match(app, /class="hero-float-market"/);
-  assert.match(app, /class="hero-float-alerts"/);
+  assert.match(app, /class="hero-float-card hero-float-market"/);
+  assert.match(app, /class="hero-float-card hero-float-alerts"/);
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
   for (const selector of [".overview-hero", ".page-title-mark", ".nav-group-count", ".metric-card::before", ".hero-float-card"]) {
     assert.ok(css.includes(selector), "Visual styling missing: "+selector);
