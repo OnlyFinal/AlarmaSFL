@@ -74,7 +74,7 @@ test("official skill planner ships all 168 current skill definitions and works o
   assert.match(worker, /marketplaceProfile/);
   const sw = fs.readFileSync(path.join(__dirname, "../sw.js"), "utf8");
   assert.match(sw, /\.\/data\/bumpkin-skills\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
+  assert.match(sw, /alarmasfl-shell-v69/);
   assert.match(sw, /\.\/data\/pets-and-recipes\.json/);
   assert.match(sw, /\.\/data\/bumpkin-progression\.json/);
   const bumpkin = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/bumpkin-progression.json"), "utf8"));
@@ -109,7 +109,7 @@ test("profile connection is asynchronous before using await", () => {
 test("web shell loads styles and the calculation engine before the app", () => {
   assert.match(html, /href="styles\.css(?:\?[^"]*)?"/);
   const coreIndex = html.indexOf('<script src="core.js"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20270102-overview-xp-1"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20270102-interior-ui-1"></script>');
   assert.ok(coreIndex >= 0 && appIndex > coreIndex);
   assert.match(app, /const CORE = window\.AlarmSFLCore/);
   assert.match(core, /root\.AlarmSFLCore = api/);
@@ -333,7 +333,7 @@ test("web app includes an offline-capable install manifest and service worker", 
   assert.match(sw, /addAll\(SHELL_ASSETS\)/);
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /caches\.match\("\.\/index\.html"\)/);
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-overview-xp-1")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-interior-ui-1")'));
 });
 
 
@@ -346,7 +346,7 @@ test("navigation uses array selection rather than calling find on a DOM element"
 
 test("offline shell cache version changes when the application is fixed", () => {
   const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v68"/);
+  assert.match(sw, /CACHE_NAME = "alarmasfl-shell-v69"/);
 });
 
 
@@ -472,15 +472,15 @@ test("ChuckFresco fishing catalogue contains 38 species and 8 Marine Marvels", (
 
 test("fishing reference is loaded before app.js and cached for offline shell", () => {
   const fishingIndex = html.indexOf('<script src="fishing.js?v=20261225-parity-35"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20270102-overview-xp-1"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20270102-interior-ui-1"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
   const sw = fs.readFileSync(path.resolve(root, "sw.js"), "utf8");
   assert.ok(sw.includes('"./fishing.js?v=20261225-parity-35"'));
-  assert.ok(sw.includes('"./app.js?v=20270102-overview-xp-1"'));
+  assert.ok(sw.includes('"./app.js?v=20270102-interior-ui-1"'));
 });
 
 test("service worker registration is versioned to bypass stale browser worker", () => {
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-overview-xp-1")'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-interior-ui-1")'));
 });
 
 test("fishing page retains expected-catch calculator, source-backed guide filters and crustacean directory", () => {
@@ -861,7 +861,7 @@ test("cooking catalogue includes all five official cooking stations including Sm
   assert.equal(counts["Deli"], 9);
   assert.equal(counts["Smoothie Shack"], 12);
   assert.match(sw, /\.\/data\/crafting-recipes\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
+  assert.match(sw, /alarmasfl-shell-v69/);
 });
 
 
@@ -887,8 +887,8 @@ test("buildings catalogue covers 21 buildings with level requirements and separa
   assert.match(app, /action==="composter-calc"/);
   assert.match(app, /action==="lava-calc"/);
   assert.match(sw, /\.\/data\/buildings-economy\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /sw\.js\?v=20270102-overview-xp-1/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /sw\.js\?v=20270102-interior-ui-1/);
 });
 
 
@@ -898,8 +898,8 @@ test("animal feeding preserves fractional servings while beetles remain whole P2
   assert.match(app, /const liveFeedPrice=stage\?marketBuyPrice\(stage\.food\):null/);
   assert.match(app, /Floor P2P actual/);
   assert.match(app, /Coste de referencia guardado/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /sw\.js\?v=20270102-overview-xp-1/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /sw\.js\?v=20270102-interior-ui-1/);
 });
 
 
@@ -927,12 +927,12 @@ test("production catalogue has official crop, fruit and greenhouse growth metada
   assert.match(app, /seedReplacementCost/);
   assert.match(app, /economicMargin/);
   assert.match(app, /cashResult/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
   assert.match(app, /async function loadProductionData\(\)/);
   assert.match(app, /function cropMachineProductionCard\(\)/);
   assert.match(sw, /\.\/data\/production-catalog\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /sw\.js\?v=20270102-overview-xp-1/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /sw\.js\?v=20270102-interior-ui-1/);
 });
 
 
@@ -967,8 +967,8 @@ test("Aging Shed official catalogue includes 38 fish, active fermentation varian
   assert.match(app, /action==="aging-spice-calc"/);
   assert.match(app, /getPrimeAgedChance|primeChance/);
   assert.match(sw, /\.\/data\/aging-shed\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /sw\.js\?v=20270102-overview-xp-1/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /sw\.js\?v=20270102-interior-ui-1/);
 });
 
 
@@ -980,8 +980,8 @@ test("resource nodes price consumed tool use, material recipes and Coins separat
   assert.match(app, /const coins=missingTools===null\?null:missingTools\*item\.coins/);
   assert.match(app, /cashBeforeCoins/);
   assert.match(app, /Coins de tienda/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
-  assert.match(sw, /alarmasfl-shell-v68/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
 });
 
 
@@ -1014,8 +1014,8 @@ test("expansion catalogue has current island caps, legacy rows and ascension for
   assert.match(app, /action==="expansion-plan-calc"/);
   assert.match(app, /async function loadExpansionsData\(\)/);
   assert.match(sw, /\.\/data\/expansion-requirements\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1047,8 +1047,8 @@ test("Aging Shed queue display and finish projection account for occupied rack s
   assert.match(app, /agingQueuePanel\(agingQueue,"aging"\)/);
   assert.match(app, /agingQueuePanel\(fermentationQueue,"fermentation"\)/);
   assert.match(app, /agingQueuePanel\(spiceQueue,"spice"\)/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
-  assert.match(sw, /alarmasfl-shell-v68/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
 });
 
 
@@ -1072,8 +1072,8 @@ test("flower planting planner uses official seasonal seeds, deterministic crossb
   assert.match(app, /action==="flower-plan-calc"/);
   assert.match(app, /flowerPlanDiscovery\(seedName,crossbreed,state\)/);
   assert.match(sw, /\.\/data\/flower-breeding\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1089,8 +1089,8 @@ test("map parser understands nested building placements, flower beds and greenho
   assert.match(app, /data-map-cell/);
   assert.match(app, /function bindMap\(\)/);
   assert.match(app, /MAP_ITEMS\.length/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
-  assert.match(sw, /alarmasfl-shell-v68/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
 });
 
 
@@ -1116,8 +1116,8 @@ test("overview distinguishes partial gross/net inventory valuation and profile-b
   assert.match(app, /const nextLand=landCount!==null&&cap!==null&&landCount<cap\?landCount\+1:null/);
   assert.match(app, /Siguiente hito detectado/);
   assert.match(app, /Un perfil desconectado no se considera una granja vacía/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
-  assert.match(sw, /alarmasfl-shell-v68/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
 });
 
 
@@ -1130,8 +1130,8 @@ test("guide next-step planner reads official expansions and preserves unknown la
   assert.match(app, /guideExpansionCount/);
   assert.match(app, /no se inventa un valor/i);
   assert.match(app, /if\(value\("guideExpansionCount"\)!==null\)writeLocal\("sfl_guide_expansion_count"/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1177,8 +1177,8 @@ test("official announcements sort by publish date and only classify expiry when 
   assert.match(app, /function announcementSourceUrl\(item\)/);
   assert.match(app, /\.sort\(\(a,b\)=>\(b\.published\?\.getTime\(\)\?\?-Infinity\)/);
   assert.match(app, /renderAnnouncements\(data\)/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1200,8 +1200,8 @@ test("official chapter calendar covers all 16 chapters and current Cave Dwellers
   assert.match(app, /async function loadChapterCalendar\(\)/);
   assert.match(app, /await loadChapterCalendar\(\)/);
   assert.match(sw, /\.\/data\/chapter-calendar\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1220,8 +1220,8 @@ test("faction economy catalogue includes official Eldric prices and bonus-week t
   assert.match(app, /action==="faction-shop-calc"/);
   assert.match(app, /factionWeeklyPrize\(rank,bonus\)/);
   assert.match(sw, /\.\/data\/faction-economy\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1233,8 +1233,8 @@ test("auction page normalizes community lots, filters by state and does not inve
   assert.match(app, /function renderAuctionsAdvanced\(\)/);
   assert.match(app, /auctionStatusFilter/);
   assert.match(app, /function bindAuctionsAdvanced\(\)/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1245,8 +1245,8 @@ test("statistics page reports real P2P coverage and only values inventory with a
   assert.match(app, /const net=CORE\.inventoryValue\(quantity,price,fee\)/);
   assert.match(app, /missingFees=inventoryRows\.filter/);
   assert.match(app, /"Artículos de Eldric"/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1279,8 +1279,8 @@ test("official shops catalogue includes 44 seeds, 11 workbench tools, treasure t
   assert.match(app, /shopLiveStock\(item\)/);
   assert.match(app, /action==="shop-calc"/);
   assert.match(sw, /\.\/data\/shop-catalog\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1303,8 +1303,8 @@ test("chest rewards catalogue includes official weighted pools and reward boxes"
   assert.match(app, /pool.name==="Pet Egg"/);
   assert.match(app, /pool.name==="Weekly Mega Box"/);
   assert.match(sw, /\.\/data\/chest-rewards\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1319,8 +1319,8 @@ test("animal roster and pet metadata use the official farm profile schema and ca
   assert.ok(app.includes("const nftsSource=farm?.pets?.nfts||{};"));
   assert.ok(app.includes("const placementSource=farm?.petHouse?.pets||{},placements={};"));
   assert.ok(app.includes("petHouse.pets solo registra las colocaciones"));
-  assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v68";'));
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-overview-xp-1")'));
+  assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v69";'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-interior-ui-1")'));
 });
 
 test("pet feeding planner reuses the unified common and NFT roster and shows Pet House placement state", () => {
@@ -1336,8 +1336,8 @@ test("pet feeding planner reuses the unified common and NFT roster and shows Pet
 });
 
 test("pet planner cache revision is updated for unified roster imports", () => {
-  assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v68";'));
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-overview-xp-1")'));
+  assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v69";'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-interior-ui-1")'));
 });
 
 test("collectible profile view reads official placement locations and temporary expiry rules", () => {
@@ -1354,8 +1354,8 @@ test("collectible profile view reads official placement locations and temporary 
   assert.match(app, /readyAt!==null&&readyAt>now/);
   assert.match(app, /function loadCollectibleLifecycle\(\)/);
   assert.match(sw, /\.\/data\/collectible-lifecycle\.json/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 test("map parser includes profile collectibles, interiors, Buds and pets without inventing coordinates", () => {
@@ -1369,8 +1369,8 @@ test("map parser includes profile collectibles, interiors, Buds and pets without
   assert.match(app, /\["petNfts",farm\?\.pets\?\.nfts\]/);
   assert.match(app, /const positionOf=\(raw,obj\)=>/);
   assert.match(app, /if\(position\)/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 test("simulator lists live profile skills and official numerical rankEffects/rankFields by tree", () => {
@@ -1382,8 +1382,8 @@ test("simulator lists live profile skills and official numerical rankEffects/ran
   assert.ok(app.includes("function simulatorEffectGroups(skills)"));
   assert.ok(app.includes("function simulatorProfileSkillPanel()"));
   assert.match(app,/if\(state\.page==="simulator"\)bindSimulatorSkills\(\);/);
-  assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v68";'));
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-overview-xp-1")'));
+  assert.ok(sw.includes('const CACHE_NAME = "alarmasfl-shell-v69";'));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-interior-ui-1")'));
 });
 
 
@@ -1474,11 +1474,11 @@ test("official fish processing recipes, seasonal map drops and chum amounts are 
 
 test("final fishing asset revision is loaded before app.js and invalidates the service-worker shell", () => {
   const fishingIndex = html.indexOf('<script src="crustaceans.js?v=20270102-visual-1"></script>');
-  const appIndex = html.indexOf('<script src="app.js?v=20270102-overview-xp-1"></script>');
+  const appIndex = html.indexOf('<script src="app.js?v=20270102-interior-ui-1"></script>');
   assert.ok(fishingIndex >= 0 && appIndex > fishingIndex);
-  assert.match(sw, /alarmasfl-shell-v68/);
+  assert.match(sw, /alarmasfl-shell-v69/);
   assert.match(sw, /\.\/crustaceans\.js\?v=20270102-visual-1/);
-  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-overview-xp-1"\)/);
+  assert.match(app, /navigator\.serviceWorker\.register\("\.\/sw\.js\?v=20270102-interior-ui-1"\)/);
 });
 
 
@@ -1494,9 +1494,9 @@ test("visual system includes a branded page mark, group counters and an illustra
   for (const selector of [".overview-hero", ".page-title-mark", ".nav-group-count", ".metric-card::before", ".hero-float-card"]) {
     assert.ok(css.includes(selector), "Visual styling missing: "+selector);
   }
-  assert.match(html, /styles\.css\?v=20270102-overview-xp-1/);
-  assert.match(sw, /alarmasfl-shell-v68/);
-  assert.match(sw, /\.\/styles\.css\?v=20270102-overview-xp-1/);
+  assert.match(html, /styles\.css\?v=20270102-interior-ui-1/);
+  assert.match(sw, /alarmasfl-shell-v69/);
+  assert.match(sw, /\.\/styles\.css\?v=20270102-interior-ui-1/);
 });
 
 
@@ -1513,6 +1513,9 @@ test("sidebar uses Sunflower Land pixel typography, clean sections and official 
   assert.ok(app.includes("animals/chickens/idle_chicken.gif"));
   assert.ok(app.includes("tools/sand_shovel.png"));
   assert.ok(app.includes("src/assets/sfts/treasure/treasure_map.webp"));
+  assert.ok(styles.includes(".page-root .table-wrap"));
+  assert.ok(styles.includes(".page-root .card-head"));
+  assert.ok(styles.includes(".page-root .btn-primary"));
   assert.ok(styles.includes(".map-world"));
   assert.ok(styles.includes(".map-ground-tile"));
   assert.ok(app.includes("src/assets/buildings/salt/salt_node_stage_1.webp"));
@@ -1520,11 +1523,11 @@ test("sidebar uses Sunflower Land pixel typography, clean sections and official 
   assert.ok(app.includes("navIconMarkup(item)"));
   assert.ok(app.includes('$$("#navigation .nav-icon-image").forEach'));
   assert.ok(!/(?<!\\$)\\$\\("#navigation \\.nav-icon-image"\\)\\.forEach/.test(app), "Use the all-elements helper $ for NodeList iteration");
-  assert.ok(html.includes("styles.css?v=20270102-overview-xp-1"));
-  assert.ok(html.includes("app.js?v=20270102-overview-xp-1"));
-  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-overview-xp-1")'));
-  assert.ok(sw.includes("alarmasfl-shell-v68"));
-  assert.ok(sw.includes("./styles.css?v=20270102-overview-xp-1"));
+  assert.ok(html.includes("styles.css?v=20270102-interior-ui-1"));
+  assert.ok(html.includes("app.js?v=20270102-interior-ui-1"));
+  assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-interior-ui-1")'));
+  assert.ok(sw.includes("alarmasfl-shell-v69"));
+  assert.ok(sw.includes("./styles.css?v=20270102-interior-ui-1"));
 });
 
 
