@@ -825,3 +825,47 @@ body{font-size:13px;line-height:1.65;letter-spacing:0}
  .overview-player-hero .hero-actions .btn{flex:1 1 100%}
 }
 @media(prefers-reduced-motion:reduce){.overview-bumpkin-img{animation:none}}
+
+/* Accessibility pass: slightly larger text and game icons throughout. */
+body{font-size:15.5px;line-height:1.62}
+.nav-group summary{font-size:11.5px;padding:11px 13px}
+.nav-subgroup-title{font-size:10.5px;padding:8px 13px 5px}
+.nav-item{font-size:14px;gap:10px;padding:9px 11px;min-height:40px}
+.nav-icon{width:22px;font-size:18px}
+.sidebar .nav-icon{width:31px;height:31px;flex-basis:31px}
+.sidebar .nav-icon-image{width:29px;height:29px}
+.sidebar .nav-icon-fallback{font-size:17px}
+.sidebar .nav-icon-text{font-size:18px}
+.brand-mark{width:46px;height:46px}
+.brand-name{font-size:23px}
+.brand-sub{font-size:11px}
+.nav-search{font-size:14px;padding:11px 13px}
+.sidebar-foot{font-size:11px}
+.breadcrumb{font-size:11px}
+.page-intro{font-size:14.5px;line-height:1.65}
+.status{font-size:12px}
+.btn{font-size:13.5px}
+.btn-sm{font-size:12px}
+.metric-label{font-size:11.5px}
+.metric-note{font-size:11.5px}
+.card-subtitle{font-size:12.5px}
+.card h3{font-size:14px}
+.field{font-size:12.5px}
+.help,.small{font-size:11.5px}
+.note{font-size:13px}
+.tag{font-size:11.5px}
+table{font-size:13px}
+th{font-size:10.5px}
+td .muted{font-size:11.5px}
+.check-row{font-size:13.5px}
+.details summary{font-size:13.5px}
+.audit-step{font-size:12.5px}
+.loading{font-size:13.5px}
+footer{font-size:11.5px}
+.page-title-mark{font-size:29px}
+@media(max-width:760px){
+ .sidebar .nav-item{min-height:45px;padding:8px 10px;font-size:13.5px}
+ .sidebar .nav-icon{width:32px;height:32px;flex-basis:32px}
+ .sidebar .nav-icon-image{width:30px;height:30px}
+ .sidebar .nav-icon-fallback{font-size:18px}
+}
