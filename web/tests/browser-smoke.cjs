@@ -150,6 +150,14 @@ async function main() {
       await openPage(page, id);
     }
     console.log(`OK: ${ids.length} destinos de navegación renderizan sin errores.`);
+    await openPage(page, "overview");
+    assert.equal(await page.locator("#pageTitleMark").innerText(), "⌂");
+    assert.equal(await page.locator(".overview-hero-visual").isVisible(), true);
+    assert.equal(await page.locator(".hero-float-market strong").count(), 1);
+    assert.equal(await page.locator(".hero-float-alerts strong").count(), 1);
+    assert.equal(await page.locator(".nav-group-count").count(), 3);
+    await assertNoHorizontalOverflow(page, "Resumen visual 1440 px");
+    console.log("OK: identidad visual, icono contextual, hero ilustrado y contadores de navegación.");
 
     // Responsive acceptance: wide desktop keeps the persistent sidebar, while
     // tablet/mobile use an accessible collapsible menu and never scroll sideways.
