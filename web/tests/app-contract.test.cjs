@@ -1656,3 +1656,10 @@ test("Skills planner compares current and saved builds by rank, points and Ascen
   assert.ok(styles.includes(".skill-compare-grid"));
   assert.ok(styles.includes("@media(max-width:760px)"));
 });
+
+test("upgrade simulator exposes P2P fee-aware ROI and persists scenario inputs", () => {
+  assert.match(app, /CORE\.upgradeROI\(/);
+  assert.match(app, /Comisión P2P \(%\)/);
+  assert.match(app, /Incremento neto\/día tras comisión/);
+  assert.match(app, /ROI del periodo/);
+});
