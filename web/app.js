@@ -198,6 +198,9 @@ const state={
  petCostLimit:readLocal("sfl_pet_cost_limit",""),
  skillRanks:parseStored("sfl_skill_ranks",{}),
  skillSlots:parseStored("sfl_skill_slots",Array(5).fill(null)),
+ skillView:readLocal("sfl_skill_view","plan"),
+ skillCompareLeft:readLocal("sfl_skill_compare_left","current"),
+ skillCompareRight:readLocal("sfl_skill_compare_right","slot:0"),
  skillTotalPoints:number(readLocal("sfl_skill_total_points",0))||0,
  skillShards:number(readLocal("sfl_skill_shards",0))||0,
  skillIsland:readLocal("sfl_skill_island","all"),
@@ -233,7 +236,7 @@ function saveLocal(){
  store("sfl_web_alarms",state.alarms);store("sfl_web_audit",state.audit);store("sfl_sequence_price_history",state.sequencePriceHistory);store("sfl_price_widget_items",state.priceWidgetItems);writeLocal("sfl_price_widget_period",state.priceWidgetPeriod);writeLocal("sfl_market_source",state.marketSource);
  store("sfl_watch",[...state.watch]);store("sfl_reference_tables",state.references);
  store("sfl_inventory_snapshots",state.snapshots);
- store("sfl_skill_ranks",state.skillRanks);store("sfl_skill_slots",state.skillSlots);writeLocal("sfl_skill_total_points",state.skillTotalPoints);writeLocal("sfl_skill_shards",state.skillShards);writeLocal("sfl_skill_island",state.skillIsland);writeLocal("sfl_skill_tree",state.skillTree);writeLocal("sfl_skill_search",state.skillSearch);
+ store("sfl_skill_ranks",state.skillRanks);store("sfl_skill_slots",state.skillSlots);writeLocal("sfl_skill_view",state.skillView);writeLocal("sfl_skill_compare_left",state.skillCompareLeft);writeLocal("sfl_skill_compare_right",state.skillCompareRight);writeLocal("sfl_skill_total_points",state.skillTotalPoints);writeLocal("sfl_skill_shards",state.skillShards);writeLocal("sfl_skill_island",state.skillIsland);writeLocal("sfl_skill_tree",state.skillTree);writeLocal("sfl_skill_search",state.skillSearch);
  store("sfl_finance_transactions",state.financeTransactions);store("sfl_finance_snapshots",state.financeSnapshots);store("sfl_finance_profile_trades",state.profileTrades);store("sfl_finance_profile_snapshots",state.profileSnapshots);store("sfl_marketplace_profile",state.marketplaceProfile);writeLocal("sfl_marketplace_profile_updated",state.marketplaceProfileUpdatedAt);
 }
 function addAudit(module,title,inputs,steps,result,warnings=[]){
@@ -1572,7 +1575,7 @@ function renderFarmOrders(){
    tag(report.status,report.status==="Lista"?"good":report.status==="Entregada"?"":"warn"),
    esc(report.readyAt?timestamp(report.readyAt):"—")];
  });
- return '<div class="grid grid-auto">'+metric("Pedidos del perfil",fmt(orders.length),"Campo delivery.orders")+
+ return skillViewSwitch()+'<div class="grid grid-auto">'+metric("Pedidos del perfil",fmt(orders.length),"Campo delivery.orders")+
   metric("Listos",fmt(ready),"readyAt alcanzado")+
   metric("Entregados",fmt(completed),"completedAt presente")+
   metric("Programados",fmt(orders.length-ready-completed),"Aún no disponibles")+'</div>'+
@@ -2682,6 +2685,73 @@ function skillIslandName(name){
 function skillPlanStatus(){
  return CORE.skillPlanSummary(state.skillCatalog,state.skillRanks,state.skillTotalPoints,state.skillShards);
 }
+function skillViewSwitch(){
+ const view=state.skillView==="compare"?"compare":"plan";
+ return '<div class="skill-view-switch" role="group" aria-label="Vista del planificador de skills">'+
+  '<button type="button" class="btn '+(view==="plan"?"btn-primary":"btn-soft")+'" data-skill-view="plan" aria-pressed="'+(view==="plan")+'">Planificador</button>'+
+  '<button type="button" class="btn '+(view==="compare"?"btn-primary":"btn-soft")+'" data-skill-view="compare" aria-pressed="'+(view==="compare")+'">Comparar builds</button>'+
+ '</div>';
+}
+function skillComparePage(catalog){
+ const slots=Array.isArray(state.skillSlots)?state.skillSlots:Array(5).fill(null);
+ const saved=slots.map((slot,index)=>slot?{
+  value:"slot:"+index,label:String(slot.name||"Ranura "+(index+1))+" · Ranura "+(index+1),
+  ranks:slot.ranks&&typeof slot.ranks==="object"?slot.ranks:{},
+  totalPoints:number(slot.totalPoints)??0,shards:number(slot.shards)??0
+ }:null).filter(Boolean);
+ const sources=[{value:"current",label:"Build actual",ranks:state.skillRanks,totalPoints:state.skillTotalPoints,shards:state.skillShards},...saved];
+ const byId=new Map(sources.map(source=>[source.value,source]));
+ let leftId=byId.has(state.skillCompareLeft)?state.skillCompareLeft:"current";
+ let rightId=byId.has(state.skillCompareRight)&&state.skillCompareRight!==leftId?state.skillCompareRight:(sources.find(source=>source.value!==leftId)?.value||"current");
+ if(leftId===rightId)leftId="current";
+ state.skillCompareLeft=leftId;state.skillCompareRight=rightId;
+ writeLocal("sfl_skill_compare_left",leftId);writeLocal("sfl_skill_compare_right",rightId);
+ const left=byId.get(leftId)||sources[0],right=byId.get(rightId)||sources[1]||sources[0];
+ const summaryA=CORE.skillPlanSummary(catalog,left.ranks,left.totalPoints,left.shards);
+ const summaryB=CORE.skillPlanSummary(catalog,right.ranks,right.totalPoints,right.shards);
+ const island=state.skillIsland,tree=state.skillTree,search=String(state.skillSearch||"").toLowerCase();
+ const differenceRows=catalog.skills.filter(skill=>(island==="all"||skill.island===island)&&(tree==="all"||skill.tree===tree)&&
+  (!search||(skill.name+" "+skill.description+" "+skill.debuff).toLowerCase().includes(search))).map(skill=>{
+   const rankA=Math.max(0,Math.min(Number(skill.maxLevel||1),Math.floor(number(left.ranks?.[skill.name])??0)));
+   const rankB=Math.max(0,Math.min(Number(skill.maxLevel||1),Math.floor(number(right.ranks?.[skill.name])??0)));
+   if(rankA===rankB)return null;
+   const delta=rankB-rankA;
+   return [esc(skill.name),esc(skillTreeName(skill.tree)),rankA+"/"+skill.maxLevel,rankB+"/"+skill.maxLevel,
+    '<span class="skill-rank-delta '+(delta>0?"rank-increase":"rank-decrease")+'">'+(delta>0?"+":"")+delta+'</span>',
+    esc(skill.description||"Descripción pendiente.")];
+  }).filter(Boolean);
+ const buildCard=(label,source,summary)=>{
+  const points=summary.totalPoints===null?fmt(summary.usedPoints)+" puntos usados · presupuesto sin indicar":fmt(summary.usedPoints)+" / "+fmt(summary.totalPoints)+" puntos";
+  const shards=summary.availableShards===null?fmt(summary.usedShards)+" Shards usados · saldo sin indicar":fmt(summary.usedShards)+" / "+fmt(summary.usedShards+summary.availableShards)+" Shards";
+  const status=summary.errors.length?tag("Revisar build","warn"):tag("Sin conflictos detectados","good");
+  return '<article class="skill-compare-build"><div class="metric-label">'+label+'</div><h3>'+esc(source.label)+'</h3>'+status+
+   '<div class="skill-compare-build-stats"><span><strong>'+fmt(summary.selected.length)+'</strong> skills</span><span><strong>'+fmt(summary.usedPoints)+'</strong> puntos usados</span><span><strong>'+fmt(summary.usedShards)+'</strong> Shards usados</span></div>'+
+   '<p class="help">'+points+' · '+shards+'</p>'+
+   (summary.errors.length?'<ul class="skill-compare-errors">'+summary.errors.map(error=>'<li>'+esc(error)+'</li>').join("")+'</ul>':'')+
+  '</article>';
+ };
+ const filters='<div class="grid grid-auto">'+selectField("Isla","skillIsland",[['all','Todas las islas'],['basic','Granja básica'],['spring','Isla de primavera'],['desert','Desierto']],state.skillIsland)+
+  selectField("Árbol","skillTree",[['all','Todos los árboles'],...catalog.categories.map(name=>[name,skillTreeName(name)])],state.skillTree)+
+  field("Buscar skill","skillSearch","Nombre o efecto",state.skillSearch)+'</div>';
+ return skillViewSwitch()+
+  card("Elegir builds para comparar",
+   '<div class="skill-compare-selectors">'+
+    selectField("Build A","skillCompareLeft",sources.map(source=>[source.value,source.label]),leftId)+
+    '<span class="skill-compare-versus" aria-hidden="true">VS</span>'+
+    selectField("Build B","skillCompareRight",sources.map(source=>[source.value,source.label]),rightId)+
+   '</div>'+
+   '<p class="help">Compara la build actual con cualquiera de tus cinco ranuras guardadas. Los cálculos respetan los puntos por tier, los rangos y los Ascension Shards.</p>'+
+   filters)+
+  '<div class="skill-compare-grid">'+buildCard("BUILD A",left,summaryA)+buildCard("BUILD B",right,summaryB)+'</div>'+
+  '<div class="grid grid-auto">'+
+   metric("Skills diferentes",fmt(differenceRows.length),"Cambios entre A y B")+
+   metric("Diferencia de puntos",((summaryB.usedPoints-summaryA.usedPoints)>0?"+":"")+fmt(summaryB.usedPoints-summaryA.usedPoints),"B menos A")+
+   metric("Diferencia de Shards",((summaryB.usedShards-summaryA.usedShards)>0?"+":"")+fmt(summaryB.usedShards-summaryA.usedShards),"B menos A")+
+  '</div>'+
+  card("Cambios de rangos",
+   table(["Skill","Árbol","Build A","Build B","Δ rango","Efecto"],differenceRows,"Las dos builds tienen los mismos rangos para los filtros seleccionados.")+
+   '<p class="help">Una diferencia positiva significa que Build B tiene un rango mayor; una negativa significa que Build B tiene un rango menor. Esta comparación no aplica cambios a tu granja ni al juego.</p>');
+}
 function skillsPage(){
  const catalog=state.skillCatalog;
  if(!catalog)return card("Planificador de Skills",emptyState("Catálogo no disponible","No se pudo cargar el árbol oficial. Recarga la página cuando tengas conexión."));
@@ -2691,6 +2761,7 @@ function skillsPage(){
  const visible=catalog.skills.filter(skill=>(island==="all"||skill.island===island)&&(tree==="all"||skill.tree===tree)&&
   (!search||(skill.name+" "+skill.description+" "+skill.debuff).toLowerCase().includes(search)));
  const plan=skillPlanStatus();
+ if(state.skillView==="compare")return skillComparePage(catalog);
  const groups=catalog.categories.filter(name=>tree==="all"||name===tree).map(name=>{
   const rows=visible.filter(skill=>skill.tree===name);
   if(!rows.length)return "";
@@ -6126,7 +6197,7 @@ function installGlobalEvents(){
   const skillRankButton=origin.closest("[data-skill-rank]");
   if(skillRankButton){setSkillRank(skillRankButton.dataset.skillRank,Number(skillRankButton.dataset.rank));return;}
   const skillSlotLoad=origin.closest("[data-skill-slot-load]");
-  if(skillSlotLoad){const index=Number(skillSlotLoad.dataset.skillSlotLoad),slot=state.skillSlots[index];if(slot){state.skillRanks={...slot.ranks};state.skillTotalPoints=Number(slot.totalPoints)||0;state.skillShards=Number(slot.shards)||0;writeLocal("sfl_skill_total_points",state.skillTotalPoints);writeLocal("sfl_skill_shards",state.skillShards);saveLocal();render();showToast("Build cargada desde ranura "+(index+1)+".");}return;}
+  if(skillSlotLoad){const index=Number(skillSlotLoad.dataset.skillSlotLoad),slot=state.skillSlots[index];if(slot){state.skillView="plan";writeLocal("sfl_skill_view","plan");state.skillRanks={...slot.ranks};state.skillTotalPoints=Number(slot.totalPoints)||0;state.skillShards=Number(slot.shards)||0;writeLocal("sfl_skill_total_points",state.skillTotalPoints);writeLocal("sfl_skill_shards",state.skillShards);saveLocal();render();showToast("Build cargada desde ranura "+(index+1)+".");}return;}
   const skillSlotSave=origin.closest("[data-skill-slot-save]");
   if(skillSlotSave){const index=Number(skillSlotSave.dataset.skillSlotSave),existing=state.skillSlots[index];if(existing&&!confirm("¿Sobrescribir la build \""+existing.name+"\"?"))return;const name=prompt("Nombre para esta build:",existing?.name||"Build "+(index+1));if(name){state.skillSlots[index]={name:name.trim(),ranks:{...state.skillRanks},totalPoints:state.skillTotalPoints,shards:state.skillShards};saveLocal();render();showToast("Build guardada en ranura "+(index+1)+".");}return;}
   const financeDelete=origin.closest("[data-finance-delete]");
