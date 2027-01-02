@@ -1526,7 +1526,7 @@ test("sidebar uses Sunflower Land pixel typography, clean sections and official 
   assert.ok(html.includes("styles.css?v=20270102-release-1"));
   assert.ok(html.includes("app.js?v=20270102-release-1"));
   assert.ok(app.includes('navigator.serviceWorker.register("./sw.js?v=20270102-release-1")'));
-  assert.match(sw, /alarmasfl-shell-v\\d+/);
+  assert.match(sw, /alarmasfl-shell-v\d+/);
   assert.ok(sw.includes("./styles.css?v=20270102-release-1"));
 });
 
