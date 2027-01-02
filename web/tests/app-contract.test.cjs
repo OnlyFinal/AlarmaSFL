@@ -1510,6 +1510,7 @@ test("sidebar uses Sunflower Land pixel typography, clean sections and official 
   assert.ok(app.includes("src/assets/buildings/salt/salt_node_stage_1.webp"));
   assert.ok(app.includes("buildings/aging_shed_1.webp"));
   assert.ok(app.includes("navIconMarkup(item)"));
+  assert.ok(app.includes('$$("#navigation .nav-icon-image").forEach'));
   assert.ok(app.includes('$("#navigation .nav-icon-image").forEach'));
   assert.ok(html.includes("styles.css?v=20270102-pixel-ui-1"));
   assert.ok(html.includes("app.js?v=20270102-pixel-ui-1"));
