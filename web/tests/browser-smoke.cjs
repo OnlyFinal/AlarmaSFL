@@ -140,7 +140,13 @@ async function main() {
 
   try {
     await page.goto(`${baseURL}/index.html`, { waitUntil: "domcontentloaded", timeout: 30000 });
-    await page.locator("#navigation [data-page]").first().waitFor({ timeout: 30000 });
+    // Expand the first group explicitly so the smoke test is independent of persisted disclosure state.
+    const firstNavGroup = page.locator("#navigation .nav-group").first();
+    await firstNavGroup.waitFor({ state: "attached", timeout: 30000 }).catch(async error => {
+      throw new Error("La navegación no se generó. Errores JavaScript: " + (pageErrors.join(" | ") || "ninguno capturado") + ". " + error.message);
+    });
+    await firstNavGroup.evaluate(element => { element.open = true; });
+    await page.locator("#navigation [data-page]").first().waitFor({ state: "visible", timeout: 30000 });
     await page.waitForFunction(
       () => Boolean(localStorage.getItem("sfl_web_page")) &&
         Boolean(document.querySelector("#pageRoot")?.textContent.trim()),
