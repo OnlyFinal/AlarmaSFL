@@ -1539,6 +1539,8 @@ test("Resumen presents the connected player's real equipped Bumpkin and live far
   assert.ok(app.includes('class="overview-bumpkin-img"'));
   assert.ok(app.includes("function overviewPlayerHero("));
   assert.ok(app.includes('class="overview-player-stats"'));
+  assert.ok(app.includes("overview-xp-progress"));
+  assert.ok(css.includes(".overview-xp-track"));
   assert.ok(app.includes("overviewPlayerHero({farm,island,ascension,bumpkinLevel,totalXP,landCount,cap,catalogCount,activeAlarms})"));
   const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
   for (const selector of [".overview-player-hero", ".overview-bumpkin-img", ".overview-bumpkin-stage", ".overview-player-stat"]) {
@@ -1546,4 +1548,3 @@ test("Resumen presents the connected player's real equipped Bumpkin and live far
   }
 });
 
-assert.match(appJs, /overview-xp-progress/);
