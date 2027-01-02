@@ -869,3 +869,56 @@ footer{font-size:11.5px}
  .sidebar .nav-icon-image{width:30px;height:30px}
  .sidebar .nav-icon-fallback{font-size:18px}
 }
+
+
+/* Readability pass 2: stronger, higher-specificity sizing so component rules cannot shrink it. */
+html{font-size:17px}
+body{font-size:17px;line-height:1.68}
+.sidebar .nav-group summary{font-size:13px!important;min-height:39px;padding:10px 7px!important}
+.sidebar .nav-subgroup-title{font-size:12px!important;padding:9px 9px 6px}
+.sidebar .nav-item{font-size:15px!important;line-height:1.45;min-height:46px;padding:9px 11px}
+.sidebar .nav-icon{width:34px;height:34px;flex-basis:34px}
+.sidebar .nav-icon-image{width:32px;height:32px}
+.sidebar .nav-icon-fallback,.sidebar .nav-icon-text{font-size:20px}
+.brand-name{font-size:25px}
+.brand-sub{font-size:12px}
+.nav-search{font-size:15px}
+.breadcrumb{font-size:12px}
+.page-title{font-size:clamp(25px,2.6vw,33px)}
+.page-intro{font-size:16px;line-height:1.7}
+.btn{font-size:15px;min-height:42px}
+.btn-sm{font-size:13.5px}
+.metric-label{font-size:13px}
+.metric-note{font-size:13px}
+.metric-value{font-size:clamp(22px,2vw,27px)}
+.card h2{font-size:18px}
+.card h3{font-size:16px}
+.card-subtitle{font-size:14px}
+.field{font-size:14px}
+.help,.small{font-size:13px}
+.note{font-size:14.5px}
+.tag{font-size:13px}
+table{font-size:14.5px}
+th{font-size:12px}
+td .muted{font-size:13px}
+.check-row,.details summary{font-size:15px}
+.audit-step{font-size:14px}
+.loading{font-size:15px}
+footer,.sidebar-foot{font-size:12.5px}
+.overview-farm-id{font-size:11px}
+.overview-player-hero p{font-size:15px}
+.overview-player-tag{font-size:12px;padding:7px 11px}
+.overview-player-stat span{font-size:10px}
+.overview-player-stat strong{font-size:clamp(19px,2vw,25px)}
+.overview-player-stat small{font-size:11px}
+.overview-bumpkin-caption{font-size:11px}
+.overview-bumpkin-empty strong{font-size:14px}
+.overview-bumpkin-empty small{font-size:11px}
+@media(max-width:760px){
+ body{font-size:16px}
+ .sidebar .nav-item{font-size:15px!important;min-height:48px}
+ .sidebar .nav-icon{width:35px;height:35px;flex-basis:35px}
+ .sidebar .nav-icon-image{width:33px;height:33px}
+ .page-intro{font-size:15.5px}
+ table{font-size:14px}
+}
