@@ -1149,11 +1149,11 @@ function mapPage(){
  const counts=[...new Set(MAP_ITEMS.map(item=>item.group))].map(group=>[group,MAP_ITEMS.filter(item=>item.group===group).length]);
  const layerOptions=[["","Todas las capas"],...counts.map(([group])=>[group,MAP_GROUP_LABELS[group]||group])];
  return card("Mapa de tu isla",
-  '<p>Las posiciones proceden de las coordenadas guardadas en tu perfil. Cada casilla puede contener más de un objeto; filtra por capa o busca por nombre para localizarlo.</p>'+
+  '<p>Explora tu isla como en Sunflower Land. Los objetos se dibujan en sus coordenadas reales; toca uno para consultar su información y usa las capas para localizar cultivos, árboles, rocas, edificios y decoraciones.</p>'+
   '<div class="toolbar">'+selectField("Capa","mapLayer",layerOptions,"")+
    field("Buscar objeto","mapSearch","Nombre o tipo")+'</div>'+
   '<div id="farmMapGrid"></div><div id="farmMapDetails"></div>'+
-  table(["Capa","Objetos posicionados"],counts.map(([group,count])=>[esc(MAP_GROUP_LABELS[group]||group),fmt(count)]))+
+  '<div class="map-summary">'+counts.map(([group,count])=>'<span>'+esc(MAP_GROUP_LABELS[group]||group)+": "+fmt(count)+"</span>").join("")+"</div>"+
   note(MAP_ITEMS.length?"No se dibujan posiciones que no vengan incluidas en el perfil. Si una capa tiene objetos sin coordenadas, se omiten del mapa y no se desplazan a una ubicación estimada.":"No se encontraron coordenadas x/y válidas en los grupos de objetos del perfil; se puede usar la vista de inventario para inspeccionar existencias."));
 }
 function bindMap(){
