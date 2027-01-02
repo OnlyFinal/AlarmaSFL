@@ -1489,9 +1489,9 @@ test("visual system includes a branded page mark, group counters and an illustra
   for (const selector of [".overview-hero", ".page-title-mark", ".nav-group-count", ".metric-card::before", ".hero-float-card"]) {
     assert.ok(css.includes(selector), "Visual styling missing: "+selector);
   }
-  assert.match(html, /styles\.css\?v=20270102-startup-fix-1/);
+  assert.match(html, /styles\.css\?v=20270102-accessibility-2/);
   assert.match(sw, /alarmasfl-shell-v65/);
-  assert.match(sw, /\.\/styles\.css\?v=20270102-startup-fix-1/);
+  assert.match(sw, /\.\/styles\.css\?v=20270102-accessibility-2/);
 });
 
 
