@@ -4503,6 +4503,11 @@ function alertsPage(){
  '<div id="alarmRows"></div>'+
  note("En web, las alertas se comprueban mientras AlarmaSFL está abierto y conectado. Para avisar con la pestaña cerrada haría falta un servicio de notificaciones push del servidor; el navegador no ejecuta el chequeo periódico como WorkManager en Android."));
 }
+function calculationResult(title,value,items=[],status="complete"){
+ const tone=status==="complete"?"result-good":status==="pending"?"result-pending":"result-neutral";
+ return '<section class="calculation-result '+tone+'" role="status" aria-live="polite"><div class="calculation-result-main"><span>'+esc(title)+'</span><strong>'+esc(value)+'</strong></div>'+
+  (items.length?'<div class="calculation-result-details">'+items.map(([label,amount])=>'<div><span>'+esc(label)+'</span><b>'+esc(amount)+'</b></div>').join('')+'</div>':'')+'</section>';
+}
 function calculatorsPage(){
  return card("Compra, venta y punto de equilibrio","<div class=\"grid grid-auto\">"+field("Objeto (si es un recurso)","calcItem","Nombre exacto")+field("Inversión FLOWER","calcInvestment","0")+field("Precio compra / unidad","calcBuy","0")+field("Precio venta / unidad","calcSell","0")+field("Override de impuesto (%)","calcFee","Vacío = automático",state.feeRate===null?"":fmt(state.feeRate*100))+'</div>'+
  '<p class="help">El impuesto automático es 10% para objetos normales. Los recursos comerciables usan el impuesto de su isla, con los efectos VIP y Trading Shrine. Escribe el nombre del recurso para aplicar la tasa correcta.</p>'+
@@ -5598,7 +5603,7 @@ function pageActions(action){
  if(action==="simulator-calc"){
   const base=value("simBase"),current=value("simCurrent"),next=value("simNext"),cost=value("simCost"),resale=value("simResale"),days=value("simDays")||1;
   const currentDaily=base!==null&&current!==null?base*current:null,nextDaily=base!==null&&next!==null?base*next:null,increment=currentDaily!==null&&nextDaily!==null?nextDaily-currentDaily:null,netCost=cost!==null?Math.max(0,cost-(resale||0)):null,payback=increment>0?netCost/increment:null;
-  $("#simulatorResult").innerHTML=note("Producción actual/día: "+flower(currentDaily)+" · Nueva/día: "+flower(nextDaily)+" · Incremento/día: "+flower(increment)+" · Recuperación: "+(payback===null?"No calculable":fmt(payback)+" días"));
+  const periodGain=increment===null?null:increment*days;\n  $("#simulatorResult").innerHTML=calculationResult("Recuperación de la inversión",payback===null?"No recuperable con estos datos":fmt(payback)+" días",[["Producción actual/día",flower(currentDaily)],["Producción nueva/día",flower(nextDaily)],["Incremento diario",flower(increment)],["Coste neto de la mejora",flower(netCost)],["Ganancia incremental en "+fmt(days)+" días",flower(periodGain)]],payback===null?"pending":"complete");
   addAudit("Simulador","ROI de mejora",[base,current,next,cost,resale,days],["Producción actual = base × multiplicador actual","Producción nueva = base × nuevo multiplicador","Incremento diario = nueva − actual","Coste neto = precio compra − valor reventa","Recuperación = coste neto / incremento diario"],"Incremento "+flower(increment)+"; recuperación "+fmt(payback)+" días",increment===null||increment<=0?["El incremento diario debe ser mayor que cero."]:[]);
  }
  if(action==="skill-save-inputs"){state.skillTotalPoints=Math.max(0,Math.floor(value("skillTotalPoints")||0));state.skillShards=Math.max(0,Math.floor(value("skillShards")||0));saveLocal();render();showToast("Presupuesto de skills guardado.");return;}
@@ -5792,13 +5797,13 @@ function pageActions(action){
  if(action==="calc-buy-sell"){
   const feeInput=value("calcFee"),itemName=text("calcItem"),automaticFee=currentFee(itemName),feePercent=feeInput===null?(automaticFee===null?null:automaticFee*100):feeInput;
   const result=CORE.buySell({investment:value("calcInvestment"),buyPrice:value("calcBuy"),sellPrice:value("calcSell"),feePercent});
-  $("#calcResult").innerHTML=note(result.status==="complete"?"Unidades: "+fmt(result.units)+" · Precio mínimo: "+flower(result.breakEvenPrice)+" · Venta neta: "+flower(result.saleNet)+" · Beneficio: "+flower(result.profit)+" · ROI: "+fmt(result.roi)+"%":esc(result.reason),"red");
+  $("#calcResult").innerHTML=result.status==="complete"?calculationResult("Beneficio estimado",result.profit===null?"Sin precio de venta":flower(result.profit),[["Unidades comprables",fmt(result.units)],["Precio de equilibrio/u",flower(result.breakEvenPrice)],["Venta neta",flower(result.saleNet)],["ROI",result.roi===null?"—":fmt(result.roi)+"%"]],result.profit===null?"pending":"complete"):calculationResult("Cálculo pendiente",result.reason,[],"pending");
   addAudit("Calculadoras","Compra y reventa",[value("calcInvestment"),value("calcBuy"),value("calcSell"),feePercent],["Unidades = inversión / precio de compra","Precio de equilibrio = compra / (1 − comisión)","Venta neta = unidades × venta × (1 − comisión)","Beneficio = venta neta − inversión"],result.status==="complete"?"Beneficio "+flower(result.profit)+"; ROI "+fmt(result.roi)+"%":result.reason,result.status==="complete"?[]:["Se requiere comisión de venta conocida."]);
  }
  if(action==="calc-recipe"){
   const name=text("calcRecipeName"),units=value("calcRecipeUnits"),cost=value("calcRecipeCost"),price=value("calcRecipePrice")??marketPrice(name),fee=currentFee(name);
   const result=CORE.recipeProfit({units,price,cost,feeRate:fee});
-  $("#recipeCalcResult").innerHTML=note("Venta bruta: "+flower(result.gross)+" · Venta neta: "+flower(result.saleNet)+" · Coste: "+flower(cost)+" · Beneficio: "+flower(result.profit));
+  $("#recipeCalcResult").innerHTML=calculationResult("Beneficio neto",result.profit===null?"Pendiente":flower(result.profit),[["Venta bruta",flower(result.gross)],["Venta neta tras comisión",flower(result.saleNet)],["Coste total",flower(result.cost)],["Comisión aplicada",fee===null?"No disponible":fmt(fee*100)+"%"]],result.profit===null?"pending":"complete");
   addAudit("Calculadoras","Coste receta "+name,[units,price,cost,fee],["Venta bruta = unidades × última venta P2P","Venta neta = venta bruta × (1 − comisión)","Beneficio = venta neta − coste"],flower(result.profit),[...(fee===null?["Falta comisión conocida."]:[]),...(price===null?["Falta última venta P2P."]:[])]);
  }
  if(action==="save-fee"){
