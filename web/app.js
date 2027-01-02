@@ -2359,7 +2359,7 @@ function inventoryPage(){
    actionButton("Exportar respaldo","inventory-export","btn btn-soft")+
    actionButton("Importar respaldo","inventory-import","btn")+
    '<input type="file" id="inventoryBackupFile" accept="application/json,.json" hidden></div>'+
-  '<div id="inventoryCompare"></div><div id="inventoryTable">'+table(["Objeto","Categoría","Cantidad","Precio P2P","Floor","Valor bruto","Valor neto","Coste propio/unidad","Valor manual/unidad","Total manual","Orientación"],rows)+'</div>'+
+  '<div id="inventoryCompare"></div><div id="inventoryHistory"></div><div id="inventoryTable">'+table(["Objeto","Categoría","Cantidad","Precio P2P","Floor","Valor bruto","Valor neto","Coste propio/unidad","Valor manual/unidad","Total manual","Orientación"],rows)+'</div>'+
   '<p class="help">La valoración manual es orientativa y no se suma al valor bruto/neto P2P. El respaldo exporta costes, valoraciones y capturas; las capturas solo se importan cuando coinciden con el Farm ID activo.</p>');
 }
 
@@ -4611,7 +4611,7 @@ function bindPage(){
  if(state.page==="collectibles"){bindCollectibles();renderCollectibles();}
  if(state.page==="audit")renderAudit();
  if(state.page==="alerts")renderAlarms();
- if(state.page==="inventory"){bindInventoryPage();renderInventoryCompare();}
+ if(state.page==="inventory"){bindInventoryPage();renderInventoryCompare();renderInventoryHistory();}
  if(state.page==="guide"){renderChecklist();renderGuideProgression();$("#guideExpansionCount")?.addEventListener("input",renderGuideProgression);$("#guideIsland")?.addEventListener("change",renderGuideProgression);}
  if(state.page==="factions")bindFactionEconomy();
  if(state.page==="shops")bindShops();
@@ -5015,6 +5015,29 @@ function renderInventoryCompare(options={}){
    const before=number(baseline.values[name])??0,after=number(current[name])??0,delta=after-before;
    return [marketItemCell(name),fmt(before),fmt(after),(delta>0?"+":"")+fmt(delta)];
   }));
+}
+
+function renderInventoryHistory(){
+ const host=$("#inventoryHistory");if(!host)return;
+ const farmId=String(state.farmId||"");
+ const snapshots=state.snapshots
+  .filter(snapshot=>String(snapshot?.farmId||"")===farmId&&snapshot?.values&&typeof snapshot.values==="object")
+  .sort((a,b)=>Number(b.at||0)-Number(a.at||0)).slice(0,10);
+ if(!snapshots.length){
+  host.innerHTML='<p class="help">Todavía no hay capturas históricas de esta granja.</p>';
+  return;
+ }
+ host.innerHTML='<section class="details"><h3>Historial de inventario · '+esc(farmId)+'</h3>'+
+  '<p class="help">Solo se muestran capturas del Farm ID conectado. Cada fecha conserva las cantidades registradas en ese momento.</p>'+
+  snapshots.map((snapshot,index)=>{
+   const at=Number(snapshot.at),date=Number.isFinite(at)&&at>0?new Date(at).toLocaleString("es-ES"):"Fecha desconocida";
+   const entries=Object.entries(snapshot.values).sort(([a],[b])=>a.localeCompare(b,"es"));
+   const total=entries.reduce((sum,[,quantity])=>sum+(number(quantity)||0),0);
+   return '<details class="inventory-history-entry"><summary>'+esc(date)+' · '+fmt(entries.length)+' objetos · '+fmt(total)+' unidades</summary>'+
+    '<p class="help">Farm ID: '+esc(snapshot.farmId)+' · Captura '+(index+1)+'</p>'+
+    table(["Objeto","Cantidad capturada"],entries.map(([name,quantity])=>[marketItemCell(name),fmt(number(quantity)||0)]))+
+    '</details>';
+  }).join("")+'</section>';
 }
 
 function renderFactionItems(){const saved=parseStored("sfl_faction_items",[]);$("#factionItems").innerHTML=saved.map(item=>'<div class="list-row">'+esc(item.name)+' · '+fmt(item.cost)+' marks</div>').join("")||'<p class="help">Sin artículos guardados.</p>';}
