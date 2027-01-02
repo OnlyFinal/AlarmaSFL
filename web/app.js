@@ -573,11 +573,11 @@ const SFL_GAME_ASSET_BASE="https://sunflower-land.com/game-assets";
 const NAV_GAME_ICONS=Object.freeze({
  overview:SFL_GAME_ASSET_BASE+"/decorations/potted_sunflower.png",
  guide:SFL_GAME_ASSET_BASE+"/npcs/human_carry.gif",
- map:"https://raw.githubusercontent.com/sunflower-land/sunflower-land/c810ec176847d1505d903b5f5e0d91c0db943522/src/assets/icons/map.webp",
+ map:"https://raw.githubusercontent.com/sunflower-land/sunflower-land/c810ec176847d1505d903b5f5e0d91c0db943522/src/assets/sfts/treasure/treasure_map.webp",
  "my-animals":SFL_GAME_ASSET_BASE+"/animals/chickens/idle_chicken.gif",
  deliveries:SFL_GAME_ASSET_BASE+"/resources/animals/egg.png",
  digging:SFL_GAME_ASSET_BASE+"/tools/sand_shovel.png",
- chapter:"https://raw.githubusercontent.com/sunflower-land/sunflower-land/c810ec176847d1505d903b5f5e0d91c0db943522/src/assets/sfts/treasure/treasure_map.webp",
+ chapter:SFL_GAME_ASSET_BASE+"/announcements/crab_chapter_banner.png",
  production:"https://raw.githubusercontent.com/sunflower-land/sunflower-land/c810ec176847d1505d903b5f5e0d91c0db943522/src/assets/buildings/salt/salt_node_stage_1.webp",
  "aging-shed":SFL_GAME_ASSET_BASE+"/buildings/aging_shed_1.webp",
  factions:SFL_GAME_ASSET_BASE+"/npcs/goblin_digger.gif",
