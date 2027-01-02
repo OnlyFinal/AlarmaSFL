@@ -979,3 +979,79 @@ footer,.sidebar-foot{font-size:12.5px}
 .overview-xp-track span{display:block;height:100%;background:linear-gradient(90deg,#b5d56f,#f1d47a);box-shadow:0 0 10px rgba(232,209,115,.32);transition:width .35s ease}
 .overview-xp-progress small{display:block;margin-top:6px;color:#cfddc7;font-size:9px}
 @media(max-width:430px){.overview-xp-progress{padding:9px 10px}.overview-xp-heading span{font-size:8px}.overview-xp-heading strong{font-size:10px}}
+
+
+/* Punto 2 — lenguaje visual unificado para todas las secciones interiores. */
+.page-root{color:#344735}
+.page-root>.card,.page-root .card{
+ border:1px solid #cbd9bf;border-radius:7px;
+ background:linear-gradient(180deg,#fffdf4 0%,#f8f5e8 100%);
+ box-shadow:0 3px 0 rgba(89,113,69,.12),0 7px 18px rgba(47,71,43,.045);
+}
+.page-root .card{padding:clamp(14px,1.6vw,20px)}
+.page-root .card-head{
+ border-bottom:2px solid #e2e8d7;padding:0 0 10px;margin-bottom:13px;
+}
+.page-root .card h2,.page-root .card h3{
+ color:#35583d;font-family:inherit;font-weight:850;letter-spacing:.015em;
+}
+.page-root .card h2{font-size:clamp(16px,1.35vw,19px);text-transform:none}
+.page-root .card h3{font-size:15px}
+.page-root .card-subtitle,.page-root .metric-label{
+ color:#78886b;font-weight:800;letter-spacing:.075em;
+}
+.page-root .btn{
+ border-radius:6px;border-width:2px;border-color:#bdcfae;
+ box-shadow:0 2px 0 rgba(67,91,54,.12);
+ font-weight:800;letter-spacing:.01em;
+}
+.page-root .btn:hover{transform:translateY(-1px);box-shadow:0 3px 0 rgba(67,91,54,.15)}
+.page-root .btn:active{transform:translateY(1px);box-shadow:none}
+.page-root .btn-primary{
+ border-color:#315e3b;background:linear-gradient(#60945b,#477c4a);
+ box-shadow:0 2px 0 #2c5536;color:#fff;
+}
+.page-root .btn-soft{border-color:#c6d9b8;background:#eaf2df;color:#365e3d}
+.page-root .btn-gold{border-color:#e0cd93;background:#f7edcf;color:#795b25}
+.page-root .field{color:#64765e;font-weight:750}
+.page-root .field input,.page-root .field select,.page-root .field textarea,.page-root .control{
+ border:2px solid #d4dfc9;border-radius:6px;background:#fffef8;
+ color:#344735;min-height:42px;
+}
+.page-root .field input:focus,.page-root .field select:focus,.page-root .field textarea:focus,.page-root .control:focus{
+ border-color:#78a56b;outline:2px solid rgba(120,165,107,.18);outline-offset:1px;
+}
+.page-root .toolbar{align-items:flex-end;gap:9px}
+.page-root .table-wrap{
+ border:2px solid #cbd9bf;border-radius:7px;background:#fffef8;
+ box-shadow:0 2px 0 rgba(89,113,69,.08);
+}
+.page-root table{border-spacing:0;font-variant-numeric:tabular-nums}
+.page-root th{
+ background:#e7efd9;color:#526b48;border-bottom:2px solid #cbd9bf;
+ font-weight:900;letter-spacing:.065em;
+}
+.page-root td{border-bottom:1px solid #e6eadc}
+.page-root tbody tr:nth-child(even){background:#f7f8ee}
+.page-root tbody tr:hover{background:#edf4df}
+.page-root .tag{border-radius:5px;border-width:1px;font-weight:850}
+.page-root .note{border-radius:4px 7px 7px 4px}
+.page-root .page-actions{align-items:center}
+.page-root .empty-state,.page-root .empty{color:#78886b}
+.page-root .split{gap:12px}
+.page-root .metric-card{
+ border:2px solid #d5e0c9;border-radius:7px;
+ background:linear-gradient(180deg,#fffef8,#f0f5e8);
+ box-shadow:0 2px 0 rgba(89,113,69,.1);
+}
+.page-root .metric-value{color:#365b3c;font-family:inherit;font-weight:900}
+@media(max-width:760px){
+ .page-root .card{padding:13px;border-radius:6px}
+ .page-root .card-head{padding-bottom:9px}
+ .page-root .table-wrap{border-radius:6px}
+ .page-root .toolbar .field{flex:1 1 100%}
+ .page-root .btn{min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){
+ .page-root .btn,.page-root .card{transition:none}
+}
