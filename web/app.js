@@ -611,7 +611,7 @@ function navRender(){
   details.innerHTML='<summary><span class="nav-group-name">'+esc(group.title)+'</span><span class="nav-group-count">'+group.items.length+'</span></summary>'+content;
   nav.appendChild(details);
  });
- $("#navigation .nav-icon-image").forEach(image=>{
+ $$("#navigation .nav-icon-image").forEach(image=>{
   image.addEventListener("error",()=>{
    image.hidden=true;
    const fallback=image.nextElementSibling;
