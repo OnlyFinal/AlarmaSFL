@@ -86,6 +86,12 @@ async function main() {
   let inventoryFarmWoodAmount = 5;
 
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("response", response => {
+    if (response.url().includes("catalog.json")) console.log("DEBUG catalog response:", response.status(), response.url());
+  });
+  page.on("requestfailed", request => {
+    if (request.url().includes("catalog.json")) console.log("DEBUG catalog request failed:", request.url(), request.failure()?.errorText);
+  });
   page.on("console", message => { if (message.type() === "error") pageErrors.push("console: " + message.text()); });
   await page.route("**/*", async route => {
     const request = route.request();
@@ -301,7 +307,19 @@ async function main() {
       () => Boolean(document.querySelector(".overview-bumpkin-img")?.getAttribute("src")?.includes("/bumpkin_image/0_v1_")),
       null,
       { timeout: 7000 }
-    );
+    ).catch(async error => {
+      const debug = await page.evaluate(() => ({
+        img: document.querySelector(".overview-bumpkin-img")?.outerHTML || null,
+        stage: document.querySelector(".overview-bumpkin-stage")?.innerText || null,
+        overviewText: document.querySelector(".overview-player-hero")?.innerText?.slice(0, 600) || null,
+        savedFarm: localStorage.getItem("sfl_farm_data"),
+        savedFarmId: localStorage.getItem("sfl_farm_id"),
+        page: localStorage.getItem("sfl_web_page"),
+        catalogRequests: performance.getEntriesByType("resource").filter(entry => entry.name.includes("catalog.json")).map(entry => ({name:entry.name,duration:entry.duration,transferSize:entry.transferSize}))
+      }));
+      console.log("DEBUG BUMPKIN TIMEOUT:", JSON.stringify(debug));
+      throw error;
+    });
     const bumpkinSrc = await page.locator(".overview-bumpkin-img").getAttribute("src");
     assert.ok(bumpkinSrc.includes("/0_v1_32_1_5_13_20_22/100"),
       "Resumen debe componer el Bumpkin con las prendas equipadas en el perfil.");
