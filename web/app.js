@@ -1065,7 +1065,10 @@ function collectPlaced(farm){
     used:obj.used===true||raw.used===true,
     state:String(obj.state??raw.state??"")
    };
-   placed.push({id:String(id),name:String(name),x:position.x,y:position.y,group,details,raw:obj});
+   const imageValue=obj.imageUrl??obj.image_url??obj.image??obj.iconUrl??obj.icon??obj.spriteUrl??obj.sprite;
+   const imageUrl=typeof imageValue==="string"&&/^https?:\\/\\//i.test(imageValue)?imageValue:
+    imageValue&&typeof imageValue==="object"&&typeof imageValue.url==="string"&&/^https?:\\/\\//i.test(imageValue.url)?imageValue.url:null;
+   placed.push({id:String(id),name:String(name),x:position.x,y:position.y,group,details,imageUrl,raw:obj});
    return;
   }
   const ignored=new Set(["item","crop","fruit","plant","wood","stone","oil","coordinates","position","fertiliser","fertilizer","boost","skills","inventory","queue"]);
@@ -1081,42 +1084,63 @@ function collectPlaced(farm){
  return placed;
 }
 function mapCellKey(item){return item.x+","+item.y;}
+function mapObjectSymbol(item){
+ const group=item.group,name=item.name.toLocaleLowerCase("es");
+ if(group==="crops")return "🌱";
+ if(group==="trees")return "🌳";
+ if(group==="stones"||group==="iron"||group==="gold"||group==="crimstones"||group==="sunstones"||group==="ascensionCrystals")return "🪨";
+ if(group==="oilReserves")return "🛢️";
+ if(group==="fruitPatches")return "🍎";
+ if(group==="flowers"||group==="beehives")return group==="flowers"?"🌼":"🍯";
+ if(group==="greenhouse")return "🪴";
+ if(group==="buildings")return "🏠";
+ if(group==="buds")return "🌿";
+ if(group==="petHousePets"||group==="petNfts")return "🐾";
+ if(name.includes("tree")||name.includes("árbol"))return "🌳";
+ if(name.includes("rock")||name.includes("roca"))return "🪨";
+ return "⭐";
+}
 function renderFarmMap(){
  const host=$("#farmMapGrid");if(!host)return;
  const layer=$("#mapLayer")?.value||"",query=($("#mapSearch")?.value||"").trim().toLocaleLowerCase("es");
  const items=MAP_ITEMS.filter(item=>(!layer||item.group===layer)&&(!query||item.name.toLocaleLowerCase("es").includes(query)||item.group.toLocaleLowerCase("es").includes(query)));
+ const detail=$("#farmMapDetails");
  if(!items.length){
   host.innerHTML=emptyState("No hay objetos en este filtro","Prueba otra capa o elimina el texto de búsqueda.");
-  const detail=$("#farmMapDetails");if(detail)detail.innerHTML="";
+  if(detail)detail.innerHTML="";
   return;
  }
  const xs=items.map(x=>x.x),ys=items.map(x=>x.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),width=maxX-minX+1,height=maxY-minY+1;
  const grouped=new Map();
  items.forEach(item=>{const key=mapCellKey(item);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(item);});
- if(width*height>1600){
-  host.innerHTML=note("La cuadrícula visible sería de "+width+" × "+height+" celdas. Se muestra el listado de coordenadas para no saturar la página.")+
+ if(width*height>3600||width>90||height>90){
+  host.innerHTML=note("El terreno ocupa "+width+" × "+height+" coordenadas. Para mantener el mapa fluido se muestra el listado de posiciones.")+
    table(["Objeto","Capa","X","Y"],items.map(item=>[esc(item.name),esc(MAP_GROUP_LABELS[item.group]||item.group),item.x,item.y]));
  }else{
-  const html='<div class="board map-board" style="grid-template-columns:repeat('+width+',minmax(0,1fr));max-width:100%">'+
+  const html='<div class="map-viewport" role="region" aria-label="Mapa de la granja; desplázate para recorrer la isla"><div class="map-world" style="grid-template-columns:repeat('+width+',48px);grid-template-rows:repeat('+height+',48px)">'+
    Array.from({length:width*height},(_,index)=>{
     const x=minX+index%width,y=minY+Math.floor(index/width),key=x+","+y,cell=grouped.get(key)||[];
     const selected=MAP_SELECTED===key;
     const title=cell.map(item=>item.name+" ("+(MAP_GROUP_LABELS[item.group]||item.group)+")").join(" · ");
-    const label=cell.length>1?String(cell.length):cell.length?String(cell[0].name).slice(0,2):"";
-    return '<button class="board-cell'+(selected?" selected":"")+'" type="button" data-map-cell="'+key+'" style="min-height:32px;font-size:10px" title="'+esc(cell.length?title:"Vacío")+'" aria-label="'+esc(cell.length?title:"Vacío")+'">'+esc(label)+'</button>';
-   }).join("")+'</div>';
-  host.innerHTML='<div class="statline">'+tag(items.length+" objetos visibles","good")+' '+tag(width+" × "+height+" celdas")+' '+tag(grouped.size+" casillas ocupadas")+'</div>'+html;
+    const sprites=cell.slice(0,3).map(item=>'<span class="map-sprite" title="'+esc(item.name)+'">'+
+      (item.imageUrl?'<img src="'+esc(item.imageUrl)+'" alt="" loading="lazy" decoding="async">':'<span aria-hidden="true">'+mapObjectSymbol(item)+'</span>')+
+      '</span>').join("");
+    const extra=cell.length>3?'<span class="map-stack-count">+'+(cell.length-3)+'</span>':"";
+    return '<div class="map-ground-tile'+(cell.length?" occupied":"")+'"><button class="map-object'+(selected?" selected":"")+'" type="button" data-map-cell="'+key+'" title="'+esc(cell.length?title:"Coordenada "+key+" · terreno libre")+'" aria-label="'+esc(cell.length?title:"Terreno libre en "+key)+'">'+
+      (cell.length?sprites:'<span class="map-empty-mark" aria-hidden="true"></span>')+extra+'</button></div>';
+   }).join("")+'</div></div>';
+  host.innerHTML='<div class="map-summary"><span>'+fmt(items.length)+' objetos</span><span>'+fmt(grouped.size)+' casillas ocupadas</span><span>'+width+' × '+height+' coordenadas</span></div>'+html;
  }
- const detail=$("#farmMapDetails");if(!detail)return;
+ if(!detail)return;
  const selected=MAP_SELECTED?grouped.get(MAP_SELECTED):null;
  detail.innerHTML=selected
-  ?'<h4>Casilla '+esc(MAP_SELECTED)+'</h4>'+table(["Objeto","Capa","ID","Cantidad","Listo a","Estado","Creado"],selected.map(item=>[
+  ?'<h4>Coordenada '+esc(MAP_SELECTED)+'</h4>'+table(["Objeto","Capa","ID","Cantidad","Listo a","Estado","Creado"],selected.map(item=>[
     esc(item.name),esc(MAP_GROUP_LABELS[item.group]||item.group),esc(item.id),item.details.amount===null?"—":fmt(item.details.amount),
     item.details.readyAt===null?"—":new Date(item.details.readyAt).toLocaleString("es-ES"),
     item.details.used?"Usado":esc(item.details.state||"Colocado"),
     item.details.createdAt===null?"—":new Date(item.details.createdAt).toLocaleString("es-ES")
    ]))
-  :'<p class="help">Selecciona una casilla para ver los objetos que comparten esa coordenada.</p>';
+  :'<p class="help">Toca un objeto del mapa para ver su nombre, capa, coordenadas y estado.</p>';
 }
 function mapPage(){
  const farm=farmObject();
