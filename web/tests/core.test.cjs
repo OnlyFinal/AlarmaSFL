@@ -380,3 +380,25 @@ test("official Bumpkin progression covers legacy levels and ascension bands", ()
   assert.equal(ready.level,3);
   assert.equal(ready.readyToAscend,true);
 });
+
+test("upgrade ROI applies P2P commission to incremental output and resale proceeds", () => {
+  const result = C.upgradeROI({
+    baseDaily: 100, currentMultiplier: 1, nextMultiplier: 1.2,
+    purchaseCost: 50, resaleValue: 10, days: 30, feeRate: 0.1
+  });
+  assert.equal(result.status, "complete");
+  assert.equal(result.currentGrossDaily, 100);
+  assert.equal(result.nextGrossDaily, 120);
+  assert.equal(result.grossDailyIncrement, 20);
+  assert.equal(result.netDailyIncrement, 18);
+  assert.equal(result.netResaleValue, 9);
+  assert.equal(result.netInvestment, 41);
+  assert.ok(Math.abs(result.paybackDays - 41/18) < 1e-9);
+  assert.equal(result.periodIncrement, 540);
+  assert.equal(result.periodNetProfit, 499);
+  assert.ok(Math.abs(result.roi - (499/41*100)) < 1e-9);
+});
+test("upgrade ROI rejects invalid fee and resale greater than purchase", () => {
+  assert.equal(C.upgradeROI({baseDaily:1,currentMultiplier:1,nextMultiplier:2,purchaseCost:10,resaleValue:0,days:1,feeRate:1}).status,"incomplete");
+  assert.equal(C.upgradeROI({baseDaily:1,currentMultiplier:1,nextMultiplier:2,purchaseCost:10,resaleValue:11,days:1,feeRate:0.1}).status,"incomplete");
+});
