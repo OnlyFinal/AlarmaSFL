@@ -1155,3 +1155,16 @@ footer,.sidebar-foot{font-size:12.5px}
  .page-root .empty-state{margin:8px 0;padding:22px 14px}
  .page-root .empty-state>span{font-size:12px}
 }
+
+
+/* Point 9 · Acceso rápido y navegación por teclado */
+.skip-link{
+ position:fixed;top:12px;left:12px;z-index:1000;
+ transform:translateY(calc(-100% - 20px));
+ padding:11px 15px;border:2px solid #f1cf79;border-radius:8px;
+ background:#18372b;color:#fff;font-size:13px;font-weight:700;
+ box-shadow:0 5px 18px rgba(0,0,0,.22);transition:transform .16s ease;
+}
+.skip-link:focus{transform:translateY(0);outline:3px solid #f1cf79;outline-offset:3px}
+#pageTitle:focus{outline:2px solid transparent;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
