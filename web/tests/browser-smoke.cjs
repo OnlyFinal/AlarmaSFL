@@ -93,6 +93,12 @@ async function main() {
     if (url.origin === baseOrigin) {
       return route.continue();
     }
+    if (url.origin === "https://alarmasfl.finalshadovv.workers.dev") {
+      const payload = url.pathname === "/v1/marketplace/current"
+        ? { items: [], captured_at: null, market: "p2p" }
+        : {};
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload), headers: { "access-control-allow-origin": "*" } });
+    }
     if (url.pathname === "/v1/farm/e2e-inventory-farm") {
       return route.fulfill({
         status: 200,
