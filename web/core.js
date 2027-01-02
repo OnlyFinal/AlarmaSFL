@@ -395,6 +395,35 @@
     const saleNet=saleGross!==null?saleGross*(1-fee):null,profit=saleNet!==null?saleNet-investment:null;
     return {status:"complete",units,breakEvenPrice:breakEven,saleGross,saleNet,profit,roi:profit===null?null:profit/investment*100};
   }
+  function upgradeROI(input = {}) {
+    const baseDaily = number(input.baseDaily);
+    const currentMultiplier = number(input.currentMultiplier);
+    const nextMultiplier = number(input.nextMultiplier);
+    const purchaseCost = number(input.purchaseCost);
+    const resaleValue = number(input.resaleValue ?? 0);
+    const days = number(input.days);
+    const feeRate = input.feeRate === null || input.feeRate === undefined ? null : clampRate(input.feeRate);
+    if ([baseDaily,currentMultiplier,nextMultiplier,purchaseCost,resaleValue,days,feeRate].some(value => value === null) ||
+        baseDaily < 0 || currentMultiplier < 0 || nextMultiplier < 0 || purchaseCost < 0 ||
+        resaleValue < 0 || days < 0 || resaleValue > purchaseCost) {
+      return { status: "incomplete", reason: "Revisa producción, multiplicadores, coste, reventa, días y comisión." };
+    }
+    const currentGrossDaily = baseDaily * currentMultiplier;
+    const nextGrossDaily = baseDaily * nextMultiplier;
+    const grossDailyIncrement = nextGrossDaily - currentGrossDaily;
+    const netDailyIncrement = grossDailyIncrement * (1 - feeRate);
+    const netResaleValue = resaleValue * (1 - feeRate);
+    const netInvestment = Math.max(0, purchaseCost - netResaleValue);
+    const paybackDays = netDailyIncrement > 0 ? netInvestment / netDailyIncrement : null;
+    const periodIncrement = netDailyIncrement * days;
+    const periodNetProfit = periodIncrement - netInvestment;
+    return {
+      status: "complete", currentGrossDaily, nextGrossDaily, grossDailyIncrement, netDailyIncrement,
+      netResaleValue, netInvestment, paybackDays, days, periodIncrement, periodNetProfit,
+      roi: netInvestment > 0 ? periodNetProfit / netInvestment * 100 : null,
+      feeRate
+    };
+  }
   function recipeProfit(input) {
     const units=number(input.units),price=number(input.price),fee=input.feeRate===null||input.feeRate===undefined?null:clampRate(input.feeRate),cost=number(input.cost);
     const gross=units!==null&&price!==null?units*price:null,net=gross!==null&&fee!==null?gross*(1-fee):null;
@@ -615,5 +644,5 @@ function estimateDays(current,target,perDay){const now=number(current),goal=numb
     if(now===null||goal===null||daily===null||daily<=0)return null;return Math.max(0,goal-now)/daily;}
   function inventoryValue(quantity,price,feeRate){const q=number(quantity),p=number(price),fee=feeRate===null||feeRate===undefined?null:clampRate(feeRate);
     if(q===null||p===null||fee===null)return null;return q*p*(1-fee);}
-  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,analyzeDigging,estimateDays,inventoryValue,normalizeMarketplaceProfile,skillPlanSummary,petXPForLevel,petLevelFromXP,petDailyRequests,petSearchYield,petPlan,bumpkinBandXP,bumpkinAscensionBaseline,bumpkinLevelXP,bumpkinXPAt,bumpkinProgress};
+  return {DAY_SECONDS,number,clampRate,cyclesPerDay,crop24h,resourceNode,animalStageCost,animalLevelReport,buySell,recipeProfit,productBasketValue,marketplaceTax,RESOURCE_TAX_BY_ISLAND,expectedValue,solveDigging,analyzeDigging,estimateDays,inventoryValue,upgradeROI,normalizeMarketplaceProfile,skillPlanSummary,petXPForLevel,petLevelFromXP,petDailyRequests,petSearchYield,petPlan,bumpkinBandXP,bumpkinAscensionBaseline,bumpkinLevelXP,bumpkinXPAt,bumpkinProgress};
 });
