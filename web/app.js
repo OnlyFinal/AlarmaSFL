@@ -6057,6 +6057,7 @@ function openPage(id){
   toggle?.setAttribute("aria-expanded","false");
   toggle?.setAttribute("aria-label","Abrir navegación");
   const label=$("#mobileMenuLabel");if(label)label.textContent="Menú";
+  $("#pageTitle")?.focus({preventScroll:true});
  }
 }
 function installGlobalEvents(){
