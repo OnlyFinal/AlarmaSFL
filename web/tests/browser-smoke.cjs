@@ -275,6 +275,26 @@ async function main() {
     assert.match(calcResult, /1[.,]25/);
     console.log("OK: la calculadora muestra el beneficio esperado de 1.25 FLOWER.");
 
+    // Save a skill build and compare it with the current plan.
+    await openPage(page, "skills");
+    await page.locator("#skillTotalPoints").fill("8");
+    await page.locator("#skillTotalPoints").press("Tab");
+    await page.locator("#skillShards").fill("8");
+    await page.locator("#skillShards").press("Tab");
+    await page.locator('[data-skill-rank="Green Thumb"][data-rank="1"]').click();
+    page.once("dialog", dialog => dialog.accept("Build A · Básica"));
+    await page.locator('[data-skill-slot-save="0"]').click();
+    await page.locator('[data-skill-rank="Green Thumb"][data-rank="2"]').click();
+    await page.locator('[data-skill-view="compare"]').click();
+    await page.locator("#skillCompareLeft").selectOption("slot:0");
+    await page.locator("#skillCompareRight").selectOption("current");
+    const compareText = await page.locator("#pageRoot").innerText();
+    assert.match(compareText, /Build A · Básica/);
+    assert.match(compareText, /Green Thumb/);
+    assert.match(compareText, /\+1/);
+    assert.match(compareText, /Ascension Shards/);
+    console.log("OK: Skills guarda builds y compara rangos, puntos y Ascension Shards.");
+
     // Inventory cost inputs persist locally; snapshots compare quantities for the same farm only.
     await page.evaluate(() => {
       localStorage.setItem("sfl_farm_id", "e2e-inventory-farm");
