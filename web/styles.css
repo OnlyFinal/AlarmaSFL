@@ -968,3 +968,14 @@ footer,.sidebar-foot{font-size:12.5px}
  .map-sprite{width:34px;height:35px}
  .map-sprite span{font-size:23px}
 }
+
+
+/* Resumen: progreso de experiencia integrado en la tarjeta del personaje. */
+.overview-xp-progress{max-width:610px;margin:2px 0 17px;padding:11px 13px;border:1px solid rgba(235,246,222,.17);border-radius:8px;background:rgba(7,34,21,.2)}
+.overview-xp-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.overview-xp-heading span{color:#c3d6b8;font-size:9px;font-weight:800;letter-spacing:.12em}
+.overview-xp-heading strong{color:#fff3ce;font-size:11px;font-weight:800;text-align:right}
+.overview-xp-track{height:9px;overflow:hidden;border:1px solid rgba(255,255,255,.14);border-radius:2px;background:rgba(0,0,0,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.2)}
+.overview-xp-track span{display:block;height:100%;background:linear-gradient(90deg,#b5d56f,#f1d47a);box-shadow:0 0 10px rgba(232,209,115,.32);transition:width .35s ease}
+.overview-xp-progress small{display:block;margin-top:6px;color:#cfddc7;font-size:9px}
+@media(max-width:430px){.overview-xp-progress{padding:9px 10px}.overview-xp-heading span{font-size:8px}.overview-xp-heading strong{font-size:10px}}
