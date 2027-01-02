@@ -1,8 +1,8 @@
-const CACHE_NAME = "alarmasfl-shell-v64";
+const CACHE_NAME = "alarmasfl-shell-v65";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20270102-accessibility-1",
+  "./styles.css?v=20270102-accessibility-2",
   "./core.js",
   "./app.js?v=20270102-startup-fix-1",
   "./data/bumpkin-skills.json",
