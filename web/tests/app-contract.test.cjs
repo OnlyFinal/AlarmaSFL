@@ -1608,3 +1608,16 @@ test("mobile navigation supports Escape, outside-click dismissal, focus return a
   assert.ok(styles.includes(".skip-link:focus"));
   assert.match(app, /\$\("#pageTitle"\)\?\.focus\(\{preventScroll:true\}\)/);
 });
+
+
+test("section header and intro remain readable without horizontal overflow on narrow screens", () => {
+  assert.ok(html.includes('id="breadcrumb"'));
+  assert.ok(html.includes('id="pageTitle"'));
+  assert.ok(html.includes('id="pageIntro"'));
+  assert.ok(styles.includes(".page-intro{"));
+  assert.ok(styles.includes("text-overflow:ellipsis"));
+  assert.ok(styles.includes("text-wrap:balance"));
+  assert.ok(styles.includes("@media(max-width:620px)"));
+  assert.ok(styles.includes("@media(max-width:360px)"));
+  assert.ok(styles.includes(".top-actions .status span:last-child"));
+});
