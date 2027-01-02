@@ -1122,3 +1122,36 @@ footer,.sidebar-foot{font-size:12.5px}
  .table-wrap th,.table-wrap td{padding:9px 9px}
  .table-wrap th:first-child,.table-wrap td:first-child{max-width:148px;min-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+
+/* Point 8 · Estados de carga, vacío y error */
+.page-root .loading{
+ display:flex;align-items:center;gap:10px;min-height:48px;padding:14px 15px;
+ border:1px solid #dce6d2;border-radius:7px;background:#f7f9f1;
+ color:#60745a;font-size:13px;line-height:1.55;
+}
+.page-root .loading::before{
+ content:"";flex:0 0 16px;width:16px;height:16px;border:2px solid #d1ddc7;
+ border-top-color:#547d4b;border-radius:50%;animation:alarmasfl-loading-spin .8s linear infinite;
+}
+@keyframes alarmasfl-loading-spin{to{transform:rotate(360deg)}}
+.page-root .empty-state{
+ display:grid;justify-items:center;gap:7px;max-width:760px;margin:12px auto;
+ padding:clamp(22px,4vw,38px) clamp(16px,3vw,28px);
+ border:1px dashed #cbd9c2;border-radius:8px;background:#fafbf6;
+}
+.page-root .empty-state strong{font-size:clamp(16px,1.5vw,19px);line-height:1.4;text-align:center}
+.page-root .empty-state>span{max-width:58ch;color:#71806a;font-size:13px;line-height:1.65;text-align:center}
+.page-root .page-error{
+ border:1px solid #e4b9ad;border-left:4px solid #b85d48;background:#fff8f5;
+}
+.page-root .page-error .metric-label{color:#a64d3d}
+.page-root .note[role="alert"]{border-left:3px solid #b85d48}
+@media(prefers-reduced-motion:reduce){
+ .page-root .loading::before{animation:none;border-top-color:#547d4b}
+}
+@media(max-width:760px){
+ .page-root .loading{min-height:46px;padding:12px;font-size:12px}
+ .page-root .empty-state{margin:8px 0;padding:22px 14px}
+ .page-root .empty-state>span{font-size:12px}
+}
