@@ -1577,3 +1577,12 @@ test("wide data tables keep their first column visible while scrolling horizonta
   assert.ok(styles.includes("overscroll-behavior-x:contain"));
   assert.ok(styles.includes("@media(max-width:760px)"));
 });
+
+test("inventory history lists dated quantities and Farm ID only for the connected farm", () => {
+  assert.match(app, /function renderInventoryHistory\(\)/);
+  assert.match(app, /state\.snapshots[\s\S]*?String\(snapshot\?\.farmId\|\|\"\"\)===farmId/);
+  assert.match(app, /inventoryHistory/);
+  assert.match(app, /Cantidad capturada/);
+  assert.match(app, /Farm ID:/);
+  assert.match(app, /renderInventoryHistory\(\)/);
+});
