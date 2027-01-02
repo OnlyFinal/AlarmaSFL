@@ -2657,13 +2657,15 @@ function bindSimulatorSkills(){
  if(select)select.addEventListener("change",()=>{writeLocal("sfl_sim_skill_tree",select.value);render();});
 }
 function simulatorPage(){
- return card("Simulador de mejoras, NFTs y wearables","<p>Activa una mejora por efecto y compara el rendimiento antes y después. No se suman porcentajes de categorías diferentes automáticamente: introduce el multiplicador final validado por cada cálculo.</p>"+
- '<div class="grid grid-auto">'+field("FLOWER base / día","simBase","0")+field("Multiplicador actual","simCurrent","1","1")+field("Multiplicador con mejora","simNext","1","1")+field("Coste de compra P2P","simCost","0")+field("Valor de reventa P2P","simResale","0")+field("Días de uso previstos","simDays","30","30")+'</div>'+
- actionButton("Comparar escenario","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
- card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>')+
- simulatorProfileSkillPanel());
+  const autoFee=currentFee(null),savedFee=number(readLocal("sfl_sim_fee_percent",null));
+  const feePercent=savedFee===null?(autoFee===null?10:autoFee*100):savedFee;
+  return card("Simulador ROI · NFTs, skills y mejoras","<p>Calcula cuánto FLOWER adicional produce una mejora, descuenta la comisión de venta y estima cuándo recuperas la inversión. Introduce el multiplicador final validado: no se suman boosts incompatibles ni efectos contextuales automáticamente.</p>"+
+  '<div class="grid grid-auto">'+field("Producción base bruta / día","simBase","FLOWER antes de la mejora",readLocal("sfl_sim_base","0"),"number")+field("Multiplicador actual","simCurrent","1",readLocal("sfl_sim_current","1"),"number")+field("Multiplicador con mejora","simNext","1",readLocal("sfl_sim_next","1"),"number")+field("Compra P2P (FLOWER)","simCost","0",readLocal("sfl_sim_cost","0"),"number")+field("Reventa P2P bruta (FLOWER)","simResale","0",readLocal("sfl_sim_resale","0"),"number")+field("Uso previsto (días)","simDays","30",readLocal("sfl_sim_days","30"),"number")+field("Comisión P2P (%)","simFee","10",String(feePercent),"number")+'</div>'+
+  '<p class="help">Comisión sugerida según el perfil actual: '+(autoFee===null?"no disponible":fmt(autoFee*100)+"%")+'. Puedes editarla para el tipo de objeto; se aplica a la producción incremental vendida y al valor de reventa.</p>'+
+  actionButton("Calcular ROI real","simulator-calc","btn btn-primary")+'<div id="simulatorResult"></div>'+
+  card("Efectos que puedes registrar",'<div class="toolbar">'+field("NFT / wearable / skill / edificio","boostName","Nombre") +field("Efecto validado","boostEffect","p. ej. +10%")+'</div>'+actionButton("Guardar efecto","boost-save","btn btn-soft")+'<div id="boostSaved"></div>')+
+  simulatorProfileSkillPanel());
 }
-
 async function loadSkillCatalog(){
  if(state.skillCatalog)return state.skillCatalog;
  try{
@@ -5708,12 +5710,28 @@ function pageActions(action){
   addAudit("Aging Shed",text("agingName"),[quantity,cost,extra,price,fee],["Coste completo = ingredientes + costes adicionales","Venta bruta = unidades × precio P2P de referencia","Venta neta = venta bruta × (1 − impuesto del objeto)","Resultado = venta neta − coste completo"],flower(profit),[...(cost===null?["Falta coste de fabricación."]:[]),...(price===null?["Falta precio P2P."]:[]),...(fee===null?["Falta impuesto de venta aplicable."]:[])]);
  }
  if(action==="simulator-calc"){
-  const base=value("simBase"),current=value("simCurrent"),next=value("simNext"),cost=value("simCost"),resale=value("simResale"),days=value("simDays")||1;
-  const currentDaily=base!==null&&current!==null?base*current:null,nextDaily=base!==null&&next!==null?base*next:null,increment=currentDaily!==null&&nextDaily!==null?nextDaily-currentDaily:null,netCost=cost!==null?Math.max(0,cost-(resale||0)):null,payback=increment>0?netCost/increment:null;
-  const periodGain=increment===null?null:increment*days;
-  $("#simulatorResult").innerHTML=calculationResult("Recuperación de la inversión",payback===null?"No recuperable con estos datos":fmt(payback)+" días",[["Producción actual/día",flower(currentDaily)],["Producción nueva/día",flower(nextDaily)],["Incremento diario",flower(increment)],["Coste neto de la mejora",flower(netCost)],["Ganancia incremental en "+fmt(days)+" días",flower(periodGain)]],payback===null?"pending":"complete");
-  addAudit("Simulador","ROI de mejora",[base,current,next,cost,resale,days],["Producción actual = base × multiplicador actual","Producción nueva = base × nuevo multiplicador","Incremento diario = nueva − actual","Coste neto = precio compra − valor reventa","Recuperación = coste neto / incremento diario"],"Incremento "+flower(increment)+"; recuperación "+fmt(payback)+" días",increment===null||increment<=0?["El incremento diario debe ser mayor que cero."]:[]);
+  const base=value("simBase"),current=value("simCurrent"),next=value("simNext"),cost=value("simCost"),resale=value("simResale"),days=value("simDays"),feePercent=value("simFee");
+  const result=CORE.upgradeROI({baseDaily:base,currentMultiplier:current,nextMultiplier:next,purchaseCost:cost,resaleValue:resale,days,feeRate:feePercent===null?null:feePercent/100});
+  if(result.status!=="complete"){$("#simulatorResult").innerHTML=note("No se pudo calcular: "+esc(result.reason),"red");return;}
+  ["simBase","simCurrent","simNext","simCost","simResale","simDays","simFee"].forEach(id=>writeLocal("sfl_sim_"+({simBase:"base",simCurrent:"current",simNext:"next",simCost:"cost",simResale:"resale",simDays:"days",simFee:"fee_percent"}[id]),text(id)));
+  const payback=result.paybackDays===null?"No recuperable con este incremento":fmt(result.paybackDays)+" días";
+  $("#simulatorResult").innerHTML=calculationResult("Recuperación de la inversión",payback,[
+   ["Producción actual bruta/día",flower(result.currentGrossDaily)],["Producción nueva bruta/día",flower(result.nextGrossDaily)],
+   ["Incremento bruto/día",flower(result.grossDailyIncrement)],["Incremento neto/día tras comisión",flower(result.netDailyIncrement)],
+   ["Reventa neta tras comisión",flower(result.netResaleValue)],["Inversión neta",flower(result.netInvestment)],
+   ["Ganancia incremental neta en "+fmt(days)+" días",flower(result.periodIncrement)],["Resultado del periodo tras inversión",flower(result.periodNetProfit)],
+   ["ROI del periodo",result.roi===null?"—":fmt(result.roi)+"%"]
+  ],result.paybackDays===null?"pending":"complete");
+  addAudit("Simulador","ROI neto de mejora",[base,current,next,cost,resale,days,feePercent],[
+   "Producción bruta = base diaria × multiplicador.",
+   "Incremento neto diario = (producción nueva − actual) × (1 − comisión P2P).",
+   "Reventa neta = valor bruto de reventa × (1 − comisión P2P).",
+   "Inversión neta = compra P2P − reventa neta.",
+   "Recuperación = inversión neta / incremento neto diario.",
+   "ROI del periodo = (incremento neto acumulado − inversión neta) / inversión neta × 100."
+  ],"Recuperación "+payback+" · ROI "+fmt(result.roi)+"%",result.netDailyIncrement<=0?["El incremento neto diario debe ser mayor que cero para recuperar la inversión."]:[]);
  }
+ 
  if(action==="skill-save-inputs"){state.skillTotalPoints=Math.max(0,Math.floor(value("skillTotalPoints")||0));state.skillShards=Math.max(0,Math.floor(value("skillShards")||0));saveLocal();render();showToast("Presupuesto de skills guardado.");return;}
  if(action==="skill-reset"){if(confirm("¿Borrar la build actual de skills?")){state.skillRanks={};saveLocal();render();}return;}
  if(action==="skill-export"){const payload={schema:"alarmasfl-skill-build-v1",exportedAt:new Date().toISOString(),totalPoints:state.skillTotalPoints,shards:state.skillShards,ranks:state.skillRanks};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="AlarmaSFL-skills.json";a.click();URL.revokeObjectURL(url);return;}
