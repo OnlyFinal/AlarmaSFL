@@ -97,7 +97,14 @@ async function main() {
         status: 200,
         contentType: "application/json",
         body: JSON.stringify({
-          data: { farm: { island: { type: "basic" }, inventory: {
+          data: { farm: { island: { type: "basic" }, bumpkin: { equipped: {
+            background: "Farm Background",
+            body: "Beige Farmer Potion",
+            hair: "Basic Hair",
+            shirt: "Red Farmer Shirt",
+            pants: "Farmer Pants",
+            shoes: "Black Farmer Boots"
+          } }, inventory: {
             Wood: { amount: inventoryFarmWoodAmount },
             "Sunflower Seeds": { amount: 3 }
           } } }
@@ -257,7 +264,14 @@ async function main() {
     await page.evaluate(() => {
       localStorage.setItem("sfl_farm_id", "e2e-inventory-farm");
       localStorage.setItem("sfl_farm_data", JSON.stringify({
-        data: { farm: { island: { type: "basic" }, inventory: {
+        data: { farm: { island: { type: "basic" }, bumpkin: { equipped: {
+          background: "Farm Background",
+          body: "Beige Farmer Potion",
+          hair: "Basic Hair",
+          shirt: "Red Farmer Shirt",
+          pants: "Farmer Pants",
+          shoes: "Black Farmer Boots"
+        } }, inventory: {
           Wood: { amount: 5 },
           "Sunflower Seeds": { amount: 3 }
         } } }
@@ -267,6 +281,16 @@ async function main() {
     });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.locator("#navigation [data-page]").first().waitFor({ timeout: 30000 });
+    await openPage(page, "overview");
+    await page.waitForFunction(
+      () => Boolean(document.querySelector(".overview-bumpkin-img")?.getAttribute("src")?.includes("/bumpkin_image/0_v1_")),
+      null,
+      { timeout: 7000 }
+    );
+    const bumpkinSrc = await page.locator(".overview-bumpkin-img").getAttribute("src");
+    assert.ok(bumpkinSrc.includes("/0_v1_32_1_5_13_20_22/100"),
+      "Resumen debe componer el Bumpkin con las prendas equipadas en el perfil.");
+    console.log("OK: el Resumen representa el Bumpkin real a partir de sus prendas equipadas.");
     await openPage(page, "inventory");
     await page.waitForFunction(
       () => document.querySelectorAll("#pageRoot [data-inventory-cost]").length === 2,
