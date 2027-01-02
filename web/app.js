@@ -635,21 +635,31 @@ function navFilter(){
 function bindMobileNavigation(){
  const sidebar=$(".sidebar"),toggle=$("#mobileNavToggle"),label=$("#mobileMenuLabel");
  if(!sidebar||!toggle)return;
- const close=()=>{
+ const isMobile=()=>window.matchMedia("(max-width: 860px)").matches;
+ const close=(restoreFocus=false)=>{
+  const wasOpen=sidebar.classList.contains("is-open");
   sidebar.classList.remove("is-open");
   toggle.setAttribute("aria-expanded","false");
   toggle.setAttribute("aria-label","Abrir navegación");
   if(label)label.textContent="Menú";
+  if(restoreFocus&&wasOpen&&isMobile())toggle.focus({preventScroll:true});
  };
  toggle.addEventListener("click",()=>{
   const expanded=sidebar.classList.toggle("is-open");
   toggle.setAttribute("aria-expanded",String(expanded));
   toggle.setAttribute("aria-label",expanded?"Cerrar navegación":"Abrir navegación");
   if(label)label.textContent=expanded?"Cerrar":"Menú";
-  if(expanded&&window.matchMedia("(max-width: 860px)").matches)$("#navSearch")?.focus();
+  if(expanded&&isMobile())$("#navSearch")?.focus();
  });
- document.addEventListener("keydown",event=>{if(event.key==="Escape")close();});
- window.addEventListener("resize",()=>{if(!window.matchMedia("(max-width: 860px)").matches)close();});
+ document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&sidebar.classList.contains("is-open")){event.preventDefault();close(true);}
+ });
+ document.addEventListener("click",event=>{
+  if(!isMobile()||!sidebar.classList.contains("is-open"))return;
+  const target=event.target;
+  if(target instanceof Node&&!sidebar.contains(target))close();
+ });
+ window.addEventListener("resize",()=>{if(!isMobile())close();});
 }
 function render(){
  const meta=PAGE_META[state.page]||PAGE_META.overview;
@@ -667,7 +677,7 @@ function render(){
   bindPage();
  }catch(error){
   console.error("No se pudo renderizar la página "+state.page,error);
-  root.innerHTML='<article class="card page-error"><div class="metric-label">ERROR DE INTERFAZ</div><h2>'+esc(meta.title)+'</h2><p>Esta sección encontró un dato o control que todavía no puede procesar.</p><pre class="error-detail"></pre><button class="btn btn-soft" type="button" data-action="refresh-page">Volver a cargar la sección</button></article>';
+  root.innerHTML='<article class="card page-error" role="alert" aria-live="assertive"><div class="metric-label">ERROR DE INTERFAZ</div><h2>'+esc(meta.title)+'</h2><p>Esta sección encontró un dato o control que todavía no puede procesar.</p><pre class="error-detail"></pre><button class="btn btn-soft" type="button" data-action="refresh-page">Volver a cargar la sección</button></article>';
   const detail=$(".error-detail",root);if(detail)detail.textContent=String(error?.message||error);
  }
 }
