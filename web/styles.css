@@ -1083,3 +1083,42 @@ footer,.sidebar-foot{font-size:12.5px}
 .calculation-result.result-pending .calculation-result-main strong{color:#80632b}
 .calculation-result.result-neutral{border-left-color:#8b9a9a}
 @media(max-width:640px){.calculation-result{grid-template-columns:1fr;gap:11px;padding:13px}.calculation-result-details{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Punto 6 — tablas legibles al desplazarse, especialmente en móvil. */
+.table-wrap{
+ position:relative;
+ overscroll-behavior-x:contain;
+ scrollbar-width:thin;
+ scrollbar-color:#a8b99a #f0eee4;
+ background:linear-gradient(90deg,#fffefa 28%,rgba(255,254,250,0)),
+            linear-gradient(90deg,rgba(255,254,250,0),#fffefa 72%) 100% 0,
+            radial-gradient(farthest-side at 0 50%,rgba(44,68,40,.16),transparent),
+            radial-gradient(farthest-side at 100% 50%,rgba(44,68,40,.16),transparent) 100% 0;
+ background-color:#fffefa;
+ background-repeat:no-repeat;
+ background-size:36px 100%,36px 100%,12px 100%,12px 100%;
+ background-attachment:local,local,scroll,scroll;
+}
+.table-wrap::-webkit-scrollbar{height:9px}
+.table-wrap::-webkit-scrollbar-track{background:#f0eee4;border-radius:8px}
+.table-wrap::-webkit-scrollbar-thumb{background:#a8b99a;border:2px solid #f0eee4;border-radius:8px}
+.table-wrap table{border-collapse:separate;border-spacing:0}
+.table-wrap th:first-child{
+ position:sticky;left:0;z-index:3;
+ background:#f1eadc;
+ box-shadow:2px 0 0 rgba(112,132,96,.16);
+}
+.table-wrap td:first-child{
+ position:sticky;left:0;z-index:2;
+ background:#fffefa;
+ box-shadow:2px 0 0 rgba(112,132,96,.12);
+}
+.table-wrap tbody tr:hover td:first-child{background:#fbf7ee}
+.table-wrap th:first-child .table-sort{max-width:100%}
+@media(max-width:760px){
+ .table-wrap{margin:9px -2px 13px;border-radius:7px}
+ .table-wrap table{min-width:620px;font-size:11px}
+ .table-wrap th,.table-wrap td{padding:9px 9px}
+ .table-wrap th:first-child,.table-wrap td:first-child{max-width:148px;min-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
