@@ -1596,3 +1596,14 @@ test("loading, empty and error states expose accessible status semantics", () =>
   assert.ok(styles.includes("@media(prefers-reduced-motion:reduce)"));
   assert.ok(styles.includes(".page-root .empty-state"));
 });
+
+
+test("mobile navigation supports Escape, outside-click dismissal, focus return and a skip link", () => {
+  assert.match(app, /event\.key===\"Escape\"[\s\S]*?close\(true\)/);
+  assert.match(app, /target instanceof Node&&!sidebar\.contains\(target\)/);
+  assert.match(app, /toggle\.focus\(\{preventScroll:true\}\)/);
+  assert.ok(html.includes('class="skip-link" href="#mainContent"'));
+  assert.ok(html.includes('id="mainContent" class="main-area" tabindex="-1"'));
+  assert.ok(html.includes('id="pageTitle" tabindex="-1"'));
+  assert.ok(css.includes(".skip-link:focus"));
+});
