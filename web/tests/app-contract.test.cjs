@@ -13,7 +13,7 @@ const fishing = fs.readFileSync(path.join(root, "fishing.js"), "utf8");
 const worker = fs.readFileSync(path.resolve(root, "../backend/src/index.ts"), "utf8");
 const pricing = fs.readFileSync(path.resolve(root, "../backend/src/pricing.ts"), "utf8");
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
-const css = fs.readFileSync(path.join(root, "styles.css"), "utf8");
+const styles = fs.readFileSync(path.join(root, "styles.css"), "utf8");
 
 function navIds() {
   const match = app.match(/const NAV_GROUPS = \[([\s\S]*?)\n\];/);
@@ -1081,7 +1081,10 @@ test("map parser understands nested building placements, flower beds and greenho
   assert.match(app, /farm\?\.flowers\?\.flowerBeds/);
   assert.match(app, /farm\?\.greenhouse\?\.pots/);
   assert.match(app, /raw\.coordinates/);
-  assert.match(app, /function renderFarmMap\(\)/);\n  assert.match(app, /class="map-world"/);\n  assert.match(app, /class="map-sprite"/);\n  assert.match(app, /function mapObjectSymbol\(item\)/);
+  assert.match(app, /function renderFarmMap\(\)/);
+  assert.match(app, /class="map-world"/);
+  assert.match(app, /class="map-sprite"/);
+  assert.match(app, /function mapObjectSymbol\(item\)/);
   assert.match(app, /data-map-cell/);
   assert.match(app, /function bindMap\(\)/);
   assert.match(app, /MAP_ITEMS\.length/);
@@ -1508,7 +1511,9 @@ test("sidebar uses Sunflower Land pixel typography, clean sections and official 
   assert.ok(app.includes('chapter:SFL_GAME_ASSET_BASE+"/announcements/crab_chapter_banner.png"'));
   assert.ok(app.includes("animals/chickens/idle_chicken.gif"));
   assert.ok(app.includes("tools/sand_shovel.png"));
-  assert.ok(app.includes("src/assets/sfts/treasure/treasure_map.webp"));\n  assert.ok(styles.includes(".map-world"));\n  assert.ok(styles.includes(".map-ground-tile"));
+  assert.ok(app.includes("src/assets/sfts/treasure/treasure_map.webp"));
+  assert.ok(styles.includes(".map-world"));
+  assert.ok(styles.includes(".map-ground-tile"));
   assert.ok(app.includes("src/assets/buildings/salt/salt_node_stage_1.webp"));
   assert.ok(app.includes("buildings/aging_shed_1.webp"));
   assert.ok(app.includes("navIconMarkup(item)"));
