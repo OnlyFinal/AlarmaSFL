@@ -1606,4 +1606,5 @@ test("mobile navigation supports Escape, outside-click dismissal, focus return a
   assert.ok(html.includes('id="mainContent" class="main-area" tabindex="-1"'));
   assert.ok(html.includes('id="pageTitle" tabindex="-1"'));
   assert.ok(css.includes(".skip-link:focus"));
+  assert.match(app, /\$\("#pageTitle"\)\?\.focus\(\{preventScroll:true\}\)/);
 });
